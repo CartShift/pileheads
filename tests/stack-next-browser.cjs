@@ -1824,6 +1824,20 @@ async function publicLaunch(browser){
   try{
     await page.goto(WEB+"/");
     assert.match(await page.locator("h1").innerText(),/ONE PILE\.[\s\S]*ONE LOSER\./i);
+    const stage = page.getByTestId("pile-city-stage");
+    assert.equal(await stage.count(),1,"layered scene is the homepage hero");
+    for (const layer of ["sky","city","characters","table","cards","effects"]) {
+      assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
+    }
+    assert.equal(await stage.getByRole("link",{name:"Play free online",exact:true}).getAttribute("href"),"/play");
+    assert.equal(await stage.getByRole("link",{name:"How to play",exact:true}).getAttribute("href"),"/how-to-play");
+    assert.equal(await stage.getByRole("checkbox",{name:"Pause scene motion"}).count(),0,"motion control hidden under reduced motion");
+    assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(node=>getComputedStyle(node).animationName==="none")),"reduced motion disables all scene animation");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"layered mobile homepage does not overflow");
+    const art = await stage.locator("img").evaluateAll(async images=>{await Promise.all(images.map(img=>img.decode()));return images.every(img=>img.naturalWidth>0)});
+    assert.ok(art,"scene uses loadable original assets");
+    const sceneAsset = await page.request.get(WEB+"/stack-media/pile-city/plaza.svg");
+    assert.equal(sceneAsset.status(),200,"plaza asset served by integrated deployment");
     for(const route of ["/how-to-play","/deck","/strategy","/guides/shithead-vs-pileheads"]){
       const response=await page.goto(WEB+route);
       assert.equal(response.status(),200);
