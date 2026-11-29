@@ -33,7 +33,7 @@ async function check(browser,width,height){
     const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
     const stage=page.getByTestId("pile-city-stage");
-    for(const layer of ["sky","skyline","city","characters","table","cards","effects"]){
+    for(const layer of ["environment","characters","cards","effects"]){
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
     }
     for(const asset of ["plaza.svg","skyline.svg"]){
@@ -41,19 +41,21 @@ async function check(browser,width,height){
       assert.equal(res.status(),200,asset);
       assert.match(res.headers()["content-type"],/svg/);
     }
-    assert.equal(await stage.locator("[data-scene-character]").count(),4,"separate illustrated character assets");
+    assert.equal(await stage.locator("[data-scene-character]").count(),3,"separate curated character assets");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
     const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
     await pause.check();
     assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
     await page.emulateMedia({reducedMotion:"reduce"});
-    for(const asset of ["west","east","dj","skater","burn","foliage-left"]){
+    for(const asset of ["environment","environment-mobile"]){
       const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset+".webp");
       assert.equal(res.status(),200,asset);
       assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
+    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
+    assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
     const layout=await page.evaluate(()=>({
