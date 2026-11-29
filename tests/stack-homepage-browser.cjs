@@ -33,7 +33,7 @@ async function check(browser,width,height){
     const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
     const stage=page.getByTestId("pile-city-stage");
-    for(const layer of ["environment","characters","cards","effects"]){
+    for(const layer of ["environment","lighting","characters","cards","effects"]){
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
     }
     for(const asset of ["plaza.svg","skyline.svg"]){
@@ -56,6 +56,7 @@ async function check(browser,width,height){
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
     const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
     assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
+    assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
     const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
     assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
     for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
