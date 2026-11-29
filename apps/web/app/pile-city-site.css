@@ -5,7 +5,7 @@
 .stack-lobby .pileheads-masthead{color:var(--city-ink);background:var(--brand-grain),var(--city-paper);background-size:180px 180px,auto;border-bottom:3px solid var(--city-ink)}
 .stack-lobby .pileheads-masthead .stack-site-nav{background:transparent;color:var(--city-ink)}
 .stack-lobby .pileheads-masthead .stack-site-links a{color:var(--city-ink)!important}
-.stack-lobby .pileheads-masthead .stack-site-links a[aria-current="page"]{color:#982e24!important;text-decoration-thickness:2px}
+.stack-lobby .pileheads-masthead .stack-site-links a[aria-current="page"]:not(.stack-nav-primary){color:#982e24!important;text-decoration-thickness:2px}
 .stack-lobby .pileheads-masthead .stack-site-links .stack-nav-primary{background:transparent var(--city-frame-red) center/100% 100% no-repeat!important;color:#fff4d5!important;border:0;border-radius:0;box-shadow:none;padding:9px 23px 12px}
 .stack-lobby .pileheads-masthead a:focus-visible{outline-color:var(--city-ink)}
 /* Game club: an illustrated poster on the left, paper play-mode tickets on the right. */
@@ -307,3 +307,17 @@
 .player-hq .hq-hero{border:1px solid #a68c5e;border-radius:3px;box-shadow:none}
 .player-hq .hq-hero::before{display:none}
 .player-hq .hq-panel{border-radius:3px;box-shadow:none}
+
+/* Release-candidate screenshots: keep secondary installation controls below
+   the actual play choices; make the mobile welcome poster more compact. */
+.stack-lobby .launch-entry .lobby-utilities{color:var(--city-ink);background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto;border:1px solid #a68c5e;border-radius:3px;padding:4px 18px}
+.stack-lobby .launch-entry .lobby-utilities:empty{display:none}
+.stack-lobby .launch-entry .lobby-utilities p{color:#34413a;font-weight:450}
+.stack-lobby .launch-entry .lobby-utilities .secondary-button{color:var(--city-ink);border-color:#7c6947;background:#f9edce}
+@media(max-width:600px){
+ .stack-lobby .launch-entry .entry-intro{padding:16px}
+ .stack-lobby .launch-entry .entry-intro h1{font-size:clamp(36px,10.5vw,53px);margin:8px 0 10px}
+ .stack-lobby .launch-entry .entry-intro .lobby-art{height:clamp(112px,32vw,180px);max-width:270px;margin:6px auto}
+ .stack-lobby .launch-entry .entry-intro .lobby-art::before{opacity:.5}
+}
+@media(forced-colors:active){.stack-lobby .pileheads-masthead .stack-site-links .stack-nav-primary{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText}}

@@ -74,7 +74,7 @@
   .pileheads-masthead .stack-site-nav .stack-site-brand img {height:48px}
   .pileheads-masthead .stack-site-nav .stack-site-links {
     display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-columns:repeat(3,minmax(0,1fr));
     grid-auto-rows:minmax(44px,auto);
     width:100%;
     max-width:480px;
@@ -233,14 +233,13 @@
 
 .public-matchmaking-card .cta,.public-matchmaking-card .learn-button {display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .public-matchmaking-card .learn-button {padding:8px 14px;min-height:44px}
-@media(max-width:360px){.pileheads-masthead .stack-site-nav .stack-site-links {grid-template-columns:repeat(6,minmax(0,1fr))}.pileheads-masthead .stack-site-nav .stack-site-links a {grid-column:span 2}.pileheads-masthead .stack-site-nav .stack-site-links a:nth-child(-n+2){grid-column:span 3}}
 
 /* Editorial public pages: official artwork and a restrained printed hierarchy.
    Scope all poster changes to the public reading shell, never the active game. */
 .launch-public .pileheads-masthead{background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto;color:#28261c;border-bottom:1px solid #28231b}
 .launch-public .pileheads-masthead .stack-site-nav{background:transparent;color:#28261c}
 .launch-public .pileheads-masthead .stack-site-links a{color:#28261c!important}
-.launch-public .pileheads-masthead .stack-site-links a[aria-current="page"]{color:#a82d22!important;text-decoration-thickness:2px}
+.launch-public .pileheads-masthead .stack-site-links a[aria-current="page"]:not(.stack-nav-primary){color:#a82d22!important;text-decoration-thickness:2px}
 .launch-public .pileheads-masthead .stack-site-links .stack-nav-primary{background:transparent url("/stack-media/pile-city/button-red.svg") center/100% 100% no-repeat!important;border:0;border-radius:0;color:#fff4d5!important;box-shadow:none;padding:9px 23px 12px}
 .launch-public .public-main{max-width:1280px;padding-top:clamp(20px,4vw,52px)}
 .launch-public .public-hero{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:3px;box-shadow:none;background:var(--brand-grain),#124f4c;background-size:180px 180px,auto;padding:clamp(28px,5vw,65px);margin-bottom:40px}
@@ -287,3 +286,11 @@
  .launch-public .public-hero :is(h1,p){color:CanvasText}
  .launch-public .public-cta,.launch-public .public-cta[href="/play"]{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}
 }
+
+/* Screenshot review: use the actual approved packaging art in the shop's
+   otherwise empty desktop poster. Product status and checkout stay unchanged. */
+@media(min-width:901px){
+ .launch-public[data-public-page="/shop"] .public-hero{padding-right:36%}
+ .launch-public[data-public-page="/shop"] .public-hero::after{content:"";position:absolute;right:5%;top:10%;width:26%;height:80%;background:url("/stack-media/stack-home-box-web.webp?v=production-rc3") center/contain no-repeat;transform:rotate(7deg);filter:drop-shadow(6px 12px 9px #102e2a70);pointer-events:none}
+}
+@media(forced-colors:active){.launch-public .pileheads-masthead .stack-site-links .stack-nav-primary{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText}}

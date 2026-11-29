@@ -28,3 +28,8 @@ Editorial game-publishing art direction: official art is the hero, cream printed
 
 ## Acceptance
 No production merge until real rendered captures at 320, 390, 768, 1280 and 1440 widths; 200% zoom; keyboard, touch and contrast checks; mobile performance; existing browser, PWA, analytics and game checks pass. Initial implementation is not a visual approval. No additional CI workflow is introduced.
+
+## Rendered visual review
+Combined CI at `81ba1bc` passed (full acceptance, fast checks, security). Run [46311185537](https://github.com/CartShift/pileheads/actions/runs/46311185537) produced 69 archive entries. Inspected actual desktop/tablet/mobile homepage, public routes, lobby, profile and local arena captures. Three concrete defects: the crew ribbon inherited a desktop max-width, active Play text had red-on-red contrast in the lobby, and six navigation links were laid out as five plus one on narrow screens. Also found that optional installation/download controls delayed mobile game mode selection, and the desktop shop poster had a large unused area. Correct those in place; add geometry/contrast regression assertions. Installation and offline functions remain intact and follow the play options. No new raster art or dependencies. The physical packaging remains a concept; no commerce availability is changed.
+
+The updated commit requires its own CI and screenshot confirmation. The marketing gameplay captures are the previously approved immutable RC3 assets; refreshing those to match the current arena is a separate asset-production task. Do not claim final visual acceptance solely from test results.

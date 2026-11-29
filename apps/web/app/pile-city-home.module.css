@@ -349,7 +349,7 @@ section.hero.hero.hero .actions a{width:100%;min-height:64px;font-size:clamp(28p
 section.hero.hero.hero .actions a+a{width:72%;font-size:clamp(17px,1.7vw,23px);min-height:44px}
 .heroFacts{margin-top:19px!important;letter-spacing:.02em;color:#534739;font-size:11px;text-transform:none}
 .heroFacts span{padding:0 4px;color:#a93428}
-section.hero.hero.hero[id="main-content"]>.ribbon{width:100%;margin:0;padding:24px var(--editorial-gutter);min-height:150px;border:0;border-top:1px solid #293d33;border-bottom:1px solid #293d33;border-radius:0;box-shadow:none;background:var(--brand-grain),#124f4c;background-size:180px 180px,auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:clamp(15px,4vw,56px)}
+section.hero.hero.hero[id="main-content"]>.ribbon{width:100%;max-width:none;margin:0;padding:24px var(--editorial-gutter);min-height:150px;border:0;border-top:1px solid #293d33;border-bottom:1px solid #293d33;border-radius:0;box-shadow:none;background:var(--brand-grain),#124f4c;background-size:180px 180px,auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:clamp(15px,4vw,56px)}
 .ribbon::before,.ribbon::after,.ribbon h2::after{display:none}
 .ribbon h2{transform:none;text-shadow:none;padding:0;font:italic 900 clamp(30px,3.8vw,52px)/.96 var(--brand-display)}
 .ribbonCards>span{width:min(30%,105px)}

@@ -62,6 +62,8 @@ async function check(browser,width,height){
       assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
+    const ribbon=await page.getByRole("heading",{name:/Meet the troublemakers/i}).evaluate(el=>{const box=el.parentElement.getBoundingClientRect();return {left:box.left,right:box.right,viewport:innerWidth}});
+    assert.ok(Math.abs(ribbon.left)<=1&&Math.abs(ribbon.right-ribbon.viewport)<=1,"crew ribbon must cover the entire page width: "+JSON.stringify(ribbon));
     const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
     assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
     assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");

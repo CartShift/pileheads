@@ -1951,6 +1951,14 @@ async function unifiedNavigationScenario(browser) {
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
         assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(246, 232, 201)",route+" shared editorial paper masthead");
+        if(route!=="/"){
+          const primary=nav.locator(".stack-nav-primary");
+          assert.equal(await primary.evaluate(el=>getComputedStyle(el).color),"rgb(255, 244, 213)",route+" legible cream label on red play button");
+          if(width<=600){
+            const rows=await nav.locator(".stack-site-links a").evaluateAll(links=>{const rowCounts={};for(const link of links){const top=Math.round(link.getBoundingClientRect().top);rowCounts[top]=(rowCounts[top]||0)+1;}return Object.values(rowCounts)});
+            assert.deepEqual(rows,[3,3],route+" mobile navigation must form two even rows");
+          }
+        }
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
       await page.goto(WEB+"/play");
