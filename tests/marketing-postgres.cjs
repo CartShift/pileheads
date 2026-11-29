@@ -3,6 +3,8 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require(
 const {RUN_SQL}=require("../scripts/marketing-operations.cjs");
 const {QUEUE_SQL,CLAIM_SQL,PREPARE_SQL,SETTLE_SQL,CANCEL_SQL}=require("../scripts/marketing-dispatch.cjs");
 const {SQL:REPORT_SQL}=require("../scripts/marketing-report.cjs");
+const {SQL:ACQUISITION_SQL}=require("../scripts/marketing-acquisition.cjs");
+const {COMPARE_SQL}=require("../scripts/marketing-planning.cjs");
 const {applyWebhook}=require("../scripts/marketing-webhook.cjs");
 const container=process.env.PG_TEST_CONTAINER;
 assert.match(container||"",/^[a-f0-9]{12,64}$/,"disposable CI PostgreSQL required");
@@ -20,7 +22,7 @@ function psql(sql,asRuntime=false){
 }
 const run=(sql,args=[])=>psql(bind(sql,args),true);
 async function main(){
- for(const path of ["db/growth-v1.sql","db/growth-v2-funnel.sql","db/marketing-preview-v1.sql","db/marketing-delivery-v1.sql"])await psql(fs.readFileSync(path,"utf8"));
+ for(const path of ["db/growth-v1.sql","db/growth-v2-funnel.sql","db/marketing-preview-v1.sql","db/marketing-delivery-v1.sql","db/marketing-planning-v1.sql"])await psql(fs.readFileSync(path,"utf8"));
  await psql("CREATE ROLE "+role+" NOLOGIN; GRANT SELECT,INSERT,UPDATE ON ALL TABLES IN SCHEMA public TO "+role+"; GRANT DELETE ON pileheads_waitlist TO "+role);
  const emails=["a@example.invalid","b@example.invalid","old@example.invalid","pending@example.invalid","suppressed@example.invalid"];
  for(let i=0;i<emails.length;i++)await psql("INSERT INTO pileheads_waitlist(email,unsubscribe_hash,notice_version,expires_at,confirmed_at) VALUES("+[emails[i],crypto.randomBytes(32).toString("hex"),i===2?"old":"v1"].map(q).join(",")+",now()+interval '1 day',"+(i===3?"NULL":"now()")+")");
@@ -71,6 +73,18 @@ async function main(){
  await run(CANCEL_SQL,["v1"]);
  assert.equal(await run("SELECT count(*) FROM pileheads_marketing_deliveries WHERE campaign_revision=$1 AND state='queued'",[b]),"0");
  assert.equal((await run(REPORT_SQL,["v1"])).split("\n").length,2);
+ const session=uuid();
+ await run("INSERT INTO pileheads_funnel_sessions(id,token_hash,notice_version,source,medium,campaign,entry,play_opened,first_started,first_completed,room_joined) VALUES($1,$2,'v1','player_share','referral','playtest','invite',true,true,true,true)",[session,crypto.randomBytes(32).toString("hex")]);
+ assert.equal((await run(ACQUISITION_SQL,["v1"])).split("\t").slice(0,3).join("/"),"player_share/referral/playtest");
+ const today=await run("SELECT (now() AT TIME ZONE 'UTC')::date");
+ const tomorrow=await run("SELECT (now() AT TIME ZONE 'UTC')::date+1");
+ const experiment=uuid(),partner=uuid();
+ await run("INSERT INTO pileheads_marketing_experiments(id,title,hypothesis,metric,source_a,source_b,starts_on,ends_on) VALUES($1,'Comparison','Test sources','completion_rate','player_share','community',$2,$3)",[experiment,today,tomorrow]);
+ assert.equal((await run(COMPARE_SQL,["v1","player_share","community",today,tomorrow])).split("\t").slice(0,4).join("/"),"player_share/1/1/1");
+ await assert.rejects(run("UPDATE pileheads_marketing_experiments SET source_b=source_a WHERE id=$1",[experiment]),/check constraint/i);
+ await run("INSERT INTO pileheads_marketing_partners(id,brand,channel,next_action) VALUES($1,'Example brand','community','Review public content')",[partner]);
+ assert.equal(await run("UPDATE pileheads_marketing_partners SET stage='reviewed' WHERE id=$1 AND stage='research' RETURNING stage",[partner]),"reviewed");
+ assert.equal(await run("UPDATE pileheads_marketing_partners SET stage='active' WHERE id=$1 AND stage='research' RETURNING stage",[partner]),"");
  await psql("DELETE FROM pileheads_marketing_campaigns WHERE id="+q(secondCampaign));
  assert.equal(await run("SELECT count(*) FROM pileheads_marketing_unsubscribe_tokens WHERE token_hash=$1",[secondHash]),"1");
  await run("DELETE FROM pileheads_waitlist w USING pileheads_marketing_unsubscribe_tokens t WHERE t.token_hash=$1 AND t.email=w.email",[secondHash]);

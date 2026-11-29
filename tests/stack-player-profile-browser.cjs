@@ -27,12 +27,45 @@ async function main(){
    for(const route of ['/control-center','/growth','/commerce-admin']){
     await page.goto(base+route);await page.getByText('An authorized Google account is required.').waitFor();
     assert.equal(await page.getByRole('button',{name:'Load report'}).count(),0);
-    assert.equal(await page.getByRole('link',{name:'Open growth dashboard →'}).count(),0);
+    assert.equal(await page.getByRole('link',{name:'Open marketing dashboard →'}).count(),0);
    }
    authorized=true;
    await page.goto(base+'/control-center');await page.getByRole('heading',{name:'Control Center',exact:true}).waitFor();
-   await page.getByRole('link',{name:'Open growth dashboard →'}).click();await page.getByRole('button',{name:'Load report'}).waitFor();
+   await page.getByRole('link',{name:'Open marketing dashboard →'}).click();await page.getByRole('button',{name:'Load report'}).waitFor();
    assert.equal(await page.getByLabel('Operator token').count(),0);
+   // Admin-only marketing UI contract: route mocks, no real provider calls.
+   const campaigns=[],partners=[],experiments=[],marketingActions=[];
+   await staffContext.route('**/api/growth',async route=>{
+    const req=route.request(),b=req.postDataJSON();marketingActions.push(b.action);
+    let response={ok:true};
+    if(b.action==='marketing_status')response={...response,previewEnabled:true,workspaceEnabled:true,deliveryEnabled:false,deliverySchemaReady:false,planningReady:true,workflows:[]};
+    else if(b.action==='marketing_list')response={...response,campaigns,jobs:[],limit:100};
+    else if(b.action==='marketing_create'){assert.equal(b.workflow,'social_post');assert.equal(b.creativeFingerprint,'a'.repeat(64));campaigns.push({id:b.id,title:b.title,content:b.content,source:b.source,medium:b.medium,campaign:b.campaign,workflow:b.workflow,scheduled_for:b.scheduledFor,creative_fingerprint:b.creativeFingerprint,state:'draft',url:'https://pileheads.com/play'});}
+    else if(b.action==='marketing_planning_list')response={...response,experiments,partners,limit:100};
+    else if(b.action==='marketing_partner_create'){assert.equal(b.brand,'Example Studio');partners.push({id:b.id,brand:b.brand,channel:b.channel,next_action:b.nextAction,stage:'research'});}
+    else if(b.action==='marketing_acquisition')response={...response,available:true,groups:[],referral:{sessions:0,started:0,completed:0,invite_joins:0,invite_entries:0,inviteJoinRate:null},limitations:[]};
+    else throw Error('unexpected marketing action '+b.action);
+    await route.fulfill({json:response});
+   });
+   await page.getByRole('button',{name:'Load automation status'}).click();
+   await page.getByRole('heading',{name:'Campaign studio',exact:true}).waitFor();
+   await page.getByText('Import Creative Studio handoff',{exact:true}).click();
+   const handoff={schema:'pileheads-marketing-handoff-v1',workflow:'social_post',title:'Reviewed creative fixture',content:'Play free online.',source:'instagram',medium:'organic_social',campaign:'playtest',scheduledFor:new Date(Date.now()+86400000).toISOString(),creativeFingerprint:'a'.repeat(64)};
+   await page.getByLabel('Handoff JSON').fill(JSON.stringify(handoff));
+   await page.getByRole('button',{name:'Import copy into draft'}).click();
+   assert.equal(await page.getByRole('group',{name:'Create immutable campaign draft'}).getByLabel('Title').inputValue(),handoff.title);
+   assert.equal(marketingActions.filter(a=>a==='marketing_create').length,0,'import must not save or approve');
+   await page.getByRole('button',{name:'Save draft',exact:true}).click();
+   await page.getByText('Draft saved.',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Load acquisition report'}).click();
+   await page.getByText('Tagged player referrals',{exact:true}).waitFor();
+   await page.getByLabel('Public brand or organization label').fill('Example Studio');
+   await page.getByRole('button',{name:'Add partner',exact:true}).click();
+   await page.getByText('Partner saved.',{exact:true}).waitFor();
+   await page.getByText('Example Studio',{exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'marketing workspace must not overflow on mobile');
+   assert.ok(!marketingActions.some(a=>a.includes('dispatch')||a.includes('buffer_draft')),'no external provider action during ordinary planning');
+   await staffContext.unroute('**/api/growth');
    authorized=false;await page.reload();await page.getByText('An authorized Google account is required.').waitFor();
    console.log('PASS production admin UI: unauthorized routes, authorized Control Center and token-free Growth');
   }finally{await staffContext.close();}

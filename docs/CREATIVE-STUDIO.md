@@ -25,3 +25,6 @@ Approval requires all PNGs and explicit operator review. Scheduling creates a ma
 - punchline: two-card editorial visual, no regenerated characters.
 
 Keep copy short and use only approved RC3 masters. For gameplay puzzles, verify a real engine state and answer before creative production. For real footage and motion, use the existing playtest and brand playbook; do not generate fake reactions. No bulk content generation until individual templates receive creative approval.
+
+## Marketing Control Center handoff
+After approval, export public caption and a fingerprint reference with `node scripts/marketing-creative-handoff.cjs /private/approved-directory`. Paste the JSON into the campaign editor on /growth. Import is a new unapproved campaign draft; file hashes are validated locally, and original reviewed PNGs must be attached separately in Buffer. No private reviewer name or local media path is transferred. Never publish without reviewing the final platform preview.

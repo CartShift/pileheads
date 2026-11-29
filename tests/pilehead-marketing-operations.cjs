@@ -9,7 +9,7 @@ assert.ok(validDraft(draft));
 for(const changes of [{title:""},{title:"x\ny"},{source:"secret"},{content:"x".repeat(1601)},{id:"bad"},{scheduledFor:"bad"},{extra:"secret"},{workflow:"deck_launch"}])assert.equal(validDraft({...draft,...changes}),false);
 assert.equal(campaignUrl(draft),"https://pileheads.com/deck?utm_source=deck_updates&utm_medium=email&utm_campaign=deck_update");
 const social={...draft,workflow:"social_post",source:"instagram",medium:"organic_social",campaign:"playtest"};
-assert.ok(validDraft(social));assert.equal(campaignUrl(social),"https://pileheads.com/play?utm_source=instagram&utm_medium=organic_social&utm_campaign=playtest");
+assert.ok(validDraft(social));assert.ok(validDraft({...social,creativeFingerprint:"a".repeat(64)}));assert.equal(validDraft({...social,creativeFingerprint:"bad"}),false);assert.equal(validDraft({...draft,creativeFingerprint:"a".repeat(64)}),false);assert.equal(campaignUrl(social),"https://pileheads.com/play?utm_source=instagram&utm_medium=organic_social&utm_campaign=playtest");
 assert.equal(validDraft({...draft,source:"instagram"}),false);
 assert.match(RUN_SQL,/LIMIT 5 FOR UPDATE OF c SKIP LOCKED/);
 assert.match(RUN_SQL,/j.notice_version=\$1/);

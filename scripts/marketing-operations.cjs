@@ -9,12 +9,15 @@ const fail=(status,error)=>result(status,{ok:false,error});
 const safeText=(v,max)=>typeof v==="string"&&v===v.trim()&&v.length>=1&&v.length<=max&&!/[\x00-\x08\x0b-\x1f\x7f]/.test(v);
 const noticeValid=v=>typeof v==="string"&&/^[a-zA-Z0-9._-]{1,40}$/.test(v);
 function validDraft(b,now=Date.now()){
- if(!exact(b,["action","id","workflow","title","content","source","medium","campaign","scheduledFor"])||!uuid(b.id)||!["deck_update","social_post"].includes(b.workflow)||!safeText(b.title,100)||/[\r\n]/.test(b.title)||!safeText(b.content,1600))return false;
- if(!validCampaignAttribution(b)||Buffer.byteLength(b.content,"utf8")>3000)return false;
+ const fields=["action","id","workflow","title","content","source","medium","campaign","scheduledFor"];
+ if(b&&Object.hasOwn(b,"creativeFingerprint"))fields.push("creativeFingerprint");
+ if(!exact(b,fields)||!uuid(b.id)||!["deck_update","social_post"].includes(b.workflow)||!safeText(b.title,100)||/[\r\n]/.test(b.title)||!safeText(b.content,1600))return false;
+ if(!validCampaignAttribution(b)||Buffer.byteLength(b.content,"utf8")>2800)return false;
+ if(Object.hasOwn(b,"creativeFingerprint")&&(b.workflow!=="social_post"||typeof b.creativeFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(b.creativeFingerprint)))return false;
  if(typeof b.scheduledFor!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(b.scheduledFor))return false;
  const t=Date.parse(b.scheduledFor);return Number.isFinite(t)&&new Date(t).toISOString()===b.scheduledFor&&t>=now-300000&&t<=now+366*86400000;
 }
-const COLUMNS="id,workflow,title,content,source,medium,campaign,scheduled_for,state,created_at,approved_at";
+const COLUMNS="id,workflow,title,content,source,medium,campaign,creative_fingerprint,scheduled_for,state,created_at,approved_at";
 const JOB_COLUMNS="id,campaign_revision,workflow,state,due_at,candidate_count,created_at,finished_at";
 // Lock campaigns first in both archive and worker paths. A single atomic
 // statement both claims and completes aggregate work; no network I/O or lease
@@ -47,7 +50,7 @@ async function marketingOperation(db,env,b){
   if(!validDraft(b))return fail(400,"invalid_request");
   // A retry never overwrites an immutable revision. The caller must reload
   // after an ambiguous response, not generate a fresh UUID and retry blindly.
-  const rows=await db("INSERT INTO pileheads_marketing_campaigns(id,workflow,title,content,source,medium,campaign,scheduled_for) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO NOTHING RETURNING id",[b.id,b.workflow,b.title,b.content,b.source,b.medium,b.campaign,b.scheduledFor]);
+  const rows=await db("INSERT INTO pileheads_marketing_campaigns(id,workflow,title,content,source,medium,campaign,scheduled_for,creative_fingerprint) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(id) DO NOTHING RETURNING id",[b.id,b.workflow,b.title,b.content,b.source,b.medium,b.campaign,b.scheduledFor,b.creativeFingerprint??null]);
   return rows.length?result(201,{ok:true,id:b.id}):fail(409,"revision_exists");
  }
  if(b.action==="marketing_run"){

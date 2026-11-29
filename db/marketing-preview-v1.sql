@@ -8,12 +8,14 @@ CREATE TABLE IF NOT EXISTS pileheads_marketing_campaigns (
   source text NOT NULL CHECK (source IN ('instagram','tiktok','youtube','community','creator','player_share','deck_updates')),
   medium text NOT NULL CHECK (medium IN ('organic_social','community','creator','referral','email')),
   campaign text NOT NULL CHECK (campaign IN ('launch','playtest','round_result','deck_update')),
+  creative_fingerprint text CHECK(creative_fingerprint IS NULL OR creative_fingerprint ~ '^[a-f0-9]{64}$'),
   scheduled_for timestamptz NOT NULL,
   state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft','approved','archived')),
   created_at timestamptz NOT NULL DEFAULT now(),
   approved_at timestamptz,
   CHECK (state <> 'approved' OR approved_at IS NOT NULL),
   CHECK (state <> 'draft' OR approved_at IS NULL),
+  CHECK (workflow='social_post' OR creative_fingerprint IS NULL),
   CHECK ((workflow='deck_update' AND source='deck_updates' AND medium='email' AND campaign='deck_update') OR (workflow='social_post' AND source<>'deck_updates' AND medium<>'email' AND campaign<>'deck_update'))
 );
 CREATE INDEX IF NOT EXISTS pileheads_marketing_campaign_recent ON pileheads_marketing_campaigns(created_at DESC,id);

@@ -2,9 +2,11 @@
 import {useState} from "react";
 import MarketingWorkspace from "./marketing-workspace";
 import MarketingWeeklyReport from "./marketing-weekly-report";
+import MarketingAcquisition from "./marketing-acquisition";
+import MarketingPlanning from "./marketing-planning";
 import {marketingCampaignLink,MARKETING_SOURCES,MARKETING_MEDIUMS,MARKETING_CAMPAIGNS} from "../lib/marketing-links";
 
-type Status={ok:true;previewEnabled:boolean;workspaceEnabled:boolean;deliveryEnabled:boolean;deliverySchemaReady:boolean;workflows:{id:string;channel:string;purpose:string;state:string}[]};
+type Status={ok:true;previewEnabled:boolean;workspaceEnabled:boolean;deliveryEnabled:boolean;deliverySchemaReady:boolean;planningReady:boolean;workflows:{id:string;channel:string;purpose:string;state:string}[]};
 type Preview={ok:true;candidateCount:number;limitations:string[]};
 async function request<T>(body:object):Promise<T>{
   const response=await fetch("/api/growth",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -30,7 +32,7 @@ export default function MarketingControl(){
     }catch{setMessage("Marketing request unavailable or access denied.");}
     finally{setBusy(false);}
   }
-  return <section aria-labelledby="marketing-heading" style={{margin:"24px 0",border:"1px solid currentColor",borderRadius:12,padding:16,display:"grid",gap:12}}>
+  return <section aria-labelledby="marketing-heading" style={{margin:"24px 0",border:"1px solid currentColor",borderRadius:12,padding:16,display:"grid",gridTemplateColumns:"minmax(0,1fr)",minWidth:0,gap:12}}>
     <h2 id="marketing-heading" style={{margin:0}}>Marketing automation</h2>
     <p style={{margin:0}}>Operator planning, audience preview, approved campaigns and gated provider actions.</p>
     <div><button type="button" disabled={busy} onClick={()=>void load("status")}>Load automation status</button></div>
@@ -44,6 +46,8 @@ export default function MarketingControl(){
     </>}
     {status?.workspaceEnabled&&<MarketingWorkspace previewEnabled={status.previewEnabled} deliverySchemaReady={status.deliverySchemaReady}/>}
     <MarketingWeeklyReport/>
+    <MarketingAcquisition/>
+    {status?.planningReady&&<MarketingPlanning/>}
     <h3 style={{margin:0}}>Campaign link builder</h3>
     <p style={{margin:0}}>Use existing approved attribution categories. No additional tracking or automatic publishing.</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>

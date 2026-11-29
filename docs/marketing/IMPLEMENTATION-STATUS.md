@@ -30,3 +30,12 @@ Candidate code, not production acceptance. One PR and branch; batch changes; pre
 - Unsubscribe token records reference the subscription independently of a campaign, so cleanup of archived campaigns cannot invalidate previously issued unsubscribe links.
 - Deck campaigns expire seven days after the planned date; the worker rejects stale campaigns before claiming and before provider dispatch.
 - Weekly recommendations use explicit observation thresholds and are hypotheses, not causal findings.
+
+## Acquisition and operator planning
+- Private room invitation links carry existing fixed player_share/referral/playtest categories, and successful native sharing counts as the existing invite action. Room codes are never added to analytics payloads. Existing public result links remain unchanged. No sender identity or reward mechanism.
+- Acquisition report groups retained current-notice sessions by source, medium and campaign, with a separate tagged-player-referral aggregate and observed invitation-entry join rate. No click counts or sender/receiver matching.
+- Optional db/marketing-planning-v1.sql migration adds immutable source-comparison plans and organization/brand-level partnership pipeline. After isolated migration and scoped permissions set PILEHEAD_MARKETING_PLANNING_SCHEMA_READY=1 (existing workspace flags also required). No contact enrichment or automated outreach. Source comparisons are observational, not randomized A/B tests; the 20-denominator threshold is a descriptive heuristic, not statistical power. No report outside the 30-day retention window.
+- Creative Studio handoff: node scripts/marketing-creative-handoff.cjs <approved-private-directory>; paste returned JSON into Campaign studio. Reviewed file hashes are checked locally; the panel stores a reference fingerprint with copy, not media or approval authority. Review and approve the campaign separately; attach actual approved media in Buffer. No asset upload or automatic publishing.
+- The preview migration now includes creative_fingerprint for fresh installations. No earlier version of this unmerged migration has been applied to production. If testing an earlier version, recreate the isolated database before acceptance.
+
+Comparison plans can enter running only within their registered UTC window and close only after its end. Archive is the early-stop action. Actual randomized assignment is not implemented. The mobile browser acceptance includes mocked admin campaign import and organization pipeline, not live provider acceptance.

@@ -61,3 +61,6 @@ Pure policy tests in the existing auto-discovered test suite; then real PostgreS
 ## Status
 
 MA-00 candidate complete. MA-02/03/04/07 candidate: campaign workspace, preview and delivery queues, bounded worker, consent/suppression recheck, Resend adapter, unsubscribe and signed webhook, gated admin controls. MA-05 existing voluntary result cards and share flow reused, fixed-category campaign builder added; person-level referral attribution deferred. MA-08 approved social export and draft-only Buffer adapter. MA-09 weekly aggregate report added. MA-01/06/10 remain open for separate lifecycle consent/account linkage, provider reconciliation acceptance and commerce. See IMPLEMENTATION-STATUS.md for exact configuration, limitations and operator gates. No production migration, scheduler activation, external account changes or campaign activation. Keep all work in PR #262 and consolidate CI without disabling required checks.
+
+## Follow-up candidate
+MA-05/08/09 extended with fixed invitation referral categories, acquisition aggregates, reviewed Creative Studio copy handoff, organization partnership pipeline and observational source-comparison plans. No individual referral IDs, randomized assignment, contact-level CRM or live publication. See IMPLEMENTATION-STATUS.md for schema/rollout gates.
