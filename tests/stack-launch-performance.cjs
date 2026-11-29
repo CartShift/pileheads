@@ -13,7 +13,7 @@ async function ready(){for(let i=0;i<100;i++){try{if((await fetch(BASE+"/livez")
 // Playwright RPC time. Mutation -> two animation frames is a paint proxy,
 // not the Event Timing API, INP, production latency or hardware FPS.
 async function measureSelection(page,profile){
- await page.getByRole("button",{name:"Quick play",exact:true}).click();
+ await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
  await page.getByRole("heading",{name:"Your move."}).waitFor();
  const card=page.locator(".player-hand .card-hit").first();
  await card.waitFor();
