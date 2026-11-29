@@ -24,3 +24,8 @@ Extend the art direction to card gallery, rules, profile, leaderboard and physic
 
 ## Release gate
 No production merge until automated checks, browser screenshots and visual review pass. No new hosting or paid dependencies. Preserve mobile performance and existing WCAG behavior. The new scenery is a hand-authored vector first pass, not a finished production illustration; current mascot animation is whole-image motion, not skeletal or character-specific animation.
+
+## Reference-led visual refinement (in progress)
+- The user-supplied illustrated homepage is the visual target. Use independent extracted scenic and character fragments from the approved composition, not the entire screenshot. Real navigation, official logo, headline, CTA, rules and official card faces remain HTML/CSS and canonical assets.
+- Build extracts optimized WebP layers from a versioned artwork atlas. The current extracted DJ, Skater, Burn and static background cameos are **concept fragments**, not new RC3 card masters. Hand-traced edges and fictional props need an art cleanup pass; no changes to the playable deck.
+- The design restores the cream navigation, big centered brand mark, illustrated city, red tabletop, and deck ribbon. Existing CTA routing and funnel instrumentation are preserved. Final visual QA and real-device acceptance are required before merge.
