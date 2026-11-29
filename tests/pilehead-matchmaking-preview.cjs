@@ -13,13 +13,35 @@ assert.equal(M.config({...live,PILEHEAD_MATCHMAKING_PREVIEW_ACCOUNTS:''}).enable
 assert.equal(M.config({...live,PILEHEAD_MATCHMAKING_PREVIEW_ORIGIN:'https://www.pileheads.com',PILEHEAD_PLAYER_ORIGIN:'https://www.pileheads.com'}).enabled,false);
 for(const action of ['claim','assign','set-rating'])assert.equal(M.valid({action}),false);
 assert.equal(M.valid({action:'join',accountId:id}),false);assert.equal(M.valid({action:'cancel',ticket:offer,offer}),false);
+const Q=require('../scripts/matchmaking-queue.cjs').SQL;
 const calls=[];let allowed=true;
+async function expiredJoinRecovery(){
+ const calls=[];let attempts=0,cleared=false;
+ const service=M.createService(async(sql,args)=>{
+  calls.push(sql);
+  if(sql===Q.join)return ++attempts===1?[]:[{ticket_id:offer}];
+  if(sql===Q.status)return cleared?[]:[{expires_at:'2000-01-01T00:00:00Z'}];
+  if(sql===Q.expireOwnWaiting)cleared=true;
+  return [];
+ },M.config(e));
+ assert.deepEqual(await service.join(raw),{state:'idle'});
+ assert.deepEqual(calls,[Q.expireOffers,Q.expireWaiting,Q.join,Q.status,Q.expireOwnOffer,Q.expireOwnWaiting,Q.join,Q.status]);
+ let activeCalls=[];
+ const active=M.createService(async(sql,args)=>{
+  activeCalls.push(sql);
+  if(sql===Q.status)return [{expires_at:'2099-01-01T00:00:00Z',offer_id:offer,room_code:'ASSIGN01'}];
+  return [];
+ },M.config(e));
+ assert.equal((await active.join(raw)).state,'assigned');
+ assert.ok(!activeCalls.includes(Q.expireOwnOffer)&&!activeCalls.includes(Q.expireOwnWaiting));
+}
 const service={authorize:async token=>token===raw&&allowed?id:null,quota:async()=>true,status:async()=>({state:'idle'}),tick:async()=>{calls.push('tick');return {state:'waiting'}},join:async()=>{calls.push('join');return {state:'waiting'}},accept:async(_,x)=>{calls.push(x);return {state:'assigned'}},cancel:async()=>({state:'idle'}),release:async()=>({state:'idle'}),recover:async()=>({code:'ASSIGN01',seat:0,session:'b'.repeat(43)})};
 async function call(handler,{method='POST',input={action:'status'},cookie='__Host-pileheads_account='+raw,headers={}}={}){
  const req=Readable.from([JSON.stringify(input)]);Object.assign(req,{method,headers:{origin,'content-type':'application/json',cookie,...headers},body:input});
  const res={headers:{},setHeader(k,v){this.headers[k]=v},end(v){this.body=JSON.parse(v)}};await handler(req,res);return res;
 }
 (async()=>{
+ await expiredJoinRecovery();
  const off=await call(M.createHandler({enabled:false},null),{method:'GET'});assert.deepEqual(off.body,{available:false});
  const h=M.createHandler(M.config(e),service);
  const read=await call(h,{method:'GET'});assert.equal(read.body.status.state,'idle');assert.match(read.headers['Cache-Control'],/no-store/);assert.deepEqual(calls,[]);
