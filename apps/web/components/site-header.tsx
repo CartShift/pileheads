@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./scene-link";
 import CampaignPlayLink from "./campaign-play-link";
 
 export type SiteRoute = "/" | "/play" | "/quick-play" | "/how-to-play" | "/deck" | "/profile" | "/strategy" | "/guides/shithead-vs-pileheads" | "/shop";

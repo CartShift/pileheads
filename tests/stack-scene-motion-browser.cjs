@@ -11,6 +11,14 @@ async function installRecorder(context, preference) {
   await context.addInitScript(({ preference, prefix }) => {
     if (preference) localStorage.setItem("stack-motion-level-v1", preference);
     window.__sceneMotionLog = [];
+    window.__nativeCutLog = [];
+    const start = document.startViewTransition?.bind(document);
+    if (start) document.startViewTransition = (...args) => {
+      const transition = start(...args);
+      window.__nativeCutLog.push("started");
+      transition.ready.then(() => window.__nativeCutLog.push("ready"), () => window.__nativeCutLog.push("skipped"));
+      return transition;
+    };
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...args) {
       const animation = animate.apply(this, args);
@@ -45,7 +53,9 @@ async function exercise(browser, base, { width, reducedMotion, preference }) {
     await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
-    if (!reduced) await expectMotion(page, "route-title");
+    if (!reduced) {
+      await page.waitForFunction(() => window.__sceneMotionLog.includes("pileheads-scene:route-title") || window.__nativeCutLog.includes("ready"));
+    } else assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
     await page.goBack();
     await page.getByTestId("official-home").waitFor();
     await page.goForward();
@@ -85,7 +95,11 @@ async function exercise(browser, base, { width, reducedMotion, preference }) {
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await hand.first().waitFor();
 
-    if (reduced) assert.deepEqual(await page.evaluate(() => window.__sceneMotionLog), [], "reduced mode cannot run scene animations");
+    if (reduced) {
+      assert.deepEqual(await page.evaluate(() => window.__sceneMotionLog), [], "reduced mode cannot run scene animations");
+      assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), [], "reduced mode cannot start native cuts");
+    }
+    assert.equal(await page.locator("html").getAttribute("data-scene-cut"), null, "native snapshot state is cleaned up");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "scene motion must not cause horizontal overflow");
     assert.deepEqual(errors, [], "no client errors");
     if (!reduced) {

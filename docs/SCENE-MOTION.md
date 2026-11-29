@@ -51,3 +51,17 @@ Next router.push calls; those APIs cannot safely promise a committed React
 tree, and snapshot overlays must not interfere with live gameplay. This
 implementation is an enhancement to the existing motion system, not a
 replacement for card choreography or the separate visual redesign.
+
+## Cinematic public scene cuts (v2)
+
+Selected Next links (masthead, title-screen CTAs and campaign play links) now
+opt into a true same-document browser View Transition when available. The
+browser captures the previous scene and reveals the new chapter through a
+comic-panel cut; entering the lobby has a distinct upward table cut, and
+returning home reverses the direction. The title-screen logo is a named shared
+element. The committed-route observer releases the browser update; after a
+220 ms budget a slow route skips the snapshot and uses normal entrances.
+Public links retain ordinary Next navigation when unsupported, reduced motion,
+private invitation, active table, hash or external destination. No game state
+is wrapped in a native snapshot. Browser history stays native. The existing
+Playwright scenarios exercise real routes, fallback, reduced motion and cleanup.

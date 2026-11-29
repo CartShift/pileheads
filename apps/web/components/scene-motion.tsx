@@ -7,7 +7,7 @@ type MotionLevel = "reduced" | "balanced" | "full";
 type LogoOrigin = { destination: string; rect: DOMRect; capturedAt: number };
 
 const preferenceKey = "stack-motion-level-v1";
-const logoSelector = ".pileheads-masthead .stack-site-brand img, .game-header .stack-site-brand img";
+const logoSelector = "[data-scene-logo], .pileheads-masthead .stack-site-brand img, .game-header .stack-site-brand img";
 const panelSelector = ".game-modal, .react-pile-panel";
 const settle = "cubic-bezier(.16, 1, .3, 1)";
 const animationPrefix = "pileheads-scene:";
@@ -29,12 +29,95 @@ function motionLevel(): MotionLevel {
   return "balanced";
 }
 
+type NativeCut = {
+  destination: string;
+  transition: ViewTransition | null;
+  release: () => void;
+  timer: ReturnType<typeof setTimeout>;
+  committed: boolean;
+};
+let activeCut: NativeCut | null = null;
+const publicScenes = new Set(["/", "/play", "/quick-play", "/how-to-play", "/deck", "/profile", "/shop", "/strategy", "/guides/shithead-vs-pileheads", "/deck-updates"]);
+
+function clearCut(cut: NativeCut, skip: boolean) {
+  clearTimeout(cut.timer);
+  cut.release();
+  if (skip) cut.transition?.skipTransition();
+  if (activeCut === cut) {
+    activeCut = null;
+    delete document.documentElement.dataset.sceneCut;
+  }
+}
+
+/** Native scene cuts are opt-in for public links. Never snapshot an active game,
+ * an invitation or a private/admin view. Slow routes fall back immediately to
+ * the ordinary committed-route entrance instead of holding a frozen document. */
+export function beginSceneNavigation(href: string, navigate: () => void): boolean {
+  if (motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
+      document.querySelector(".game-table-shell") ||
+      document.querySelector('[aria-label="Pause scene motion"]:checked')) return false;
+  const from = routeKey(location.pathname);
+  const target = new URL(href, location.href);
+  const destination = routeKey(target.pathname);
+  if (target.origin !== location.origin || target.hash || from === destination ||
+      !publicScenes.has(from) || !publicScenes.has(destination) ||
+      target.searchParams.has("room") || target.searchParams.has("match")) return false;
+
+  if (activeCut) clearCut(activeCut, true);
+  let release = () => {};
+  const committed = new Promise<void>(resolve => { release = resolve; });
+  let started = false;
+  const run = () => {
+    if (started) return;
+    started = true;
+    navigate();
+  };
+  document.documentElement.dataset.sceneCut =
+    destination === "/" ? "return" : destination === "/play" ? "table" : "chapter";
+  const cut: NativeCut = {
+    destination, transition: null, release, committed: false,
+    timer: setTimeout(() => {
+      if (activeCut !== cut || cut.committed) return;
+      clearCut(cut, true);
+      // The callback normally already ran. If the browser did not start it,
+      // still complete this navigation exactly once.
+      run();
+    }, 220),
+  };
+  activeCut = cut;
+  try {
+    cut.transition = document.startViewTransition(() => {
+      if (activeCut !== cut) return;
+      run();
+      return committed;
+    });
+    void cut.transition.ready.catch(() => {});
+    void cut.transition.updateCallbackDone.catch(() => {});
+    void cut.transition.finished.then(
+      () => clearCut(cut, false), () => clearCut(cut, false),
+    );
+  } catch {
+    clearCut(cut, true);
+    run();
+  }
+  return true;
+}
+
+function completeSceneNavigation(pathname: string): boolean {
+  const cut = activeCut;
+  if (!cut || cut.destination !== pathname) return false;
+  cut.committed = true;
+  clearTimeout(cut.timer);
+  cut.release();
+  return true;
+}
+
 function mainElement() {
   return document.querySelector<HTMLElement>("main");
 }
 
 function logoElement(main: HTMLElement | null) {
-  return main?.querySelector<HTMLImageElement>(logoSelector) ?? null;
+  return main?.querySelector<HTMLImageElement>("[data-scene-logo]") ?? main?.querySelector<HTMLImageElement>(logoSelector) ?? null;
 }
 
 function visibleRect(element: Element | null): DOMRect | null {
@@ -46,7 +129,7 @@ function visibleRect(element: Element | null): DOMRect | null {
 
 /**
  * Presentation-only navigation and scene choreography.
- * Never intercept navigation, delay input, or subscribe to game state.
+ * Native cuts are explicitly scoped to public links; no game action is intercepted.
  * Existing move/deal/result animations retain ownership of card movement.
  */
 export default function SceneMotion() {
@@ -73,7 +156,10 @@ export default function SceneMotion() {
     function syncPreference() {
       const level = motionLevel();
       document.documentElement.dataset.pileheadsMotion = level;
-      if (level === "reduced") cancelAnimations();
+      if (level === "reduced") {
+        cancelAnimations();
+        if (activeCut) { activeCut.transition?.skipTransition(); activeCut.release(); }
+      }
       return level;
     }
 
@@ -146,14 +232,18 @@ export default function SceneMotion() {
       }
       // The title and art move independently; the world/background stays put.
       const heading = main.querySelector("h1");
-      lift(heading, "route-title", 12, 280);
+      lift(heading, "route-title", 22, 380);
+      reveal(heading, "route-title-ink", .65, 280);
       const description = heading?.parentElement?.querySelector("p");
       if (description) lift(description, "route-description", 7, 280, 24);
       // Leave the Pile City environment stationary; settle its foreground.
       const artGroup = main.querySelector(
         "[data-scene-layer='characters'], .lobby-art, [class*='heroArt'], [class*='heroComposition']",
       );
-      lift(artGroup, "route-art", 10, 340, 32);
+      if (!main.querySelector('[aria-label="Pause scene motion"]:checked')) {
+        lift(artGroup, "route-art", 21, 440, 36);
+        reveal(artGroup, "route-art-ink", .78, 340, 36);
+      }
       const optionTitle = main.querySelector(".entry-options > h2");
       if (optionTitle !== heading) lift(optionTitle, "route-options", 8, 260, 25);
       // Choice cards are already actionable: ink reveal only, no hitbox movement.
@@ -166,14 +256,17 @@ export default function SceneMotion() {
       if (!main) return;
       lift(main.querySelector(".game-meta h1"), "table-title", 8, 240);
       // Opacity only: never change table or card hit geometry during a deal.
-      reveal(main.querySelector(".tabletop"), "table-reveal", .88, 260);
+      reveal(main.querySelector(".tabletop"), "table-reveal", .74, 320);
+      // Printed wood and felt layers arrive independently; never move hitboxes.
+      reveal(main.querySelector(".table-texture"), "table-felt", .3, 380);
+      reveal(main.querySelector(".arena-engraving, .arena-wood"), "table-ink", .15, 440);
     }
 
     function revealPanel(panel: Element) {
       if (revealedPanels.has(panel)) return;
       revealedPanels.add(panel);
-      lift(panel, "panel", 9, 220);
-      reveal(panel, "panel-ink", .88, 180);
+      lift(panel, "panel", 14, 260);
+      reveal(panel, "panel-ink", .76, 220);
     }
 
     function updateScene() {
@@ -252,9 +345,12 @@ export default function SceneMotion() {
 
     syncPreference();
     if (routeChanged) {
-      entrance();
-      if (origin && origin.destination === pathname && performance.now() - origin.capturedAt < 2000) {
-        animateLogo(origin.rect);
+      const native = completeSceneNavigation(pathname);
+      if (!native) {
+        entrance();
+        if (origin && origin.destination === pathname && performance.now() - origin.capturedAt < 2000) {
+          animateLogo(origin.rect);
+        }
       }
     }
     // A cold load remains entirely static for first paint/LCP.
@@ -274,6 +370,8 @@ export default function SceneMotion() {
     }
     window.addEventListener("storage", onStorage);
     window.addEventListener("pageswap", skipNativeIfReduced);
+    function onHistory() { if (activeCut) clearCut(activeCut, true); }
+    window.addEventListener("popstate", onHistory);
 
     return () => {
       mainObserver?.disconnect();
@@ -284,6 +382,7 @@ export default function SceneMotion() {
       media.removeEventListener("change", syncPreference);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("pageswap", skipNativeIfReduced);
+      window.removeEventListener("popstate", onHistory);
     };
   }, [pathname]);
 
