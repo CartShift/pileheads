@@ -3,10 +3,10 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
 
 type Mode="local"|"online";
-type ProductEvent="game_open"|"game_start"|"game_complete"|"rematch_start"|"room_created"|"room_joined"|"invite_copied"|"invite_shared"|"result_shared";
+type ProductEvent="game_open"|"game_start"|"game_complete"|"rematch_start"|"room_created"|"room_joined"|"invite_copied"|"invite_shared"|"result_shared"|"tutorial_begin"|"tutorial_complete"|"login"|"sign_up";
 type Payload={event:ProductEvent;mode?:Mode};
 const Core=require("./ga4-core.cjs") as {analyticsConfig:(id?:string,enabled?:string)=>{id:string;enabled:boolean;privacy:string};isProductionHost:(host:string)=>boolean};
-const Game=require("./ga4-gameplay.cjs") as {payload:(event:ProductEvent,mode?:Mode)=>Payload|null};
+const Game=require("./ga4-gameplay.cjs") as {payload:(event:ProductEvent,mode?:Mode)=>Payload|null;routeForEvent:(event:ProductEvent)=>string|null};
 const cfg=Core.analyticsConfig(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,process.env.NEXT_PUBLIC_GA4_ENABLED);
 const consentStorage="pileheads-game-analytics-v1";
 const marketingConsentStorage="pileheads-ga4-consent-v1";
@@ -23,13 +23,14 @@ function clearCookiesIfUnused(){
 export function useGameAnalytics(){
   const path=usePathname();
   const [available,setAvailable]=useState(false);
+  const [hydrated,setHydrated]=useState(false);
   const [choice,setChoice]=useState<Choice|null>(null);
   const allowed=useRef(false);
   const frame=useRef<HTMLIFrameElement|null>(null);
   const ready=useRef(false);
   const queue=useRef<Payload[]>([]);
   const emit=useCallback((event:ProductEvent,mode?:Mode)=>{
-    if(!allowed.current||!cfg.enabled||location.pathname.replace(/\/+$/,"")!=="/play"||!Core.isProductionHost(location.hostname))return;
+    if(!allowed.current||!cfg.enabled||location.pathname.replace(/\/+$/,"")!==Game.routeForEvent(event)||!Core.isProductionHost(location.hostname))return;
     const value=Game.payload(event,mode);
     if(!value)return;
     if(ready.current&&frame.current?.contentWindow)
@@ -43,6 +44,7 @@ export function useGameAnalytics(){
     old?.remove();
   },[]);
   useEffect(()=>{
+    setHydrated(true);
     if(!cfg.enabled||!Core.isProductionHost(location.hostname))return;
     setAvailable(true);
     function apply(value:string|null){
@@ -56,7 +58,8 @@ export function useGameAnalytics(){
     return()=>{window.removeEventListener("storage",sync);close();};
   },[close]);
   useEffect(()=>{
-    if(!available||choice!=="granted"||path?.replace(/\/+$/,"")!=="/play")return;
+    const route=path?.replace(/\/+$/,"");
+    if(!available||choice!=="granted"||(route!=="/play"&&route!=="/profile"))return;
     allowed.current=true;
     ready.current=false;
     queue.current=[];
@@ -68,7 +71,7 @@ export function useGameAnalytics(){
     function receive(e:MessageEvent){
       if(e.origin!==location.origin||e.source!==el.contentWindow||!allowed.current)return;
       if(e.data?.type==="pileheads-game-ready"){
-        el.contentWindow?.postMessage({type:"pileheads-game-init",id:cfg.id},location.origin);
+        el.contentWindow?.postMessage({type:"pileheads-game-init",id:cfg.id,route},location.origin);
       }else if(e.data?.type==="pileheads-game-initialized"&&!ready.current){
         ready.current=true;
         const pending=queue.current.splice(0);
@@ -77,7 +80,7 @@ export function useGameAnalytics(){
     }
     window.addEventListener("message",receive);
     document.body.appendChild(el);
-    emit("game_open");
+    if(route==="/play")emit("game_open");
     return()=>{window.removeEventListener("message",receive);close();};
   },[available,choice,path,emit,close]);
   const choose=useCallback((next:Choice)=>{
@@ -85,13 +88,13 @@ export function useGameAnalytics(){
     try{localStorage.setItem(consentStorage,next);}catch{}
     setChoice(next);
   },[close]);
-  return {available,choice,active:available&&choice==="granted",choose,emit};
+  return {available,hydrated,choice,active:available&&choice==="granted",choose,emit};
 }
 export function GameAnalyticsConsent({analytics}:{analytics:ReturnType<typeof useGameAnalytics>}){
   if(!analytics.available)return null;
   return <section aria-label="Optional Google gameplay analytics" style={{padding:12,border:"1px solid currentColor",borderRadius:8,margin:"10px 0",maxWidth:540}}>
     <strong>Optional gameplay analytics</strong>
-    <p>Allow Google Analytics to measure game starts, completions, rematches and successful room or share actions. No room codes, player names or cards are sent as event parameters. This is separate from website and first-party session measurement. Playing does not require consent.</p>
+    <p>Allow Google Analytics to measure game starts, completions, rematches, practice drills, successful room or share actions and successful account sign-ins or registrations. No room codes, player names, cards or account identifiers are sent as event parameters. This is separate from website and first-party session measurement. Playing does not require consent.</p>
     <p><a href={cfg.privacy} target="_blank" rel="noreferrer">Privacy notice</a></p>
     {analytics.active?<button type="button" className="secondary-button" onClick={()=>analytics.choose("denied")}>Stop gameplay analytics</button>:<><button type="button" className="secondary-button" onClick={()=>analytics.choose("granted")}>Allow gameplay analytics</button>{analytics.choice===null&&<button type="button" className="learn-button" onClick={()=>analytics.choose("denied")}>Reject gameplay analytics</button>}</>}
   </section>;

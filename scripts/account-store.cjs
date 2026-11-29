@@ -49,11 +49,12 @@ function createAccountStore(query,{uuid=crypto.randomUUID,token=()=>crypto.rando
   async loginVerifiedIdentity(identity,previousToken){
    const subject=validateIdentity(identity),fresh=token(),freshDigest=digest(fresh),oldDigest=digest(previousToken);
    if(!freshDigest||freshDigest===oldDigest)throw Error('session rotation failed');
-   const [account]=await query(SQL.login,[uuid(),subject,freshDigest,oldDigest]);
+   const candidateId=uuid();
+   const [account]=await query(SQL.login,[candidateId,subject,freshDigest,oldDigest]);
    if(!account)throw Error('account session not created');
    // The future server adapter must put token in an HttpOnly Secure cookie,
    // never return it in JSON, logs, URLs, telemetry or localStorage.
-   return {token:fresh,account};
+   return {token:fresh,account,registered:account.id===candidateId};
   },
   async find(raw){
    const key=digest(raw);if(!key)return null;

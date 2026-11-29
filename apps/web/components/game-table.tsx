@@ -127,6 +127,7 @@ export default function GameTable() {
   const gameAnalytics=useGameAnalytics();
   const emitGameAnalytics=gameAnalytics.emit;
   const autoStartAnalyticsKey=useRef<string|null>(null);
+  const tutorialAnalyticsRun=useRef<object|null>(null);
   const [mode, setMode] = useState<Mode>("home");
   const [offlineNetwork,setOfflineNetwork]=useState(false);
   useEffect(()=>{
@@ -602,6 +603,12 @@ export default function GameTable() {
   const roundSample={key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill};
   const roundFunnel=useRoundFunnel(roundSample);
   const gaRound=useGa4RoundObserver({...roundSample,drill:!!drill||!!g?.tournamentWithdrawal},mode,gameAnalytics,autoStartAnalyticsKey);
+  useEffect(()=>{
+    if(!gameAnalytics.active||!drill){tutorialAnalyticsRun.current=null;return;}
+    if(tutorialAnalyticsRun.current===drill&&g?.phase==="over"){
+      tutorialAnalyticsRun.current=null;emitGameAnalytics("tutorial_complete","local");
+    }
+  },[gameAnalytics.active,drill,g?.phase,emitGameAnalytics]);
   useEffect(() => {
     const move = g?.moves ?? 0;
     const previous = blindMotionCursor.current;
@@ -771,7 +778,10 @@ export default function GameTable() {
     const game=Drills.buildDrill(Engine,id);
     roomEpoch.current++;
     freshDealKey.current=null;
-    setDrill({id,startMove:game.moves}); setPracticeMode(true); setCoachDismissed(false);
+    const run={id,startMove:game.moves};
+    tutorialAnalyticsRun.current=gameAnalytics.active?run:null;
+    if(gameAnalytics.active)emitGameAnalytics("tutorial_begin","local");
+    setDrill(run); setPracticeMode(true); setCoachDismissed(false);
     localRef.current=game; undoRef.current=null; setUndoAvailable(false);
     setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null); setNeedsTarget(false); setNotice("");
   }

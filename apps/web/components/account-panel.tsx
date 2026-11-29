@@ -6,6 +6,8 @@ import {ProfileEditor,ProfileLoading} from "./profile-hq-controls";
 import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
 import PlayerProgression from "./player-progression";
+import {useGameAnalytics,GameAnalyticsConsent} from "../lib/use-game-analytics";
+const AuthAnalytics=require("../lib/ga4-auth.cjs") as {marker:string;outcome:(status:string|null,startedAt:string|null,hasProfile:boolean,active:boolean)=>"sign_up"|"login"|null};
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
 type Result={enabled:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
@@ -21,6 +23,8 @@ function validated(value:Result):Result{
 }
 export default function AccountPanel(){
  const router=useRouter(),lock=useRef(false);
+ const analytics=useGameAnalytics();
+ const {active,hydrated,emit}=analytics;
  const [data,setData]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[name,setName]=useState(""),[confirm,setConfirm]=useState(false),[saved,setSaved]=useState(false),[editing,setEditing]=useState(false);
  async function update(action?:Action){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setSaved(false);
@@ -29,6 +33,7 @@ export default function AccountPanel(){
    if(action?.action==="login"){
     const url=new URL(response.url);
     if(url.origin!=="https://accounts.google.com"||url.pathname!=="/o/oauth2/v2/auth")throw Error("invalid sign-in destination");
+    try{if(active)sessionStorage.setItem(AuthAnalytics.marker,String(Date.now()));else sessionStorage.removeItem(AuthAnalytics.marker);}catch{}
     window.location.assign(url.href);return;
    }
    const next=validated(response);setData(next);setConfirm(false);
@@ -44,6 +49,17 @@ export default function AccountPanel(){
    if(login==="failed"||login==="unavailable")setError("Sign-in was not completed. You can try again.");
   });
  },[]);
+ useEffect(()=>{
+  if(!hydrated||!data)return;
+  const url=new URL(location.href),status=url.searchParams.get("login");
+  if(!status)return;
+  let startedAt:string|null=null;
+  try{startedAt=sessionStorage.getItem(AuthAnalytics.marker);sessionStorage.removeItem(AuthAnalytics.marker);}catch{}
+  const event=AuthAnalytics.outcome(status,startedAt,!!data.profile,active);
+  if(event)emit(event);
+  // The callback status is a one-time UI hint, not an identifier.
+  if(status==="success"||status==="registered"){url.searchParams.delete("login");history.replaceState(null,"",url.pathname+url.search+url.hash);}
+ },[hydrated,data,active,emit]);
  function play(){
   if(!data?.profile)return;
   try{localStorage.setItem("stack-next-display-name",data.profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined");router.push("/play");}
@@ -84,6 +100,7 @@ export default function AccountPanel(){
     {confirm?<div className="hq-confirm"><p>Delete your account, saved personal history, progression and every signed-in session? Your local games and guest profile are separate.</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>
    </section>
   </>}
+  <GameAnalyticsConsent analytics={analytics}/>
   {data?.privacyUrl&&<p className="hq-privacy"><a href={data.privacyUrl}>Privacy notice</a> · Your information stays under your control.</p>}
  </section>;
 }
