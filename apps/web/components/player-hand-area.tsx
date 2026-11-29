@@ -59,7 +59,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
             role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} cards`}>
             <div className={`player-hand ${handCount ? expanded ? "is-spread" : "is-adaptive" : "is-empty"}`}
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
-              data-hand-columns={handColumns}>
+              data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>
               {handCards.map((card, index) =>
                 <PlayingCard key={card.id} card={card}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}
