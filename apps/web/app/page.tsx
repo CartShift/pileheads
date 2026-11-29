@@ -35,16 +35,14 @@ const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
   return <main className={styles.home + " " + polish.refined + " " + scene.home} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
     <a href="#main-content" className={styles.skip}>Skip to content</a>
-    <SiteHeader current="/" />
+    <SiteHeader current="/" titleScreen/>
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
       <div className={scene.stage} data-testid="pile-city-stage">
         <div className={scene.scenery} aria-hidden="true" data-scene-layer="environment">
           <picture><source media="(max-width: 600px)" srcSet="/stack-media/pile-city/environment-mobile.webp"/><img src="/stack-media/pile-city/environment.webp" width={1600} height={900} alt="" fetchPriority="high" draggable={false}/></picture>
         </div>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
-          <img className={scene.explorer} src="/stack-media/stack-home-explorer-web-desktop.webp" width={600} height={753} alt="" data-scene-character="explorer" draggable={false}/>
-          <img className={scene.chef} src="/stack-media/universe/character-three-chef.webp" width={508} height={520} alt="" data-scene-character="chef" draggable={false}/>
-          <img className={scene.royals} src="/stack-media/universe/character-ten-victory.webp" width={360} height={325} alt="" data-scene-character="royals" draggable={false}/>
+          {([["zen",349,359],["hero",327,365],["ghost",296,192],["chef",289,412],["skater",350,418],["dj",307,399],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name==="hero"?"heroMascot":name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" draggable={false}/>)}
           <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
@@ -54,7 +52,7 @@ export default function HomePage() {
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
           <p className={scene.description}>A little strategy. A lot of chaos.</p>
           <div className={scene.actions}><Button href="/play">Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
-          <div className={scene.facts}><span>2–5 players</span><span>Free online</span><span>No account</span></div>
+
         </div>
         <label className={scene.motionControl}><input type="checkbox"/> Pause scene motion</label>
       </div>
@@ -65,7 +63,7 @@ export default function HomePage() {
       </div>
     </section>
     <section className={styles.benefits + " " + polish.paperEdge} aria-labelledby="why-stack">
-      <p className={scene.originalTagline}>ONE PILE. ONE LOSER.</p><h2 id="why-stack">Why PILEHEADS?</h2><div className={styles.benefitGrid}>
+      <p className={scene.originalTagline}>ONE PILE. ONE LOSER. <span>2–5 players · Free online · No account</span></p><h2 id="why-stack">Why PILEHEADS?</h2><div className={styles.benefitGrid}>
         <article><span aria-hidden="true"><BenefitIcon kind="bolt"/></span><div><h3>Easy to learn</h3><p>Match or beat the pile. Empty your hand.</p></div></article>
         <article><span aria-hidden="true"><BenefitIcon kind="friends"/></span><div><h3>Better together</h3><p>Send the pile to a friend with DUMP.</p></div></article>
         <article><span aria-hidden="true"><BenefitIcon kind="repeat"/></span><div><h3>One more round</h3><p>One last card can change everything.</p></div></article>
