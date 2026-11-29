@@ -5,6 +5,7 @@ const OIDC=require('./google-oidc.cjs');
 const Runtime=require('./runtime-config.cjs');
 const PrivateHistory=require('./private-history.cjs');
 const Progression=require('./player-progression.cjs');
+const Friends=require('./player-friends.cjs');
 const SESSION='__Host-pileheads_account',FLOW='__Host-pileheads_oauth',TTL=30*86400;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 function cookie(header,name){
@@ -24,6 +25,7 @@ function validAction(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return false;
  const n=Object.keys(input).length;
  if(['login','logout','import_guest','history','progression'].includes(input.action))return n===1;
+ if(typeof input.action==='string'&&input.action.startsWith('friend-'))return Friends.validAction(input);
  if(input.action==='delete')return n===2&&input.confirm===true;
  if(input.action==='preferences'&&n===3){try{preferences(input);return true}catch{return false}}
  return false;
@@ -57,8 +59,8 @@ function configuration(env){
  const enabled=configured&&(openRegistration||pilotReady)&&Boolean(privacyUrl)&&env.PILEHEAD_ACCOUNT_ENABLED==='1'&&Boolean(clientId&&clientSecret&&flowSecret?.length>=32);
  return {configured,enabled,origin,privacyUrl,clientId,clientSecret,flowSecret,openRegistration,pilotEmails:!openRegistration&&pilotValid?pilotEmails:[],pilotEmailHashes:!openRegistration&&hashValid?pilotEmailHashes:[]};
 }
-function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
- const result=row=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row)});
+function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,friends=async()=>({ok:false}),friendsEnabled=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
+ const result=row=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled)});
  const session=req=>{const value=cookie(req.headers.cookie,SESSION);return TOKEN.test(value||'')?value:null};
  async function api(req,res){
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return reply(res,405,{ok:false})}
@@ -103,6 +105,11 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
     setCookie(res,SESSION,'',0);return reply(res,200,result(null));
    }
    if(!config.enabled)return reply(res,503,{ok:false});
+   if(b.action.startsWith('friend-')){
+    if(!friendsEnabled)return reply(res,503,{ok:false});
+    if(!await store.find(raw))return reply(res,401,{ok:false});
+    const result=await friends(raw,b);return reply(res,result.ok?200:409,result);
+   }
    if(b.action==='preferences'){
     const row=await store.preferences(raw,b);if(!row)return reply(res,401,{ok:false});return reply(res,200,result(row));
    }
@@ -146,8 +153,9 @@ const progression=async raw=>{
  db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);
  return Progression.snapshot((await db.query(Progression.SQL.read,[key]))[0]);
 };
+const friends=Friends.createFriends((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const rates={allowRead:limiter(300),allowWrite:limiter(90),allowLogin:limiter(30)};
-function handlersFor(env){return createHandlers({config:configuration(env),store,history,historyConfigured:PrivateHistory.configured(env),progression,progressionConfigured:Progression.configured(env),...rates})}
+function handlersFor(env){return createHandlers({config:configuration(env),store,history,historyConfigured:PrivateHistory.configured(env),progression,progressionConfigured:Progression.configured(env),friends,friendsEnabled:env.PILEHEAD_FRIENDS_ENABLED==='1'&&env.PILEHEAD_FRIENDS_SCHEMA_READY==='1',...rates})}
 const handlers={
  api:async(req,res)=>handlersFor(await Runtime.load()).api(req,res),
  callback:async(req,res)=>handlersFor(await Runtime.load()).callback(req,res)

@@ -1865,11 +1865,11 @@ async function unifiedNavigationScenario(browser) {
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
     try {
       const page=await context.newPage();
-      for (const route of ["/","/how-to-play","/deck","/play","/profile","/quick-play"]) {
+      for (const route of ["/","/how-to-play","/deck","/play","/profile","/quick-play","/shop"]) {
         await page.goto(WEB+route);
         const nav=page.getByRole("navigation",{name:"Main navigation"});
         assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),["Play online","Quick Play","How to play","The deck","Profile"]);
+        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),["Play online","Quick Play","How to play","The deck","Shop","Profile"]);
         assert.equal(await nav.locator('[aria-current="page"]').count(),1);
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);

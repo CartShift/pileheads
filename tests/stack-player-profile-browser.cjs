@@ -91,7 +91,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null;const accountActions=[];
+    let account=null;const accountActions=[],friendActions=[];let friendConnected=false;const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -101,6 +101,15 @@ async function main(){
        {playedAt:'2026-11-27T18:00:00Z',round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
        {playedAt:'2026-11-26T18:00:00Z',round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
+      if(input.action.startsWith('friend-')){
+       assert.ok(account);friendActions.push(input.action);
+       if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:'2026-11-30T00:00:00Z'}});
+       if(input.action==='friend-revoke')return route.fulfill({json:{ok:true}});
+       if(input.action==='friend-accept'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
+       if(input.action==='friend-list')return route.fulfill({json:{ok:true,friends:friendConnected?[{id:friendId,name:'Table Friend',connectedAt:'2026-11-29T00:00:00Z'}]:[],next:null}});
+       if(input.action==='friend-remove'){assert.equal(input.id,friendId);friendConnected=false;return route.fulfill({json:{ok:true}})}
+       throw Error('unexpected friend action');
+      }
       accountActions.push(input.action);
       if(input.action==='login')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({url:'https://accounts.google.com/o/oauth2/v2/auth?state=synthetic'})});
       if(input.action==='preferences'){assert.ok(account);account={...account,name:input.name,deck:input.deck}}
@@ -108,7 +117,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account)})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -131,7 +140,11 @@ async function main(){
     const progress=section.getByRole('region',{name:'Player progression'});
     await progress.getByText('50 XP',{exact:true}).waitFor();assert.equal(await progress.locator('progress').getAttribute('value'),'50');
     assert.equal(await progress.getByText('Unlocked',{exact:true}).count(),2);
+    await progress.getByText('20 more rewarded rounds to unlock.').waitFor();
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
+    await savedHistory.getByText('Three rounds in seven days',{exact:true}).waitFor();
+    await savedHistory.getByText('First-out rate',{exact:true}).waitFor();
+    await savedHistory.getByText('All-human rounds',{exact:true}).waitFor();
     await savedHistory.getByText('Tournament round 2/3',{exact:false}).waitFor();
     assert.equal(await savedHistory.locator('ol li').count(),2);
     assert.ok((await savedHistory.innerText()).includes('2 humans · 1 bot'));
@@ -142,6 +155,25 @@ async function main(){
     assert.equal(await savedHistory.locator('ol li').count(),1);
     await savedHistory.getByRole('button',{name:'All rounds'}).click();
     assert.equal(await savedHistory.locator('ol li').count(),2);
+    const crew=section.getByRole('region',{name:'Friends'});
+    await crew.getByRole('button',{name:'Create friend code'}).waitFor();
+    assert.deepEqual(friendActions,[],'profile opening must not create invitations or load connections automatically');
+    if(width===360){
+     await crew.getByRole('button',{name:'Create friend code'}).click();
+     await crew.getByLabel('Private friend code').waitFor();
+     assert.equal(await crew.getByLabel('Private friend code').inputValue(),friendCode);
+     await crew.getByRole('button',{name:'Revoke code'}).click();
+     await crew.getByText('Invite revoked.').waitFor();
+     assert.equal(await crew.getByLabel('Private friend code').count(),0);
+     await crew.getByLabel("Enter a friend's code").fill(friendCode);
+     await crew.getByRole('button',{name:'Connect friend'}).click();
+     await crew.getByText('Friend connected. Refresh your list.').waitFor();
+     await crew.getByRole('button',{name:'Load friends'}).click();
+     await crew.getByRole('button',{name:'Remove Table Friend'}).click();
+     await crew.getByText('Friend removed.').waitFor();
+     assert.deepEqual(friendActions,['friend-invite','friend-revoke','friend-accept','friend-list','friend-remove']);
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'friends panel fits viewport');
     if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-in-'+width+'.png'),fullPage:true,animations:'disabled'});
     await section.getByText('More profile options',{exact:true}).click();
     await section.getByRole('button',{name:'Copy guest preferences to account'}).click();
