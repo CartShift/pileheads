@@ -96,3 +96,6 @@ Same isolated checkout and ARM64 Node 24 runtime. Five synthetic revisions per r
 
 ### Targeted API regression on Node 24
 All eight suites passed on the same checkout with stripped application credentials: online authoritative API (84 assertions including overlapping bot SLAM/human turn, SNAP/next turn and duplicate SNAP CAS; mock database), matchmaking preview, assignment, queue, settlement, realtime contract, room reconciliation and runtime config. Two expected backend failure log lines occurred during the passing online regression. No local psql/postgres executable found; actual transactional PostgreSQL tests remain blocked, not counted as passed. No cloud load or plan changes.
+
+### Full root regression completed
+On isolated checkout c6030502882b25d65abfc3ec577f1ff7cd6d4c7c, Node 24.22.0, stripped application environment, scripts/test.mjs exited 0 after 145486ms. All 66 discovered test files passed, including 144/144 deterministic tournament simulations, zero failures, average 140 moves, maximum 571. This is the full root test runner, not the Next browser acceptance, real PostgreSQL integration, or a full end-to-end capacity certification. No production tests or paid jobs were triggered. Remaining release gates: actual local PostgreSQL acceptance, Next build/browser suite, synchronization latency and production rollout approval.
