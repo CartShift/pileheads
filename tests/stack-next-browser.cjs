@@ -378,7 +378,7 @@ async function localScenarios(browser) {
         "action dock must never obstruct hand cards: " + JSON.stringify(geometry));
       const drawBack = await page.locator(".pile-zone .playing-card.is-back .card-art").first()
         .evaluate(el => getComputedStyle(el).backgroundImage);
-      assert.match(drawBack, /stack-back\.webp/, "draw pile uses a real card back, not the face sprite");
+      assert.match(drawBack, /stack-back-v2\.webp/, "draw pile uses a real card back, not the face sprite");
       const viewport = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         page: document.documentElement.scrollWidth
