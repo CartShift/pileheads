@@ -781,6 +781,16 @@ async function onlineScenarios(browser, server) {
     await guest.getByRole("button", { name: "Send a reaction" }).click();
     await guest.getByRole("button", { name: "React fire" }).click();
     await host.locator(".opponent-seat .seat-reaction").first().waitFor({ timeout: 12000 });
+    // Incoming reactions can be muted immediately, without a room mutation.
+    await host.getByRole("button",{name:"Settings",exact:true}).click();
+    const mute=host.getByRole("checkbox",{name:/Mute opponent reactions/});
+    await mute.check();
+    await host.locator(".opponent-seat .seat-reaction").first().waitFor({state:"detached"});
+    assert.equal(await host.evaluate(()=>localStorage.getItem("stack-mute-reactions-v1")),"true");
+    assert.equal(await guest.evaluate(()=>localStorage.getItem("stack-mute-reactions-v1")),null,"mute remains local to the player");
+    await mute.uncheck();
+    assert.equal(await host.evaluate(()=>localStorage.getItem("stack-mute-reactions-v1")),"false");
+    await host.getByRole("button",{name:"Back to table"}).click();
 
     await host.locator(".player-hand .card-hit").first().click();
     const selectedBefore=host.locator(".player-hand .playing-card.is-selected");
