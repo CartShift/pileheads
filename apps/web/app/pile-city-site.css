@@ -117,3 +117,70 @@
  .game-table-shell .control-panel :is(.primary-button,.snap-button,.slam-button):not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText;box-shadow:none}
  .game-table-shell :is(button,[role="button"]):focus-visible{outline-color:Highlight}
 }
+
+/* V11 — the table is a single printed game object, not nested UI cards.
+   Preserve measured GE-02 geometry and authoritative move timing. */
+.game-table-shell.game-shell .tabletop{
+ --city-arena-finish:1;
+ border-color:#d6ad70;
+ background:var(--brand-grain),radial-gradient(ellipse at 50% 40%,#347760,#205b4a 55%,#143c34);
+ background-size:180px 180px,auto;
+ box-shadow:inset 0 0 0 3px #412a20,inset 0 0 0 6px #b58b54,inset 0 0 0 8px #e1bd7c,inset 0 0 0 10px #684a2d,0 5px #0f2925,0 12px 25px #0a242260;
+}
+.game-table-shell .table-center::before{
+ inset:2px max(5px,8%) 2px;
+ border:1px solid #e6bc7e;
+ border-radius:clamp(16px,4vw,48px);
+ background:var(--brand-grain),radial-gradient(ellipse at 50% 42%,#9f3b30,#7a302c 78%,#602b29);
+ background-size:180px 180px,auto;
+ box-shadow:inset 0 0 0 3px #542b24,inset 0 0 0 5px #d6ad6780,0 2px #123a30;
+}
+.game-table-shell .table-center::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:repeating-conic-gradient(from 6deg at 50% 45%,#ffda9511 0deg 7deg,transparent 7deg 22deg);
+ mask-image:radial-gradient(ellipse at 50% 45%,#000,transparent 67%);
+}
+.game-table-shell .opponent-seat:not(.seat-active):not(.is-dump-target){
+ background:linear-gradient(180deg,#133f36aa,#173e3500);
+ border-color:#bbcfab55;box-shadow:none;
+}
+.game-table-shell .seat-heading strong{font-weight:850}
+.game-table-shell .opponent-seat .avatar{border-radius:7px;transform:rotate(-5deg);background:var(--brand-grain),#f1d49a;background-size:180px 180px,auto;border:1px solid #7d613d;box-shadow:1px 2px #17382e}
+.game-table-shell .hand-stack-count{border-radius:4px;background:#ffe5a7;box-shadow:1px 2px #17382e}
+.game-table-shell .seat-active .seat-heading strong{color:#ffdc76}
+.game-table-shell .hand-heading{border-bottom-color:#dabb7c8c}
+.game-table-shell .hand-tool{border-radius:6px;box-shadow:0 2px #132f29}
+.game-table-shell .control-panel .primary-button:not(:disabled){
+ background:var(--brand-grain),linear-gradient(180deg,#ffdc77,#efb92f);
+ background-size:180px 180px,auto;
+}
+.game-table-shell .control-panel .primary-button:not(:disabled):active{box-shadow:inset 0 0 0 2px #f5dc9a,0 1px #102923}
+.game-table-shell .results-overlay{
+ background:var(--brand-grain),repeating-conic-gradient(from 6deg at 50% 12%,#e0ad5716 0deg 8deg,transparent 8deg 24deg),linear-gradient(155deg,#fff1ce,#e7cda1);
+ background-size:180px 180px,auto,auto;
+ box-shadow:0 6px #172b24,0 16px 40px #092921b5,inset 0 0 0 3px #e1bb79,inset 0 0 0 5px #a37a47;
+}
+.game-table-shell .results-overlay h2{font-style:italic;letter-spacing:-.02em;text-transform:uppercase}
+.game-table-shell .results-overlay[data-outcome="first"] h2{color:#075b66;text-shadow:2px 3px #d1b17a}
+.game-table-shell .results-overlay[data-outcome="loss"] h2{color:#a83d32;text-shadow:2px 3px #d1b17a}
+.game-table-shell .results-standings li{border-radius:6px;box-shadow:1px 2px #b69b6b}
+.game-table-shell .results-standings li.results-loser{box-shadow:1px 2px #762a26}
+/* The committed-event overlay is portaled to body, so scope by its own class.
+   Keep captions, existing symbols, transfer paths and reduced-motion behavior. */
+.move-story-stable .move-story-caption{
+ background:var(--brand-grain),#f9e9c5;background-size:180px 180px,auto;
+ color:#28231b;border:2px solid #28231b;border-radius:6px;
+ box-shadow:0 3px #28231b,inset 0 0 0 2px var(--story-accent);
+}
+.move-story-stable .move-story-caption strong{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;font-size:clamp(17px,2.4vw,27px);letter-spacing:.025em;white-space:nowrap}
+.move-story-stable .move-story-sigil{color:var(--story-accent);text-shadow:2px 3px #28231b,0 0 10px var(--story-glow);filter:drop-shadow(0 1px #f9e9c5)}
+.move-story-stable[data-counter="true"] .move-story-caption{border-color:#28231b}
+@media(max-width:720px){
+ .game-table-shell.game-shell .tabletop{box-shadow:inset 0 0 0 2px #412a20,inset 0 0 0 4px #b58b54,inset 0 0 0 5px #e1bd7c,inset 0 0 0 6px #684a2d,0 4px #0f2925}
+ .game-table-shell .table-center::before{inset:2px 4px 2px;border-radius:22px}
+ .move-story-stable .move-story-caption strong{font-size:19px}
+}
+@media(forced-colors:active){
+ .game-table-shell .table-center::before,.game-table-shell .table-center::after{background:none;border-color:CanvasText}
+ .move-story-stable .move-story-caption{color:CanvasText;background:Canvas;border-color:CanvasText;box-shadow:none}
+}
