@@ -38,6 +38,8 @@ function enable(page:Page,referrer:string){
   }
 }
 function clearAnalyticsCookies(){
+  // The independent gameplay choice may still authorize shared GA cookies.
+  try{if((process.env.NEXT_PUBLIC_GA4_GAMEPLAY_ENABLED==="1"||process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID==="G-CITEST0001")&&localStorage.getItem("pileheads-game-analytics-v1")==="granted")return;}catch{}
   for(const entry of document.cookie.split(";")){
     const name=entry.trim().split("=")[0];
     if(!/^_ga(?:_[A-Z0-9]+)?$/i.test(name))continue;

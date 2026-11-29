@@ -111,6 +111,11 @@
       "title": "Control Center | PILEHEADS",
       "index": false,
       "follow": false
+    },
+    "/analytics/bridge": {
+      "title": "PILEHEADS analytics bridge",
+      "index": false,
+      "follow": false
     }
   }
 }
