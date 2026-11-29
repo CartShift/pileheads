@@ -111,3 +111,65 @@ section.hero.hero.hero .ribbon>a{width:100%;min-height:64px;font-size:clamp(17px
 }
 @media(max-width:350px){.home :global(.pileheads-masthead) :global(.stack-site-brand) img{max-width:60px;height:35px}.home :global(.pileheads-masthead) :global(.stack-site-links){gap:0}.home :global(.pileheads-masthead) :global(.stack-site-nav) :global(.stack-site-links) a{font-size:12px}.home :global(.pileheads-masthead) :global(.stack-site-nav) :global(.stack-site-links) :global(.stack-nav-primary){padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){.motionControl{display:none}.stage *{animation:none!important;transition:none!important}}
+
+/* V5 art polish. Spotlight sits between scenery and foreground: no mascot
+   is faded by the parchment. No opaque panel or filter over the scene. */
+.spotlight{position:absolute;z-index:-2;pointer-events:none;left:25%;right:25%;top:-5%;height:80%;background:radial-gradient(ellipse at 50% 49%,#f8e9c5 0%,#f8e9c5 30%,#f8e9c5f2 43%,#f8e9c5c7 53%,#f8e9c574 65%,#f8e9c52a 75%,transparent 83%);mask-image:radial-gradient(ellipse,#000 25%,#000 45%,transparent 98%)}
+.signage{position:absolute;inset:0;pointer-events:none;z-index:-1;font-family:var(--brand-display,Impact,sans-serif);font-style:italic;font-weight:900;text-align:center;line-height:.95;color:#2e2317}
+.records{position:absolute;left:7.2%;top:34.1%;width:9.5%;transform:rotate(12deg);font-size:clamp(13px,2.4vw,36px);color:#f8e4ae;-webkit-text-stroke:1px #462117;paint-order:stroke fill;text-shadow:1px 2px #5c251c}
+.townHall{position:absolute;left:22.3%;top:29.3%;width:9.2%;font-size:clamp(8px,1.05vw,16px);letter-spacing:.01em;transform:rotate(-2deg)}
+section.hero.hero.hero[id="main-content"]>.stage{aspect-ratio:16/9}
+.copy{width:min(43%,650px);padding-top:2px}
+.logo{max-height:clamp(145px,17.1vw,270px);margin:-7px auto -12px;filter:drop-shadow(2px 3px 0 #4b291e50) saturate(.94) sepia(.06)}
+section.hero.hero.hero h1{font-size:clamp(36px,4.7vw,72px);-webkit-text-stroke:2px #f7e7c2;margin-bottom:8px}
+section.hero.hero.hero h1::after{margin-top:8px;height:7px}
+.description{-webkit-text-stroke:1px #f7e7c2;font-size:clamp(15px,1.7vw,24px)}
+.actions{margin-top:9px;gap:4px;width:min(78%,365px)}
+section.hero.hero.hero .actions a{min-height:clamp(56px,5.6vw,80px)}
+section.hero.hero.hero .actions a+ a{min-height:clamp(44px,3.55vw,52px)}
+.actions::before,.actions::after{content:"";position:absolute;top:20%;width:24px;height:44px;background:#28231b;clip-path:polygon(0 0,100% 36%,20% 28%,95% 50%,0 58%,100% 67%,15% 100%,0 100%,70% 66%,0 58%,65% 49%,0 29%,70% 36%);pointer-events:none}
+.actions{position:relative}.actions::before{left:-31px}.actions::after{right:-31px;transform:scaleX(-1)}
+.foreground .mascot{filter:drop-shadow(2px 3px 1px #35241565) saturate(.94) sepia(.08)}
+.dj{width:21%;left:5.7%;bottom:7.5%}
+.chef{width:13.8%;left:24.7%;bottom:23%}
+.skater{width:20%;right:7.7%;bottom:15%}
+.burn{width:17%;left:42%;bottom:7.8%}
+.ghost{width:9.2%;right:26%;top:29%}
+.cards span{width:5.3%;box-shadow:1px 3px 2px #381b16b0}
+.cards span:nth-child(1){left:29%;top:80%}.cards span:nth-child(2){left:35%;top:83%}.cards span:nth-child(3){left:47%;top:87%;z-index:7}.cards span:nth-child(4){left:63%;top:84%}.cards span:nth-child(5){left:69%;top:78%}
+section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:46px 46px 17px 17px;box-shadow:inset 0 0 0 3px #f1d294,inset 0 0 0 7px #b58b4f,0 6px 0 #28231b,0 -3px 0 #33251b;margin-top:-50px;background:var(--brand-grain),radial-gradient(ellipse at 45% 45%,#176b64,#084c4d);background-size:180px 180px,auto}
+.ribbon h2{position:relative;padding-left:9px}
+.ribbon h2::after{content:"";display:block;width:70%;height:6px;margin:8px 0 0 4%;background:#c4422c;clip-path:polygon(0 55%,100% 0,92% 70%,0 100%)}
+.ribbonCards>span{width:min(32%,120px)}
+.ribbonCards>span:nth-child(1){transform:translateY(-9px) rotate(-10deg)}
+.ribbonCards>span:nth-child(2){transform:translateY(-14px) rotate(2deg)}
+.ribbonCards>span:nth-child(3){transform:translateY(-9px) rotate(10deg)}
+@media(min-width:601px) and (max-width:1050px){
+ section.hero.hero.hero[id="main-content"]>.stage{aspect-ratio:16/10;min-height:580px}
+ .spotlight{left:18%;right:18%;height:76%}
+ .signage{display:none}
+ .copy{width:min(53%,520px)}
+ .logo{max-height:clamp(164px,19vw,210px)}
+ section.hero.hero.hero h1{font-size:clamp(36px,5.7vw,60px)}
+ .dj{width:24%;left:3%;bottom:7%}.chef{width:15%;left:18%;bottom:23%}.skater{width:22%;right:3%;bottom:15%}.burn{width:19%;left:41%;bottom:8%}
+}
+@media(max-width:600px){
+ section.hero.hero.hero[id="main-content"]>.stage{aspect-ratio:2/3;min-height:clamp(590px,160vw,860px);padding:10px 8px 0}
+ .spotlight{left:4%;right:4%;top:-4%;height:66%;background:radial-gradient(ellipse at 50% 49%,#f8e9c5 0%,#f8e9c5 30%,#f8e9c5ed 43%,#f8e9c5b5 58%,#f8e9c54d 71%,transparent 85%);}
+ .signage{display:none}
+ .copy{width:100%;max-width:390px;padding:0 3px}
+ .logo{width:min(84vw,340px);max-height:clamp(132px,39vw,185px);margin:0 auto -8px}
+ section.hero.hero.hero h1{font-size:clamp(35px,10.5vw,54px);-webkit-text-stroke:2px #f7e7c2}
+ section.hero.hero.hero h1::after{height:5px;margin:7px auto 0}
+ .description{font-size:clamp(15px,4.2vw,20px)}
+ .actions{margin-top:8px;width:min(77%,285px);gap:2px}
+ section.hero.hero.hero .actions a{min-height:57px;font-size:33px}
+ section.hero.hero.hero .actions a+ a{min-height:44px;font-size:20px}
+ .actions::before,.actions::after{width:13px;height:26px;top:19%}.actions::before{left:-17px}.actions::after{right:-17px}
+ .zen{top:48%;left:4%;width:13%}.heroMascot{top:50%;right:4%;width:14%}.ghost{top:40%;right:5%;width:12%}
+ .dj{width:33%;left:0;bottom:6%}.chef{width:20%;left:26%;bottom:24%}.skater{width:32%;right:0;bottom:14%}.burn{width:28%;left:36%;bottom:9%}
+ .cards span{width:9%}.cards span:nth-child(1){left:20%;top:84%}.cards span:nth-child(2){left:31%;top:88%}.cards span:nth-child(3){left:48%;top:89%}.cards span:nth-child(4){left:64%;top:88%}.cards span:nth-child(5){left:74%;top:83%}
+ section.hero.hero.hero[id="main-content"]>.ribbon{margin-top:-28px;border-radius:26px 26px 10px 10px}
+ .ribbon h2{padding-left:0}.ribbon h2::after{height:4px;margin-top:5px}
+ .ribbonCards>span{width:32%}
+}
