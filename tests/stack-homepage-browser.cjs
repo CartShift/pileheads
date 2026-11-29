@@ -30,8 +30,24 @@ async function check(browser,width,height){
     const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
-    const sprite=await page.locator("#main-content [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
+    const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
+    const stage=page.getByTestId("pile-city-stage");
+    for(const layer of ["sky","skyline","city","characters","table","cards","effects"]){
+      assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
+    }
+    for(const asset of ["plaza.svg","skyline.svg"]){
+      const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset);
+      assert.equal(res.status(),200,asset);
+      assert.match(res.headers()["content-type"],/svg/);
+    }
+    assert.equal(await stage.locator("[data-scene-character]").count(),3,"separate original character assets");
+    assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
+    await pause.check();
+    assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
+    await page.emulateMedia({reducedMotion:"reduce"});
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
     const layout=await page.evaluate(()=>({
