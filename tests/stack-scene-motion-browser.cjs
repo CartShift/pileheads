@@ -49,6 +49,21 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     await page.locator("html[data-pileheads-motion]").waitFor({ state: "attached" });
     assert.deepEqual(await page.evaluate(() => window.__sceneMotionLog), [], "cold load must not animate");
     const reduced = reducedMotion === "reduce" || preference === "reduced";
+    const stage = page.getByTestId("pile-city-stage");
+    await stage.waitFor();
+    const characters = stage.locator("[data-scene-character]");
+    const names = await characters.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).animationName));
+    if (reduced) assert.ok(names.every(name => name === "none"), "all ambient motion respects reduced preference");
+    else {
+      assert.equal(new Set(names).size, 7, "each character has an independent rhythm");
+      await stage.getByRole("checkbox", { name: "Pause scene motion" }).check();
+      assert.ok(await characters.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).animationPlayState === "paused")), "manual pause stops every character");
+      await stage.getByRole("checkbox", { name: "Pause scene motion" }).uncheck();
+      await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: "instant"}));
+      await page.waitForFunction(() => document.querySelector('[data-testid="pile-city-stage"]')?.getAttribute("data-scene-ambient") === "paused");
+      await page.evaluate(() => window.scrollTo({top: 0, behavior: "instant"}));
+      await page.waitForFunction(() => document.querySelector('[data-testid="pile-city-stage"]')?.getAttribute("data-scene-ambient") === "active");
+    }
     assert.equal(await page.locator("html").getAttribute("data-pileheads-motion"), reduced ? "reduced" : preference || "balanced");
 
     await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();

@@ -147,6 +147,12 @@ export default function SceneMotion() {
     let scene = main?.classList.contains("game-table-shell") ? "table" : "lobby";
     let mainObserver: MutationObserver | undefined;
     let parentObserver: MutationObserver | undefined;
+    let ambientObserver: IntersectionObserver | undefined;
+    const stage = main?.querySelector<HTMLElement>('[data-testid="pile-city-stage"]');
+    let stageVisible = true;
+    function syncAmbient() {
+      if (stage) stage.dataset.sceneAmbient = stageVisible && !document.hidden ? "active" : "paused";
+    }
 
     function cancelAnimations() {
       for (const animation of running) animation.cancel();
@@ -358,6 +364,19 @@ export default function SceneMotion() {
         }
       }
     }
+    // The title-screen ambient loops are independent of route entrances.
+    // Suspend their work when no one can see the illustrated stage.
+    if (stage) {
+      if (typeof IntersectionObserver !== "undefined") {
+        ambientObserver = new IntersectionObserver(([entry]) => {
+          stageVisible = entry.isIntersecting;
+          syncAmbient();
+        }, { threshold: 0 });
+        ambientObserver.observe(stage);
+      }
+      document.addEventListener("visibilitychange", syncAmbient);
+      syncAmbient();
+    }
     // A cold load remains entirely static for first paint/LCP.
     observeGame();
     if (pathname === "/play" && main?.parentElement) {
@@ -383,6 +402,8 @@ export default function SceneMotion() {
     return () => {
       mainObserver?.disconnect();
       parentObserver?.disconnect();
+      ambientObserver?.disconnect();
+      document.removeEventListener("visibilitychange", syncAmbient);
       cancelAnimations();
       document.removeEventListener("click", rememberLogo, true);
       document.removeEventListener("change", onPreferenceChange, true);

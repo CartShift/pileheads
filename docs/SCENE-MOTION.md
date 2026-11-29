@@ -59,3 +59,23 @@ Public links retain ordinary Next navigation when unsupported, reduced motion,
 private invitation, active table, hash or external destination. No game state
 is wrapped in a native snapshot. Browser history stays native. The existing
 Playwright scenarios exercise real routes, fallback, reduced motion and cleanup.
+
+
+## Character direction and emotional feedback (v3)
+
+The seven title-screen mascots now have individually authored poses and
+timing (breath, ready stance, drift, toss, roll, groove, and flicker).
+The original illustrations and scene layout remain untouched. Existing
+manual/OS/in-game reduced-motion preferences win; intersection and visibility
+observation pause ambient animation offscreen or in hidden tabs. No parallax
+listener, polling, or new assets are required.
+
+The arena menu uses a short paper-sheet entrance. Result headers and
+illustrations distinguish first place, defeat, and escaping; rankings reveal
+with modest opacity-only staggering. Special-move ink accents distinguish
+BURN/SLAM, GHOST, SNAP/COMBO and DUMP/pickup without modifying cue durations or
+the authoritative move pipeline. Gameplay controls, hand geometry, timers,
+focus restoration and network state are unchanged.
+
+The browser acceptance also checks seven unique animation names, the existing
+pause control, offscreen suspension, resumption, and reduced preferences.
