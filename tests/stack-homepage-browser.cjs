@@ -22,7 +22,7 @@ async function check(browser,width,height){
     const response=await page.goto(BASE+"/stack",{waitUntil:"networkidle"});assert.equal(response.status(),200);
     await page.getByTestId("official-home").waitFor();
     assert.equal(await page.locator("h1").count(),1);
-    assert.match(await page.locator("h1").innerText(),/ONE PILE\.\s*ONE LOSER\./);
+    assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.\s*BAD DECISIONS\./);
     for(const selector of ["#main-content","#the-deck","#how-to-play","#physical","footer"]) assert.equal(await page.locator(selector).count(),1,selector);
     for(const asset of assets){const r=await page.request.get(BASE+asset);assert.equal(r.status(),200,asset);assert.equal((await r.body()).subarray(8,12).toString(),"WEBP",asset)}
     await page.evaluate(async()=>{await document.fonts.ready;for(const im of document.images){im.loading="eager";await im.decode()}});
@@ -41,13 +41,19 @@ async function check(browser,width,height){
       assert.equal(res.status(),200,asset);
       assert.match(res.headers()["content-type"],/svg/);
     }
-    assert.equal(await stage.locator("[data-scene-character]").count(),3,"separate original character assets");
+    assert.equal(await stage.locator("[data-scene-character]").count(),4,"separate illustrated character assets");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
     const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
     await pause.check();
     assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
     await page.emulateMedia({reducedMotion:"reduce"});
+    for(const asset of ["west","east","dj","skater","burn","foliage-left"]){
+      const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset+".webp");
+      assert.equal(res.status(),200,asset);
+      assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
+    }
+    assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
     const layout=await page.evaluate(()=>({
@@ -58,7 +64,7 @@ async function check(browser,width,height){
     assert.ok(layout.documentWidth<=layout.viewport+1,JSON.stringify(layout));
     assert.deepEqual(layout.broken,[]);
     assert.deepEqual(layout.buttons,[]);
-    const cta=page.getByRole("link",{name:"Play free online",exact:true});
+    const cta=page.getByRole("link",{name:"Play now",exact:true});
     assert.equal(await cta.getAttribute("href"),"/play");
     const rect=await cta.boundingBox();assert.ok(rect&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,"primary CTA must fit and be touch-friendly");
     for(const href of ["/play","/deck","/how-to-play","/privacy","/terms","/impressum"]){assert.ok(await page.locator('a[href="'+href+'"]').count(),href);assert.equal((await page.request.get(BASE+href)).status(),200,href)}
@@ -84,7 +90,7 @@ async function check(browser,width,height){
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
     assert.equal(await page.locator(".public-card").count(),17);
     await page.goto(BASE+"/stack");
-    await page.getByRole("link",{name:"Play free online",exact:true}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");
     assert.deepEqual(errors,[],"client errors");
     console.log("PASS official homepage "+width+"px: layout, media, links, game navigation");
