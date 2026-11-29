@@ -1,7 +1,7 @@
 "use strict";
-const P=require("../scripts/marketing-provider.cjs");
-const H=require("../scripts/marketing-http.cjs");
-const {removeByToken}=require("../scripts/marketing-dispatch.cjs");
+const P=require("./marketing-provider.cjs");
+const H=require("./marketing-http.cjs");
+const {removeByToken}=require("./marketing-dispatch.cjs");
 function createHandler({env=process.env,db=H.query,read=H.rawBody}={}){
  return async function(req,res){
   H.headers(res);const send=(status)=>res.status(status).json({ok:status===200});
@@ -13,7 +13,7 @@ function createHandler({env=process.env,db=H.query,read=H.rawBody}={}){
   try{
    const url=new URL(req.url,P.ORIGIN);
    const values=url.searchParams.getAll("token");
-   if(values.length!==1||[...url.searchParams.keys()].length!==1||!P.token(values[0]))return send(400);token=values[0];
+   if(values.length!==1||url.searchParams.size!==2||url.searchParams.get("action")!=="unsubscribe"||!P.token(values[0]))return send(400);token=values[0];
    if(String(req.headers["content-type"]||"").split(";")[0].trim()!=="application/x-www-form-urlencoded")return send(415);
    const form=new URLSearchParams((await read(req,512)).toString("utf8"));
    if(form.size!==1||form.get("List-Unsubscribe")!=="One-Click")return send(400);
@@ -22,4 +22,3 @@ function createHandler({env=process.env,db=H.query,read=H.rawBody}={}){
  };
 }
 module.exports=createHandler();module.exports.createHandler=createHandler;
-module.exports.config={api:{bodyParser:false}};

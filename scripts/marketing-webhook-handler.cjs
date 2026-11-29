@@ -1,7 +1,7 @@
 "use strict";
-const P=require("../scripts/marketing-provider.cjs");
-const H=require("../scripts/marketing-http.cjs");
-const {applyWebhook}=require("../scripts/marketing-webhook.cjs");
+const P=require("./marketing-provider.cjs");
+const H=require("./marketing-http.cjs");
+const {applyWebhook}=require("./marketing-webhook.cjs");
 function createHandler({env=process.env,db=H.query,read=H.rawBody,now=Date.now}={}){
  return async function(req,res){
   H.headers(res);const send=(status)=>res.status(status).json({ok:status===200});
@@ -13,4 +13,3 @@ function createHandler({env=process.env,db=H.query,read=H.rawBody,now=Date.now}=
  };
 }
 module.exports=createHandler();module.exports.createHandler=createHandler;
-module.exports.config={api:{bodyParser:false}};

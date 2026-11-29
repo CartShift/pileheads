@@ -4,7 +4,7 @@ const P=require("../scripts/marketing-provider.cjs");
 const D=require("../scripts/marketing-dispatch.cjs");
 const {applyWebhook}=require("../scripts/marketing-webhook.cjs");
 const {weeklyReport}=require("../scripts/marketing-report.cjs");
-const webhook=require("../api/marketing-webhook.js"),unsubscribe=require("../api/marketing-unsubscribe.js"),worker=require("../api/marketing-worker.js");
+const webhook=require("../scripts/marketing-webhook-handler.cjs"),unsubscribe=require("../scripts/marketing-unsubscribe-handler.cjs"),worker=require("../scripts/marketing-worker-handler.cjs");
 const secret=crypto.randomBytes(32),stamp=String(Math.floor(Date.now()/1000)),eventId="msg_test_fixture";
 const sender="updates@pileheads.com",email="player@example.invalid",id=crypto.randomUUID(),providerId=crypto.randomUUID(),rawToken=crypto.randomBytes(32).toString("hex");
 const env={VERCEL_ENV:"production",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_DELIVERY_SCHEMA_READY:"1",PILEHEAD_MARKETING_LIVE_ENABLED:"1",PILEHEAD_MARKETING_PROVIDER_APPROVED:"1",PILEHEAD_MARKETING_FROM:sender,RESEND_API_KEY:"fake-key",PILEHEAD_MARKETING_WEBHOOK_SECRET:"whsec_"+secret.toString("base64"),PILEHEAD_MARKETING_BUFFER_ENABLED:"1",PILEHEAD_MARKETING_BUFFER_APPROVED:"1",PILEHEAD_MARKETING_BUFFER_KEY:"fake-key",PILEHEAD_MARKETING_BUFFER_CHANNELS:JSON.stringify({instagram:"a".repeat(24)}),PILEHEAD_FUNNEL_SCHEMA_READY:"1",PILEHEAD_MARKETING_SCHEDULER_ENABLED:"1",CRON_SECRET:"x".repeat(40)};
@@ -19,7 +19,7 @@ async function main(){
  assert.equal(P.emailConfigured(env),true);
  for(const delta of [{PILEHEAD_MARKETING_LIVE_ENABLED:"0"},{PILEHEAD_MARKETING_PROVIDER_APPROVED:"0"},{PILEHEAD_MARKETING_FROM:"updates@cart-shift.com"},{VERCEL_ENV:"preview"},{PILEHEAD_MARKETING_DELIVERY_SCHEMA_READY:"0"},{PILEHEAD_MARKETING_WEBHOOK_SECRET:"bad"},{PILEHEAD_GROWTH_PRIVACY_URL:"https://other.invalid/privacy"}])assert.equal(P.emailConfigured({...env,...delta}),false);
  const payload=P.emailPayload(env,row,rawToken);
- assert.deepEqual(payload.to,[email]);assert.match(payload.text,/campaign_unsubscribe=/);assert.match(payload.text,/utm_source=deck_updates&utm_medium=email&utm_campaign=deck_update/);assert.equal(payload.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");assert.match(payload.headers["List-Unsubscribe"],/api\/marketing-unsubscribe\?token=/);
+ assert.deepEqual(payload.to,[email]);assert.match(payload.text,/campaign_unsubscribe=/);assert.match(payload.text,/utm_source=deck_updates&utm_medium=email&utm_campaign=deck_update/);assert.equal(payload.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");assert.match(payload.headers["List-Unsubscribe"],/api\/marketing\?action=unsubscribe&token=/);
  assert.throws(()=>P.emailPayload(env,{...row,title:"subject\nBcc:test@example.invalid"},rawToken));
  let apiCalls=0;
  const sent=await P.sendEmail(env,row,rawToken,async(url,o)=>{apiCalls++;assert.equal(url,"https://api.resend.com/emails");assert.equal(o.headers["Idempotency-Key"],"pileheads-deck/"+id);assert.deepEqual(JSON.parse(o.body),payload);return {ok:true,json:async()=>({id:providerId})}});
@@ -46,7 +46,7 @@ async function main(){
  let removed=0;
  const removeDb=async(sql,p)=>{removed++;assert.match(sql,/DELETE FROM pileheads_waitlist/);assert.deepEqual(p,[P.hash(rawToken)]);return [];};
  const unsub=unsubscribe.createHandler({env:{...env,PILEHEAD_MARKETING_LIVE_ENABLED:"0"},db:removeDb,read:async()=>Buffer.from("List-Unsubscribe=One-Click")});
- const req={method:"POST",url:"/api/marketing-unsubscribe?token="+rawToken,headers:{"content-type":"application/x-www-form-urlencoded"}};
+ const req={method:"POST",url:"/api/marketing?action=unsubscribe&token="+rawToken,headers:{"content-type":"application/x-www-form-urlencoded"}};
  assert.equal((await call(unsub,{...req,method:"GET"})).status,405);assert.equal(removed,0);
  assert.equal((await call(unsub,{...req,url:req.url+"&token="+rawToken})).status,400);
  assert.equal((await call(unsub,req)).status,200);assert.equal(removed,1);

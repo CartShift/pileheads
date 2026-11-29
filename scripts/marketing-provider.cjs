@@ -45,7 +45,7 @@ function verifyWebhook(raw,headers,secret,now=Date.now()){
 function emailPayload(env,row,unsubscribe){
  if(!brandSender(env.PILEHEAD_MARKETING_FROM)||!uuid(row.id)||emailAddress(row.email)!==row.email||!token(unsubscribe)||typeof row.title!=="string"||!row.title.length||row.title.length>100||/[\r\n]/.test(row.title)||typeof row.content!=="string"||!row.content.length||row.content.length>1600)throw Error("invalid_payload");
  const visible=ORIGIN+"/deck-updates#campaign_unsubscribe="+unsubscribe;
- const oneClick=ORIGIN+"/api/marketing-unsubscribe?token="+unsubscribe;
+ const oneClick=ORIGIN+"/api/marketing?action=unsubscribe&token="+unsubscribe;
  return {from:env.PILEHEAD_MARKETING_FROM,to:[row.email],subject:row.title,
   text:row.content+"\n\nExplore the deck: "+DECK_URL+"\n\nYou requested physical PILEHEADS deck updates. Unsubscribe: "+visible+"\nPrivacy: "+ORIGIN+"/privacy\nPublisher details: "+ORIGIN+"/impressum",
   headers:{"List-Unsubscribe":"<"+oneClick+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}};
