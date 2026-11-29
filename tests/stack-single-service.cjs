@@ -36,7 +36,8 @@ for (const asset of ["stack-home-faces-v2.webp","stack-home-box-v2.webp","stack-
 assert.ok(officialHome.includes("/stack-media/stack-home-box-web.webp"), "Homepage must use corrected packaging");
 assert.ok(officialHome.includes("/stack-media/stack-home-logo-web.webp"), "Homepage must use the source-derived logo");
 
-assert.ok(officialHome.includes("/stack-media/stack-home-explorer-v2.webp"), "Hero must use the canonical Explorer mascot");
+assert.ok(officialHome.includes("/stack-media/universe/character-three-chef.webp"), "Hero uses the curated canonical Chef mascot");
+for(const layer of ["west","east","dj","skater","burn","foliage-left"]){const asset="/stack-media/pile-city/"+layer+".webp";assert.ok(officialHome.includes(asset),"Independent reference art layer missing: "+layer);assert.equal(read(asset.slice(1)).toString("ascii",8,12),"WEBP");}
 assert.equal(read("stack-media/stack-home-explorer-v2.webp").toString("ascii",8,12),"WEBP");
 
 for (const asset of ["stack-home-gameplay-rc3.webp","stack-home-gameplay-wide-rc3.webp","stack-home-gameplay-desktop-rc3.webp"]) { assert.equal(read("stack-media/"+asset).toString("ascii",8,12),"WEBP"); assert.ok(officialHome.includes("/stack-media/"+asset)); }
