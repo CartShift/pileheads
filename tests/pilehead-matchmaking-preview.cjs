@@ -28,6 +28,13 @@ async function call(handler,{method='POST',input={action:'status'},cookie='__Hos
  assert.equal((await call(h,{input:{action:'assign',offer}})).statusCode,400);
  await call(h,{input:{action:'join'}});await call(h,{input:{action:'accept',offer}});assert.deepEqual(calls,['join',offer]);
  assert.equal((await call(h,{input:{action:'recover'}})).body.seat.seat,0);
+ const gate=require('../scripts/admission-control.cjs').createAdmission({env:{PILEHEAD_NEW_ROOMS_PAUSED:'1'}});
+ const paused=M.createHandler(M.config(e),service,gate);
+ const refused=await call(paused,{input:{action:'join'}});assert.equal(refused.statusCode,503);
+ assert.equal(refused.headers['Retry-After'],'30');assert.equal(refused.body.error,'new_rooms_paused');
+ assert.deepEqual(calls,['join',offer],'paused join must not enter service');
+ assert.equal((await call(paused,{input:{action:'recover'}})).body.seat.seat,0);
+ assert.equal((await call(paused,{input:{action:'cancel',offer}})).body.status.state,'idle');
  allowed=false;assert.equal((await call(h,{input:{action:'recover'}})).statusCode,401);
  console.log('PASS Quick Play preview API: production opt-in only, double allowlist, origin, private recovery, no direct worker command');
 })().catch(e=>{console.error(e);process.exitCode=1});

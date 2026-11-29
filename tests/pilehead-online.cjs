@@ -161,6 +161,15 @@ async function run(){
  assert.equal(shuffleCalls,51,'online two-player deal uses independent secure draws');
  Engine.invariant(rooms.get(code).state);
  assert.equal(rooms.get(code).state.stock.length,34);checks++;
+ const savedPause=process.env.PILEHEAD_NEW_ROOMS_PAUSED;
+ try{
+  process.env.PILEHEAD_NEW_ROOMS_PAUSED='1';
+  const size=rooms.size;
+  const refused=await request({action:'create',capacity:2,name:'Blocked'});
+  assert.equal(refused.status,503);assert.equal(refused.data.error,'new_rooms_paused');assert.equal(rooms.size,size);
+  const existing=await request({action:'state',code},hostToken);
+  assert.equal(existing.status,200);assert.equal(existing.data.code,code);
+ }finally{if(savedPause===undefined)delete process.env.PILEHEAD_NEW_ROOMS_PAUSED;else process.env.PILEHEAD_NEW_ROOMS_PAUSED=savedPause;}
  const oversized=await request({action:'state',code,padding:'x'.repeat(4096)},hostToken);
  assert.equal(oversized.status,413);checks++;
  const oversizedRaw=await request(JSON.stringify({action:'state',code})+' '.repeat(4096),hostToken);
