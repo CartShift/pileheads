@@ -184,3 +184,111 @@
  .game-table-shell .table-center::before,.game-table-shell .table-center::after{background:none;border-color:CanvasText}
  .move-story-stable .move-story-caption{color:CanvasText;background:Canvas;border-color:CanvasText;box-shadow:none}
 }
+
+/* V12 — a single physical table. The entire table is printed red felt,
+   not an inset dashboard panel. The exterior game room stays deep teal.
+   Preserve interactive geometry, stable card positions and the in-flow dock. */
+.game-table-shell.game-shell .tabletop{
+ --city-continuous-felt:1;
+ isolation:isolate;
+ background:var(--brand-grain),radial-gradient(ellipse at 50% 42%,#9f3c32 0%,#8e302b 48%,#692924 80%,#542822 100%);
+ background-size:180px 180px,auto;
+ border-color:#d6ad70;
+ box-shadow:inset 0 0 0 3px #35231b,inset 0 0 0 6px #a36d42,inset 0 0 0 8px #e2b87b,inset 0 0 0 10px #6b4329,0 6px #101f1e,0 13px 28px #081e1e9e;
+}
+.game-table-shell .table-texture{
+ background-image:var(--brand-grain),radial-gradient(ellipse at 50% 52%,transparent 35%,#381a203e);
+ background-size:180px 180px,100% 100%;
+ opacity:.35;
+}
+/* Gold ink is printed into the felt, never a second solid surface. */
+.game-table-shell .table-center::before{
+ inset:2px max(5px,8%) 2px;
+ background:none;border:1px solid #edc58b69;border-radius:46%;
+ box-shadow:inset 0 0 0 3px #edc58b0f;
+}
+.game-table-shell .table-center::after{
+ inset:10% 12%;
+ background:repeating-conic-gradient(from 6deg at 50% 50%,#f3d09a0e 0deg 7deg,transparent 7deg 22deg);
+ mask-image:radial-gradient(ellipse at 50% 50%,#000,transparent 70%);
+}
+.game-table-shell .pile-title{
+ font-family:var(--brand-body,system-ui,sans-serif);font-style:normal;font-weight:850;
+ font-size:clamp(10px,1vw,12px);letter-spacing:.075em;color:#fff0d0;
+ text-shadow:0 1px 2px #4e231d;
+}
+.game-table-shell .pile-zone.is-main .pile-title{color:#ffdc76}
+.game-table-shell .pile-slot.played:not(.is-drop-ready){background:transparent;box-shadow:none}
+.game-table-shell .slot-empty,.game-table-shell .burn-mark{
+ background:#4d221c35;border:1px dashed #e8bd7c9c;color:#f8e1b5;
+}
+.game-table-shell .city-pile-empty svg{width:53%;max-height:49%;opacity:.85}
+.game-table-shell .burn-mark svg{color:#f3c68a}
+.game-table-shell .pile-counter{color:#fff2d6}
+.game-table-shell .react-pile-inspect:not(:disabled){background:#f2d69f;color:#39291f;border-color:#39291f;box-shadow:0 1px #39291f}
+.game-table-shell .opponent-seat:not(.seat-active):not(.is-dump-target){
+ border-color:transparent;background:transparent;box-shadow:none;
+}
+/* A seat is a nameplate and the cards belonging to it, not a wide blank card. */
+.game-table-shell .opponent-seat .seat-heading{
+ justify-content:center;
+}
+.game-table-shell .opponent-seat .seat-heading > div{min-width:0}
+.game-table-shell .opponent-seat .seat-heading strong{color:#fff1d2;text-shadow:0 1px #4e231d}
+.game-table-shell .opponent-seat .seat-heading small{color:#ffe0b0}
+.game-table-shell .opponents-row[data-seat-count="1"] .opponent-seat{
+ flex:0 1 270px;max-width:100%;
+}
+.game-table-shell .opponent-card-stack{max-width:95px}
+.game-table-shell .opponent-seat .hand-stack-count{
+ right:0;bottom:0;background:#ffe5a7;color:#35291d;
+}
+.game-table-shell .opponent-seat.seat-active:not(.is-dump-target){
+ background:#632c24b3;border-color:#ffdc76;box-shadow:0 0 0 1px #ffdc76,0 3px #4a211b;
+}
+.game-table-shell .seat-active .seat-heading small{color:#ffdc76}
+.game-table-shell .opponent-seat.is-dump-target{background:#713c43;border-color:#ffc49b}
+.game-table-shell .zone-heading{
+ border-bottom-color:#f1d29b4d;
+}
+.game-table-shell .zone-heading strong{
+ font:850 clamp(10px,1vw,12px)/1.2 var(--brand-body,system-ui,sans-serif);
+ letter-spacing:.075em;color:#fff0d0;text-shadow:0 1px #4e231d;
+}
+.game-table-shell .zone-heading span{color:#ffe4ba}
+.game-table-shell .hand-heading strong{color:#ffdc76}
+.game-table-shell .hand-tool{background:#542923;border-color:#efc98b9c;color:#fff2d6;box-shadow:0 2px #4d211d}
+.game-table-shell .hand-tool[aria-pressed="true"]{background:#f6c32c;color:#172421}
+.game-table-shell .hand-stage{position:relative;isolation:isolate}
+.game-table-shell .hand-stage::before{
+ content:"";position:absolute;inset:0 0 0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 72%,#f8d99a1c,transparent 70%);
+}
+.game-table-shell[data-turn="self"] .hand-stage[data-card-stage="hand"]::before{
+ background:radial-gradient(ellipse at 50% 68%,#f8d99a35,transparent 74%);
+}
+.game-table-shell .control-panel{
+ background:var(--brand-grain),#153e39;background-size:180px 180px,auto;
+ border-color:#b89a65;box-shadow:0 3px #0e2926;
+}
+.game-table-shell .control-panel .primary-button:not(:disabled){
+ background:var(--brand-grain),linear-gradient(180deg,#ffdf81,#efb92f);
+ background-size:180px 180px,auto;
+}
+.game-table-shell .control-panel .selection-note strong{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;letter-spacing:.02em;text-transform:uppercase}
+@media(max-width:720px){
+ .game-table-shell.game-shell .tabletop{
+ box-shadow:inset 0 0 0 2px #35231b,inset 0 0 0 4px #a36d42,inset 0 0 0 5px #e2b87b,inset 0 0 0 6px #6b4329,0 4px #101f1e;
+ }
+ .game-table-shell .table-center::before{inset:2px 6px;border-radius:44%}
+ .game-table-shell .opponents-row[data-seat-count="1"] .opponent-seat{flex:0 1 180px}
+ .game-table-shell .pile-title{font-size:10px;letter-spacing:.035em}
+ .game-table-shell .zone-heading strong{font-size:10px;letter-spacing:.04em}
+ .game-table-shell .control-panel .selection-note strong{font-size:13px}
+}
+@media(forced-colors:active){
+ .game-table-shell.game-shell .tabletop{background:Canvas;border-color:CanvasText;box-shadow:none}
+ .game-table-shell .table-center::before,.game-table-shell .table-center::after,.game-table-shell .hand-stage::before{background:none;border-color:CanvasText}
+ .game-table-shell .pile-title,.game-table-shell .pile-counter,.game-table-shell .zone-heading strong,.game-table-shell .zone-heading span,.game-table-shell .opponent-seat .seat-heading strong,.game-table-shell .opponent-seat .seat-heading small{color:CanvasText;text-shadow:none}
+ .game-table-shell .opponent-seat.seat-active{outline:2px solid Highlight}
+}
