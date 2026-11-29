@@ -15,6 +15,8 @@
  --brand-action-shadow:0 3px 0 #a47727;--brand-dark-surface:#193d3e;
  --brand-dark-deep:#132e30;--brand-dark-edge:#bfae80;--brand-danger:#a83d32;
  --brand-paper-surface:#fffaf0;--brand-muted-light:#d9e7d5;
+ --brand-panel-border:2px solid #29221a;--brand-panel-shadow:0 3px 0 #29221a,0 8px 16px #211a1518;
+ --brand-panel-radius:8px;--brand-reading-leading:1.55;
 }
 .stack-site-brand{display:inline-flex;align-items:center;justify-content:center;flex:none;text-decoration:none;min-width:0}
 .stack-site-brand img{display:block;width:auto;height:clamp(43px,5vw,68px);max-width:120px;object-fit:contain;filter:drop-shadow(0 2px 0 #0b1011)}
