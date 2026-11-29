@@ -64,6 +64,7 @@ const ID="G-CITEST0001";
    entries=await events();
    assert.ok(!JSON.stringify(entries).includes("private-room-secret"));
    assert.ok(!entries.some(e=>e[1]==="room_joined"));
+   await page.locator(".arena-menu summary").click();
    await button("Settings").click();
    await button("Stop gameplay analytics").click();
    await page.locator('iframe[title="Optional gameplay measurement"]').waitFor({state:"detached"});

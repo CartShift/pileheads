@@ -57,7 +57,7 @@ const origin="https://pileheads.com",id=Core.analyticsConfig().id,synthetic="ZZZ
   assert.equal(tags,0);
   await button("Analytics preferences").click();await button("Allow analytics").click();
   await wait(["page_view"]);
-  const cta=page.getByRole("link",{name:"Play free online",exact:true});
+  const cta=page.getByRole("link",{name:"Play now",exact:true});
   await cta.evaluate(a=>a.addEventListener("click",e=>e.preventDefault(),{once:true}));await cta.click();await wait(["play_cta_click"]);
   await page.goto(origin+"/play?room="+synthetic);
   await button("Allow gameplay analytics").waitFor();

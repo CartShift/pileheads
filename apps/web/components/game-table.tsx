@@ -126,10 +126,12 @@ function createGame(players: number, endgameRule: EndgameRule,
 
 
 export default function GameTable() {
-  const {emit:emitFunnel}=useFunnel();
+  const {emit:emitFunnel,sessionId:funnelSessionId}=useFunnel();
   const gameAnalytics=useGameAnalytics();
   const emitGameAnalytics=gameAnalytics.emit;
   const autoStartAnalyticsKey=useRef<string|null>(null);
+  const autoStartFunnelKey=useRef<string|null>(null);
+  const autoStartReportKey=useRef<string|null>(null);
   const tutorialAnalyticsRun=useRef<object|null>(null);
   const [mode, setMode] = useState<Mode>("home");
   const [offlineNetwork,setOfflineNetwork]=useState(false);
@@ -598,9 +600,9 @@ export default function GameTable() {
     [mode, local, room]);
   const visualGameKey = mode === "local" ? "local:" + local?.seed :
     mode === "online" ? "online:" + room?.code + ":" + room?.game.round : "home";
-  const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
+  const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill||!!g?.tournamentWithdrawal },autoStartReportKey);
   const roundSample={key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill};
-  const roundFunnel=useRoundFunnel(roundSample);
+  const roundFunnel=useRoundFunnel({...roundSample,drill:!!drill||!!g?.tournamentWithdrawal},autoStartFunnelKey);
   const gaRound=useGa4RoundObserver({...roundSample,drill:!!drill||!!g?.tournamentWithdrawal},mode,gameAnalytics,autoStartAnalyticsKey);
   useEffect(()=>{
     if(!gameAnalytics.active||!drill){tutorialAnalyticsRun.current=null;return;}
@@ -792,7 +794,14 @@ export default function GameTable() {
     setPracticeMode(withCoach);
     setCoachDismissed(false);
     const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach);
-    if(autoStart){Engine.autoSetup(game,0);Engine.start(game);if(gameAnalytics.active)autoStartAnalyticsKey.current="local:"+game.seed;}
+    autoStartAnalyticsKey.current=null;autoStartFunnelKey.current=null;autoStartReportKey.current=null;
+    if(autoStart){
+      Engine.autoSetup(game,0);Engine.start(game);
+      const key="local:"+game.seed;
+      if(gameAnalytics.active)autoStartAnalyticsKey.current=key;
+      if(funnelSessionId)autoStartFunnelKey.current=key;
+      if(insights.enabled)autoStartReportKey.current=key;
+    }
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
     undoRef.current = null; setUndoAvailable(false);

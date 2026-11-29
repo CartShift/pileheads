@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { campaignFromSearch, growthStatus, growthPost, type Attribution } from "./growth-api";
 
 type Summary = { local: { started: number; completed: number }; online: { started: number; completed: number }; truncated: boolean };
@@ -14,7 +14,7 @@ const Core = require("./playtest-insights-core.cjs") as {
   exportReport: (log: Log, ratings: Ratings) => object;
 };
 
-export function usePlaytestInsights(sample: Sample) {
+export function usePlaytestInsights(sample: Sample, autoStart?: RefObject<string|null>) {
   const [enabled, setEnabled] = useState(false);
   const [summary, setSummary] = useState<Summary>(() => Core.summarize(Core.createLog()));
   const [ratings, setRatings] = useState<Ratings>({});
@@ -36,11 +36,17 @@ export function usePlaytestInsights(sample: Sample) {
   const { key, mode, phase, drill } = sample;
 
   useEffect(() => {
-    if (!enabled || !log.current) return;
-    if (Core.observe(log.current, { key, mode, phase, drill })) setSummary(Core.summarize(log.current));
-  }, [enabled, key, mode, phase, drill]);
+    if (!enabled || !log.current) {if(autoStart)autoStart.current=null;return;}
+    let changed=false;
+    if(autoStart?.current===key&&mode==="local"&&phase==="play"&&!drill){
+      changed=Core.observe(log.current,{key,mode,phase:"setup",drill:false});
+      autoStart.current=null;
+    }
+    if (Core.observe(log.current, { key, mode, phase, drill })||changed) setSummary(Core.summarize(log.current));
+  }, [enabled, key, mode, phase, drill, autoStart]);
 
   function changeEnabled(value: boolean) {
+    if(autoStart)autoStart.current=null;
     generation.current++;
     submission.current=null;
     pending.current=false;
