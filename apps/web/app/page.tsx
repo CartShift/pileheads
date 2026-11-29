@@ -39,11 +39,13 @@ export default function HomePage() {
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
       <div className={scene.stage} data-testid="pile-city-stage">
         <div className={scene.clouds} aria-hidden="true" data-scene-layer="sky"><span className={scene.cloud}/><span className={scene.cloud}/></div>
+        <div className={scene.skyline} aria-hidden="true" data-scene-layer="skyline"/>
         <div className={scene.scenery} aria-hidden="true" data-scene-layer="city"/>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
           <div className={scene.table} data-scene-layer="table"/>
-          <img className={scene.crew} src="/stack-media/universe/hero-game-night.webp" width={760} height={435} alt="" decoding="async" draggable={false}/>
-          <img className={scene.explorer} src="/stack-media/stack-home-explorer-web-desktop.webp" srcSet="/stack-media/stack-home-explorer-web-mobile.webp 360w, /stack-media/stack-home-explorer-web-desktop.webp 600w, /stack-media/stack-home-explorer-v2.webp 797w" sizes="(max-width: 600px) 33vw, 295px" width={797} height={1000} alt="" decoding="async" draggable={false}/>
+          <img className={scene.chef} src="/stack-media/universe/character-three-chef.webp" width={508} height={520} alt="" decoding="async" draggable={false} data-scene-character="chef"/>
+          <img className={scene.royals} src="/stack-media/universe/character-ten-victory.webp" width={360} height={325} alt="" decoding="async" draggable={false} data-scene-character="royals"/>
+          <img className={scene.explorer} data-scene-character="explorer" src="/stack-media/stack-home-explorer-web-desktop.webp" srcSet="/stack-media/stack-home-explorer-web-mobile.webp 360w, /stack-media/stack-home-explorer-web-desktop.webp 600w, /stack-media/stack-home-explorer-v2.webp 797w" sizes="(max-width: 600px) 33vw, 295px" width={797} height={1000} alt="" decoding="async" draggable={false}/>
           <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/></div>
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
