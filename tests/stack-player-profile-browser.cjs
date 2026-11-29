@@ -29,6 +29,29 @@ async function main(){
     await page.getByText('Guest profiles are not available yet. You can still play for free.').waitFor();
     assert.equal(await page.getByRole('button',{name:'Create guest profile'}).count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'profile must not overflow');
+    const device=page.getByRole('region',{name:'Device preferences'});
+    await device.getByLabel('Device nickname').fill('  Local Shark  ');
+    assert.equal(await device.getByLabel('Favorite deck').count(),0);
+    await device.getByRole('button',{name:'Save device nickname'}).click();
+    await device.getByText('Nickname saved on this device.').waitFor();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-display-name')),'Local Shark');
+    await page.reload();
+    await device.getByLabel('Device nickname').waitFor();
+    await page.waitForFunction(()=>document.querySelector('[aria-label="Device preferences"] input')?.value==='Local Shark');
+    await device.getByRole('button',{name:'Save and play'}).click();
+    await page.waitForURL('**/play');
+    await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Local Shark');
+    await page.getByRole('link',{name:'Your profile',exact:true}).click();
+    await device.getByLabel('Device nickname').waitFor();
+    if(width===360){
+     await context.route('**/api/player',route=>route.fulfill({status:503,body:'unavailable'}));
+     await page.reload();
+     await device.getByLabel('Device nickname').waitFor();
+     await device.getByLabel('Device nickname').fill('Offline Shark');
+     await device.getByRole('button',{name:'Save device nickname'}).click();
+     await device.getByText('Nickname saved on this device.').waitFor();
+     await context.unroute('**/api/player');
+    }
     // UI contract only. Mock enabled profile API while the actual server remains disabled.
     let profile=null;const actions=[];
     await context.route('**/api/player',async route=>{

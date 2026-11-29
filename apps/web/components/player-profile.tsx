@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import {ProfileEditor,ProfileLoading} from "./profile-hq-controls";
+import DeviceNickname from "./device-nickname";
 import type {DeckTheme} from "./card-view";
 
 const validDecks:DeckTheme[]=["refined","characters","original"];
@@ -55,6 +56,7 @@ export default function PlayerProfile(){
   {!data&&!error?<ProfileLoading label="Loading guest pass…"/>:busy?<p role="status">Updating your profile…</p>:null}
   {error&&<p role="alert">{error} <button type="button" className="learn-button" disabled={busy} onClick={()=>void update()}>Retry</button></p>}
   {data&&!data.enabled&&!data.profile&&<p>Guest profiles are not available yet. You can still play for free.</p>}
+  {!data?.profile&&((data&&!data.enabled)||(!data&&error))&&<DeviceNickname/>}
   {data?.enabled&&!data.profile&&<>
    <p>Create an optional profile for this browser. No email or password. It expires after 90 days; clearing cookies can remove access.</p>
    
