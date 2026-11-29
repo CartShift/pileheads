@@ -38,7 +38,7 @@ Full browser tests run their own local servers, and the multiplayer fixtures rep
 
 ### Production protection
 
-**Audit 2026-11-29:** The repository is public, but `main` reports `protected: false` and no repository rulesets were returned. The current connector cannot modify branch protection. Configure it in GitHub Settings → Rules → Rulesets (or Branches) before relying on enforced gates.
+**Audit 2026-11-29:** The owner activated a default-branch ruleset; `main` reports `protected: true`, with PR requirements, deletion/force-push restrictions, no bypass actors, and strict status checks enabled. At verification the required status-check list was empty. Populate the exact checks below in GitHub Settings → Rules → Rulesets before relying on enforced CI gates. The current connector cannot modify the ruleset.
 
 Require pull requests, block direct pushes and force pushes, and require these existing exact job names:
 - `STACK fast: engine, API, types and shared assets`
@@ -49,7 +49,7 @@ Require pull requests, block direct pushes and force pushes, and require these e
 
 Do not require path-filtered workflows globally: they may never emit a check for unrelated PRs. Verify applicable PostgreSQL, video and benchmark checks separately before merge. Require current merge-base checks for release-critical changes. Draft or skipped full acceptance is not evidence of tested application behavior; explicitly mark code PRs ready and confirm the full suite actually ran. Only known prose-only changes may skip browser execution inside the full job.
 
-Recent PR #240 had repeated Gitleaks failures after the scanner was installed, plus a failed card-back browser assertion. Do not waive these checks or add ignore fingerprints without private review and evidence. Gitleaks emits distinct generic messages for findings and execution failures without revealing scanner output. A confirmed credential must be revoked/rotated before cleanup.
+PR #240 initially had a failed card-back browser assertion; its latest full acceptance passed. Gitleaks diagnostics isolated a finding to its PR range while the base ancestry passed. Review of the four commit patches against the pinned scanner's rule patterns isolated ordinary `achievement/result` styling prose in the historical Player HQ Markdown documentation, not a credential. Only its exact commit/path/rule/line fingerprint is ignored; the full scanner must still pass before merge. Do not add broad ignores, waive checks, or publish finding reports. Gitleaks emits distinct generic messages for findings and execution failures. A confirmed credential must be revoked/rotated before cleanup.
 
 Vercel remains the primary production target. Run the existing live smoke manually after confirming the deployed revision; it writes one disposable room and intentionally does not certify PR code. Keep the Render fallback and its SHA verification until the owner explicitly retires it. No paid runner upgrades or additional automatic providers are introduced.
 
