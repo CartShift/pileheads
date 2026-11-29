@@ -13,7 +13,9 @@ const service=createAccountStore(async(sql,args)=>{calls.push({sql,args});return
  assert.equal(await service.find('invalid'),null);assert.equal(calls.length,0);
  await assert.rejects(service.loginVerifiedIdentity({provider:'google',subject:'123'},t2),/rotation/);
  const login=await service.loginVerifiedIdentity({provider:'google',subject:'123'},t1);
- assert.equal(login.token,t2);assert.equal(login.account.id,id);
+ assert.equal(login.token,t2);assert.equal(login.account.id,id);assert.equal(login.registered,true);
+ const existing=createAccountStore(async()=>[row],{uuid:()=>"11111111-1111-4111-8111-111111111111",token:()=>t2});
+ assert.equal((await existing.loginVerifiedIdentity({provider:"google",subject:"123"},t1)).registered,false);
  assert.deepEqual(calls[0].args,[id,'123',digest(t2),digest(t1)]);
  assert.match(SQL.login,/ON CONFLICT\(provider,provider_subject\)/);
  assert.match(SQL.login,/DELETE FROM pileheads_account_sessions s USING opened/);

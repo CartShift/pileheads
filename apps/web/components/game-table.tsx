@@ -24,6 +24,8 @@ import PlaytestInsights from "./playtest-insights";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
+import {useGameAnalytics,GameAnalyticsConsent} from "../lib/use-game-analytics";
+import {useGa4RoundObserver} from "../lib/use-ga4-round-observer";
 import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
@@ -122,6 +124,10 @@ function createGame(players: number, endgameRule: EndgameRule,
 
 export default function GameTable() {
   const {emit:emitFunnel}=useFunnel();
+  const gameAnalytics=useGameAnalytics();
+  const emitGameAnalytics=gameAnalytics.emit;
+  const autoStartAnalyticsKey=useRef<string|null>(null);
+  const tutorialAnalyticsRun=useRef<object|null>(null);
   const [mode, setMode] = useState<Mode>("home");
   const [offlineNetwork,setOfflineNetwork]=useState(false);
   useEffect(()=>{
@@ -331,7 +337,8 @@ export default function GameTable() {
       if (!noAuth && payload.code === next.code && live?.readyState === WebSocket.OPEN) {
         try { live.send(JSON.stringify({type: "sync-hint"})); } catch { /* polling still converges */ }
       }
-      if(payload.action==="join")emitFunnel("room_joined");
+      if(payload.action==="join"){emitFunnel("room_joined");emitGameAnalytics("room_joined","online");}
+      if(payload.action==="create")emitGameAnalytics("room_created","online");
       // Background bot progress is not a user gesture. applyRoom already
       // reconciles selection against its authoritative snapshot.
       if (payload.action !== "advance") {
@@ -387,7 +394,7 @@ export default function GameTable() {
         setBusy(false);
       }
     }
-  }, [applyRoom, synchronize, emitFunnel]);
+  }, [applyRoom, synchronize, emitFunnel, emitGameAnalytics]);
 
   // Store only local bot matches. Online secrets/state stay in their existing
   // per-room storage; never persist another player's private cards.
@@ -593,7 +600,15 @@ export default function GameTable() {
   const visualGameKey = mode === "local" ? "local:" + local?.seed :
     mode === "online" ? "online:" + room?.code + ":" + room?.game.round : "home";
   const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
-  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill});
+  const roundSample={key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill};
+  const roundFunnel=useRoundFunnel(roundSample);
+  const gaRound=useGa4RoundObserver({...roundSample,drill:!!drill||!!g?.tournamentWithdrawal},mode,gameAnalytics,autoStartAnalyticsKey);
+  useEffect(()=>{
+    if(!gameAnalytics.active||!drill){tutorialAnalyticsRun.current=null;return;}
+    if(tutorialAnalyticsRun.current===drill&&g?.phase==="over"){
+      tutorialAnalyticsRun.current=null;emitGameAnalytics("tutorial_complete","local");
+    }
+  },[gameAnalytics.active,drill,g?.phase,emitGameAnalytics]);
   useEffect(() => {
     const move = g?.moves ?? 0;
     const previous = blindMotionCursor.current;
@@ -763,7 +778,10 @@ export default function GameTable() {
     const game=Drills.buildDrill(Engine,id);
     roomEpoch.current++;
     freshDealKey.current=null;
-    setDrill({id,startMove:game.moves}); setPracticeMode(true); setCoachDismissed(false);
+    const run={id,startMove:game.moves};
+    tutorialAnalyticsRun.current=gameAnalytics.active?run:null;
+    if(gameAnalytics.active)emitGameAnalytics("tutorial_begin","local");
+    setDrill(run); setPracticeMode(true); setCoachDismissed(false);
     localRef.current=game; undoRef.current=null; setUndoAvailable(false);
     setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null); setNeedsTarget(false); setNotice("");
   }
@@ -775,7 +793,7 @@ export default function GameTable() {
     setPracticeMode(withCoach);
     setCoachDismissed(false);
     const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach);
-    if(autoStart){Engine.autoSetup(game,0);Engine.start(game);}
+    if(autoStart){Engine.autoSetup(game,0);Engine.start(game);if(gameAnalytics.active)autoStartAnalyticsKey.current="local:"+game.seed;}
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
     undoRef.current = null; setUndoAvailable(false);
@@ -786,6 +804,7 @@ export default function GameTable() {
     if (drill) { startDrill(drill.id); return; }
     if(room?.game.roundLimit&&room.game.round>=room.game.roundLimit)return;
     roundFunnel.requestRematch();
+    gaRound.requestRematch();
     if (mode === "local") startLocalGame(practiceMode, local?.finishedOrder[0] ?? null,
       local?.people.length ?? null);
     else if (room) void submit({ action: "rematch", code: room.code, revision: room.revision });
@@ -879,7 +898,7 @@ export default function GameTable() {
     if(!room)return;
     const url=new URL("/play?room="+encodeURIComponent(room.code),window.location.origin).toString();
     if(typeof navigator.share!=="function"){await copyInvite();return;}
-    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});}
+    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});emitGameAnalytics("invite_shared","online");}
     catch(error){if(error instanceof Error&&error.name==="AbortError")return;await copyInvite();}
   }
 
@@ -891,7 +910,7 @@ export default function GameTable() {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard_unsupported");
       await navigator.clipboard.writeText(invite);
       setCopiedInvite(true);
-      emitFunnel("invite_copied");
+      emitFunnel("invite_copied");emitGameAnalytics("invite_copied","online");
     } catch {
       // Explicit user interaction only. Even a browser without clipboard
       // permissions must still let the player share the invite.
@@ -997,7 +1016,7 @@ export default function GameTable() {
           </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Human matchmaking is currently a limited preview for invited, verified accounts. To play now, choose bot practice or create a private room with friends.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
-      <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>
+      <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><GameAnalyticsConsent analytics={gameAnalytics}/></footer>
       {notice && <div className="alert" role="status">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
@@ -1012,7 +1031,7 @@ export default function GameTable() {
           {reactionSetting}
           <FeedbackSettings feedback={feedback} />
            <PlaytestInsights insights={insights} />
-           <FunnelConsent/>
+           <FunnelConsent/><GameAnalyticsConsent analytics={gameAnalytics}/>
           <button className="primary-button" onClick={() => setShowSettings(false)}>Done</button>
         </section>
       </div>}
@@ -1151,7 +1170,7 @@ export default function GameTable() {
        </div>}
        <ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
           undoAvailable={undoAvailable} undo={undo} onRematch={() => setConfirmRestart(true)} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
-           resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
+           resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>{emitFunnel("result_shared");if(mode==="local"||mode==="online")emitGameAnalytics("result_shared",mode);}} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
           selectedCards={selectedCards} selectedAction={selectedAction} active={active} reactionsOpen={reactionsOpen}
@@ -1184,7 +1203,7 @@ export default function GameTable() {
           {mode==="online"&&reactionSetting}
           <FeedbackSettings feedback={feedback} />
            <PlaytestInsights insights={insights} />
-           <FunnelConsent/>
+           <FunnelConsent/><GameAnalyticsConsent analytics={gameAnalytics}/>
           {mode === "local" && practiceMode && <label className="rule-toggle">
             <input type="checkbox" checked={!coachDismissed} onChange={event=>setCoachDismissed(!event.target.checked)} />
             <span><strong>Practice tips</strong><small>Show contextual learning guidance.</small></span>

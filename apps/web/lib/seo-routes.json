@@ -96,6 +96,11 @@
       "index": false,
       "follow": true,
       "canonical": "/impressum"
+    },
+    "/analytics/bridge": {
+      "title": "PILEHEADS analytics bridge",
+      "index": false,
+      "follow": false
     }
   }
 }

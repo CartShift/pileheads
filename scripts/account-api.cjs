@@ -127,7 +127,7 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
    const identity=await exchange(config,code,flow);
    const opened=await store.loginVerifiedIdentity(identity,session(req));
    setCookie(res,SESSION,opened.token,TTL);
-   return redirect(res,'/profile');
+   return redirect(res,opened.registered===true?'/profile?login=registered':'/profile?login=success');
   }catch{return redirect(res,'/profile?login=failed')}
  }
  return {api,callback};
