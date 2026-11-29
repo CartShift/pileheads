@@ -7,6 +7,7 @@ const {configuration:accountConfiguration}=require('./account-api.cjs');
 const {createQueue,SQL:Q}=require('./matchmaking-queue.cjs');
 const {createAssignment,SQL:A}=require('./matchmaking-assignment.cjs');
 const {createSettlement}=require('./matchmaking-settlement.cjs');
+const {createModeration,REASONS}=require('./matchmaking-moderation.cjs');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const VERSION=/^[A-Za-z0-9_-]{1,32}$/;
@@ -24,7 +25,7 @@ function config(env){
   const live=origin==='https://pileheads.com';
   const allowedEnvironment=live?env.PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED==='1'&&accountConfiguration(env).enabled:env.VERCEL_ENV!=='production'&&u.hostname!=='www.pileheads.com'&&env.PILEHEAD_MATCHMAKING_PREVIEW_ENABLED==='1';
   if(!allowedEnvironment||env.PILEHEAD_MATCHMAKING_SCHEMA_READY!=='1'||env.PILEHEAD_HISTORY_SHARED_DATABASE_READY!=='1'||env.PILEHEAD_ACCOUNT_SCHEMA_READY!=='1'||env.PILEHEAD_PLAYER_SCHEMA_READY!=='1'||env.PILEHEAD_ACCOUNT_ENABLED!=='1'||!env.PILEHEAD_DATABASE_URL||!env.PILEHEAD_PLAYER_DATABASE_URL||u.protocol!=='https:'||u.origin!==origin||origin!==env.PILEHEAD_PLAYER_ORIGIN||!allow.length||allow.length>50||!allow.every(a=>UUID.test(a))||!VERSION.test(activeVersion)||!keys||typeof keys!=='object'||Array.isArray(keys)||!TOKEN.test(keys[activeVersion]||'')||Object.keys(keys).length>5)return {enabled:false};
-  return {enabled:true,origin,allow:[...new Set(allow)],keys,activeVersion,live};
+  return {enabled:true,origin,allow:[...new Set(allow)],keys,activeVersion,live,moderation:env.PILEHEAD_MATCHMAKING_MODERATION_ENABLED==='1'&&env.PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY==='1'};
  }catch{return {enabled:false}}
 }
 function rawSession(req){
@@ -39,6 +40,10 @@ function valid(b){
  const n=Object.keys(b).length;
  if(['status','join','recover'].includes(b.action))return n===1;
  if(['accept','release'].includes(b.action))return n===2&&typeof b.offer==='string'&&UUID.test(b.offer);
+ if(b.action==='block')return n===2&&typeof b.offer==='string'&&UUID.test(b.offer);
+ if(b.action==='report')return n===3&&typeof b.offer==='string'&&UUID.test(b.offer)&&REASONS.includes(b.reason);
+ if(b.action==='unblock')return n===2&&typeof b.blockId==='string'&&UUID.test(b.blockId);
+ if(b.action==='list-blocks')return n===1||(n===2&&typeof b.after==='string'&&UUID.test(b.after));
  if(b.action==='cancel')return n===2&&((typeof b.offer==='string'&&UUID.test(b.offer))||(typeof b.ticket==='string'&&UUID.test(b.ticket)));
  return false;
 }
@@ -60,7 +65,9 @@ function createService(query,c){
  const q=createQueue((sql,args)=>sql===Q.claim?query(claim,[...args,c.allow]):query(sql,args));
  const a=createAssignment((sql,args)=>sql===A.assign?query(assign,[...args,c.allow]):query(sql,args),c);
  const settle=createSettlement(query);
+ const moderation=createModeration(query);
  return {
+  moderation,
   async authorize(raw){const key=digest(raw);if(!key)return null;const [r]=await query(actorSQL,[key]);const id=r?.account_id;if(typeof id!=='string'||!c.allow.includes(id.toLowerCase()))return null;return id;},
   async quota(id){const bucket=crypto.createHash('sha256').update('quick-play-preview|'+id+'|'+Math.floor(Date.now()/60000)).digest('hex');const [r]=await query(quotaSQL,[bucket]);return Number(r?.hits)<=60;},
   async status(raw){const status=await q.status(raw);if(status.state==='assigned'){const [r]=await query(terminalSQL,[digest(raw),status.offer]);return {...status,canRelease:r?.terminal===true,canRecover:r?.recoverable===true}}return status},
@@ -98,14 +105,20 @@ function createHandler(c,service){
    const actor=raw?await service.authorize(raw):null;
    if(!actor)return reply(res,req.method==='GET'?200:401,{available:true,authorized:false});
    if(!await service.quota(actor))return reply(res,429,{ok:false});
-   if(req.method==='GET'){const status=await service.status(raw);return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now()})}
+   if(req.method==='GET'){const status=await service.status(raw);return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true})}
    const b=await body(req);if(!b)return reply(res,400,{ok:false});
+   if(['block','report','unblock','list-blocks'].includes(b.action)){
+    if(!c.moderation)return reply(res,503,{ok:false});
+    if(b.action==='list-blocks')return reply(res,200,{ok:true,...await service.moderation.listBlocks(raw,b.after??null)});
+    const ok=b.action==='block'?await service.moderation.block(raw,b.offer):b.action==='report'?await service.moderation.report(raw,b.offer,b.reason):await service.moderation.unblock(raw,b.blockId);
+    return reply(res,ok?200:409,{ok});
+   }
    if(b.action==='recover'){
     const seat=await service.recover(raw);
     return seat?reply(res,200,{available:true,authorized:true,seat}):reply(res,409,{ok:false});
    }
    const status=b.action==='status'?await service.tick(raw):b.action==='join'?await service.join(raw):b.action==='accept'?await service.accept(raw,b.offer):b.action==='cancel'?await service.cancel(raw,b):await service.release(raw,b.offer);
-   return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now()});
+   return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true});
   }catch{return reply(res,503,{ok:false})}
  }
 }

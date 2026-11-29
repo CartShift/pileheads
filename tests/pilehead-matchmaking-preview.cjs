@@ -15,6 +15,10 @@ for(const action of ['claim','assign','set-rating'])assert.equal(M.valid({action
 assert.equal(M.valid({action:'join',accountId:id}),false);assert.equal(M.valid({action:'cancel',ticket:offer,offer}),false);
 const Q=require('../scripts/matchmaking-queue.cjs').SQL;
 const calls=[];let allowed=true;
+assert.equal(M.config(e).moderation,false);
+assert.equal(M.config({...e,PILEHEAD_MATCHMAKING_MODERATION_ENABLED:'1'}).moderation,false);
+const safeConfig=M.config({...e,PILEHEAD_MATCHMAKING_MODERATION_ENABLED:'1',PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY:'1'});assert.equal(safeConfig.moderation,true);
+assert.equal(M.valid({action:'report',offer,reason:'free text'}),false);assert.equal(M.valid({action:'block',offer,accountId:id}),false);assert.equal(M.valid({action:'unblock',blockId:id}),true);
 async function expiredJoinRecovery(){
  const calls=[];let attempts=0,cleared=false;
  const service=M.createService(async(sql,args)=>{
@@ -50,6 +54,22 @@ async function call(handler,{method='POST',input={action:'status'},cookie='__Hos
  assert.equal((await call(h,{input:{action:'assign',offer}})).statusCode,400);
  await call(h,{input:{action:'join'}});await call(h,{input:{action:'accept',offer}});assert.deepEqual(calls,['join',offer]);
  assert.equal((await call(h,{input:{action:'recover'}})).body.seat.seat,0);
- allowed=false;assert.equal((await call(h,{input:{action:'recover'}})).statusCode,401);
+ assert.equal((await call(h,{input:{action:'block',offer}})).statusCode,503);
+ const safetyCalls=[];
+ const safe=M.createHandler(safeConfig,{...service,moderation:{
+  block:async(token,x)=>{safetyCalls.push([token===raw,x]);return true},
+  report:async()=>false,
+  listBlocks:async()=>({blocks:[{id,createdAt:'2026-11-29T00:00:00Z'}],next:null}),
+  unblock:async()=>true
+ }});
+ assert.equal((await call(safe,{method:'GET'})).body.moderationAvailable,true);
+ assert.equal((await call(safe,{input:{action:'block',offer}})).body.ok,true);
+ assert.deepEqual(safetyCalls,[[true,offer]]);
+ assert.equal((await call(safe,{input:{action:'report',offer,reason:'harassment'}})).statusCode,409);
+ assert.equal((await call(safe,{input:{action:'list-blocks'}})).body.blocks[0].id,id);
+ assert.equal((await call(safe,{input:{action:'unblock',blockId:id}})).body.ok,true);
+ assert.equal((await call(safe,{input:{action:'block',offer},headers:{origin:'https://bad.test'}})).statusCode,403);
+ allowed=false;assert.equal((await call(safe,{input:{action:'block',offer}})).statusCode,401);
+ assert.equal((await call(h,{input:{action:'recover'}})).statusCode,401);
  console.log('PASS Quick Play preview API: production opt-in only, double allowlist, origin, private recovery, no direct worker command');
 })().catch(e=>{console.error(e);process.exitCode=1});

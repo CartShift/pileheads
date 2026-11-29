@@ -216,7 +216,7 @@ async function main(){
     await page.goto(base+'/quick-play');
     await page.getByText('Quick Play is not open yet.',{exact:false}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).count(),0);
-    let queueState={state:'idle'},queueActions=[],failJoinOnce=true;
+    let queueState={state:'idle'},queueActions=[],failJoinOnce=true,blocked=false;
     const ticket='4c0c6815-e56b-4e6f-a6e3-000000000001',offer='5c0c6815-e56b-4e6f-a6e3-000000000001';
     const expiresAt=new Date(Date.now()+60000).toISOString();
     await context.route('**/api/matchmaking',async route=>{
@@ -230,9 +230,13 @@ async function main(){
       if(input.action==='status'&&queueState.state==='waiting')queueState={state:'offered',offer,expiresAt,ownReady:false,rivalReady:true};
       if(input.action==='accept')queueState={state:'assigned',offer,canRelease:false};
       if(input.action==='cancel')queueState={state:'idle'};
+      if(input.action==='block'){blocked=true;return route.fulfill({json:{ok:true}})}
+      if(input.action==='report'){assert.equal(input.reason,'harassment');return route.fulfill({json:{ok:true}})}
+      if(input.action==='list-blocks')return route.fulfill({json:{ok:true,blocks:blocked?[{id:ticket,createdAt:new Date().toISOString()}]:[],next:null}});
+      if(input.action==='unblock'){assert.equal(input.blockId,ticket);blocked=false;return route.fulfill({json:{ok:true}})}
       if(input.action==='recover')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,seat:{code:'ABCD2345',seat:0,session:'a'.repeat(43)}})});
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,status:queueState,serverNow:Date.now()})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,status:queueState,serverNow:Date.now(),moderationAvailable:true})});
     });
     await page.reload();await page.getByRole('button',{name:'Find opponent'}).waitFor();
     assert.deepEqual(queueActions,[]);
@@ -251,6 +255,19 @@ async function main(){
     await page.reload();await page.getByRole('button',{name:'Enter table'}).waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'queue fits viewport');
     assert.ok(queueActions.includes('cancel')&&queueActions.includes('accept'));
+    const safety=page.getByRole('region',{name:'Player safety'});
+    assert.ok(!queueActions.includes('block')&&!queueActions.includes('report'));
+    await safety.getByText('Player safety',{exact:true}).click();
+    await safety.getByRole('button',{name:'Report opponent',exact:true}).click();
+    await safety.getByRole('button',{name:'Submit report'}).click();
+    await safety.getByText('Report received.',{exact:false}).waitFor();
+    await safety.getByRole('button',{name:'Block opponent',exact:true}).click();
+    await safety.getByRole('button',{name:'Confirm block'}).click();
+    await safety.getByText('Opponent blocked for future matchmaking.').waitFor();
+    await safety.getByRole('button',{name:'Manage blocked opponents'}).click();
+    await safety.getByRole('button',{name:/Unblock opponent/}).click();
+    await safety.getByText('Block removed.').waitFor();
+    assert.equal(blocked,false);
     await page.getByRole('button',{name:'Enter table'}).click();
     await page.waitForURL('**/play?room=ABCD2345');
     assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-room-ABCD2345')),'a'.repeat(43));

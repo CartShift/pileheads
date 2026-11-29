@@ -21,5 +21,13 @@ const offer='5c0c6815-e56b-4e6f-a6e3-000000000001',raw='a'.repeat(43);
   assert.ok(sql.includes('ON CONFLICT DO NOTHING'));
  }
  assert.ok(M.SQL.expireReports.includes('LIMIT 500'));
+ const opaque='6c0c6815-e56b-4e6f-a6e3-000000000001';
+ const managing=M.createModeration(async(sql,args)=>{
+  if(sql===M.SQL.listBlocks){assert.equal(args[1],null);return Array.from({length:51},()=>({block_id:opaque,created_at:'2026-11-29T00:00:00Z',blocked_account_id:'private'}))}
+  assert.equal(sql,M.SQL.unblock);return [{block_id:opaque}];
+ });
+ const page=await managing.listBlocks(raw);assert.equal(page.blocks.length,50);assert.equal(page.next,opaque);assert.deepEqual(Object.keys(page.blocks[0]).sort(),['createdAt','id']);
+ assert.equal(await managing.unblock(raw,opaque),true);
+ assert.equal(await managing.unblock(raw,'invalid'),false);
  console.log('PASS moderation foundation: current assignment only, derived rival, fixed reasons, no raw session token and bounded retention');
 })().catch(e=>{console.error(e);process.exitCode=1});
