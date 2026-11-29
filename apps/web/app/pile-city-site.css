@@ -64,3 +64,56 @@
  .stack-lobby .launch-entry .mode-card{padding:18px 15px}
 }
 @media(forced-colors:active){.stack-lobby .launch-entry .mode-card .cta:not(:disabled),.player-hq .hq-primary:not(.hq-google):not(:disabled){border:1px solid ButtonText;background:ButtonFace;color:ButtonText;text-shadow:none}}
+
+/* V10 — Pile City game arena. Keep GE-02 measurements and all event targets.
+   No extra remote image requests: inline emblems and CSS-printed surfaces. */
+.game-table-shell.game-shell{--city-arena-ready:1;background:var(--brand-grain),radial-gradient(ellipse at 50% 30%,#285d57,#122f31 75%,#102426);background-size:180px 180px,auto}
+.game-table-shell.game-shell .game-header{border-bottom-color:#d6b77c}
+.game-table-shell .game-head-actions .exit-button{border-radius:6px;border-color:#c8aa73;background:#204a45;box-shadow:0 2px #102e2a;color:#fff0d0}
+.game-table-shell .game-head-actions .exit-button:hover{background:#356359}
+.game-table-shell .game-meta .eyebrow{color:#f0d7a4}
+.game-table-shell[data-turn="self"] .game-meta h1{color:#ffdc76;text-shadow:1px 2px #142b26,2px 3px #8f5e29}
+.game-table-shell.game-shell .tabletop{border-color:#e4bb77;background:var(--brand-grain),radial-gradient(ellipse at 50% 42%,#276a59,#195445 60%,#113c35);background-size:180px 180px,auto;box-shadow:inset 0 0 0 3px #513425,inset 0 0 0 6px #b58b54,inset 0 0 0 8px #183e32,0 5px #0f2925,0 12px 25px #0a242260}
+.game-table-shell .table-texture{opacity:.30}
+.game-table-shell .table-center::before{inset:2px max(5px,8%) 2px;border:1px solid #d5ab6999;border-radius:46%;background:var(--brand-grain),radial-gradient(ellipse at 50% 42%,#a83b31,#702a29 77%,#502d29);background-size:180px 180px,auto;box-shadow:inset 0 0 0 3px #d6ad6755,0 2px 0 #123a30}
+.game-table-shell .pile-title{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;letter-spacing:.07em;color:#fff0d0;text-shadow:1px 2px #29231a}
+.game-table-shell .pile-zone.is-main .pile-title{color:#ffdc76}
+.game-table-shell .pile-counter{color:#fff0d0;text-shadow:0 1px 2px #242b23;font-weight:650}
+.game-table-shell .pile-slot.played{background:#2c24272e;box-shadow:inset 0 0 0 1px #e8c58a60}
+.game-table-shell .pile-slot.played.is-drop-ready{background:#38684c;box-shadow:0 0 0 2px #ffda72,inset 0 0 0 1px #f4e0aa88}
+.game-table-shell .slot-empty,.game-table-shell .burn-mark{background:#251f223b;border:1px dashed #efd09aaf;color:#f6dfb4}
+.game-table-shell .city-pile-empty{align-content:center;gap:3px;text-align:center}
+.game-table-shell .city-pile-empty svg{width:37%;height:auto;max-height:42%;color:#eec77d;opacity:.82}
+.game-table-shell .burn-mark svg{width:51%;height:auto;color:#f0b37b;opacity:.92}
+.game-table-shell .react-pile-inspect{background:#17463c;border-color:#c1a473;color:#fff0d0}
+.game-table-shell .opponent-seat:not(.seat-active):not(.is-dump-target){background:#123d34b3;border-color:#a2ab7b73;box-shadow:0 2px #15362d;border-radius:8px}
+.game-table-shell .opponent-seat .avatar{background:#f1d49a;color:#463323;border:1px solid #bc9759;box-shadow:0 1px #17382e}
+.game-table-shell .opponent-seat.seat-active:not(.is-dump-target){border-color:#ffdc76;box-shadow:0 0 0 1px #ffdc76,0 3px #18382e}
+.game-table-shell .zone-heading{border-bottom-color:#dab77980}
+.game-table-shell .zone-heading strong{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;color:#fff0d0;letter-spacing:.05em}
+.game-table-shell .hand-heading strong{color:#ffdc76}
+.game-table-shell .coach-tip{background:var(--brand-grain),#f6e5bb;background-size:180px 180px,auto;color:#28231b;border-color:#c9a264;box-shadow:0 2px #17382e;border-radius:8px}
+.game-table-shell .coach-tip strong{color:#9e3327}
+.game-table-shell .coach-tip span{color:#28231b}
+.game-table-shell .coach-tip button{color:#28231b;border-color:#97774c;background:#fff2d6}
+.game-table-shell .control-panel{border-color:#d6b77c;border-radius:9px;box-shadow:0 3px #102d28,inset 0 0 0 1px #b8995b55;background:var(--brand-grain),#193e38;background-size:180px 180px,auto}
+.game-table-shell .control-panel .primary-button:not(:disabled),.game-table-shell .control-panel .snap-button:not(:disabled),.game-table-shell .control-panel .slam-button:not(:disabled){font-family:var(--brand-display,Impact,sans-serif);font-style:italic;text-transform:uppercase;letter-spacing:.015em;border:2px solid #26261d;border-radius:7px;box-shadow:inset 0 0 0 2px #f5dc9a,0 3px #102923}
+.game-table-shell .control-panel .primary-button:not(:disabled){background:var(--brand-grain),#f4c33e;background-size:180px 180px,auto;color:#28231b}
+.game-table-shell .control-panel .slam-button:not(:disabled){background:var(--brand-grain),#b82e25;background-size:180px 180px,auto;color:#fff4d5}
+.game-table-shell .control-panel .secondary-button:not(:disabled){border-radius:7px;border-color:#c8aa73;background:#23564b;color:#fff0d0}
+.game-table-shell .control-panel button:disabled{box-shadow:none}
+.game-table-shell .table-footer{color:#b4c6b6}
+.game-table-shell .game-modal{border-color:#d6b77c;border-radius:9px}
+.game-table-shell :is(button,[role="button"]):focus-visible{outline:2px solid #ffe39c;outline-offset:2px}
+@media(max-width:720px){
+ .game-table-shell .table-center::before{inset:2px 4px 2px}
+ .game-table-shell .pile-title{letter-spacing:.04em}
+ .game-table-shell.game-shell .tabletop{box-shadow:inset 0 0 0 2px #513425,inset 0 0 0 4px #b58b54,inset 0 0 0 6px #183e32,0 4px #0f2925}
+}
+@media(forced-colors:active){
+ .game-table-shell .table-center::before{background:none;border-color:CanvasText}
+ .game-table-shell .coach-tip{background:Canvas;color:CanvasText}
+ .game-table-shell .coach-tip :is(strong,span){color:CanvasText}
+ .game-table-shell .control-panel :is(.primary-button,.snap-button,.slam-button):not(:disabled){background:ButtonFace;color:ButtonText;border-color:ButtonText;box-shadow:none}
+ .game-table-shell :is(button,[role="button"]):focus-visible{outline-color:Highlight}
+}
