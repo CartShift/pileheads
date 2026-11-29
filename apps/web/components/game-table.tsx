@@ -11,6 +11,7 @@ import OpponentsStrip from "./opponents-strip";
 import CenterBoard from "./center-board";
 import PlayerHandArea, { type HandSort } from "./player-hand-area";
 import ActionDock from "./action-dock";
+import {ArenaMenu,ArenaSurface} from "./arena-scene";
 import TableStandings from "./table-standings";
 import RoundHistoryConsent from "./round-history-consent";
 import PublicDeadline from "./public-deadline";
@@ -1043,7 +1044,7 @@ export default function GameTable() {
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
 
   return (
-    <main className="game-shell game-table-shell" data-phase={g.phase} data-drill={drill?.id} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <main className="game-shell game-table-shell arena-v2" data-phase={g.phase} data-drill={drill?.id} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1055,17 +1056,19 @@ export default function GameTable() {
           {mode === "online" && <span className={`connection-chip ${connected ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
             role="status">{connected ? "Live" : "Reconnecting"}</span>}
+          <ArenaMenu>
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
           <button className="exit-button" onClick={leaveTable}>Leave table</button>
+          </ArenaMenu>
         </div>
       </header>
       <section className="game-meta">
-        <div><div className="eyebrow">{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
+        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
           <h1>{g.phase === "over" ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
             g.phase === "setup" ? "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
-        <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span>{g.moves} moves</span><span>{g.players.length} players</span></div>
+        <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
       </section>
       {mode === "local" && practiceMode && !coachDismissed && coach &&
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
@@ -1077,8 +1080,7 @@ export default function GameTable() {
         "online:" + room?.code + ":" + g.round}
         moveNo={g.moves} phase={g.phase} events={g.events} blindReveal={g.blindReveal} me={me}
         theme={deckTheme} nameForSeat={nameForSeat} motionLevel={motionLevel} />
-      <div className={`tabletop theme-${deckTheme}`} role="region" aria-label="PILEHEADS card game">
-        <div className="table-texture" aria-hidden="true" />
+      <ArenaSurface theme={deckTheme} seatCount={g.players.length}>
         <OpponentsStrip g={g} me={me} theme={deckTheme} room={room} nameForSeat={nameForSeat}
           choosingDumpTarget={choosingDumpTarget} chooseDumpSeat={chooseDumpSeat} onInspect={setInspectSeat}
           newestReactions={newestReactions} reactionSymbols={reactionSymbols} />
@@ -1111,7 +1113,7 @@ export default function GameTable() {
           <div className="results-stats"><span>{g.moves} plays</span>
             <span>{g.ashesCount} cards burned</span><span>{g.players.length} players</span></div>
         </section>}
-      </div>
+      </ArenaSurface>
 
       {inspectedOpponent && <div className="react-pile-backdrop"
         onClick={() => setInspectSeat(null)}>
