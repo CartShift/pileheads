@@ -273,6 +273,7 @@ export default function SceneMotion() {
       if (!main) return;
       const next = main.classList.contains("game-table-shell") ? "table" : "lobby";
       if (next !== scene) {
+        if (activeCut) clearCut(activeCut, true);
         scene = next;
         cancelAnimations();
         if (scene === "table") enterTable();
@@ -307,6 +308,7 @@ export default function SceneMotion() {
       scene = next.classList.contains("game-table-shell") ? "table" : "lobby";
       observeGame();
       if (scene !== priorScene) {
+        if (activeCut) clearCut(activeCut, true);
         cancelAnimations();
         if (scene === "table") enterTable();
         else entrance();
@@ -314,6 +316,9 @@ export default function SceneMotion() {
     }
 
     function rememberLogo(event: MouseEvent) {
+      // A user interacting with the incoming scene can dismiss the snapshot
+      // immediately, before any input handler changes the live view.
+      if (activeCut?.committed) clearCut(activeCut, true);
       if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
           event.ctrlKey || event.shiftKey || event.altKey || motionLevel() === "reduced") return;
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
@@ -372,6 +377,8 @@ export default function SceneMotion() {
     window.addEventListener("pageswap", skipNativeIfReduced);
     function onHistory() { if (activeCut) clearCut(activeCut, true); }
     window.addEventListener("popstate", onHistory);
+    function onKey() { if (activeCut?.committed) clearCut(activeCut, true); }
+    document.addEventListener("keydown", onKey, true);
 
     return () => {
       mainObserver?.disconnect();
@@ -383,6 +390,7 @@ export default function SceneMotion() {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("pageswap", skipNativeIfReduced);
       window.removeEventListener("popstate", onHistory);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [pathname]);
 

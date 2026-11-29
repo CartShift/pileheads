@@ -7,11 +7,12 @@ const path = require("node:path");
 const defaultBase = (process.env.PILEHEADS_MOTION_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const prefix = "pileheads-scene:";
 
-async function installRecorder(context, preference) {
-  await context.addInitScript(({ preference, prefix }) => {
+async function installRecorder(context, preference, disableNative) {
+  await context.addInitScript(({ preference, prefix, disableNative }) => {
     if (preference) localStorage.setItem("stack-motion-level-v1", preference);
     window.__sceneMotionLog = [];
     window.__nativeCutLog = [];
+    if (disableNative) Object.defineProperty(document, "startViewTransition", {value: undefined, configurable: true});
     const start = document.startViewTransition?.bind(document);
     if (start) document.startViewTransition = (...args) => {
       const transition = start(...args);
@@ -27,21 +28,21 @@ async function installRecorder(context, preference) {
       });
       return animation;
     };
-  }, { preference, prefix });
+  }, { preference, prefix, disableNative });
 }
 
 async function expectMotion(page, kind) {
   await page.waitForFunction(id => window.__sceneMotionLog.includes(id), prefix + kind);
 }
 
-async function exercise(browser, base, { width, reducedMotion, preference }) {
+async function exercise(browser, base, { width, reducedMotion, preference, disableNative = false }) {
   const context = await browser.newContext({
     viewport: { width, height: 900 }, reducedMotion,
     isMobile: width < 500, hasTouch: width < 500,
   });
   const errors = [];
   try {
-    await installRecorder(context, preference);
+    await installRecorder(context, preference, disableNative);
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(base + "/");
@@ -54,7 +55,19 @@ async function exercise(browser, base, { width, reducedMotion, preference }) {
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
     if (!reduced) {
-      await page.waitForFunction(() => window.__sceneMotionLog.includes("pileheads-scene:route-title") || window.__nativeCutLog.includes("ready"));
+      await page.waitForFunction(() => window.__sceneMotionLog.includes("pileheads-scene:route-title") || window.__nativeCutLog.includes("ready") || window.__nativeCutLog.includes("skipped"));
+      if (disableNative) {
+        await expectMotion(page, "route-title");
+        assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
+      } else {
+        assert.ok(await page.evaluate(() => window.__nativeCutLog.includes("started")), "supported public navigation should start a real native transition");
+        // A warmed repeat should produce a real snapshot, not merely a fallback.
+        await page.goBack();
+        await page.getByTestId("official-home").waitFor();
+        await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+        await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+        await page.waitForFunction(() => window.__nativeCutLog.includes("ready"));
+      }
     } else assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
     await page.goBack();
     await page.getByTestId("official-home").waitFor();
@@ -115,7 +128,8 @@ async function runSceneMotionScenarios(browser, base = defaultBase) {
   await exercise(browser, base, { width: 390, reducedMotion: "no-preference", preference: "full" });
   await exercise(browser, base, { width: 390, reducedMotion: "reduce", preference: "full" });
   await exercise(browser, base, { width: 1440, reducedMotion: "no-preference", preference: "reduced" });
-  console.log("PASS scene motion: route, history, table, dialog, live preference, mobile and reduced motion");
+  await exercise(browser, base, { width: 768, reducedMotion: "no-preference", disableNative: true });
+  console.log("PASS scene motion: native cut, unsupported fallback, route, history, table, dialog, live preference, mobile and reduced motion");
 }
 module.exports = {runSceneMotionScenarios};
 if (require.main === module) {
