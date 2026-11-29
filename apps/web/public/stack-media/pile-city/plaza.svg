@@ -7,10 +7,6 @@
  <g id="palm"><path d="M0 110Q18 52 8 0" stroke="#342e26" stroke-width="13"/><path d="M0 110Q18 52 8 0" stroke="#b48548" stroke-width="7"/><path d="M8 3Q-34-33-76-3Q-22-9 5 9Q-41 3-53 40Q-20 18 10 10Q53-19 91 5Q43 1 11 15Q52 19 63 48Q24 29 11 12Q12-23 42-46Q35-7 8 3Z" fill="#40735a" stroke="#263b32" stroke-width="4" stroke-linejoin="round"/></g>
  <g id="lamp"><path d="M0 0V157M-15 157H15" stroke="#273332" stroke-width="8" stroke-linecap="round"/><path d="M-19 0H19L12 36H-12Z" fill="#f3c94b" stroke="#273332" stroke-width="4"/><path d="M-24 0 0-17 24 0Z" fill="#273332"/></g>
 </defs>
-<!-- Distant coastal cliffs and the city skyline, with a quiet central opening. -->
-<path d="M0 270 110 190 185 223 280 150 372 243 454 218 550 307 0 420ZM1600 228 1525 164 1460 178 1400 90 1320 205 1250 189 1150 304 1600 402Z" fill="#6b9887" stroke="#273b37" stroke-width="4"/>
-<path d="m1400 90 33 55-29-12-19 18-21-10Z" fill="#ca5a3d" stroke="#273b37" stroke-width="3"/><path d="M1358 175 1390 147 1404 195" stroke="#cda157" stroke-width="5"/>
-<path d="M0 330Q230 280 450 350T800 355Q1160 315 1600 322V546H0Z" fill="#539ca3" stroke="#233d3c" stroke-width="4"/><path d="M70 365h94m40-20h76m1200 26h80m-205 39h114m-1245-2h122" stroke="#f6e8c1" stroke-width="5" stroke-linecap="round" opacity=".9"/>
 <path d="M0 430Q175 389 310 446L450 494 1150 494Q1370 398 1600 420V850H0Z" fill="#d0a570" stroke="#283734" stroke-width="5"/>
 <path d="M0 430Q175 389 310 446L450 494 1150 494Q1370 398 1600 420V850H0Z" fill="url(#pavers)"/>
 <path d="M0 560Q320 500 520 520M1600 560Q1280 500 1080 520M0 700Q330 625 500 619M1600 700Q1270 625 1100 619" stroke="#a58257" stroke-width="3"/>
