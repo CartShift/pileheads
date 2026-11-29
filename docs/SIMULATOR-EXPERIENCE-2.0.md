@@ -76,3 +76,7 @@ P0 -> P1 -> P2 -> P3 -> P4 -> P5. P2 and P3 are the core structural redesign, no
 ## Implementation milestone C — committed event ink
 - Add independent, pointer-transparent vector impact marks for BURN/SLAM, DUMP/pickup, GHOST, SNAP and other committed cues. The existing cue timer, transfer endpoints, accessibility status and motion core remain authoritative. Suppress added decorative marks for reduced motion and forced colors. No new runtime dependency.
 - Visual results and all browser behavior remain subject to release acceptance. This is not a claim that the original plan is complete.
+
+## Milestone D — offline and interaction parity
+- At commit 42ea10b76aba2568cea86d49914155b03515fabd, fast/security checks passed. Full acceptance failed in the offline test because its old direct Leave table locator did not open the new menu; it had already completed homepage, analytics, PWA installation and offline initial move/resume. No gameplay screenshot was published by that run. Update the actual offline path, include all new arena art in the explicit public snapshot, and capture the disconnected arena before the remainder of the round test.
+- Suppress game hotkeys while the native menu is open; Escape closes only the menu and restores focus without clearing selected cards. Pointer interaction outside dismisses the disclosure. Restore hidden practice tips directly from the menu. Add actual interaction assertions, retain all previous acceptance assertions and 44px targets. No engine changes. New renders and full acceptance still required.

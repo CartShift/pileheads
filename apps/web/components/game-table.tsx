@@ -822,6 +822,7 @@ export default function GameTable() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
         if (showRules || showSettings || confirmRestart || pileOpen || needsTarget || selection.length) {
           event.preventDefault();
@@ -1071,6 +1072,7 @@ export default function GameTable() {
           <ArenaMenu>
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
+          {mode === "local" && practiceMode && coachDismissed && <button className="exit-button" onClick={()=>setCoachDismissed(false)}>Show tips</button>}
           <button className="exit-button" onClick={leaveTable}>Leave table</button>
           </ArenaMenu>
         </div>

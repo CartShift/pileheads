@@ -232,3 +232,20 @@
 @keyframes arena-ink-impression{0%,12%{opacity:0;transform:scale(.62)}30%{opacity:.9;transform:scale(1)}70%{opacity:.55;transform:scale(1.09)}100%{opacity:0;transform:scale(1.16)}}
 .move-story-overlay[data-motion="reduced"] .arena-move-ink{display:none!important}
 @media(prefers-reduced-motion:reduce),(forced-colors:active){.move-story-stable .arena-move-ink{display:none!important}}
+
+/* Milestone D — compact interactive HUD without undersized targets.
+   Keep the hand solver and card faces unchanged. */
+.arena-v2.game-table-shell .coach-tip button{min-height:44px}
+.arena-v2.game-table-shell .arena-menu-sheet{max-width:calc(100vw - 24px)}
+.arena-v2.game-table-shell .arena-menu-sheet .exit-button{width:100%;min-height:44px;font-size:14px;padding:8px 12px}
+.arena-v2.game-table-shell .arena-menu-sheet .exit-button:focus-visible{outline:2px solid #145b52;outline-offset:2px}
+.arena-v2.game-table-shell .arena-menu summary{touch-action:manipulation}
+.arena-v2.game-table-shell .coach-tip strong{display:none}
+.arena-v2.game-table-shell .coach-tip span{color:#362a20}
+@media(max-width:720px){
+ .arena-v2.game-table-shell .arena-surface{padding-bottom:9px}
+ .arena-v2.game-table-shell .arena-board .table-center{padding-block:3px}
+ .arena-v2.game-table-shell .arena-action-lip .control-panel{padding-block:0 3px}
+ .arena-v2.game-table-shell .react-pile-inspect:disabled{display:none}
+ .arena-v2.game-table-shell .coach-tip{padding-block:2px}
+}

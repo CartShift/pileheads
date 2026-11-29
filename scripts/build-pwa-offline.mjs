@@ -10,6 +10,7 @@ const sounds = ['play','burn','snap','dump','reset','ghost','under','skip','vict
 export const MAX_BYTES = 64 * 1024 * 1024;
 export const PUBLIC_ASSETS = [
   ...brand.map(name=>'/stack-media/'+name),
+  ...["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"].map(name=>"/stack-media/pile-city/"+name),
   ...deck.map(name=>'/pilehead/assets/'+name),
   ...sounds.map(name=>'/pilehead/assets/sound-v2/'+name+'.mp3'),
   ...['stack-characters.webp','stack-back.webp','stack-characters-v2.webp','stack-back-v2.webp'].map(name=>'/pilehead/assets/'+name+'?v=production-rc3'),

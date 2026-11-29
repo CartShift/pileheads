@@ -276,6 +276,17 @@ async function localScenarios(browser) {
       assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
+      const menu=page.locator(".arena-menu summary");
+      const menuCard=hand.first();
+      await menuCard.click();
+      await menu.click();
+      await page.keyboard.press("p");
+      assert.equal((await readGame(page)).moves,0,"open game menu suppresses gameplay hotkeys");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator(".arena-menu[open]").count(),0,"Escape closes game menu");
+      assert.equal(await menuCard.getAttribute("aria-pressed"),"true","closing menu preserves selection");
+      assert.equal(await menu.evaluate(el=>document.activeElement===el),true,"menu returns focus");
+      await menuCard.click();
       assert.equal(await page.locator('.player-hand .playing-card[data-availability="playable"]').count(), 3,
         "all opening hand cards are legal at an empty pile");
       assert.match(await hand.first().getAttribute("aria-description"), /legal play/);
@@ -1225,6 +1236,10 @@ async function guidedPracticeScenario(browser) {
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.getByRole("button",{name:"Hide tips"}).click();
     assert.equal(await page.getByRole("complementary",{name:"Learning coach"}).count(),0);
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Show tips",exact:true}).click();
+    await page.getByRole("complementary",{name:"Learning coach"}).waitFor();
+    await page.getByRole("button",{name:"Hide tips"}).click();
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Settings",exact:true}).click();
     await page.getByRole("checkbox",{name:/Practice tips/}).check();
