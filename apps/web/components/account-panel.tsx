@@ -6,8 +6,9 @@ import {ProfileEditor,ProfileLoading} from "./profile-hq-controls";
 import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
 import PlayerProgression from "./player-progression";
+import PlayerFriends from "./player-friends";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
-type Result={enabled:boolean;privacyUrl?:string|null;profile:Profile|null};
+type Result={enabled:boolean;friendsAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
 async function request(action?:Action){
@@ -77,6 +78,7 @@ export default function AccountPanel(){
     </section>
     <PlayerProgression/>
     <SavedRoundHistory/>
+    {data.friendsAvailable===true&&<PlayerFriends/>}
    </div>
    <section className="hq-panel hq-settings" aria-label="Account settings">
     <div><div className="hq-label">ACCOUNT / CONTROL</div><h3>Your account, your rules.</h3><p>Manage your session or permanently remove your account data.</p></div>

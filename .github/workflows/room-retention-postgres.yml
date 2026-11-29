@@ -8,6 +8,9 @@ on:
       - 'tests/pilehead-runtime-config.cjs'
       - 'scripts/room-retention.cjs'
       - 'scripts/player-retention.cjs'
+      - 'scripts/player-friends.cjs'
+      - 'tests/pilehead-player-friends.cjs'
+      - 'db/player-friends-v1.sql'
       - 'tests/pilehead-player-retention.cjs'
       - 'scripts/room-lifecycle.cjs'
       - 'scripts/round-receipts.cjs'
@@ -459,6 +462,31 @@ jobs:
             await runReportCleanup(true);assert.equal(count('pileheads_match_reports'),1);
             assert.equal(count('pileheads_match_reports','expires_at>now()'),1);
             console.log('PASS exact moderation retention: private review, column-scoped cleanup, dry run, 500-row batches and no active deletion');
+            psql(fs.readFileSync('db/player-friends-v1.sql','utf8'));
+            psql("GRANT SELECT ON pileheads_accounts,pileheads_account_sessions TO "+playerRole+";");
+            const F=require('./scripts/player-friends.cjs').SQL;
+            const frun=(sql,args)=>psql("PREPARE friend_action AS "+sql+"; EXECUTE friend_action("+args.map(x=>"'"+x+"'").join(',')+");",playerRole);
+            const inviteHash='f'.repeat(64),zeroFriend='00000000-0000-0000-0000-000000000000';
+            assert.ok(frun(F.invite,[keys[0],inviteHash]));
+            assert.equal(frun(F.accept,[keys[0],inviteHash]),'0','cannot add self');
+            assert.equal(frun(F.accept,[keys[2],inviteHash]),'1');
+            assert.equal(frun(F.accept,[keys[1],inviteHash]),'0','single use code');
+            const friendId=frun(F.list,[keys[0],zeroFriend]).split('\t')[0];
+            assert.match(friendId,/^[a-f0-9-]{36}$/);
+            assert.ok(frun(F.list,[keys[2],zeroFriend]).startsWith(friendId));
+            assert.equal(frun(F.list,[keys[1],zeroFriend]),'');
+            assert.equal(frun(F.remove,[keys[1],friendId]),'');
+            assert.equal(frun(F.remove,[keys[2],friendId]),friendId);
+            assert.equal(frun(F.list,[keys[0],zeroFriend]),'');
+            assert.ok(frun(F.invite,[keys[0],inviteHash]));
+            psql("UPDATE pileheads_friend_invites SET expires_at=now()-interval '1 minute';");
+            assert.equal(frun(F.accept,[keys[2],inviteHash]),'0');
+            assert.equal(frun(F.revoke,[keys[0]]),'1');
+            assert.throws(()=>psql("SELECT * FROM pileheads_friendships;",runtime),/permission denied/i);
+            assert.equal(C.effective(managed,readConfig(runtime),readConfig(playerRole)).PILEHEAD_FRIENDS_ENABLED,undefined);
+            psql("UPDATE pileheads_product_settings SET friends=true;");
+            assert.equal(C.effective(managed,readConfig(runtime),readConfig(playerRole)).PILEHEAD_FRIENDS_ENABLED,'1');
+            console.log('PASS exact private friendship SQL: expiry, single use, self rejection, mutual visibility, outsider isolation, removal and default-off gate');
             console.log('PASS isolated PostgreSQL: role grants, valid expiry index, dry run, 500-row batches, cascades, active records and idempotent cleanup');
           }
           main().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),F=require('../scripts/player-friends.cjs'),A=require('../scripts/account-api.cjs');
+const raw='a'.repeat(43),id='4c0c6815-e56b-4e6f-a6e3-000000000001';
+(async()=>{let calls=[];const service=F.createFriends(async(sql,args)=>{calls.push({sql,args});if(sql===F.SQL.invite)return [{expires_at:'2099-01-01'}];if(sql===F.SQL.accept)return [{accepted:1}];if(sql===F.SQL.list)return [{id,display_name:'Friend',created_at:'2099-01-01',provider_subject:'private'}];return [{id}]});
+ assert.equal(A.validAction({action:'friend-accept',code:'invalid'}),false);
+ assert.equal(A.validAction({action:'friend-list',accountId:id}),false);
+ const invite=await service(raw,{action:'friend-invite'});assert.match(invite.code,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal(calls[0].args[1].length,64);assert.ok(!calls[0].args.includes(invite.code));
+ assert.equal((await service(raw,{action:'friend-accept',code:invite.code})).ok,true);
+ const list=await service(raw,{action:'friend-list'});assert.deepEqual(list.friends,[{id,name:'Friend',connectedAt:'2099-01-01'}]);
+ assert.equal((await service(raw,{action:'friend-remove',id})).ok,true);
+ assert.equal((await service('invalid',{action:'friend-invite'})).ok,false);
+ console.log('PASS private friend service: authenticated scope, hashed single-use code and minimal projection');
+})().catch(e=>{console.error(e);process.exitCode=1});
