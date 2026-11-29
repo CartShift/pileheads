@@ -28,7 +28,8 @@
   background:transparent url("/stack-media/pile-city/button-red.svg") center/100% 100% no-repeat;
   color:#fff4d5;border:0;border-radius:0;box-shadow:none;padding:9px 23px 12px;text-shadow:1px 2px #6f2018;
 }
-.pileheads-masthead .stack-site-nav .stack-site-links .stack-nav-primary:hover{filter:brightness(1.06);text-decoration:none}
+.pileheads-masthead .stack-site-nav .stack-site-links .stack-nav-primary:is(:hover,[aria-current="page"]){color:#fff4d5;text-decoration:none}
+.pileheads-masthead .stack-site-nav .stack-site-links .stack-nav-primary:hover{filter:brightness(1.06)}
 .pileheads-masthead .stack-site-nav a:focus-visible {outline:3px solid #12645c;outline-offset:3px}
 .launch-public .public-hero {
   background:var(--brand-grain),radial-gradient(ellipse at 72% 65%,#1e9294,var(--brand-teal) 58%,#074652);
