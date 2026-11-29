@@ -6,6 +6,7 @@ const Runtime=require('./runtime-config.cjs');
 const PrivateHistory=require('./private-history.cjs');
 const Progression=require('./player-progression.cjs');
 const Friends=require('./player-friends.cjs');
+const Admin=require('./admin-auth.cjs');
 const SESSION='__Host-pileheads_account',FLOW='__Host-pileheads_oauth',TTL=30*86400;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 function cookie(header,name){
@@ -24,7 +25,7 @@ function redirect(res,path){headers(res);res.statusCode=303;res.setHeader('Locat
 function validAction(input){
  if(!input||typeof input!=='object'||Array.isArray(input))return false;
  const n=Object.keys(input).length;
- if(['login','logout','import_guest','history','progression'].includes(input.action))return n===1;
+ if(['login','admin_login','logout','import_guest','history','progression'].includes(input.action))return n===1;
  if(typeof input.action==='string'&&input.action.startsWith('friend-'))return Friends.validAction(input);
  if(input.action==='delete')return n===2&&input.confirm===true;
  if(input.action==='preferences'&&n===3){try{preferences(input);return true}catch{return false}}
@@ -57,10 +58,10 @@ function configuration(env){
  const openRegistration=env.VERCEL_ENV==='production'&&origin==='https://pileheads.com'&&env.PILEHEAD_ACCOUNT_OPEN_REGISTRATION==='1';
  const pilotReady=canonical?origin==='https://pileheads.com'&&env.PILEHEAD_ACCOUNT_LIVE_PILOT_ENABLED==='1'&&(env.VERCEL_ENV==='production'?hashValid:pilotValid||hashValid):!pilotEmails.length||pilotValid;
  const enabled=configured&&(openRegistration||pilotReady)&&Boolean(privacyUrl)&&env.PILEHEAD_ACCOUNT_ENABLED==='1'&&Boolean(clientId&&clientSecret&&flowSecret?.length>=32);
- return {configured,enabled,origin,privacyUrl,clientId,clientSecret,flowSecret,openRegistration,pilotEmails:!openRegistration&&pilotValid?pilotEmails:[],pilotEmailHashes:!openRegistration&&hashValid?pilotEmailHashes:[]};
+ return {configured,enabled,origin,privacyUrl,clientId,clientSecret,flowSecret,adminEmailHashes:Admin.hashes(env),openRegistration,pilotEmails:!openRegistration&&pilotValid?pilotEmails:[],pilotEmailHashes:!openRegistration&&hashValid?pilotEmailHashes:[]};
 }
 function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,friends=async()=>({ok:false}),friendsEnabled=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
- const result=row=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled)});
+ const result=(row,req)=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled),admin:Boolean(row&&req&&Admin.valid(config,req.headers.cookie,session(req),now()))});
  const session=req=>{const value=cookie(req.headers.cookie,SESSION);return TOKEN.test(value||'')?value:null};
  async function api(req,res){
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return reply(res,405,{ok:false})}
@@ -72,15 +73,15 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
   try{
    if(req.method==='GET'){
     const row=raw?await store.find(raw):null;
-    if(raw&&!row)setCookie(res,SESSION,'',0);
-    return reply(res,200,result(row));
+    if(raw&&!row){setCookie(res,SESSION,'',0);setCookie(res,Admin.COOKIE,'',0);}
+    return reply(res,200,result(row,req));
    }
    const parsed=await body(req);if(parsed.status)return reply(res,parsed.status,{ok:false});
    const b=parsed.value;
-   if(b.action==='login'){
+   if(b.action==='login'||b.action==='admin_login'){
     if(!config.enabled)return reply(res,503,{ok:false});
     if(!allowLogin())return reply(res,429,{ok:false});
-    const {flow,cookie:encoded}=OIDC.createFlow(config.flowSecret,now());
+    const {flow,cookie:encoded}=OIDC.createFlow(config.flowSecret,now(),b.action==='admin_login');
     setCookie(res,FLOW,encoded,600);
     return reply(res,200,{url:OIDC.authorizationUrl(config,flow)});
    }
@@ -98,11 +99,11 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
    }
    if(!raw)return reply(res,401,{ok:false});
    if(b.action==='logout'){
-    await store.logout(raw);setCookie(res,SESSION,'',0);return reply(res,200,result(null));
+    await store.logout(raw);setCookie(res,SESSION,'',0);setCookie(res,Admin.COOKIE,'',0);return reply(res,200,result(null));
    }
    if(b.action==='delete'){
-    if(!await store.remove(raw)){setCookie(res,SESSION,'',0);return reply(res,401,{ok:false})}
-    setCookie(res,SESSION,'',0);return reply(res,200,result(null));
+    if(!await store.remove(raw)){setCookie(res,SESSION,'',0);setCookie(res,Admin.COOKIE,'',0);return reply(res,401,{ok:false})}
+    setCookie(res,SESSION,'',0);setCookie(res,Admin.COOKIE,'',0);return reply(res,200,result(null));
    }
    if(!config.enabled)return reply(res,503,{ok:false});
    if(b.action.startsWith('friend-')){
@@ -111,12 +112,12 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
     const result=await friends(raw,b);return reply(res,result.ok?200:409,result);
    }
    if(b.action==='preferences'){
-    const row=await store.preferences(raw,b);if(!row)return reply(res,401,{ok:false});return reply(res,200,result(row));
+    const row=await store.preferences(raw,b);if(!row)return reply(res,401,{ok:false});return reply(res,200,result(row,req));
    }
    if(b.action==='import_guest'){
     const guest=guestToken(req.headers.cookie);
     const row=guest?await store.importGuestPreferences(raw,guest):null;
-    if(!row)return reply(res,409,{ok:false});return reply(res,200,result(row));
+    if(!row)return reply(res,409,{ok:false});return reply(res,200,result(row,req));
    }
    return reply(res,400,{ok:false});
   }catch{return reply(res,503,{ok:false})}
@@ -134,7 +135,9 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
    const identity=await exchange(config,code,flow);
    const opened=await store.loginVerifiedIdentity(identity,session(req));
    setCookie(res,SESSION,opened.token,TTL);
-   return redirect(res,'/profile');
+   const proof=Admin.issue(config,identity,opened.token,now());
+   setCookie(res,Admin.COOKIE,proof||'',proof?Admin.TTL:0);
+   return redirect(res,flow.admin?'/control-center':'/profile');
   }catch{return redirect(res,'/profile?login=failed')}
  }
  return {api,callback};
@@ -160,4 +163,11 @@ const handlers={
  api:async(req,res)=>handlersFor(await Runtime.load()).api(req,res),
  callback:async(req,res)=>handlersFor(await Runtime.load()).callback(req,res)
 };
-module.exports={...handlers,createHandlers,configuration,validAction,SESSION,FLOW};
+async function authorizeAdmin(req){
+ if(req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site']))return false;
+ const raw=Admin.cookie(req.headers.cookie,SESSION);
+ if(!raw||!Admin.cookie(req.headers.cookie,Admin.COOKIE))return false;
+ const config=configuration(await Runtime.load());
+ return (!req.headers.origin||req.headers.origin===config.origin)&&Admin.valid(config,req.headers.cookie,raw)&&Boolean(await store.find(raw));
+}
+module.exports={...handlers,createHandlers,configuration,validAction,authorizeAdmin,SESSION,FLOW};

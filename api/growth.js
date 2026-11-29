@@ -23,7 +23,7 @@ function configured(env) {
   const waitlist=approved&&env.PILEHEAD_WAITLIST_ENABLED==="1"&&!!env.RESEND_API_KEY&&!!env.PILEHEAD_WAITLIST_FROM;
   const funnelSchemaReady=ready&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1";
   const funnel=approved&&funnelSchemaReady&&env.PILEHEAD_FUNNEL_ENABLED==="1";
-  const operator=ready&&!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32;
+  const operator=ready&&(env.VERCEL_ENV==='production'||(!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32));
   return {reports,waitlist,operator,funnel,funnelSchemaReady,privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
 }
 function authorized(header,secret) {
@@ -41,7 +41,7 @@ async function sendEmail(env,email,confirm,unsubscribe) {
   });
   if(!response.ok)throw Error("mail_failed");
 }
-function createHandler({env=process.env,db=query,mail=sendEmail}={}) {
+function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>require('../scripts/account-api.cjs').authorizeAdmin(req)}={}) {
   async function quota(kind,limit) {
     const rows=await db("INSERT INTO pileheads_growth_quota(day,kind,hits) VALUES(current_date,$1,1) ON CONFLICT(day,kind) DO UPDATE SET hits=pileheads_growth_quota.hits+1 WHERE pileheads_growth_quota.hits<$2 RETURNING hits",[kind,limit]);
     return rows.length>0;
@@ -56,7 +56,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail}={}) {
     try {
       if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion});
       if(req.method==="GET"&&req.query?.summary==="1"){
-        if(!flags.operator||!authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN))return send(401,{ok:false,error:"unauthorized"});
+        if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
         const rows=await db("SELECT report,attribution FROM pileheads_growth_reports WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC LIMIT 10001",[]);
         if(rows.length>10000)return send(503,{ok:false,error:"report_limit"});
         const counts=await db("SELECT count(*) FILTER(WHERE confirmed_at IS NOT NULL)::integer AS confirmed,count(*) FILTER(WHERE confirmed_at IS NULL AND expires_at>now())::integer AS pending FROM pileheads_waitlist",[]);

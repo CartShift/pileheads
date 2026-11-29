@@ -1,5 +1,7 @@
 "use client";
 import {useState} from "react";
+import AdminGate from "../../components/admin-gate";
+import Link from "next/link";
 
 type Round={started:number;completed:number;notObservedCompleted:number;observedCompletionFraction:number|null};
 type Rating={answered:number;unanswered:number;mean:number|null;distribution:number[]};
@@ -9,26 +11,25 @@ type FunnelSummary={all:FunnelMetrics;sources:Record<string,FunnelMetrics>;campa
 type Dashboard={windowDays:number;all:Summary;sources:Record<string,Summary>;waitlist:{confirmed:number;pending:number};funnel:FunnelSummary|null};
 const pct=(n:number|null)=>n===null?"—":Math.round(n*100)+"%";
 const decimal=(n:number|null)=>n===null?"—":n.toFixed(1);
-export default function GrowthDashboard(){
-  const [token,setToken]=useState("");
+export default function Page(){return <AdminGate><GrowthDashboard/></AdminGate>}
+function GrowthDashboard(){
   const [data,setData]=useState<Dashboard|null>(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   async function load(e:React.FormEvent){
-    e.preventDefault();if(!token||busy)return;
+    e.preventDefault();if(busy)return;
     setBusy(true);setMessage("");setData(null);
     try{
-      const response=await fetch("/api/growth?summary=1",{headers:{Authorization:"Bearer "+token},credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
+      const response=await fetch("/api/growth?summary=1",{credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Error("unavailable");
       const result=await response.json();if(!result.ok)throw Error("unavailable");
       setData(result);
     }catch{setMessage("Dashboard unavailable or access denied.");}
-    finally{setToken("");setBusy(false);}
+    finally{setBusy(false);}
   }
   return <main style={{maxWidth:960,margin:"40px auto",padding:"0 20px",fontFamily:"system-ui"}}>
-    <h1>PILEHEADS Growth</h1><p>Operator view · voluntary observations · not unique players</p>
+    <Link href="/control-center">← Control Center</Link><h1>PILEHEADS Growth</h1><p>Operator view · voluntary observations · not unique players</p>
     <form onSubmit={load} style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
-      <label>Operator token <input type="password" autoComplete="off" required value={token} onChange={e=>setToken(e.target.value)}/></label>
       <button type="submit" disabled={busy}>Load report</button>
       {data&&<button type="button" onClick={()=>setData(null)}>Clear report</button>}
     </form><p role="status">{message}</p>

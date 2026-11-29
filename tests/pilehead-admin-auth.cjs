@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),A=require('../scripts/admin-auth.cjs');
+const h=A.hash('staff@example.test'),session='a'.repeat(43),now=1795920000000,config={enabled:true,flowSecret:'s'.repeat(43),adminEmailHashes:[h]};
+assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:[h]}),[h]);
+assert.deepEqual(A.hashes({VERCEL_ENV:'preview',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:[h]}),[]);
+assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:['invalid']}),[]);
+const proof=A.issue(config,{adminEmailHash:h},session,now),header=A.COOKIE+'='+proof;
+assert.ok(A.valid(config,header,session,now));
+assert.equal(A.issue(config,{adminEmailHash:'b'.repeat(64)},session,now),null);
+assert.equal(A.valid(config,header,'b'.repeat(43),now),false);
+assert.equal(A.valid(config,header,session,now+A.TTL*1000),false);
+assert.equal(A.valid({...config,adminEmailHashes:[]},header,session,now),false);
+assert.equal(A.valid({...config,enabled:false},header,session,now),false);
+assert.equal(A.valid(config,header+'; '+header,session,now),false);
+assert.equal(A.valid(config,header.slice(0,-1)+(header.endsWith('a')?'b':'a'),session,now),false);
+assert.equal(A.valid({...config,flowSecret:'t'.repeat(43)},header,session,now),false);
+console.log('PASS admin proof: explicit verified identity, current allowlist, expiry, tamper, session binding and duplicate cookies');
