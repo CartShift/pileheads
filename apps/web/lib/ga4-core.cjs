@@ -18,4 +18,11 @@ function isMeasurementId(id){return /^G-[A-Z0-9]+$/.test(id||"");}
 function isPrivacyUrl(value){
   try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&!u.search&&!u.hash;}catch{return false;}
 }
-module.exports={pageFor,safeReferrer,isProductionHost,isMeasurementId,isPrivacyUrl};
+// The production stream ID and canonical privacy URL are public constants.
+function analyticsConfig(override,switchValue){
+  const id=override||"G-YK7G5BV6TK";
+  const privacy="https://pileheads.com/privacy";
+  // A malformed explicit override fails closed; only 0 is the emergency off switch.
+  return {id,privacy,enabled:switchValue!=="0"&&isMeasurementId(id)&&isPrivacyUrl(privacy)};
+}
+module.exports={pageFor,safeReferrer,isProductionHost,isMeasurementId,isPrivacyUrl,analyticsConfig};

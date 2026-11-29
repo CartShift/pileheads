@@ -7,12 +7,9 @@ const Core=require("../lib/ga4-core.cjs") as {
   pageFor:(path:string,search?:string)=>Page|null;
   safeReferrer:(url:string)=>string;
   isProductionHost:(host:string)=>boolean;
-  isMeasurementId:(id:string)=>boolean;
-  isPrivacyUrl:(url:string)=>boolean;
+  analyticsConfig:(override?:string,switchValue?:string)=>{id:string;privacy:string;enabled:boolean};
 };
-const ID=process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID??"";
-const PRIVACY=process.env.NEXT_PUBLIC_GA4_PRIVACY_URL??"";
-const ENABLED=process.env.NEXT_PUBLIC_GA4_ENABLED==="1"&&Core.isMeasurementId(ID)&&Core.isPrivacyUrl(PRIVACY);
+const {id:ID,privacy:PRIVACY,enabled:ENABLED}=Core.analyticsConfig(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,process.env.NEXT_PUBLIC_GA4_ENABLED);
 const KEY="pileheads-ga4-consent-v1";
 type Choice="granted"|"denied";
 type TagWindow=Window&{dataLayer?:unknown[];gtag?:(...args:unknown[])=>void;[key:`ga-disable-${string}`]:boolean|undefined};

@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {pageFor,safeReferrer,isProductionHost,isMeasurementId,isPrivacyUrl}=require("../apps/web/lib/ga4-core.cjs");
+const {pageFor,safeReferrer,isProductionHost,isMeasurementId,isPrivacyUrl,analyticsConfig}=require("../apps/web/lib/ga4-core.cjs");
 test("public route allowlist and fixed attribution",()=>{
   assert.deepEqual(pageFor("/deck/","?utm_source=instagram&utm_campaign=launch&room=SECRET&email=private@example.com"),{page_title:"Deck",page_location:"https://pileheads.com/deck?utm_source=instagram&utm_campaign=launch"});
   assert.equal(pageFor("/","?utm_source=private@example.com").page_location,"https://pileheads.com/");
@@ -19,4 +19,11 @@ test("activation prerequisites",()=>{
   assert.equal(isMeasurementId("G-ABC<script>"),false);
   assert.equal(isPrivacyUrl("https://pileheads.com/privacy"),true);
   assert.equal(isPrivacyUrl("https://pileheads.com/privacy?token=secret"),false);
+});
+
+test("production analytics configuration needs no environment variables",()=>{
+  assert.deepEqual(analyticsConfig(),{id:"G-YK7G5BV6TK",privacy:"https://pileheads.com/privacy",enabled:true});
+  assert.equal(analyticsConfig(undefined,"0").enabled,false);
+  assert.equal(analyticsConfig("invalid").enabled,false);
+  assert.equal(analyticsConfig("G-CITEST0001").id,"G-CITEST0001");
 });
