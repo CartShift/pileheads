@@ -1915,6 +1915,14 @@ async function publicLaunch(browser){
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
     await page.getByRole("button",{name:"Back to all tables"}).click();
     assert.equal(new URL(page.url()).search,"");
+    const guided=page.locator(".lobby-guided-table");
+    await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
+    assert.match(await guided.innerText(),/One opponent/);
+    const custom=page.getByRole("group",{name:"Custom bot table"});
+    assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
+    const joinForm=page.getByRole("form",{name:"Join an existing room"});
+    await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
+    assert.equal(await joinForm.getByRole("button",{name:"Join",exact:true}).isEnabled(),false,"incomplete code cannot submit");
     const humans=page.getByRole("combobox",{name:"Humans"});
     const bots=page.getByRole("combobox",{name:"Bots"});
     await humans.selectOption("5");

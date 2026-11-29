@@ -950,7 +950,7 @@ export default function GameTable() {
           <div className="lobby-facts"><span>2–5 players</span><span>Free to play</span><span>No account required</span></div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
         </div>
         <div className="entry-options"><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
-          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2><label>Your name <input maxLength={24} required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
+          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2><label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>Pick up where you left off</strong>
@@ -960,17 +960,19 @@ export default function GameTable() {
           </div>}
           <div className="mode-card solo-ticket">
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
-            <p>Start in seconds. Your cards are ready, and helpful tips guide your first round.</p>
+            <p>Jump into a two-player game with helpful tips and cards already arranged.</p>
+            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
-            {resumeGame&&resumeGame.phase!=="over"&&<p className="custom-table-label">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
+            <div className="lobby-guided-table">
+              <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
+              <small>One opponent. Learn to choose your opening cards with guided tips.</small>
+            </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
-            <p className="custom-table-label">Custom table</p>
+            <p className="custom-table-label">Custom table · without tips</p>
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
-            <button className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
-            <small>Choose your starting cards yourself with guided tips.</small>
             </div>
             <details className="drill-picker"><summary>Practice a special move</summary>
               <label>Special move drill <select value={drillChoice} onChange={e=>setDrillChoice(e.target.value as DrillId)}>
@@ -983,7 +985,14 @@ export default function GameTable() {
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card">
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
-            <label>Your name <input maxLength={24} value={name} onChange={e => setName(e.target.value)} /></label>
+            <label>Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} /></label>
+            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
+              <div className="lobby-join-label">Have a room code?</div>
+              <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
+                <button type="submit" disabled={busy || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
+            </form>
+            <div className="lobby-create-heading">Or create a new room</div>
             <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
               {[1, 2, 3, 4, 5].map(n => <option key={n}>{n}</option>)}
             </select></label><label>Bots <select value={onlineBots} onChange={e => setOnlineBots(Number(e.target.value))}>
@@ -992,10 +1001,8 @@ export default function GameTable() {
             <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
             <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
-            <div className="lobby-join-label">Already have an invite?</div><div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-letter room code"
-              value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
-              <button disabled={busy || joinCode.length !== 8 || !name.trim()} onClick={() => void joinOnlineRoom()}>Join</button></div>
-          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Find a real rival. Currently available only to invited, verified accounts.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+
+          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Human matchmaking is currently a limited preview for invited, verified accounts.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>

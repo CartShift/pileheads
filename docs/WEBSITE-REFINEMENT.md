@@ -26,3 +26,11 @@ Preserve the accepted Pile City stage, artwork, layout and scene motion. The rej
 
 ## Browser acceptance correction
 The full build/core passed, but run 46320989402 stopped at the homepage masthead ink assertion: the unified shell changed the inherited link color from the established title-screen ink. Restore the explicit approved ink in the shared rule and retain the exact browser assertion with diagnostics. Re-run acceptance; this is not visual sign-off.
+
+## Player journey refinement
+- Separate the intentional two-player guided setup from custom uncoached player counts. Keep instant guided play as the primary action and retain special move drills.
+- Put saved-round replacement information before the destructive new-round action; preserve the resume and drill behavior.
+- Put joining a room before room creation settings; use a named native form so keyboard Enter submits a complete room code. Keep one shared nickname and existing room mutation guards.
+- Present replay before optional result sharing; do not change tournament readiness, undo, or game rules.
+- Align limited matchmaking copy with the public navigation acceptance test. Extend the existing public launch scenario; no new workflow.
+- Remaining acceptance: integrated typecheck/build, browser scenarios at 320/390/768/1440, keyboard and touch checks, and actual player timing. This is a focused usability increment, not a visual redesign or a completed live UX audit.

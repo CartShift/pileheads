@@ -45,9 +45,9 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
           <div className="button-group">
             {mode === "local" && undoAvailable &&
               <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo last move</button>}
-            {resultShare}
             {!(g.roundLimit && g.round>=g.roundLimit) && (g.roundLimit&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
               onClick={onRematch}>Play another round</button>)}
+            {resultShare}
           </div>
 
         </div> : g.pendingCounter ? <div className="setup-controls">
