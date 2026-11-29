@@ -1876,7 +1876,9 @@ async function unifiedNavigationScenario(browser) {
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
       }
       await page.goto(WEB+"/play");
-      await page.getByRole("region",{name:"Find an online opponent"}).getByRole("link",{name:/Find opponent/}).click();
+      const preview=page.getByRole("region",{name:"Find an online opponent"});
+      await preview.getByText("Human matchmaking is currently a limited preview",{exact:false}).waitFor();
+      await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Find opponent",exact:true}).count(),0,"disabled queue cannot be entered");
