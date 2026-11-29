@@ -6,6 +6,7 @@ const http=require('node:http');
 const {performance,monitorEventLoopDelay}=require('node:perf_hooks');
 const {WebSocket}=require('ws');
 const {attachRealtime}=require('./realtime-hub.cjs');
+const {createRoomEventFeed}=require('./room-event-feed.cjs');
 
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function integer(value,fallback,min,max,label){
@@ -14,8 +15,8 @@ function integer(value,fallback,min,max,label){
  return n;
 }
 function parseArgs(args){
- if(args.length>3)throw Error('Usage: node scripts/bench-realtime-local.cjs [players] [rounds] [seats]');
- return {players:integer(args[0],100,2,10000,'players'),rounds:integer(args[1],5,1,100,'rounds'),seats:integer(args[2],4,2,5,'seats')};
+ if(args.length>5||!['poll','event'].includes(args[3]??'poll'))throw Error('Usage: node scripts/bench-realtime-local.cjs [players] [rounds] [seats] [poll|event] [roundIntervalMs]');
+ return {players:integer(args[0],100,2,10000,'players'),rounds:integer(args[1],5,1,100,'rounds'),seats:integer(args[2],4,2,5,'seats'),mode:args[3]??'poll',roundIntervalMs:integer(args[4],0,0,30000,'round interval')};
 }
 function percentile(samples,p){
  if(!samples.length)return null;
@@ -29,7 +30,8 @@ async function until(predicate,timeout=20000){
   await wait(15);
  }
 }
-async function run({players,rounds,seats}){
+async function run({players,rounds,seats,mode='poll',roundIntervalMs=0}){
+ const feed=mode==='event'?createRoomEventFeed():null;feed?.setHealthy(true);
  const rooms=new Map(),tokens=new Map(),peers=[],instances=[],latencies=[];
  const counts={auth:0,queries:0,roomChecks:0,maxBatch:0,invalidations:0,unexpectedPackets:0,errors:0};
  const loop=monitorEventLoopDelay({resolution:20});
@@ -49,7 +51,7 @@ async function run({players,rounds,seats}){
  };
  async function hub(){
   const server=http.createServer((_req,res)=>{res.statusCode=404;res.end()});
-  const realtime=attachRealtime(server,api);
+  const realtime=attachRealtime(server,api,feed?{eventFeed:feed}:undefined);
   const instance={server,realtime,host:null,assigned:0};instances.push(instance);
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
   instance.host='127.0.0.1:'+server.address().port;
@@ -79,7 +81,8 @@ async function run({players,rounds,seats}){
   for(let offset=0;offset<players;offset+=seats){
    const count=Math.min(seats,players-offset);
    if(instance.assigned+count>200)instance=await hub();
-   const code='ROOM'+String(offset).padStart(6,'0');
+   const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+   let value=offset,code='';for(let i=0;i<8;i++){code=alphabet[value%32]+code;value=Math.floor(value/32)}
    rooms.set(code,{revision:1,committedAt:0});
    for(let seat=0;seat<count;seat++){
     const token='synthetic-'+offset+'-'+seat;tokens.set(token,{code,seat});
@@ -90,22 +93,23 @@ async function run({players,rounds,seats}){
   await until(()=>peers.every(p=>p.ready||p.closed));
   assert.ok(peers.every(p=>p.ready&&!p.closed),'every synthetic seat must authenticate');
   await until(()=>counts.roomChecks>=rooms.size);
-  const before={...counts};
+  const before={...counts},measurementStarted=performance.now();
   for(let round=0;round<rounds;round++){
    const committedAt=performance.now();
-   for(const room of rooms.values()){room.revision++;room.committedAt=committedAt}
+   for(const [code,room] of rooms){room.revision++;room.committedAt=committedAt;feed?.receive(code)}
    // Commit exists outside the hub: no trusted direct push, use actual reconciliation.
    await until(()=>peers.every(p=>p.revision===round+2||p.closed));
    assert.ok(peers.every(p=>!p.closed&&p.revision===round+2));
    for(const peer of peers){assert.ok(Number.isFinite(peer.latency));latencies.push(peer.latency)}
    peakRss=Math.max(peakRss,process.memoryUsage().rss);
+   if(roundIntervalMs)await wait(Math.max(0,roundIntervalMs-(performance.now()-committedAt)));
   }
   assert.equal(counts.invalidations,players*rounds,'exactly one invalidation per player per revision');
   assert.equal(counts.unexpectedPackets,0,'only seat-safe notification packets');
   assert.equal(counts.errors,0);
   assert.ok(counts.maxBatch<=100);
   const elapsedMs=performance.now()-started,cpu=process.cpuUsage(cpuStart);
-  return {kind:'loopback real hub + synthetic in-memory API; not a production or PostgreSQL benchmark',players,rooms:rooms.size,hubs:instances.length,rounds,elapsedMs:Math.round(elapsedMs),authCalls:counts.auth,measurement:{queries:counts.queries-before.queries,roomChecks:counts.roomChecks-before.roomChecks,maxBatch:counts.maxBatch,invalidations:counts.invalidations},latencyMs:{p50:percentile(latencies,.5),p95:percentile(latencies,.95),p99:percentile(latencies,.99),max:percentile(latencies,1)},process:{rssStartMiB:Math.round(baselineMemory/2**20),rssSampledPeakMiB:Math.round(peakRss/2**20),cpuMs:Math.round((cpu.user+cpu.system)/1000),eventLoopP95Ms:Math.round(loop.percentile(95)/1e5)/10},errors:counts.errors};
+  return {kind:'loopback real hub + synthetic in-memory API; not a production or PostgreSQL benchmark',mode,roundIntervalMs,measurementMs:Math.round(performance.now()-measurementStarted),players,rooms:rooms.size,hubs:instances.length,rounds,elapsedMs:Math.round(elapsedMs),authCalls:counts.auth,measurement:{queries:counts.queries-before.queries,roomChecks:counts.roomChecks-before.roomChecks,maxBatch:counts.maxBatch,invalidations:counts.invalidations},latencyMs:{p50:percentile(latencies,.5),p95:percentile(latencies,.95),p99:percentile(latencies,.99),max:percentile(latencies,1)},process:{rssStartMiB:Math.round(baselineMemory/2**20),rssSampledPeakMiB:Math.round(peakRss/2**20),cpuMs:Math.round((cpu.user+cpu.system)/1000),eventLoopP95Ms:Math.round(loop.percentile(95)/1e5)/10},errors:counts.errors};
  }finally{
   loop.disable();
   for(const p of peers)p.ws.terminate();
