@@ -547,6 +547,17 @@ async function adaptiveHandFitScenarios(browser) {
         await page.screenshot({path:path.resolve(ROOT,"artifacts/next/spread-hand-360-36.png"),fullPage:true});
         await page.getByRole("button",{name:"Spread hand"}).click();
         assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2);
+        const lift=page.locator(".player-hand.is-adaptive .playing-card.is-selected .card-hit").last();
+        const liftRect=await lift.boundingBox();
+        assert.ok(liftRect);
+        await page.mouse.move(liftRect.x+liftRect.width/2,liftRect.y+liftRect.height/2);
+        await page.mouse.down();
+        await page.mouse.move(liftRect.x+liftRect.width/2,liftRect.y-22,{steps:5});
+        await page.waitForFunction(()=>document.querySelectorAll(".drag-ghost").length===2);
+        await page.mouse.move(4,4);
+        await page.mouse.up();
+        assert.equal(await page.locator(".drag-ghost").count(),0,"both lifted cards settle together");
+        assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2,"canceled group lift preserves selection");
       }
       assert.deepEqual(errors,[],"adaptive layout must not crash the client");
       console.log("PASS adaptive hand: "+count+" cards fitted at "+width+

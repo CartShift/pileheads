@@ -6,11 +6,12 @@ import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 import { canExtendSelection, getCardAvailability } from "../lib/card-availability";
 export type HandSort = "dealt" | "asc" | "desc";
-export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, playCardDirect, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
+export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
   g: RoomGame; current: RoomGame["players"][number]; theme: DeckTheme; ready: boolean;
   active: boolean; stage: "hand" | "up" | "down" | "out"; canBridge: (card: Card) => boolean;
   clickBlind: (index: number) => void; selection: number[];
   swap: (card: Card, zone: "hand" | "up") => void; chooseCard: (card: Card) => void;
+  chooseSweptCards: (anchor:Card, ids:number[])=>void;
   playCardDirect: (card: Card) => void; onClear: () => void; onSort: () => void;
   handSort: HandSort; handStageRef: RefObject<HTMLDivElement | null>; handCount: number;
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
@@ -19,6 +20,9 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   const [spread,setSpread]=useState(false);
   const expanded=spread && handCount>=9;
   useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
+  const selectedCards=[...(current.hand||[]),...current.up].filter(card=>selection.includes(card.id));
+  const liftCards=(card:Card)=>selection.includes(card.id)?selectedCards:[card];
+  const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}`;
   return <div className="player-zones" data-active-zone={stage}>
           <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
           <div className="faceup-row">
@@ -36,6 +40,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                     availability={upAvailability === "blocked" && !canUp ? "neutral" : upAvailability}
                     extendsSelection={canExtendSelection(g,active,selection,upCard.id)}
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
+                    dragCards={liftCards(upCard)} gestureKey={gestureKey}
+                    onSwipeSelect={canUp && g.phase==="play" ? ids=>chooseSweptCards(upCard,ids) : undefined}
                     onDrop={canUp && g.phase === "play" ? () => playCardDirect(upCard) : undefined} />
                 </div>}
               </div>;
@@ -68,6 +74,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                   extendsSelection={canExtendSelection(g,active,selection,card.id)}
                   onClick={g.phase === "setup" ? (!ready ? () => swap(card, "hand") : undefined) :
                     (active || g.followup.length > 0) && stage === "hand" ? () => chooseCard(card) : undefined}
+                  dragCards={liftCards(card)} gestureKey={gestureKey}
+                  onSwipeSelect={g.phase==="play" && (active||g.followup.length>0) && stage==="hand" ? ids=>chooseSweptCards(card,ids) : undefined}
                   onDrop={!expanded && active && stage === "hand" ? () => playCardDirect(card) : undefined} />)}
               {!current.handCount && <span className="hand-placeholder">No cards in hand</span>}
             </div>

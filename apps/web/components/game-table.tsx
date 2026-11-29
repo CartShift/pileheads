@@ -698,6 +698,23 @@ export default function GameTable() {
     });
   }
 
+  function chooseSweptCards(anchor:Card, ids:number[]) {
+    const hand=current?.hand||[], up=current?.up||[];
+    const zone=hand.some(card=>card.id===anchor.id)?hand:up;
+    const matches=zone.filter(card=>ids.includes(card.id)&&sameFace(card,anchor));
+    if(!matches.length)return;
+    feedback.select();
+    setNotice("");
+    setSelection(prev=>{
+      const all=[...hand,...up];
+      const retained=prev.every(id=>sameFace(all.find(card=>card.id===id),anchor))?prev:[];
+      const next=[...new Set([...retained,...matches.map(card=>card.id)])];
+      const upSelected=next.filter(id=>up.some(card=>card.id===id));
+      return upSelected.length && canBridge(anchor)
+        ? [...hand.map(card=>card.id),...upSelected] : next;
+    });
+  }
+
   function playMove(move: Move) {
     setNotice("");
     if (mode === "local") commitLocal(game => { Engine.move(game, me, move); }, true);
@@ -711,7 +728,7 @@ export default function GameTable() {
   }
 
   function playCardDirect(card: Card) {
-    const ids = canBridge(card) ? [
+    const ids = current?.up.some(c=>c.id===card.id) && canBridge(card) ? [
       ...(current?.hand || []).map(c => c.id),
       ...selection.filter(id => current?.up.some(c => c.id === id) && id !== card.id),
       card.id
@@ -1108,7 +1125,7 @@ export default function GameTable() {
           <strong>FINAL DUEL</strong><span>Every pickup burns the visible top card first.</span>
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
-          canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard}
+          canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
