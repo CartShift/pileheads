@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto=require("node:crypto");
+const Analytics=require("../scripts/analytics-policy.cjs");
 const {validateSubmission,emailAddress,summarizeRows}=require("../scripts/growth-core.cjs");
 const {funnelAction,funnelSummary}=require("../scripts/funnel-server.cjs");
 const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
@@ -57,6 +58,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
     const flags=configured(env);
     const origin=env.PILEHEAD_GROWTH_ORIGIN||"https://pileheads.com";
     try {
+      if(req.method==="GET"&&req.query?.analytics_policy==="1")return send(200,Analytics.policy(env,req.headers));
       if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion});
       if(req.method==="GET"&&req.query?.summary==="1"){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
@@ -64,7 +66,8 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(rows.length>10000)return send(503,{ok:false,error:"report_limit"});
         const counts=await db("SELECT count(*) FILTER(WHERE confirmed_at IS NOT NULL)::integer AS confirmed,count(*) FILTER(WHERE confirmed_at IS NULL AND expires_at>now())::integer AS pending FROM pileheads_waitlist",[]);
         const funnel=flags.funnelSchemaReady?await funnelSummary(db):null;
-        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0)}});
+        const aggregate=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summary(db):null;
+        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0)}});
       }
       if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(405,{ok:false,error:"method"});}
       if(req.headers.origin!==origin)return send(403,{ok:false,error:"origin"});
@@ -76,6 +79,11 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(!raw||Buffer.byteLength(raw)>4096)return send(413,{ok:false,error:"too_large"});
         b=JSON.parse(raw);
       }catch{return send(400,{ok:false,error:"invalid_json"});}
+      if(b?.action==="aggregate_event"){
+        if(!Analytics.policy(env,req.headers).aggregate)return send(503,{ok:false,error:"disabled"});
+        if(!Analytics.validEvent(b))return send(400,{ok:false,error:"invalid_metric"});
+        await Analytics.count(db,b.metric);return send(202,{ok:true});
+      }
       if(b?.action==="waitlist_campaign_unsubscribe"){
         if(!MarketingProvider.schemaReady(env))return send(503,{ok:false,error:"disabled"});
         if(Object.keys(b).sort().join(",")!=="action,token"||!token(b.token))return send(400,{ok:false,error:"invalid_token"});
