@@ -56,7 +56,11 @@ export default function HomePage() {
           <div className={scene.actions}><Button href="/play">Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
 
         </div>
-        <label className={scene.motionControl}><input type="checkbox"/> Pause scene motion</label>
+        <label className={scene.motionControl} title="Pause or resume scene motion">
+          <input type="checkbox" aria-label="Pause scene motion"/>
+          <svg className={scene.pauseIcon} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/></svg>
+          <svg className={scene.resumeIcon} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8L7 20z" fill="currentColor"/></svg>
+        </label>
       </div>
       <div className={scene.ribbon} aria-labelledby="crew-heading">
         <h2 id="crew-heading">Meet the<br/> troublemakers</h2>
@@ -73,7 +77,7 @@ export default function HomePage() {
       </div>
     </section>
     <section className={polish.moveStrip + " " + scene.moveChapter} aria-labelledby="moves-heading">
-      <div className={polish.moveInner}><header className={scene.chapterHeading}><span className={scene.chapterSeal} aria-hidden="true">!</span><p className={styles.kicker}>Small cards. Big consequences.</p><h2 id="moves-heading">Turn the tables<span>.</span></h2></header>
+      <div className={polish.moveInner}><header className={scene.chapterHeading}><img className={scene.chapterMascot} src="/stack-media/pile-city/mascot-burn.webp" width={336} height={256} alt="" loading="lazy" decoding="async"/><p className={styles.kicker}>Small cards. Big consequences.</p><h2 id="moves-heading">Turn the tables<span>.</span></h2></header>
       <MoveExamples/>
 <Button href="/play">Try it yourself →</Button></div>
     </section>
