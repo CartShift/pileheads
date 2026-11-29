@@ -953,14 +953,16 @@ export default function GameTable() {
           </div>}
           <div className="mode-card">
             <div className="eyebrow">01 · PRACTICE</div><h2>Play with bots</h2>
-            <p>Jump in immediately with a guided two-player game.</p>
-            <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Quick play</button>
+            <p>New to PILEHEADS? Play your first card right away. A bot joins you, the cards are set up for you, and tips explain the moves.</p>
+            <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
+            {resumeGame&&resumeGame.phase!=="over"&&<p className="custom-table-label">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <p className="custom-table-label">Or set up your own table:</p>
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             <button className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
+            <small>Choose your starting cards yourself with guided tips.</small>
             <details className="drill-picker"><summary>Practice a special move</summary>
               <label>Special move drill <select value={drillChoice} onChange={e=>setDrillChoice(e.target.value as DrillId)}>
                 {Drills.DRILLS.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
@@ -984,7 +986,7 @@ export default function GameTable() {
             <div className="lobby-join-label">Already have an invite?</div><div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-letter room code"
               value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
               <button disabled={busy || joinCode.length !== 8 || !name.trim()} onClick={() => void joinOnlineRoom()}>Join</button></div>
-          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCH</div><h2>Find an opponent.</h2><p>Meet another human player for a three-round table. Check availability before joining; a verified account is required.</p><Link className="cta" href="/quick-play">Find opponent <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCH</div><h2>Find an opponent.</h2><p>Meet another human player for a three-round table. Quick Play is separate from bot practice; check availability before joining. A verified account is required.</p><Link className="cta" href="/quick-play">Find opponent <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>
