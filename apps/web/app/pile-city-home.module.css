@@ -267,3 +267,42 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:68px 68px 22px 2
  .chapterSeal{left:-2%;top:13%;width:30px;font-size:23px}
  .chapterHeading h2{font-size:clamp(35px,10vw,46px)}
 }
+
+/* V8 real-device feedback: keep the artwork, remove inherited shell styling
+   from editorial headings, and make the controls feel part of the world. */
+.stage .motionControl{width:44px;height:44px;min-height:44px;padding:0;gap:0;display:grid;place-items:center;right:9px;top:9px;border:2px solid #28231b;border-radius:50%;background:#f5e1b4e8;color:#28231b;box-shadow:0 2px #28231b;position:absolute;cursor:pointer}
+.stage .motionControl input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:2;cursor:pointer}
+.motionControl svg{width:19px;height:19px;pointer-events:none;grid-area:1/1}
+.motionControl .resumeIcon{display:none}
+.motionControl input:checked~.pauseIcon{display:none}
+.motionControl input:checked~.resumeIcon{display:block}
+.stage .motionControl:has(input:checked){background:#e8bc5c}
+.stage .motionControl:focus-within{outline:3px solid #fff3d4;outline-offset:3px}
+/* A printed chapter title, not a navigation bar. Explicit colors guard
+   against cross-module specificity and dark-on-dark text regressions. */
+.home .moveChapter .chapterHeading{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(110px,13vw,166px);max-width:850px;margin:0 auto 25px;padding:15px 15% 16px 21%;background:transparent;color:#28231b;border:0;box-shadow:none}
+.home .moveChapter .chapterHeading::before{content:"";position:absolute;inset:10% 3% 6%;z-index:-1;background:repeating-conic-gradient(from 7deg at 18% 58%,#e0ad572b 0deg 7deg,transparent 7deg 22deg);mask-image:radial-gradient(ellipse at 18% 58%,#000,transparent 75%);pointer-events:none}
+.home .moveChapter .chapterHeading p{color:#8e3023;font-weight:900;margin-bottom:9px!important}
+.home .moveChapter .chapterHeading h2{color:#28231b;text-shadow:1px 2px #e4c283;transform:rotate(-3deg);font-size:clamp(38px,5.6vw,76px);margin:0;line-height:.98}
+.home .moveChapter .chapterHeading h2 span{color:#b82e25}
+.chapterMascot{position:absolute;width:clamp(72px,16%,137px);height:auto;left:2%;bottom:3%;transform:rotate(-8deg);filter:drop-shadow(2px 3px #8f632e50);pointer-events:none}
+.home .comicStrip{gap:clamp(10px,1.8vw,25px)}
+.panelArt span{opacity:.42}
+.panelCopy h3{letter-spacing:-.02em}
+.home section.closingChapter{color:#fff0d0;background:var(--brand-grain),radial-gradient(ellipse at 22% 55%,#227e74,#0d5355 75%);background-size:180px 180px,auto;border-top:4px solid #d5ab64;isolation:isolate}
+.home section.closingChapter::before{z-index:-1;background:repeating-conic-gradient(from 4deg at 24% 65%,#f2c56b30 0deg 6deg,transparent 6deg 23deg);mask-image:radial-gradient(ellipse at 24% 65%,#000,transparent 68%)}
+.home section.closingChapter h2{color:#fff0d0;text-shadow:3px 4px #163530}
+.home section.closingChapter p{color:#ffdc91}
+.home section.closingChapter img{filter:drop-shadow(3px 5px 0 #16353066)}
+.home footer{border-top:3px solid #cda45f}
+@media(max-width:600px){
+ .stage .motionControl{top:7px;right:7px}
+ .stage .motionControl svg{width:17px;height:17px}
+ .home .moveChapter .chapterHeading{min-height:93px;margin:0 auto 19px;padding:6px 1% 8px 18%}
+ .home .moveChapter .chapterHeading h2{font-size:clamp(29px,8.5vw,43px)}
+ .home .moveChapter .chapterHeading p{font-size:10px;letter-spacing:.07em;margin-bottom:7px!important}
+ .chapterMascot{width:19%;left:-1%;bottom:4%}
+ .home section.closingChapter{padding-top:30px}
+ .home section.closingChapter::before{background:repeating-conic-gradient(from 4deg at 50% 80%,#f2c56b30 0deg 6deg,transparent 6deg 23deg);mask-image:radial-gradient(ellipse at 50% 80%,#000,transparent 75%)}
+}
+@media(prefers-reduced-motion:reduce){.stage .motionControl{display:none}}
