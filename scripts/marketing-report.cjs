@@ -1,10 +1,10 @@
 "use strict";
 const {noticeValid}=require("./marketing-provider.cjs");
 const SQL=`WITH bounds AS (
- SELECT date_trunc('week',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS current_start
+ SELECT date_trunc('week',now() AT TIME ZONE 'UTC') AS current_start
 ), periods AS (
- SELECT 'last_complete_week' AS period,current_start-interval '7 days' AS starts,current_start AS ends FROM bounds
- UNION ALL SELECT 'previous_complete_week',current_start-interval '14 days',current_start-interval '7 days' FROM bounds
+ SELECT 'last_complete_week' AS period,(current_start-interval '7 days') AT TIME ZONE 'UTC' AS starts,current_start AT TIME ZONE 'UTC' AS ends FROM bounds
+ UNION ALL SELECT 'previous_complete_week',(current_start-interval '14 days') AT TIME ZONE 'UTC',(current_start-interval '7 days') AT TIME ZONE 'UTC' FROM bounds
 ) SELECT p.period,p.starts,p.ends,
  count(s.id)::integer AS sessions,
  count(s.id) FILTER(WHERE s.play_opened)::integer AS opened,
@@ -21,6 +21,11 @@ async function weeklyReport(db,env){
  const rows=await db(SQL,[env.PILEHEAD_GROWTH_NOTICE_VERSION]);
  const weeks=rows.map(r=>({period:r.period,starts:r.starts,ends:r.ends,sessions:r.sessions,opened:r.opened,started:r.started,completed:r.completed,rematches:r.rematches,inviteCopies:r.invite_copies,shares:r.shares,
  startRate:ratio(r.started,r.opened),completionRate:ratio(r.completed,r.started),rematchRate:ratio(r.rematches,r.completed)}));
- return {status:200,body:{ok:true,available:true,weeks,limitations:["Complete UTC weeks; current notice version only.","Opted-in temporary sessions, not unique players or total traffic.","Recent sessions may be deleted or withdrawn; no retention or causal claims."]}};
+ const latest=weeks[0],recommendations=[];
+ if(!latest||latest.started<20)recommendations.push("Collect at least 20 observed starts before interpreting completion-rate changes.");
+ else if(latest.completionRate<0.7)recommendations.push("Review first-round guidance; test the observed friction rather than assuming a cause.");
+ if(latest?.completed>=20&&latest.rematchRate<0.2)recommendations.push("Test an easier rematch or friend invitation after completed games.");
+ if(latest?.sessions>=20&&latest.inviteCopies+latest.shares===0)recommendations.push("Review the visibility and usefulness of voluntary sharing.");
+ return {status:200,body:{ok:true,available:true,weeks,recommendations,limitations:["Complete UTC weeks; current notice version only. Zero observations do not establish zero traffic or continuous measurement coverage.","Opted-in temporary sessions, not unique players or total traffic.","Recent sessions may be deleted or withdrawn; no retention or causal claims."]}};
 }
 module.exports={weeklyReport,SQL};

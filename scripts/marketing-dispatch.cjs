@@ -10,7 +10,7 @@ const QUEUE_SQL=`WITH campaign AS MATERIALIZED (
  SELECT c.id FROM pileheads_marketing_campaigns c
  JOIN pileheads_marketing_preview_jobs p ON p.campaign_revision=c.id
  WHERE c.id=$1 AND c.workflow='deck_update' AND c.state='approved'
- AND p.state='completed' AND p.notice_version=$2 FOR UPDATE OF c
+ AND c.scheduled_for>now()-interval '7 days' AND p.state='completed' AND p.notice_version=$2 FOR UPDATE OF c
 ), recipients AS MATERIALIZED (
  SELECT w.email FROM pileheads_waitlist w
  WHERE EXISTS(SELECT 1 FROM campaign) AND w.confirmed_at IS NOT NULL AND w.notice_version=$2
@@ -33,7 +33,7 @@ const CLAIM_SQL=`WITH selected AS MATERIALIZED (
  JOIN pileheads_marketing_batches b ON b.campaign_revision=j.campaign_revision
  JOIN pileheads_marketing_campaigns c ON c.id=b.campaign_revision
  JOIN pileheads_waitlist w ON w.email=j.email
- WHERE j.state='queued' AND c.state='approved' AND c.scheduled_for<=now()
+ WHERE j.state='queued' AND c.state='approved' AND c.scheduled_for<=now() AND c.scheduled_for>now()-interval '7 days'
  AND b.notice_version=$1 AND w.notice_version=$1 AND w.confirmed_at IS NOT NULL
  AND NOT EXISTS(SELECT 1 FROM pileheads_marketing_suppression s WHERE s.email=j.email)
  AND NOT EXISTS(SELECT 1 FROM pileheads_marketing_cooldowns k WHERE k.email=j.email AND k.last_attempt>now()-interval '7 days')
@@ -55,18 +55,23 @@ const CLAIM_SQL=`WITH selected AS MATERIALIZED (
  WHERE pileheads_marketing_cooldowns.last_attempt<=now()-interval '7 days' RETURNING email
 ) UPDATE pileheads_marketing_deliveries j SET state='sending',claimed_at=now()
  FROM selected s,cooldown k WHERE j.id=s.id AND s.email=k.email AND j.state='queued' RETURNING j.id`;
-const PREPARE_SQL=`UPDATE pileheads_marketing_deliveries j SET unsubscribe_hash=$2
+const PREPARE_SQL=`WITH prepared AS (
+ UPDATE pileheads_marketing_deliveries j SET prepared_at=now()
  FROM pileheads_marketing_batches b,pileheads_marketing_campaigns c,pileheads_waitlist w
- WHERE j.id=$1 AND j.state='sending' AND j.unsubscribe_hash IS NULL
- AND b.campaign_revision=j.campaign_revision AND c.id=b.campaign_revision AND c.state='approved'
+ WHERE j.id=$1 AND j.state='sending' AND j.prepared_at IS NULL
+ AND b.campaign_revision=j.campaign_revision AND c.id=b.campaign_revision AND c.state='approved' AND c.scheduled_for>now()-interval '7 days'
  AND b.notice_version=$3 AND w.email=j.email AND w.confirmed_at IS NOT NULL AND w.notice_version=$3
  AND NOT EXISTS(SELECT 1 FROM pileheads_marketing_suppression s WHERE s.email=j.email)
- RETURNING j.id,j.email,c.title,c.content`;
+ RETURNING j.id,j.email,c.title,c.content
+), stored AS (
+ INSERT INTO pileheads_marketing_unsubscribe_tokens(token_hash,email)
+ SELECT $2,email FROM prepared RETURNING email
+) SELECT p.* FROM prepared p JOIN stored s ON s.email=p.email`;
 const SETTLE_SQL="UPDATE pileheads_marketing_deliveries SET state=$2,provider_id=$3,finished_at=now() WHERE id=$1 AND state='sending' RETURNING id";
 const CANCEL_SQL=`UPDATE pileheads_marketing_deliveries j SET state='cancelled',finished_at=now()
  FROM pileheads_marketing_batches b,pileheads_marketing_campaigns c
  WHERE j.state='queued' AND j.campaign_revision=b.campaign_revision AND c.id=b.campaign_revision
- AND (c.state<>'approved' OR b.notice_version<>$1 OR NOT EXISTS(
+ AND (c.state<>'approved' OR c.scheduled_for<=now()-interval '7 days' OR b.notice_version<>$1 OR NOT EXISTS(
  SELECT 1 FROM pileheads_waitlist w WHERE w.email=j.email AND w.confirmed_at IS NOT NULL AND w.notice_version=$1)
  OR EXISTS(SELECT 1 FROM pileheads_marketing_suppression s WHERE s.email=j.email))`;
 async function dispatchOne(db,env,send=P.sendEmail){
@@ -87,7 +92,7 @@ async function dispatchOne(db,env,send=P.sendEmail){
 }
 async function removeByToken(db,raw){
  if(!P.token(raw))return false;
- await db("DELETE FROM pileheads_waitlist w USING pileheads_marketing_deliveries j WHERE j.email=w.email AND j.unsubscribe_hash=$1",[P.hash(raw)]);
+ await db("DELETE FROM pileheads_waitlist w USING pileheads_marketing_unsubscribe_tokens t WHERE t.email=w.email AND t.token_hash=$1",[P.hash(raw)]);
  return true;
 }
 async function dispatchAction(db,env,b,{send=P.sendEmail,buffer=P.createBufferDraft}={}){

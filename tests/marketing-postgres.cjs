@@ -27,7 +27,7 @@ async function main(){
  await psql("INSERT INTO pileheads_marketing_suppression(email,reason) VALUES("+q(emails[4])+",'email.complained')");
  const a=uuid(),b=uuid(),old=uuid(),draft=uuid();
  for(const [id,state,notice] of [[a,"approved","v1"],[b,"approved","v1"],[old,"approved","old"],[draft,"draft","v1"]]){
-  await psql("INSERT INTO pileheads_marketing_campaigns(id,workflow,title,content,source,medium,campaign,scheduled_for,state,approved_at) VALUES("+q(id)+",'deck_update','News','Prototype update','instagram','organic_social','playtest',now()-interval '1 minute',"+q(state)+","+(state==="approved"?"now()":"NULL")+")");
+  await psql("INSERT INTO pileheads_marketing_campaigns(id,workflow,title,content,source,medium,campaign,scheduled_for,state,approved_at) VALUES("+q(id)+",'deck_update','News','Prototype update','deck_updates','email','deck_update',now()-interval '1 minute',"+q(state)+","+(state==="approved"?"now()":"NULL")+")");
   await psql("INSERT INTO pileheads_marketing_preview_jobs(id,campaign_revision,workflow,notice_version,due_at) VALUES("+q(uuid())+","+q(id)+",'deck_update',"+q(notice)+",now()-interval '1 minute')");
  }
  const preview=await run(RUN_SQL,["v1"]);
@@ -46,6 +46,7 @@ async function main(){
  const hash=crypto.randomBytes(32).toString("hex"),accepted=uuid();
  const prepared=await run(PREPARE_SQL,[claimed[0],hash,"v1"]);
  assert.ok(prepared.includes("Prototype update"));
+ assert.equal(await run("SELECT count(*) FROM pileheads_marketing_unsubscribe_tokens WHERE token_hash=$1",[hash]),"1");
  const email=prepared.split("\t")[1];assert.ok(emails.includes(email));
  assert.equal(await run(SETTLE_SQL,[claimed[0],"accepted",accepted]),claimed[0]);
  assert.equal(await run(SETTLE_SQL,[claimed[0],"accepted",uuid()]),"");
@@ -60,10 +61,21 @@ async function main(){
  assert.equal(await run("SELECT count(*) FROM pileheads_marketing_suppression WHERE email=$1",[email]),"1");
  assert.equal(await run("SELECT count(*) FROM pileheads_waitlist WHERE email=$1",[email]),"0");
  assert.equal(await run("SELECT count(*) FROM pileheads_marketing_deliveries WHERE email=$1",[email]),"0");
+ assert.equal(await run("SELECT count(*) FROM pileheads_marketing_unsubscribe_tokens WHERE email=$1",[email]),"0");
+ const secondHash=crypto.randomBytes(32).toString("hex");
+ const secondCampaign=await run("SELECT campaign_revision FROM pileheads_marketing_deliveries WHERE id=$1",[claimed[1]]);
+ const secondPrepared=await run(PREPARE_SQL,[claimed[1],secondHash,"v1"]);
+ assert.ok(secondPrepared.includes("Prototype update"));
+ const secondEmail=secondPrepared.split("\t")[1];
  await run("UPDATE pileheads_marketing_campaigns SET state='archived' WHERE id=$1",[b]);
  await run(CANCEL_SQL,["v1"]);
  assert.equal(await run("SELECT count(*) FROM pileheads_marketing_deliveries WHERE campaign_revision=$1 AND state='queued'",[b]),"0");
  assert.equal((await run(REPORT_SQL,["v1"])).split("\n").length,2);
+ await psql("DELETE FROM pileheads_marketing_campaigns WHERE id="+q(secondCampaign));
+ assert.equal(await run("SELECT count(*) FROM pileheads_marketing_unsubscribe_tokens WHERE token_hash=$1",[secondHash]),"1");
+ await run("DELETE FROM pileheads_waitlist w USING pileheads_marketing_unsubscribe_tokens t WHERE t.token_hash=$1 AND t.email=w.email",[secondHash]);
+ assert.equal(await run("SELECT count(*) FROM pileheads_waitlist WHERE email=$1",[secondEmail]),"0");
+ assert.equal(await run("SELECT count(*) FROM pileheads_marketing_unsubscribe_tokens WHERE token_hash=$1",[secondHash]),"0");
  await assert.rejects(run("DELETE FROM pileheads_marketing_provider_events"),/permission denied/i);
  console.log("PASS isolated PostgreSQL marketing: preview, notice, duplicate queue, concurrent claim, frequency, webhook suppression, withdrawal and reporting");
 }

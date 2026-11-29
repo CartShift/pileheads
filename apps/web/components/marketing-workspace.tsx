@@ -24,14 +24,15 @@ export default function MarketingWorkspace({previewEnabled,deliverySchemaReady}:
   let saved=false;
   try{
    if((body as {action:string}).action!=="marketing_list"){await request(body);saved=true;if(created){revision.current=null;setTitle("");setContent("");}}
-   setWorkspace(await request<Workspace>({action:"marketing_list"}));setMessage(success);
+   const next=await request<Workspace>({action:"marketing_list"});setWorkspace(next);if(revision.current&&next.campaigns.some(c=>c.id===revision.current))revision.current=null;setMessage(success);
   }catch{setMessage(saved?"Action saved; reload to refresh the workspace.":"Action unavailable or state changed. Reload before retrying; drafts are immutable.");}
   finally{lock.current=false;setBusy(false);}
  }
  function create(e:React.FormEvent){
   e.preventDefault();const d=new Date(scheduled);if(Number.isNaN(d.getTime())){setMessage("Choose a valid date.");return;}
   if(!revision.current)revision.current=crypto.randomUUID();
-  void act({action:"marketing_create",id:revision.current,workflow,title:title.trim(),content:content.trim(),source,medium,campaign,scheduledFor:d.toISOString()},"Draft saved.",true);
+  const attribution=workflow==="deck_update"?{source:"deck_updates",medium:"email",campaign:"deck_update"}:{source,medium,campaign};
+  void act({action:"marketing_create",id:revision.current,workflow,title:title.trim(),content:content.trim(),...attribution,scheduledFor:d.toISOString()},"Draft saved.",true);
  }
  async function exportPost(c:Campaign){
   try{await navigator.clipboard.writeText(c.content+"\n\n"+c.url);setMessage("Approved content copied for manual publishing. Nothing was posted.");}
@@ -46,9 +47,9 @@ export default function MarketingWorkspace({previewEnabled,deliverySchemaReady}:
     <div className={styles.fields}>
      <label>Workflow<select value={workflow} onChange={e=>setWorkflow(e.target.value as Campaign["workflow"])}><option value="deck_update">Deck update email</option><option value="social_post">Social content</option></select></label>
      <label>Planned date (local)<input type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)} required/></label>
-     <label>Source<select value={source} onChange={e=>setSource(e.target.value)}>{MARKETING_SOURCES.map(x=><option key={x}>{x}</option>)}</select></label>
+     {workflow==="social_post"?<><label>Source<select value={source} onChange={e=>setSource(e.target.value)}>{MARKETING_SOURCES.map(x=><option key={x}>{x}</option>)}</select></label>
      <label>Medium<select value={medium} onChange={e=>setMedium(e.target.value)}>{MARKETING_MEDIUMS.map(x=><option key={x}>{x}</option>)}</select></label>
-     <label>Campaign<select value={campaign} onChange={e=>setCampaign(e.target.value)}>{MARKETING_CAMPAIGNS.map(x=><option key={x}>{x}</option>)}</select></label>
+     <label>Campaign<select value={campaign} onChange={e=>setCampaign(e.target.value)}>{MARKETING_CAMPAIGNS.map(x=><option key={x}>{x}</option>)}</select></label></>:<p>Email attribution: deck_updates / email / deck_update</p>}
     </div>
     <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required/></label>
     <label>Content<textarea value={content} onChange={e=>setContent(e.target.value)} maxLength={1600} rows={5} required/></label>

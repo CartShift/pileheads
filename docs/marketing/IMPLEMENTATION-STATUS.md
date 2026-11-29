@@ -25,3 +25,8 @@ Candidate code, not production acceptance. One PR and branch; batch changes; pre
 - General welcome/win-back and behavior-linked lifecycle mail remain disabled and not implemented. Current account system intentionally does not store Google email; current temporary consented sessions do not identify people across days. Do not repurpose deck consent or join anonymous sessions to accounts. A separate opt-in, account-linkage/rights design and verified account activity are required.
 - Existing in-game activation, results and sharing are reused; person-level referral attribution, creator CRM, automated Creative Studio-to-publishing, A/B assignment and commerce/retail redemption automation remain distinct workstreams. Commerce gate #172 and actual product availability must be satisfied.
 - No live sends, publication, paid services, migrations or external account changes have been performed by this PR. No production acceptance claimed.
+
+## Final hardening
+- Unsubscribe token records reference the subscription independently of a campaign, so cleanup of archived campaigns cannot invalidate previously issued unsubscribe links.
+- Deck campaigns expire seven days after the planned date; the worker rejects stale campaigns before claiming and before provider dispatch.
+- Weekly recommendations use explicit observation thresholds and are hypotheses, not causal findings.

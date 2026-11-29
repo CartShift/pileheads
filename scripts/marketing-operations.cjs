@@ -1,6 +1,6 @@
 "use strict";
 const crypto=require("node:crypto");
-const {attribution,playHref}=require("../apps/web/lib/growth-attribution.cjs");
+const {validCampaignAttribution,campaignUrl}=require("./marketing-attribution.cjs");
 const exact=(value,keys)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v);
 const result=(status,body)=>({status,body});
@@ -10,11 +10,10 @@ const safeText=(v,max)=>typeof v==="string"&&v===v.trim()&&v.length>=1&&v.length
 const noticeValid=v=>typeof v==="string"&&/^[a-zA-Z0-9._-]{1,40}$/.test(v);
 function validDraft(b,now=Date.now()){
  if(!exact(b,["action","id","workflow","title","content","source","medium","campaign","scheduledFor"])||!uuid(b.id)||!["deck_update","social_post"].includes(b.workflow)||!safeText(b.title,100)||/[\r\n]/.test(b.title)||!safeText(b.content,1600))return false;
- const a=attribution(b);if(!a.source||!a.medium||!a.campaign)return false;
+ if(!validCampaignAttribution(b)||Buffer.byteLength(b.content,"utf8")>3000)return false;
  if(typeof b.scheduledFor!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(b.scheduledFor))return false;
  const t=Date.parse(b.scheduledFor);return Number.isFinite(t)&&new Date(t).toISOString()===b.scheduledFor&&t>=now-300000&&t<=now+366*86400000;
 }
-function campaignUrl(row){return "https://pileheads.com"+playHref("/play",attribution(row));}
 const COLUMNS="id,workflow,title,content,source,medium,campaign,scheduled_for,state,created_at,approved_at";
 const JOB_COLUMNS="id,campaign_revision,workflow,state,due_at,candidate_count,created_at,finished_at";
 // Lock campaigns first in both archive and worker paths. A single atomic

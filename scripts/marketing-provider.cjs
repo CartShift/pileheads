@@ -1,6 +1,7 @@
 "use strict";
 const crypto=require("node:crypto");
 const {emailAddress}=require("./growth-core.cjs");
+const {DECK_URL}=require("./marketing-attribution.cjs");
 const ORIGIN="https://pileheads.com";
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const hash=v=>crypto.createHash("sha256").update(v).digest("hex");
@@ -46,7 +47,7 @@ function emailPayload(env,row,unsubscribe){
  const visible=ORIGIN+"/deck-updates#campaign_unsubscribe="+unsubscribe;
  const oneClick=ORIGIN+"/api/marketing-unsubscribe?token="+unsubscribe;
  return {from:env.PILEHEAD_MARKETING_FROM,to:[row.email],subject:row.title,
-  text:row.content+"\n\nYou requested physical PILEHEADS deck updates. Unsubscribe: "+visible+"\nPrivacy: "+ORIGIN+"/privacy\nPublisher details: "+ORIGIN+"/impressum",
+  text:row.content+"\n\nExplore the deck: "+DECK_URL+"\n\nYou requested physical PILEHEADS deck updates. Unsubscribe: "+visible+"\nPrivacy: "+ORIGIN+"/privacy\nPublisher details: "+ORIGIN+"/impressum",
   headers:{"List-Unsubscribe":"<"+oneClick+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}};
 }
 // Unknown outcomes never automatically retry. Stable provider idempotency

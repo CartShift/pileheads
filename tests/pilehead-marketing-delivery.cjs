@@ -19,7 +19,7 @@ async function main(){
  assert.equal(P.emailConfigured(env),true);
  for(const delta of [{PILEHEAD_MARKETING_LIVE_ENABLED:"0"},{PILEHEAD_MARKETING_PROVIDER_APPROVED:"0"},{PILEHEAD_MARKETING_FROM:"updates@cart-shift.com"},{VERCEL_ENV:"preview"},{PILEHEAD_MARKETING_DELIVERY_SCHEMA_READY:"0"},{PILEHEAD_MARKETING_WEBHOOK_SECRET:"bad"},{PILEHEAD_GROWTH_PRIVACY_URL:"https://other.invalid/privacy"}])assert.equal(P.emailConfigured({...env,...delta}),false);
  const payload=P.emailPayload(env,row,rawToken);
- assert.deepEqual(payload.to,[email]);assert.match(payload.text,/campaign_unsubscribe=/);assert.equal(payload.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");assert.match(payload.headers["List-Unsubscribe"],/api\/marketing-unsubscribe\?token=/);
+ assert.deepEqual(payload.to,[email]);assert.match(payload.text,/campaign_unsubscribe=/);assert.match(payload.text,/utm_source=deck_updates&utm_medium=email&utm_campaign=deck_update/);assert.equal(payload.headers["List-Unsubscribe-Post"],"List-Unsubscribe=One-Click");assert.match(payload.headers["List-Unsubscribe"],/api\/marketing-unsubscribe\?token=/);
  assert.throws(()=>P.emailPayload(env,{...row,title:"subject\nBcc:test@example.invalid"},rawToken));
  let apiCalls=0;
  const sent=await P.sendEmail(env,row,rawToken,async(url,o)=>{apiCalls++;assert.equal(url,"https://api.resend.com/emails");assert.equal(o.headers["Idempotency-Key"],"pileheads-deck/"+id);assert.deepEqual(JSON.parse(o.body),payload);return {ok:true,json:async()=>({id:providerId})}});
