@@ -1836,10 +1836,16 @@ async function publicLaunch(browser){
     await humans.selectOption("1");
     assert.deepEqual(await bots.locator("option").allTextContents(),["1","2","3","4"]);
     assert.equal(await bots.inputValue(),"1");
-    await page.getByRole("button",{name:"Quick play",exact:true}).click();
+    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-turn"),"self");
     assert.equal((await readGame(page)).people.length,2);
+    await page.goto(WEB+"/play");
+    await page.getByRole("button",{name:"Resume game"}).waitFor();
+    await page.getByText("Starting a new bot game replaces your saved local match.",{exact:false}).waitFor();
+    assert.equal(await page.getByRole("button",{name:"Quick play",exact:true}).count(),0,"reserve Quick Play name for real opponents");
+    await page.getByRole("button",{name:"Resume game"}).click();
+    await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     console.log("PASS public launch: public routes, invite, constrained seats and one-click guided play");
   }finally{await context.close()}
 }
@@ -1898,7 +1904,7 @@ async function deniedTabletopStorageScenario(browser) {
     });
     const page=await context.newPage();
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:"Quick play",exact:true}).click();
+    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await page.goto(WEB+"/play");
     await page.getByRole("textbox",{name:"Your name"}).fill("Storage-limited host");
