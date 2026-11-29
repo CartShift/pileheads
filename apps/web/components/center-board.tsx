@@ -22,8 +22,9 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSel
               aria-disabled={!canPlay || busy}
               onClick={() => { if (canPlay && !busy) playSelected(); }}
               onKeyDown={e => {
-                if ((e.key === "Enter" || e.key === " ") && canPlay && !busy && !e.repeat) {
-                  e.preventDefault(); playSelected();
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (canPlay && !busy && !e.repeat) playSelected();
                 }
               }}>
               {g.pile.slice(-5).map((card, i) => <div key={card.id}

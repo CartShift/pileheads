@@ -707,12 +707,18 @@ export default function GameTable() {
     setSelection([]);
   }
 
-  function playCardDirect(card: Card) {
+  function dragCardsFor(card: Card): Card[] {
     const ids = canBridge(card) ? [
       ...(current?.hand || []).map(c => c.id),
       ...selection.filter(id => current?.up.some(c => c.id === id) && id !== card.id),
       card.id
     ] : selection.includes(card.id) ? selection : [card.id];
+    const cards = [...(current?.hand || []), ...(current?.up || [])];
+    return ids.map(id => cards.find(candidate => candidate.id === id)).filter((candidate): candidate is Card => !!candidate);
+  }
+
+  function playCardDirect(card: Card) {
+    const ids = dragCardsFor(card).map(candidate => candidate.id);
     const choice = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], ids));
     if (!choice) {
@@ -822,9 +828,13 @@ export default function GameTable() {
     const onKeyDown = (event: KeyboardEvent) => {
       if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
-        if (showRules || showSettings || confirmRestart || pileOpen || needsTarget || selection.length) {
+        if (inspectSeat !== null) return;
+        if (showRules || showSettings || confirmRestart || pileOpen) {
           event.preventDefault();
-          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNeedsTarget(false); setSelection([]);
+          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false);
+        } else if (needsTarget || selection.length) {
+          event.preventDefault();
+          setNeedsTarget(false); setSelection([]);
         }
         return;
       }
@@ -853,7 +863,7 @@ export default function GameTable() {
     // settings from the expected keyboard traversal order.
     const focusables = () => [...(dialog?.querySelectorAll<HTMLElement>(
       'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),' +
-      'textarea:not(:disabled),[tabindex]:not([tabindex="-1"])') || [])]
+      'textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])') || [])]
       .filter(el => el.getClientRects().length > 0 &&
         el.getAttribute("aria-hidden") !== "true");
     focusables()[0]?.focus();
@@ -942,14 +952,14 @@ export default function GameTable() {
 
   if (!g || !current) return (
     <main className="game-shell stack-lobby">
-      <SiteHeader current="/play" offline={offlineNetwork}/>
+      <SiteHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices"/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-intro"><div className="eyebrow">WELCOME TO THE TABLE</div>
           <h1>{inviteEntry ? <>You’re<br/><em>invited.</em></> : <>One pile.<br /><em>One loser.</em></>}</h1>
           <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Pick a table, get rid of your cards and leave someone else holding the pile."}</p>
           <div className="lobby-facts"><span>2–5 players</span><span>Free to play</span><span>No account required</span></div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
         </div>
-        <div className="entry-options"><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
+        <div className="entry-options" id="lobby-choices" tabIndex={-1}><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2><label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
@@ -1051,7 +1061,7 @@ export default function GameTable() {
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
 
   const actionDock = (<ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
-          undoAvailable={undoAvailable} undo={undo} onRematch={() => setConfirmRestart(true)} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
+          undoAvailable={undoAvailable} undo={undo} onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
@@ -1113,7 +1123,7 @@ export default function GameTable() {
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard}
-          playCardDirect={playCardDirect} onClear={() => {setSelection([]);setNeedsTarget(false);}}
+          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />

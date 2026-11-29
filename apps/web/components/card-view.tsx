@@ -15,9 +15,9 @@ export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false }: {
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean;
+  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[];
 }) {
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
@@ -76,13 +76,16 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     if (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop-target="pile"]'))
       onDrop?.();
   }
-  const faceStyle: CSSProperties = index >= 0 ? {
-    backgroundPosition: `${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 100 / 3}%`
-  } : {};
+  function artStyle(artIndex: number): CSSProperties {
+    return artIndex >= 0 ? {backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%`} : {};
+  }
+  const faceStyle = artStyle(index);
+  const group = dragCards && dragCards.length > 1 ? dragCards : null;
   return (
     <div
       className={`playing-card theme-${theme} ${hidden ? "is-back" : ""} ${selected ? "is-selected" : ""} ${floating ? "is-dragging" : ""} ${small ? "is-small" : ""} ${onClick && !disabled ? "is-interactive" : ""}`}
       data-card-id={card?.id}
+      data-drag-count={floating ? group?.length ?? 1 : undefined}
       data-availability={hidden ? "neutral" : availability}
       data-extends-selection={!hidden && extendsSelection ? "true" : undefined}
       style={offsetX ? {left: offsetX} : undefined}>
@@ -110,9 +113,16 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
           }} />
       ) : null}
       {floating && createPortal(
-        <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "")}
-          style={{left:floating.x,top:floating.y}} aria-hidden="true">
-          <div className="card-art" style={faceStyle} />
+        <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "") + (group ? " is-group" : "")}
+          style={{left:floating.x,top:floating.y}} aria-hidden="true" data-card-count={group?.length ?? 1}>
+          {group ? group.map((member,i) => {
+            const offset = i - (group.length - 1) / 2;
+            const spacing = Math.min(20, 72 / Math.max(1,group.length - 1));
+            const artIndex = member.kind === "number" ? (member.rank || 1) - 1 : 10 + ACTIONS.indexOf(member.action || "");
+            return <div key={member.id} className="drag-group-card" style={{transform:`translateX(${offset * spacing}px) rotate(${offset * 4}deg)`}}>
+              <div className="card-art" style={artStyle(artIndex)} />
+            </div>;
+          }) : <div className="card-art" style={faceStyle} />}
         </div>, document.body)}
     </div>
   );

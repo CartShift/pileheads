@@ -363,6 +363,7 @@ async function localScenarios(browser) {
         await page.mouse.down();
         await page.mouse.move(pile.x+pile.width/2,pile.y+pile.height/2,{steps:8});
         await page.locator(".drag-ghost").waitFor();
+        assert.equal(await page.locator(".drag-ghost").getAttribute("data-card-count"),"1","unselected card drag previews one card");
         await cancellable.evaluate(el=>{if(el.hasPointerCapture(1))el.releasePointerCapture(1);});
         // Chromium dispatches lostpointercapture at the next pointer event.
         await page.mouse.move(pile.x+pile.width/2+1,pile.y+pile.height/2);
@@ -1685,7 +1686,7 @@ async function localStarterAndRematchScenario(browser) {
     assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1350);
     fs.writeFileSync(path.resolve(ROOT,"artifacts/next/result-card.png"),png);
     await replay.getByRole("button",{name:"Play another round"}).click();
-    await replay.getByRole("button",{name:"Deal again"}).click();
+    assert.equal(await replay.getByRole("dialog",{name:"Confirm next round"}).count(),0,"finished local rounds replay in one tap");
     await replay.waitForFunction(()=>{
       const saved=JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null");
       return saved?.game?.phase==="setup"&&saved.game.starterReason==="winner";
@@ -1915,6 +1916,10 @@ async function publicLaunch(browser){
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
     await page.getByRole("button",{name:"Back to all tables"}).click();
     assert.equal(new URL(page.url()).search,"");
+    const skip=page.getByRole("link",{name:"Skip to main content"});
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),"lobby-choices","keyboard skip reaches game choices");
     const guided=page.locator(".lobby-guided-table");
     await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
     assert.match(await guided.innerText(),/One opponent/);

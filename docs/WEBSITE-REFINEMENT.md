@@ -34,3 +34,11 @@ The full build/core passed, but run 46320989402 stopped at the homepage masthead
 - Present replay before optional result sharing; do not change tournament readiness, undo, or game rules.
 - Align limited matchmaking copy with the public navigation acceptance test. Extend the existing public launch scenario; no new workflow.
 - Remaining acceptance: integrated typecheck/build, browser scenarios at 320/390/768/1440, keyboard and touch checks, and actual player timing. This is a focused usability increment, not a visual redesign or a completed live UX audit.
+
+## Cross-journey follow-up
+- Main-content skip links for lobby, matchmaking and Player HQ. Keep the approved masthead and all route labels; no navigation redesign.
+- Direct drag previews the exact group of IDs that the existing legal-move lookup commits, including a complete final-hand bridge. The visual clone is pointer-inert, with no change to legality, matchmaking, or engine rules. Expanded hands retain their existing scroll/tap behavior. Physical multi-card gesture testing remains necessary.
+- A completed local game or practice drill replays immediately; online rematch confirmation and tournament readiness remain unchanged. Preserve winner-first and original seat count behavior.
+- Closing a dialog with Escape no longer clears card selection; focus trap includes native disclosure controls. Suppress repeated keyboard activation of pile and opponent targets.
+- Separate the matchmaking countdown from live-region announcements; promote the playable fallback only when matchmaking is unavailable or restricted. Add contextual multi-selection guidance and accessible sort-state descriptions.
+- Extend existing browser tests, including local one-tap replay, keyboard skip and single-card drag preview. Full visual audit, accessibility review, real multi-card pointer testing and production verification remain required. No runtime tests were executed in the editing session.

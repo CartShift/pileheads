@@ -6,12 +6,12 @@ import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 import { canExtendSelection, getCardAvailability } from "../lib/card-availability";
 export type HandSort = "dealt" | "asc" | "desc";
-export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, playCardDirect, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
+export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, playCardDirect, dragCardsFor, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
   g: RoomGame; current: RoomGame["players"][number]; theme: DeckTheme; ready: boolean;
   active: boolean; stage: "hand" | "up" | "down" | "out"; canBridge: (card: Card) => boolean;
   clickBlind: (index: number) => void; selection: number[];
   swap: (card: Card, zone: "hand" | "up") => void; chooseCard: (card: Card) => void;
-  playCardDirect: (card: Card) => void; onClear: () => void; onSort: () => void;
+  playCardDirect: (card: Card) => void; dragCardsFor: (card: Card) => Card[]; onClear: () => void; onSort: () => void;
   handSort: HandSort; handStageRef: RefObject<HTMLDivElement | null>; handCount: number;
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null;
@@ -24,8 +24,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
           <div className="faceup-row">
             {Array.from({ length: Math.max(current.up.length, current.downCount) }, (_, index) => {
               const upCard = current.up[index];
-              const canUp = g.phase === "setup" ? !ready : active &&
-                (stage === "up" || canBridge(upCard));
+              const canUp = !!upCard && (g.phase === "setup" ? !ready : active &&
+                (stage === "up" || canBridge(upCard)));
               const upAvailability = upCard ? getCardAvailability(g, active, upCard.id) : "neutral";
               return <div className="faceup-pair" key={index}>
                 {index < current.downCount && <div className="blind-under">
@@ -36,6 +36,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                     availability={upAvailability === "blocked" && !canUp ? "neutral" : upAvailability}
                     extendsSelection={canExtendSelection(g,active,selection,upCard.id)}
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
+                    dragCards={canUp && g.phase === "play" ? dragCardsFor(upCard) : undefined}
                     onDrop={canUp && g.phase === "play" ? () => playCardDirect(upCard) : undefined} />
                 </div>}
               </div>;
@@ -51,6 +52,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               </button>}
               {g.phase === "setup" ? "Swap cards before starting" :
                 <button type="button" className="hand-tool" aria-label="Sort hand"
+                  aria-description={handSort === "dealt" ? "Current order: dealt. Sort lowest first." : handSort === "asc" ? "Current order: lowest first. Sort highest first." : "Current order: highest first. Restore dealt order."}
                   onClick={onSort}>
                   Sort {handSort === "dealt" ? "↑" : handSort === "asc" ? "↓" : "↺"}
                 </button>}
@@ -68,6 +70,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                   extendsSelection={canExtendSelection(g,active,selection,card.id)}
                   onClick={g.phase === "setup" ? (!ready ? () => swap(card, "hand") : undefined) :
                     (active || g.followup.length > 0) && stage === "hand" ? () => chooseCard(card) : undefined}
+                  dragCards={!expanded && active && stage === "hand" ? dragCardsFor(card) : undefined}
                   onDrop={!expanded && active && stage === "hand" ? () => playCardDirect(card) : undefined} />)}
               {!current.handCount && <span className="hand-placeholder">No cards in hand</span>}
             </div>
