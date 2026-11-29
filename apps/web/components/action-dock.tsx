@@ -20,7 +20,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
     g.pendingDump ? (g.pendingDump.seat === me ? "Choose who takes the pile." : `Waiting for ${nameForSeat(g.pendingDump.seat)} to choose a DUMP target.`) :
     needsTarget ? "Choose an opponent to receive the pile." :
     `${active ? "Your turn." : `${nameForSeat(g.turn)} is playing.`}${g.followup.length ? " SNAP available." : ""}${g.slam.length ? " SLAM available." : ""}${active ? (g.limit?.type === "under" ? " Next number 1 to 4." : g.limit?.type === "min" ? ` Next number ${g.limit.value} or higher.` : " Any number can follow.") : ""}`;
-  return <div className="control-panel" aria-label="Game actions">
+  return <div className="control-panel" aria-label="Game actions" data-action-phase={g.phase} data-action-context={g.pendingCounter?"counter":g.pendingDump||needsTarget?"target":selectedCards.length?"selected":active?"turn":"waiting"}>
         <span className="tabletop-announcement" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
         {g.phase === "setup" ? (
           <div className="setup-controls">
@@ -73,7 +73,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             <div className="selection-note">{selectedCards.length ?
               <><strong>{selectedCards.length} selected</strong><span>{selectedAction ? ACTION_DESCRIPTIONS[selectedAction] : cardLabel(selectedCards[0])}</span></> :
               <><strong>{active ? "Your turn" : `Waiting for ${nameForSeat(g.turn)}`}</strong>
-                <span>{active ? "Choose matching cards." : "Watch for a SNAP or SLAM opportunity."}</span></>}</div>
+                <span>{active ? "Choose a card" : "Watch for a SNAP or SLAM opportunity."}</span></>}</div>
             <div className="button-group">
               {mode === "online" && <div className="reaction-menu">
                 <button className="secondary-button reaction-trigger"
