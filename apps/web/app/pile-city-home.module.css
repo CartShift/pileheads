@@ -106,3 +106,61 @@ section.hero.hero.hero[id="main-content"]>.ribbon{position:relative;z-index:2;di
  .ribbon>a{grid-column:1/-1;width:100%;font-size:18px!important;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.motionControl{display:none}.stage *{animation:none!important;transition:none!important}}
+
+/* V3 art-first: a continuous environment, not masked screenshot fragments.
+   Static scenery, characters, official cards, effects and controls remain separate. */
+.home :global(.pileheads-masthead) :global(.stack-site-nav) :global(.stack-site-links) a{color:#28261c!important}
+.home :global(.pileheads-masthead) :global(.stack-site-nav) :global(.stack-site-links) :global(.stack-nav-primary){color:#fff3d4!important;background:#b72b24!important}
+section.hero.hero.hero[id="main-content"]{background:#087e97}
+section.hero.hero.hero[id="main-content"]>.stage{min-height:0;aspect-ratio:16/9;max-width:none;padding:0 12px 0;align-items:flex-start}
+.scenery{z-index:-3}
+.scenery picture,.scenery img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;clip-path:none;mask-image:none}
+.copy{width:min(43%,640px);padding:0 8px;isolation:isolate}
+.copy:before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:29% -7% -9%;background:radial-gradient(ellipse,#f6e5bbf5 0%,#f6e5bbef 41%,#f6e5bbbd 58%,#f6e5bb00 76%);}
+.logo{width:100%;max-height:clamp(150px,17vw,282px);margin:-7px auto -12px}
+section.hero.hero.hero h1{font-size:clamp(36px,4.35vw,76px);margin:0 0 7px;text-shadow:1px 2px #f6e4b7}
+section.hero.hero.hero h1::after{height:6px;margin:9px auto 0}
+.description{font-size:clamp(15px,1.65vw,23px)}
+.actions{margin-top:13px;width:min(78%,355px);gap:10px}
+section.hero.hero.hero .actions a{min-height:clamp(52px,5.1vw,76px);border:3px solid #25221c;border-radius:12px 8px;font-size:clamp(25px,3.8vw,52px);box-shadow:0 6px #291b19,inset 0 0 0 2px #f3c16e}
+section.hero.hero.hero .actions a+ a{min-height:44px;font-size:clamp(16px,1.8vw,25px)}
+.facts{margin-top:12px;text-shadow:0 0 3px #f6e5bb}
+.foreground{z-index:-1}
+.foreground .explorer,.foreground .chef,.foreground .royals{position:absolute;object-fit:contain;filter:drop-shadow(3px 4px 1px #23231c50);height:auto;transform-origin:50% 90%}
+.explorer{width:19%;left:5%;bottom:7%;z-index:5}
+.chef{width:18%;left:24%;bottom:25%;z-index:2}
+.royals{width:24%;right:9%;bottom:22%;z-index:4}
+.cards{width:60%;left:50%;bottom:6%;height:19%;z-index:6}
+.cards span{width:10%;box-shadow:2px 3px 1px #422b24;transform:rotate(-18deg) scaleY(.55)}
+.cards span:nth-child(1){left:10%;bottom:20%;transform:rotate(-34deg) scaleY(.55)}
+.cards span:nth-child(2){left:26%;bottom:9%;transform:rotate(12deg) scaleY(.55)}
+.cards span:nth-child(3){left:46%;bottom:31%;transform:rotate(-18deg) scaleY(.55)}
+.cards span:nth-child(4){right:23%;bottom:6%;transform:rotate(26deg) scaleY(.55)}
+.cards span:nth-child(5){right:8%;bottom:22%;transform:rotate(-21deg) scaleY(.55)}
+section.hero.hero.hero[id="main-content"]>.ribbon{margin:-55px auto 0;border-radius:28px 28px 8px 8px}
+@media(prefers-reduced-motion:no-preference){.explorer{animation:bob 6s ease-in-out infinite}.royals{animation:bob 7s ease-in-out -2s infinite}}
+@media(min-width:601px) and (max-width:1000px){
+ section.hero.hero.hero[id="main-content"]>.stage{aspect-ratio:auto;min-height:630px}
+ .scenery picture,.scenery img{object-position:center bottom}
+ .copy{width:min(54%,520px)}
+ .logo{max-height:195px}
+ section.hero.hero.hero h1{font-size:clamp(40px,6vw,63px)}
+ .explorer{width:26%;left:0;bottom:9%}.chef{width:22%;left:12%;bottom:23%}.royals{width:29%;right:0;bottom:20%}
+ .cards{width:78%}
+}
+@media(max-width:600px){
+ section.hero.hero.hero[id="main-content"]>.stage{aspect-ratio:auto;min-height:0;padding:16px 10px 255px;background:#14879e}
+ .scenery{background:linear-gradient(180deg,#13849a 0%,#91bdad 32%,#ecd9a8 54%,#e0b778 100%)}
+ .scenery picture,.scenery img{height:auto;top:auto;bottom:0;min-height:58%;object-fit:cover;object-position:center bottom;mask-image:linear-gradient(0deg,#000 0%,#000 85%,transparent 100%)}
+ .copy{width:100%;max-width:360px;padding:0 3px}
+ .copy:before{inset:32% -6% -12%;background:radial-gradient(ellipse,#f6e5bb 0%,#f6e5bbef 56%,#f6e5bb00 82%)}
+ .logo{width:min(88vw,330px);max-height:168px;margin:0 auto -6px}
+ section.hero.hero.hero h1{font-size:clamp(36px,10.7vw,48px)}
+ .description{font-size:16px}
+ .actions{width:min(80%,275px);gap:8px;margin-top:12px}
+ .facts{font-size:9px}
+ .explorer{width:33%;left:1%;bottom:5%}.chef{width:28%;left:21%;bottom:21%}.royals{width:38%;right:1%;bottom:15%}
+ .cards{width:75%;bottom:5%;height:15%}
+ .motionControl{top:3px;right:5px;min-height:44px;z-index:4}
+ section.hero.hero.hero[id="main-content"]>.ribbon{margin:-22px auto 0}
+}
