@@ -47,25 +47,25 @@ export default function PlayerProfile(){
    router.push("/play");
   }catch{setError("This browser could not save your game settings.");}
  }
- return <div className="mode-card">
-  <div className="eyebrow">YOUR PLAYER PROFILE</div><h2>Make it yours.</h2>
+ return <section className="hq-panel hq-guest" aria-label="Guest profile">
+  <div className="hq-label">LOCAL / GUEST PASS</div><h2>Keep it casual.</h2>
   {busy&&<p role="status">Connecting to your profile…</p>}
   {error&&<p role="alert">{error} <button type="button" className="learn-button" disabled={busy} onClick={()=>void update()}>Retry</button></p>}
   {data&&!data.enabled&&!data.profile&&<p>Guest profiles are not available yet. You can still play for free.</p>}
   {data?.enabled&&!data.profile&&<>
    <p>Create an optional profile for this browser. No email or password. It expires after 90 days; clearing cookies can remove access.</p>
-   <p>This is not a recoverable account or purchase wallet.</p>
+   
    {data.privacyUrl&&<p><a href={data.privacyUrl}>Privacy notice</a></p>}
-   <button className="cta" disabled={busy} onClick={()=>void update({action:"create"})}>Create guest profile</button>
+   <button className="hq-secondary" disabled={busy} onClick={()=>void update({action:"create"})}>Create guest profile</button>
   </>}
   {data?.profile&&<>
    {!data.enabled&&<p role="status">Profile editing is temporarily unavailable. You can still delete your profile.</p>}
    {data.privacyUrl&&<p><a href={data.privacyUrl}>Privacy notice</a></p>}
    <p>Guest profile · Expires {new Date(data.profile.expiresAt).toLocaleDateString()}</p>
-   <form onSubmit={e=>{e.preventDefault();void update({action:"preferences",name,deck});}}>
+   <form className="hq-edit" onSubmit={e=>{e.preventDefault();void update({action:"preferences",name,deck});}}>
     <label>Nickname <input maxLength={24} required value={name} disabled={busy||!data.enabled} onChange={e=>{setName(e.target.value);setSaved(false);}}/></label>
     <label>Favorite deck <select value={deck} disabled={busy||!data.enabled} onChange={e=>{setDeck(e.target.value as DeckTheme);setSaved(false);}}>{decks.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
-    <button className="cta" type="submit" disabled={busy||!data.enabled||!name.trim()}>Save profile</button>
+    <button className="hq-primary" type="submit" disabled={busy||!data.enabled||!name.trim()}>Save profile</button>
    </form>
    {saved&&<p role="status">Profile saved.</p>}
    <button className="learn-button" type="button" disabled={busy} onClick={usePreferences}>Play with saved preferences →</button>
@@ -75,5 +75,5 @@ export default function PlayerProfile(){
     <button className="learn-button profile-danger" type="button" disabled={busy} onClick={()=>setConfirm(true)}>Delete profile</button>}
   </>}
   <p><Link href="/play">Continue without a profile →</Link></p>
- </div>;
+ </section>;
 }

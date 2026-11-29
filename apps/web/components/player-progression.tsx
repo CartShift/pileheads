@@ -17,14 +17,14 @@ export default function PlayerProgression(){
   }catch{if(!controller.signal.aborted)setError(true)}})();
   return()=>controller.abort();
  },[retry]);
- if(available===false)return <section className="player-progression" aria-label="Player progression"><div className="eyebrow">YOUR PROGRESS</div><h3>Make your mark.</h3><p role="status">Private progression is not available yet.</p></section>;
- return <section className="player-progression" aria-label="Player progression">
-  <div className="eyebrow">YOUR PROGRESS</div><h3>Make your mark.</h3>
+ if(available===false)return <section className="player-progression hq-panel hq-progress" aria-label="Player progression"><div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3><p role="status">Private progression is not available yet.</p></section>;
+ return <section className="player-progression hq-panel hq-progress" aria-label="Player progression">
+  <div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3>
   {error?<p role="alert">Could not load progression. <button className="learn-button" onClick={()=>setRetry(x=>x+1)}>Retry progress</button></p>:!data?<p role="status">Loading progression…</p>:<>
-   <div className="progress-level"><strong>Level {data.level}</strong><span>{data.xp.toLocaleString()} XP</span></div>
+   <div className="progress-level"><div className="hq-level"><small>LEVEL</small><strong>{data.level}</strong></div><div><strong>{data.xp.toLocaleString()} XP</strong><small>YOUR TOTAL</small></div></div>
    <progress aria-label="XP to next level" max={data.nextLevelXP} value={data.levelXP}/><p>{data.nextLevelXP-data.levelXP} XP to level {data.level+1} · {data.rewardedRounds} rewarded rounds</p>
-   <p>Optional casual progress only. No ranking, spending, or penalties for time away. Choose Save round and earn XP in table Settings before an all-human round.</p>
-   <h4>Achievements</h4><ul className="achievement-list">{data.achievements.map(a=><li key={a.id}><strong>{a.name}</strong><small>{a.unlocked?"Unlocked":`${Math.min(data.rewardedRounds,a.rounds)}/${a.rounds} rewarded rounds`}</small></li>)}</ul>
+   <p>Earn XP by choosing <strong>Save round and earn XP</strong> in table Settings before an all-human round. Casual progress, not a ranking.</p>
+   <h4>Achievements</h4><ul className="achievement-list">{data.achievements.map(a=><li key={a.id} data-unlocked={a.unlocked}><span className="hq-achievement-mark" aria-hidden="true">{a.unlocked?"★":"◇"}</span><strong>{a.name}</strong><small>{a.unlocked?"Unlocked":`${Math.min(data.rewardedRounds,a.rounds)}/${a.rounds} rewarded rounds`}</small></li>)}</ul>
   </>}
  </section>;
 }

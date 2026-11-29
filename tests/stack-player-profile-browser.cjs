@@ -92,12 +92,15 @@ async function main(){
     await page.waitForURL('https://accounts.google.com/o/oauth2/v2/auth?state=synthetic');
     account={kind:'account',name:'Player',deck:'refined',expiresAt:'2026-12-27T00:00:00Z'};
     await page.goto(base+'/profile');
+    await section.getByRole('button',{name:'Edit profile'}).click();
     await section.getByLabel('Account nickname').fill('Pile Master');
     await section.getByLabel('Account deck').selectOption('original');
     await section.getByRole('button',{name:'Save account preferences'}).click();
     await section.getByText('Account preferences saved.',{exact:true}).waitFor();
     await page.reload();
-    await section.getByLabel('Account nickname').waitFor();
+    await section.getByRole('button',{name:'Edit profile'}).waitFor();
+    assert.equal(await section.getByLabel('Account nickname').count(),0,'editor closed on reload');
+    await section.getByRole('button',{name:'Edit profile'}).click();
     const progress=section.getByRole('region',{name:'Player progression'});
     await progress.getByText('50 XP',{exact:true}).waitFor();assert.equal(await progress.locator('progress').getAttribute('value'),'50');
     assert.equal(await progress.getByText('Unlocked',{exact:true}).count(),2);
@@ -107,8 +110,10 @@ async function main(){
     assert.ok((await savedHistory.innerText()).includes('2 humans · 1 bot'));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'history fits profile viewport');
     assert.equal(await section.getByLabel('Account nickname').inputValue(),'Pile Master');
+    await section.getByRole('button',{name:'Cancel editing'}).click();
+    await section.getByText('More profile options',{exact:true}).click();
     await section.getByRole('button',{name:'Copy guest preferences to account'}).click();
-    await page.waitForFunction(()=>document.querySelector('[aria-label="Persistent account"] input')?.value==='Guest Copy');
+    await section.getByRole('heading',{name:'Hey, Guest Copy.'}).waitFor();
     await section.getByRole('button',{name:'Play with account preferences'}).click();
     await page.waitForURL('**/play');
     await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Guest Copy');
