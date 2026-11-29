@@ -1,0 +1,12 @@
+.workspace{display:grid;gap:12px;padding:16px;border:1px solid currentColor;border-radius:12px}
+.workspace h3,.workspace h4,.workspace p{margin:0}
+.actions,.heading{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.heading{justify-content:space-between}
+.form fieldset{display:grid;gap:12px;min-width:0;border:1px solid currentColor;border-radius:8px;padding:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.form label{display:grid;gap:4px;min-width:0}
+.form input,.form select,.form textarea{width:100%;box-sizing:border-box;font:inherit;min-width:0}
+.form textarea{resize:vertical}
+.campaign{display:grid;gap:8px;border:1px solid currentColor;border-radius:8px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.copy{white-space:pre-wrap}
+.workspace button{min-height:36px}

@@ -1,29 +1,39 @@
--- Candidate design: explicit isolated migration only; not wired to runtime.
--- No recipient data, no actual delivery job, no provider connection.
--- One bounded aggregate dry-run job per immutable campaign revision.
+-- Explicit isolated migration; no runtime DDL or recipient addresses.
+-- All campaigns are immutable revisions. Editing requires a fresh draft.
+CREATE TABLE IF NOT EXISTS pileheads_marketing_campaigns (
+  id uuid PRIMARY KEY,
+  workflow text NOT NULL CHECK (workflow IN ('deck_update','social_post')),
+  title text NOT NULL CHECK (length(title) BETWEEN 1 AND 100),
+  content text NOT NULL CHECK (length(content) BETWEEN 1 AND 1600),
+  source text NOT NULL CHECK (source IN ('instagram','tiktok','youtube','community','creator','player_share')),
+  medium text NOT NULL CHECK (medium IN ('organic_social','community','creator','referral')),
+  campaign text NOT NULL CHECK (campaign IN ('launch','playtest','round_result')),
+  scheduled_for timestamptz NOT NULL,
+  state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft','approved','archived')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  approved_at timestamptz,
+  CHECK (state <> 'approved' OR approved_at IS NOT NULL),
+  CHECK (state <> 'draft' OR approved_at IS NULL)
+);
+CREATE INDEX IF NOT EXISTS pileheads_marketing_campaign_recent ON pileheads_marketing_campaigns(created_at DESC,id);
+-- The preview worker performs one atomic SQL transaction per batch. It cannot
+-- dispatch email or social posts; a failed statement rolls back all claims.
 CREATE TABLE IF NOT EXISTS pileheads_marketing_preview_jobs (
   id uuid PRIMARY KEY,
-  campaign_revision uuid NOT NULL UNIQUE,
+  campaign_revision uuid NOT NULL UNIQUE REFERENCES pileheads_marketing_campaigns(id) ON DELETE CASCADE,
   workflow text NOT NULL CHECK (workflow = 'deck_update'),
   notice_version text NOT NULL CHECK (notice_version ~ '^[a-zA-Z0-9._-]{1,40}$'),
-  state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','leased','completed','dead','cancelled')),
-  attempts integer NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 3),
+  state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','completed','cancelled')),
   due_at timestamptz NOT NULL DEFAULT now(),
-  lease_id uuid,
-  lease_expires_at timestamptz,
   candidate_count bigint CHECK (candidate_count >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   finished_at timestamptz,
-  CHECK ((state = 'leased') = (lease_id IS NOT NULL AND lease_expires_at IS NOT NULL)),
-  CHECK (state = 'leased' OR (lease_id IS NULL AND lease_expires_at IS NULL)),
   CHECK ((state = 'completed') = (candidate_count IS NOT NULL)),
-  CHECK ((state IN ('completed','dead','cancelled')) = (finished_at IS NOT NULL))
+  CHECK ((state IN ('completed','cancelled')) = (finished_at IS NOT NULL))
 );
-CREATE INDEX IF NOT EXISTS pileheads_marketing_preview_due
-  ON pileheads_marketing_preview_jobs(due_at,id) WHERE state='queued';
-CREATE INDEX IF NOT EXISTS pileheads_marketing_preview_lease
-  ON pileheads_marketing_preview_jobs(lease_expires_at,id) WHERE state='leased';
--- Future worker: claim due jobs with FOR UPDATE SKIP LOCKED, atomically assign
--- lease_id and increment attempts. Complete only on matching unexpired lease.
--- Reclaim expired leases within bounded attempts; never dispatch mail from this queue.
--- Explicit cleanup after approved retention, e.g. completed jobs older than 30 days.
+CREATE INDEX IF NOT EXISTS pileheads_marketing_preview_due ON pileheads_marketing_preview_jobs(due_at,id) WHERE state='queued';
+-- Grant only SELECT/INSERT and state/approval column UPDATE permissions on
+-- campaigns, SELECT/INSERT and result/state column UPDATE on jobs. Do not grant
+-- runtime DELETE or DDL. Keep existing waitlist/funnel grants separately scoped.
+-- Operator retention: delete archived campaigns and associated jobs after
+-- approved retention period. No migration or retention operation on deploy.

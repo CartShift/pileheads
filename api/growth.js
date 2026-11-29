@@ -74,7 +74,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(!raw||Buffer.byteLength(raw)>4096)return send(413,{ok:false,error:"too_large"});
         b=JSON.parse(raw);
       }catch{return send(400,{ok:false,error:"invalid_json"});}
-      if(["marketing_preview","marketing_status"].includes(b?.action)){
+      if(typeof b?.action==="string"&&b.action.startsWith("marketing_")){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
         const result=await marketingAdminAction(db,env,b);return send(result.status,result.body);
       }

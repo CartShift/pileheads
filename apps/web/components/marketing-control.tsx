@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
+import MarketingWorkspace from "./marketing-workspace";
 import {marketingCampaignLink,MARKETING_SOURCES,MARKETING_MEDIUMS,MARKETING_CAMPAIGNS} from "../lib/marketing-links";
 
-type Status={ok:true;previewEnabled:boolean;deliveryEnabled:false;workflows:{id:string;channel:string;purpose:string;state:string}[]};
+type Status={ok:true;previewEnabled:boolean;workspaceEnabled:boolean;deliveryEnabled:false;workflows:{id:string;channel:string;purpose:string;state:string}[]};
 type Preview={ok:true;candidateCount:number;limitations:string[]};
 async function request<T>(body:object):Promise<T>{
   const response=await fetch("/api/growth",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -40,6 +41,7 @@ export default function MarketingControl(){
       <div><button type="button" disabled={busy||!status.previewEnabled} onClick={()=>void load("preview")}>Preview deck-update audience</button></div>
       {preview&&<div><strong>{preview.candidateCount} confirmed candidate requests</strong><ul>{preview.limitations.map(x=><li key={x}>{x}</li>)}</ul></div>}
     </>}
+    {status?.workspaceEnabled&&<MarketingWorkspace previewEnabled={status.previewEnabled}/>}
     <h3 style={{margin:0}}>Campaign link builder</h3>
     <p style={{margin:0}}>Use existing approved attribution categories. No additional tracking or automatic publishing.</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
