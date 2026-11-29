@@ -42,3 +42,8 @@ No production merge until automated checks, browser screenshots and visual revie
 - Desktop and mobile backgrounds contain no embedded navigation, logo, characters or calls to action. Static tabletop is part of the continuous environmental painting; official card backs and mascot layers remain separate.
 - Home-only navigation intentionally removes redundant Play online and Quick Play header links; the primary hero /play link leads to all existing modes. Other routes retain their standard five-link navigation. PWA selector updated to the actual hero label; analytics and routes remain intact.
 - Release requires screenshots and human visual approval. No merge on CI alone.
+
+## V5 art polish
+- Add a soft independent cream spotlight behind the title, headline and CTA but below the character layer. No opaque content panel and no fade on characters.
+- Refine title dimensions, action frame rhythm, comic emphasis, table card scale, mascot composition and crew ribbon. Add decorative signage on desktop only; mobile keeps its bespoke portrait environment.
+- Preserve the canonical assets and gameplay routes. Fix exact hero CTA selection in full browser acceptance and verify lighting z-order. Visual quality must be assessed from actual captures; not a new generated mockup.
