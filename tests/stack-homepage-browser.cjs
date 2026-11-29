@@ -41,14 +41,14 @@ async function check(browser,width,height){
       assert.equal(res.status(),200,asset);
       assert.match(res.headers()["content-type"],/svg/);
     }
-    assert.equal(await stage.locator("[data-scene-character]").count(),3,"separate curated character assets");
+    assert.equal(await stage.locator("[data-scene-character]").count(),7,"seven independent canonical mascot assets");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
     const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
     await pause.check();
     assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
     await page.emulateMedia({reducedMotion:"reduce"});
-    for(const asset of ["environment","environment-mobile"]){
+    for(const asset of ["environment","environment-mobile","mascot-dj","mascot-chef","mascot-skater","mascot-hero","mascot-zen","mascot-ghost","mascot-burn"]){
       const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset+".webp");
       assert.equal(res.status(),200,asset);
       assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
@@ -56,6 +56,11 @@ async function check(browser,width,height){
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
     const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
     assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
+    const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
+    assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
+    for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
+    assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
+    assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
     const layout=await page.evaluate(()=>({
