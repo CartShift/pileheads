@@ -2,14 +2,16 @@
 section.hero.hero[id="main-content"]{position:relative;isolation:isolate;overflow:hidden;color:#202b29;background:#84b6b5;background-image:var(--brand-grain);background-size:180px 180px}
 section.hero.hero[id="main-content"]::after{display:none}
 section.hero.hero[id="main-content"]>.stage{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center;min-height:clamp(600px,54vw,820px);max-width:1800px;width:100%;margin:auto;padding:35px 20px 150px;gap:0;isolation:isolate}
-.scenery,.clouds,.foreground,.effects{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.scenery,.skyline,.clouds,.foreground,.effects{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .scenery{z-index:-3;background:url("/stack-media/pile-city/plaza.svg") center bottom / cover no-repeat}
-.clouds{z-index:-4;background:linear-gradient(#79adb1,#d4ddad)}
+.skyline{z-index:-4;background:url("/stack-media/pile-city/skyline.svg") center bottom / cover no-repeat}
+.clouds{z-index:-5;background:linear-gradient(#79adb1,#d4ddad)}
 .cloud{position:absolute;width:clamp(140px,23vw,340px);aspect-ratio:3/1;background:url("/stack-media/comic-cloud.svg") center/contain no-repeat;opacity:.8}
 .cloud:first-child{top:3%;left:5%}.cloud:last-child{top:8%;right:5%;width:clamp(100px,17vw,260px)}
 .foreground{z-index:-1}
-.crew,.explorer{position:absolute;object-fit:contain;object-position:bottom;filter:drop-shadow(3px 4px 0 #202b2960);height:auto}
-.crew{width:min(36%,540px);left:1%;bottom:3%}
+.chef,.explorer{position:absolute;object-fit:contain;object-position:bottom;filter:drop-shadow(3px 4px 0 #202b2960);height:auto}
+.chef{width:min(24%,345px);left:3%;bottom:2%;z-index:2}
+.royals{position:absolute;width:min(17%,245px);height:auto;object-fit:contain;right:17%;bottom:7%;filter:drop-shadow(3px 4px 0 #202b2960);z-index:1}
 .explorer{width:min(21%,295px);right:3%;bottom:2%}
 .table{position:absolute;bottom:-12%;left:50%;width:min(60%,850px);height:30%;transform:translateX(-50%);border:4px solid #29302a;border-radius:50%;background:repeating-linear-gradient(5deg,transparent 0 31px,#5f442d35 32px 35px),#ba8b55;box-shadow:0 12px 0 #775132,inset 0 0 0 5px #dbb878}
 .cards{position:absolute;bottom:1%;left:50%;width:min(28%,350px);height:18%;transform:translateX(-50%);display:flex;justify-content:center;align-items:flex-end}
@@ -35,19 +37,19 @@ section.hero.hero .actions a+ a{min-height:44px;font-size:17px}
 .motionControl:focus-within{outline:3px solid #24312d;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
  .cloud:first-child{animation:drift 18s ease-in-out infinite alternate}.cloud:last-child{animation:drift 24s ease-in-out infinite alternate-reverse}
- .crew{animation:bob 5s ease-in-out infinite}.explorer{animation:bob 6s ease-in-out -2s infinite}
+ .chef{animation:bob 5s ease-in-out infinite}.royals{animation:bob 7s ease-in-out -3s infinite}.explorer{animation:bob 6s ease-in-out -2s infinite}
  .spark{animation:twinkle 4s ease-in-out infinite}.spark:nth-child(2){animation-delay:1s}.spark:nth-child(3){animation-delay:2s}
- .stage:has(.motionControl input:checked) .cloud,.stage:has(.motionControl input:checked) .crew,.stage:has(.motionControl input:checked) .explorer,.stage:has(.motionControl input:checked) .spark{animation-play-state:paused}
+ .stage:has(.motionControl input:checked) .cloud,.stage:has(.motionControl input:checked) .chef,.stage:has(.motionControl input:checked) .royals,.stage:has(.motionControl input:checked) .explorer,.stage:has(.motionControl input:checked) .spark{animation-play-state:paused}
 }
 @keyframes drift{from{transform:translateX(-8px)}to{transform:translateX(26px)}}
 @keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
 @keyframes twinkle{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
 @media(max-width:850px){
  section.hero.hero[id="main-content"]>.stage{min-height:620px;padding:32px 16px 180px}
- .scenery{background-size:auto 100%}
+ .scenery,.skyline{background-size:auto 100%}
  .copy{width:min(100%,500px)}.logo{max-height:160px;width:320px}
  section.hero.hero h1{font-size:clamp(39px,8vw,60px)}
- .crew{width:44%;bottom:3%;left:-2%}.explorer{width:26%;right:1%;bottom:3%}.cards{width:30%}
+ .chef{width:29%;bottom:3%;left:0}.royals{width:21%;right:19%;bottom:5%}.explorer{width:26%;right:1%;bottom:3%}.cards{width:30%}
 }
 @media(max-width:600px){
  section.hero.hero[id="main-content"]>.stage{min-height:0;padding:52px 14px 200px;align-items:start}
@@ -57,12 +59,12 @@ section.hero.hero .actions a+ a{min-height:44px;font-size:17px}
  .tagline{font-size:18px}.description{max-width:290px;font-size:14px}
  .actions{margin-top:14px;width:min(100%,285px);gap:8px}
  .facts{font-size:10px;gap:5px 8px}.facts span+span::before{margin-right:8px}
- .scenery{background-size:auto 74%;background-position:center bottom}
- .crew{width:min(65%,315px);left:-5%;bottom:2%}
+ .scenery,.skyline{background-size:auto 74%;background-position:center bottom}
+ .chef{width:min(39%,185px);left:1%;bottom:2%}.royals{width:min(29%,140px);right:27%;bottom:5%}
  .explorer{width:min(33%,160px);right:0;bottom:2%}
  .table{width:95%;height:19%;bottom:-8%}
  .cards{width:36%;height:11%;bottom:1%;left:63%}
  .spark:nth-child(1){left:8%;bottom:22%}.spark:nth-child(2){right:7%;top:15%}.spark:nth-child(3){right:4%;bottom:25%}
- .motionControl{top:5px;right:8px;font-size:11px;min-height:38px}
+ .motionControl{top:5px;right:8px;font-size:11px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.motionControl{display:none}.stage *{animation:none!important;transition:none!important}}
