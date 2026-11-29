@@ -146,11 +146,11 @@ async function sameOriginNavigation(browser) {
   const page = await context.newPage();
   try {
     await page.goto(WEB + "/stack", {waitUntil:"domcontentloaded"});
-    await page.getByRole("link",{name:"Play free online",exact:true}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.getByRole("button",{name:/Start game/}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/play","Next landing should lead to the real playable table");
     await page.getByRole("link", {name:"PILEHEADS home", exact:true}).click();
-    await page.getByRole("heading",{name:/ONE PILE\.\s*ONE LOSER\./}).waitFor();
+    await page.getByRole("heading",{name:/GOOD CARDS\.\s*BAD DECISIONS\./}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/","logo returns to Next landing, not Classic redirect");
     assert.equal(await page.locator('a[href="/pilehead/index.html"]').count(),0);
     console.log("PASS one-server Next route transitions: /stack → /play → /");
@@ -1133,7 +1133,7 @@ async function consentedFunnelScenario(browser) {
     assert.equal(start.action,"funnel_start");assert.equal(start.entry,"home");
     assert.deepEqual(start.attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
     assert.ok(!JSON.stringify(start).includes("PRIVATE"));
-    await page.getByRole("link",{name:/Play free online/}).click();
+    await page.getByRole("link",{name:/Play now/}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).waitFor();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
@@ -1823,13 +1823,13 @@ async function publicLaunch(browser){
   const page=await context.newPage();
   try{
     await page.goto(WEB+"/");
-    assert.match(await page.locator("h1").innerText(),/ONE PILE\.[\s\S]*ONE LOSER\./i);
+    assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.[\s\S]*BAD DECISIONS\./i);
     const stage = page.getByTestId("pile-city-stage");
     assert.equal(await stage.count(),1,"layered scene is the homepage hero");
     for (const layer of ["sky","city","characters","table","cards","effects"]) {
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
     }
-    assert.equal(await stage.getByRole("link",{name:"Play free online",exact:true}).getAttribute("href"),"/play");
+    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play");
     assert.equal(await stage.getByRole("link",{name:"How to play",exact:true}).getAttribute("href"),"/how-to-play");
     assert.equal(await stage.getByRole("checkbox",{name:"Pause scene motion"}).count(),0,"motion control hidden under reduced motion");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(node=>getComputedStyle(node).animationName==="none")),"reduced motion disables all scene animation");
