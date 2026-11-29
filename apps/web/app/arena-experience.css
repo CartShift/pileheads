@@ -127,3 +127,19 @@
  .arena-v2 .arena-wood{display:none}
  .arena-v2.game-table-shell .control-panel .primary-button:not(:disabled){background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
 }
+
+/* A shallow fan uses only CSS rotation/translation, independent of the
+   solver's measured grid and drag handlers. Central cards stay readable. */
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="2"] .playing-card:nth-child(1){--arena-fan-angle:-5deg;--arena-fan-offset:3px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="2"] .playing-card:nth-child(2){--arena-fan-angle:5deg;--arena-fan-offset:3px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="3"] .playing-card:nth-child(1){--arena-fan-angle:-7deg;--arena-fan-offset:5px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="3"] .playing-card:nth-child(3){--arena-fan-angle:7deg;--arena-fan-offset:5px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(1),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(1){--arena-fan-angle:-8deg;--arena-fan-offset:6px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(2),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(2){--arena-fan-angle:-3deg;--arena-fan-offset:2px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(3),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(4){--arena-fan-angle:3deg;--arena-fan-offset:2px}
+.arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(4),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(5){--arena-fan-angle:8deg;--arena-fan-offset:6px}
+@media(max-width:350px){.arena-v2 .player-hand[data-fan="true"] .playing-card{rotate:0deg;translate:0 0}}
+@media(min-width:1050px){
+ .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones{grid-template-columns:1fr}
+ .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones>*{grid-area:auto}
+}
