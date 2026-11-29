@@ -44,7 +44,7 @@ async function call(handler,{method='POST',input={action:'status'},cookie='__Hos
  await expiredJoinRecovery();
  const off=await call(M.createHandler({enabled:false},null),{method:'GET'});assert.deepEqual(off.body,{available:false});
  const h=M.createHandler(M.config(e),service);
- const read=await call(h,{method:'GET'});assert.equal(read.body.status.state,'idle');assert.match(read.headers['Cache-Control'],/no-store/);assert.deepEqual(calls,[]);
+ const read=await call(h,{method:'GET'});assert.equal(read.body.status.state,'idle');assert.ok(Number.isFinite(read.body.serverNow));assert.match(read.headers['Cache-Control'],/no-store/);assert.deepEqual(calls,[]);
  assert.equal((await call(h,{headers:{origin:'https://bad.test'}})).statusCode,403);
  assert.equal((await call(h,{cookie:'invalid'})).statusCode,401);
  assert.equal((await call(h,{input:{action:'assign',offer}})).statusCode,400);

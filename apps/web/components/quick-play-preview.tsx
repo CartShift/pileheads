@@ -4,7 +4,7 @@ import Link from "next/link";
 import {sessionKey,backendOrigin} from "../lib/room";
 type Status={state:"idle"|"waiting"|"offered"|"ready"|"assigned"|"expired";ticket?:string;offer?:string;expiresAt?:string;ownReady?:boolean;rivalReady?:boolean;canRelease?:boolean;canRecover?:boolean};
 type Action={action:"status"|"join"|"recover"}|{action:"accept"|"release";offer:string}|{action:"cancel";ticket:string}|{action:"cancel";offer:string};
-type Result={available:boolean;authorized?:boolean;status?:Status;seat?:{code:string;seat:number;session:string}};
+type Result={available:boolean;authorized?:boolean;status?:Status;serverNow?:number;seat?:{code:string;seat:number;session:string}};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validStatus(s:Status|undefined):s is Status{
  if(!s||!["idle","waiting","offered","ready","assigned","expired"].includes(s.state))return false;
@@ -17,14 +17,18 @@ export default function QuickPlayPreview(){
  const [result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[clock,setClock]=useState(0);
  const lock=useRef(false),mounted=useRef(false),controller=useRef<AbortController|null>(null);
  const failures=useRef(0),retryAt=useRef(0);
+ const timeAnchor=useRef({server:0,local:0});
+ const currentClock=()=>timeAnchor.current.server+Math.max(0,performance.now()-timeAnchor.current.local);
  async function request(action?:Action){
   if(lock.current||backendOrigin)return;
   lock.current=true;setBusy(true);
   const c=new AbortController();controller.current=c;
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;c.abort()},10000);
   try{
-   const res=await fetch("/api/matchmaking",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",headers:action?{"Content-Type":"application/json"}:{},body:action?JSON.stringify(action):undefined,signal:AbortSignal.any([c.signal,AbortSignal.timeout(10000)])});
+   const res=await fetch("/api/matchmaking",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",headers:action?{"Content-Type":"application/json"}:{},body:action?JSON.stringify(action):undefined,signal:c.signal});
    if(!res.ok){
-    if(res.status===429)retryAt.current=Date.now()+30000;
+    if(res.status===429)retryAt.current=performance.now()+30000;
     throw Error(res.status===429?"Too many requests. Try again shortly.":"Could not confirm your request. Refresh status before retrying.");
    }
    const data:Result=await res.json();
@@ -38,13 +42,16 @@ export default function QuickPlayPreview(){
    }
    if(data.available&&data.authorized&&!validStatus(data.status))throw Error("Invalid queue state.");
    failures.current=0;retryAt.current=0;
-   if(mounted.current){setResult(data);setClock(Date.now());setError("")}
-  }catch(e){if(mounted.current&&!c.signal.aborted){
+   if(mounted.current){
+    timeAnchor.current={server:typeof data.serverNow==="number"&&Number.isFinite(data.serverNow)?data.serverNow:Date.now(),local:performance.now()};
+    setResult(data);setClock(currentClock());setError("");
+   }
+  }catch(e){if(mounted.current&&(!c.signal.aborted||timedOut)){
    failures.current=Math.min(failures.current+1,5);
-   retryAt.current=Math.max(retryAt.current,Date.now()+Math.min(30000,3000*2**(failures.current-1)));
-   setError(e instanceof Error?e.message:"Connection unavailable.");
+   retryAt.current=Math.max(retryAt.current,performance.now()+Math.min(30000,3000*2**(failures.current-1)));
+   setError(timedOut?"The request timed out. Refresh status before retrying.":e instanceof Error?e.message:"Connection unavailable.");
   }}
-  finally{lock.current=false;if(mounted.current)setBusy(false)}
+  finally{clearTimeout(timer);if(controller.current===c)controller.current=null;lock.current=false;if(mounted.current)setBusy(false)}
  }
  useEffect(()=>{mounted.current=true;void request();return()=>{mounted.current=false;controller.current?.abort()}},[]);
  const state=result?.status?.state;
@@ -52,12 +59,12 @@ export default function QuickPlayPreview(){
   if(!result?.authorized||(!["waiting","offered","ready"].includes(state||"")&&!(state==="assigned"&&!result.status?.canRelease)))return;
   // Waiting has a short ready-check window; assigned tables need far less polling.
   // Network failures back off without preventing an explicit status refresh.
-  const onVisible=()=>{if(document.visibilityState==="visible"&&Date.now()>=retryAt.current)void request({action:"status"})};
+  const onVisible=()=>{if(document.visibilityState==="visible"&&performance.now()>=retryAt.current)void request({action:"status"})};
   const t=setInterval(onVisible,state==="assigned"?12000:state==="waiting"?4000:3000);
   document.addEventListener("visibilitychange",onVisible);
   return()=>{clearInterval(t);document.removeEventListener("visibilitychange",onVisible)}
  },[state,result?.authorized,result?.status?.canRelease]);
- useEffect(()=>{if(state!=="waiting"&&state!=="offered"&&state!=="ready")return;const t=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(t)},[state]);
+ useEffect(()=>{if(state!=="waiting"&&state!=="offered"&&state!=="ready")return;const t=setInterval(()=>setClock(currentClock()),1000);return()=>clearInterval(t)},[state]);
  const s=result?.status,seconds=s?.expiresAt?Math.max(0,Math.ceil((Date.parse(s.expiresAt)-clock)/1000)):null;
  // A failed mutation may already have committed. Do not send another mutation
  // from a stale UI until an authoritative GET or status POST succeeds.

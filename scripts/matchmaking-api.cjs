@@ -98,14 +98,14 @@ function createHandler(c,service){
    const actor=raw?await service.authorize(raw):null;
    if(!actor)return reply(res,req.method==='GET'?200:401,{available:true,authorized:false});
    if(!await service.quota(actor))return reply(res,429,{ok:false});
-   if(req.method==='GET')return reply(res,200,{available:true,authorized:true,status:await service.status(raw)});
+   if(req.method==='GET'){const status=await service.status(raw);return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now()})}
    const b=await body(req);if(!b)return reply(res,400,{ok:false});
    if(b.action==='recover'){
     const seat=await service.recover(raw);
     return seat?reply(res,200,{available:true,authorized:true,seat}):reply(res,409,{ok:false});
    }
    const status=b.action==='status'?await service.tick(raw):b.action==='join'?await service.join(raw):b.action==='accept'?await service.accept(raw,b.offer):b.action==='cancel'?await service.cancel(raw,b):await service.release(raw,b.offer);
-   return reply(res,200,{available:true,authorized:true,status});
+   return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now()});
   }catch{return reply(res,503,{ok:false})}
  }
 }
