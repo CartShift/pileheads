@@ -45,6 +45,7 @@ async function check(browser,width,height){
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
     const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
+    const pauseBox=await pause.boundingBox();assert.ok(pauseBox&&pauseBox.width>=44&&pauseBox.height>=44&&pauseBox.width<=50,"compact accessible motion toggle");
     await pause.check();
     assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
     await page.emulateMedia({reducedMotion:"reduce"});
@@ -60,6 +61,11 @@ async function check(browser,width,height){
     const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
     assert.ok(lowerButtons.length>=4&&lowerButtons.every(bg=>bg.includes("/pile-city/button-")),"illustrated CTA family continues below the hero");
     assert.equal(await page.getByTestId("illustrated-benefits").locator("article").count(),3,"three original illustrated comic panels");
+    const moveHeading=page.locator("#moves-heading");
+    const movePaint=await moveHeading.evaluate(el=>({ink:getComputedStyle(el).color,paper:getComputedStyle(el.parentElement).backgroundColor,backdrop:getComputedStyle(el.parentElement).backgroundImage}));
+    assert.equal(movePaint.ink,"rgb(40, 35, 27)","move chapter has readable ink");
+    assert.equal(movePaint.paper,"rgba(0, 0, 0, 0)","editorial heading must not inherit masthead background");
+    assert.equal(movePaint.backdrop,"none","no dark masthead texture on editorial heading");
     const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
     assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
     assert.ok(width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
