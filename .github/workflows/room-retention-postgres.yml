@@ -13,6 +13,8 @@ on:
       - 'scripts/matchmaking-queue.cjs'
       - 'scripts/matchmaking-assignment.cjs'
       - 'scripts/matchmaking-settlement.cjs'
+      - 'scripts/matchmaking-moderation.cjs'
+      - 'tests/pilehead-matchmaking-moderation.cjs'
       - 'tests/pilehead-matchmaking-settlement.cjs'
       - 'scripts/online-game.cjs'
       - 'tests/pilehead-matchmaking-assignment.cjs'
@@ -68,6 +70,7 @@ jobs:
           const Q=require('./scripts/matchmaking-queue.cjs');
           const A=require('./scripts/matchmaking-assignment.cjs');
           const S=require('./scripts/matchmaking-settlement.cjs');
+          const M=require('./scripts/matchmaking-moderation.cjs');
           const P=require('./scripts/player-progression.cjs');
           const C=require('./scripts/runtime-config.cjs');
           const id = process.env.PG_TEST_CONTAINER;
@@ -363,9 +366,32 @@ jobs:
             assert.equal(await settle(rawSeat,oid(5)),true);
             assert.equal(await settle(rawSeat,oid(5)),false,'settlement is not repeated');
             assert.equal(psql("SELECT status||':'||(state->'tournamentWithdrawal'->>'reason')||':'||(state->'roomStandings'->>'completedRounds') FROM pilehead_rooms WHERE code='SETTLE01';"),'finished:deadline:0');
+            psql(fs.readFileSync('db/room-matchmaking-moderation.sql','utf8'));
+            assert.equal(qrun(M.SQL.block,[keys[1],oid(5)]),'0','outsider cannot block');
+            assert.equal(qrun(M.SQL.report,[keys[1],oid(5),'harassment']),'0','outsider cannot report');
+            assert.equal(qrun(M.SQL.report,[keys[0],oid(5),'harassment']),'1');
+            assert.equal(qrun(M.SQL.report,[keys[0],oid(5),'other']),'1','duplicate report acknowledged without changing original');
+            assert.equal(count('pileheads_match_reports'),1);
+            assert.equal(psql("SELECT reason FROM pileheads_match_reports;"),'harassment');
+            assert.throws(()=>psql("SELECT * FROM pileheads_match_reports;",runtime),/permission denied/i);
+            assert.throws(()=>psql("DELETE FROM pileheads_match_reports;",runtime),/permission denied/i);
+            assert.equal(qrun(M.SQL.block,[keys[0],oid(5)]),'1');
+            assert.equal(qrun(M.SQL.block,[keys[0],oid(5)]),'1','duplicate block is idempotent');
+            assert.equal(count('pileheads_match_blocks',"account_id='"+ids[0]+"' AND blocked_account_id='"+ids[2]+"'"),1);
+            assert.throws(()=>psql("DELETE FROM pileheads_match_blocks;",runtime),/permission denied/i);
             assert.equal(qrun(A.SQL.release,[keys[0],oid(5)]),oid(5));
+            assert.equal(qrun(M.SQL.report,[keys[0],oid(5),'other']),'0','released assignment is stale');
+            assert.equal(qrun(M.SQL.block,[keys[0],oid(5)]),'0','released assignment cannot block');
             assert.ok(qrun(A.SQL.recover,[keys[2]]).includes('SETTLE01'),'rival can still recover');
             assert.equal(qrun(A.SQL.release,[keys[2],oid(5)]),oid(5));
+            qrun(Q.SQL.join,[keys[0],tid(0)]);qrun(Q.SQL.join,[keys[2],tid(2)]);
+            assert.equal(qrun(Q.SQL.claim,[oid(6)]),'0','new matching honors block in either direction');
+            qrun(Q.SQL.cancelWaiting,[keys[0],tid(0)]);qrun(Q.SQL.cancelWaiting,[keys[2],tid(2)]);
+            assert.equal(psql(M.SQL.expireReports+';'),'0','fresh report survives cleanup');
+            psql("UPDATE pileheads_match_reports SET created_at=now()-interval '31 days',expires_at=now()-interval '1 day';");
+            assert.equal(psql(M.SQL.expireReports+';'),'1');
+            assert.equal(count('pileheads_match_reports'),0);
+            console.log('PASS exact moderation SQL: actor/rival scope, idempotency, runtime privilege, release ordering, future matching and retention');
             console.log('PASS exact assignment deadline SQL: caller scope, database clock, one CAS, no synthetic results and independent release');
             psql(fs.readFileSync('db/player-profiles-v1.sql','utf8'));
             psql("CREATE ROLE pileheads_player_runtime_access NOLOGIN; GRANT USAGE ON SCHEMA public TO pileheads_player_runtime_access;");
