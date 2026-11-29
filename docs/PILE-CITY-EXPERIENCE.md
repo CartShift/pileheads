@@ -1,0 +1,25 @@
+# Pile City game experience — art direction and implementation
+Status: first implementation, visual acceptance pending. The approved visual direction is the illustrated homepage concept, not its literal generated pixels. RC3 card faces, backs and logos remain canonical.
+
+## Phase 1 — Homepage
+- [x] Independent CSS sky/cloud, city, character, table, card, effect and semantic UI layers.
+- [x] Reuse the canonical logo, card backs, Explorer and curated game-night artwork.
+- [x] Original lightweight SVG environment inspired by Pile City; it deliberately avoids unapproved character redesigns, invented suits and card artwork.
+- [x] Centered real play CTA, rules link, responsive re-composition, native pause control and reduced-motion behavior.
+- [x] Keep existing campaign tracking, SEO, waitlist, actual gameplay screenshots, legal/footer routes and remaining content.
+- [x] Add integrated browser acceptance assertions.
+- [ ] Verify desktop/mobile screenshots (320, 390, 768, 1280, 1440 widths; zoom 200%), keyboard focus, contrast and motion pause.
+- [ ] Measure LCP, CLS and downloaded image bytes on a throttled mobile device.
+- [ ] Art-direction pass: replace the simplified SVG with a professionally illustrated environment layer, split individual mascot poses from their original references, and verify against RC3. Do not copy the full concept image into production. Preserve the editable SVG as fallback.
+
+## Phase 2 — Shared game UI
+Define scoped visual tokens from existing brand values, reusable game buttons, comic labels, action bursts, focus and disabled states. Keep semantic HTML and existing game navigation. Test every component at touch and keyboard sizes; don't introduce a runtime animation library or paid dependency.
+
+## Phase 3 — Lobby and tabletop
+Recompose the lobby as a game-mode selection screen, with explicit quick play / invite / bot routes. Treat tabletop as a game arena: visual seat identity, clear card stacks and safe action dock. Update result and waiting scenes. Do not change rules, server authority, privacy, timing windows, room transport, state machine or analytics. All event animation remains downstream of committed game events. Verify multiplayer, SNAP, SLAM, DUMP counters, reconnect and reduced motion.
+
+## Phase 4 — Rest of product
+Extend the art direction to card gallery, rules, profile, leaderboard and physical deck waitlist. Do not imply unavailable commerce or competitive features. Treat Pile City names and lore as proposals until approved.
+
+## Release gate
+No production merge until automated checks, browser screenshots and visual review pass. No new hosting or paid dependencies. Preserve mobile performance and existing WCAG behavior. The new scenery is a hand-authored vector first pass, not a finished production illustration; current mascot animation is whole-image motion, not skeletal or character-specific animation.
