@@ -10,17 +10,19 @@ export default function SavedRoundHistory(){
  const [data,setData]=useState<History|null>(null),[error,setError]=useState(false),[retry,setRetry]=useState(0),[filter,setFilter]=useState<"all"|"first"|"last">("all");
  useEffect(()=>{
   const controller=new AbortController();
+  let active=true;
+  const timer=setTimeout(()=>controller.abort(),10000);
   setData(null);setError(false);
   void (async()=>{
    try{
-    const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"history"}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+    const response=await fetch("/api/account",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"history"}),signal:controller.signal});
     if(!response.ok)throw Error("history unavailable");
     const result=await response.json();
     if(typeof result?.available!=="boolean"||!Array.isArray(result.rounds)||result.rounds.length>50||!result.rounds.every(validRound))throw Error("invalid history");
-    if(!controller.signal.aborted)setData(result);
-   }catch{if(!controller.signal.aborted)setError(true)}
+    if(active)setData(result);
+   }catch{if(active)setError(true)}finally{clearTimeout(timer)}
   })();
-  return()=>controller.abort();
+  return()=>{active=false;clearTimeout(timer);controller.abort()};
  },[retry]);
  if(data&&!data.available)return <section className="saved-round-history hq-panel hq-history" aria-label="Saved round history"><div className="hq-label">03 / PRIVATE HISTORY</div><h3>Recent saved rounds</h3><p role="status">Private round history is not available yet.</p></section>;
  const rounds=data?.rounds??[],wins=rounds.filter(r=>r.place===1).length,losses=rounds.filter(r=>r.place===r.players).length;
@@ -31,6 +33,7 @@ export default function SavedRoundHistory(){
    <p>Up to 50 completed rounds from the last 90 days. Only rounds you selected before play appear here, including casual matches with bots. This is not a lifetime or ranked record.</p>
    {rounds.length===0?<div className="hq-empty"><span aria-hidden="true">♠</span><strong>No saved rounds yet.</strong><p>In an online room, open Settings and choose Save this round before the game starts.</p></div>:<>
     <div className="history-summary"><div><strong>{rounds.length}</strong><small>Saved</small></div><div><strong>{wins}</strong><small>First out</small></div><div><strong>{losses}</strong><small>Pilehead</small></div></div>
+    <div className="hq-next-goal"><div className="hq-label">RECENT PERFORMANCE</div><div className="hq-stat-row"><div><strong>{Math.round(wins/rounds.length*100)}%</strong><small>First-out rate</small></div><div><strong>{Math.round(losses/rounds.length*100)}%</strong><small>Pilehead rate</small></div><div><strong>{rounds.filter(r=>r.humans===r.players).length}</strong><small>All-human rounds</small></div></div><small>Based only on these {rounds.length} saved rounds, not all games or a competitive rating.</small></div>
     <div className="hq-filters" role="group" aria-label="Filter saved rounds">{(["all","first","last"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==="all"?"All rounds":f==="first"?"First out":"Pilehead"}</button>)}</div>
     {!visible.length&&<p role="status">No rounds match this filter.</p>}
     <ol className="history-round-list">{visible.map((r,i)=><li key={i} data-result={r.place===1?"first":r.place===r.players?"last":"middle"}>

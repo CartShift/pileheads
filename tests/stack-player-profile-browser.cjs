@@ -131,7 +131,10 @@ async function main(){
     const progress=section.getByRole('region',{name:'Player progression'});
     await progress.getByText('50 XP',{exact:true}).waitFor();assert.equal(await progress.locator('progress').getAttribute('value'),'50');
     assert.equal(await progress.getByText('Unlocked',{exact:true}).count(),2);
+    await progress.getByText('20 more rewarded rounds to unlock.').waitFor();
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
+    await savedHistory.getByText('First-out rate',{exact:true}).waitFor();
+    await savedHistory.getByText('All-human rounds',{exact:true}).waitFor();
     await savedHistory.getByText('Tournament round 2/3',{exact:false}).waitFor();
     assert.equal(await savedHistory.locator('ol li').count(),2);
     assert.ok((await savedHistory.innerText()).includes('2 humans · 1 bot'));
