@@ -8,15 +8,17 @@ export default function PlayerProgression(){
  const [data,setData]=useState<Progress|null>(null),[available,setAvailable]=useState<boolean|null>(null),[error,setError]=useState(false),[retry,setRetry]=useState(0);
  useEffect(()=>{
   const controller=new AbortController();
+  let active=true;
+  const timer=setTimeout(()=>controller.abort(),10000);
   setError(false);setAvailable(null);setData(null);
   void (async()=>{try{
-   const res=await fetch("/api/account",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"progression"}),signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
+   const res=await fetch("/api/account",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"progression"}),signal:controller.signal});
    if(!res.ok)throw Error("progress unavailable");
    const result=await res.json();
    if(typeof result?.available!=="boolean"||(result.available&&!valid(result.progression)))throw Error("invalid progress");
-   if(!controller.signal.aborted){setAvailable(result.available);setData(result.progression)}
-  }catch{if(!controller.signal.aborted)setError(true)}})();
-  return()=>controller.abort();
+   if(active){setAvailable(result.available);setData(result.progression)}
+  }catch{if(active)setError(true)}finally{clearTimeout(timer)}})();
+  return()=>{active=false;clearTimeout(timer);controller.abort()};
  },[retry]);
  if(available===false)return <section className="player-progression hq-panel hq-progress" aria-label="Player progression"><div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3><p role="status">Private progression is not available yet.</p></section>;
  return <section className="player-progression hq-panel hq-progress" aria-label="Player progression">
@@ -24,6 +26,7 @@ export default function PlayerProgression(){
   {error?<p role="alert">Could not load progression. <button className="learn-button" onClick={()=>setRetry(x=>x+1)}>Retry progress</button></p>:!data?<ProfileLoading label="Loading progression…"/>:<>
    <div className="progress-level"><div className="hq-level"><small>LEVEL</small><strong>{data.level}</strong></div><div><strong>{data.xp.toLocaleString()} XP</strong><small>YOUR TOTAL</small></div></div>
    <progress aria-label="XP to next level" max={data.nextLevelXP} value={data.levelXP}/><p>{data.nextLevelXP-data.levelXP} XP to level {data.level+1} · {data.rewardedRounds} rewarded rounds</p>
+   <div className="hq-next-goal"><div className="hq-label">YOUR NEXT MILESTONE</div>{data.achievements.find(a=>!a.unlocked)?(()=>{const goal=data.achievements.find(a=>!a.unlocked)!;return <><strong>{goal.name}</strong><p>{goal.rounds-data.rewardedRounds} more rewarded rounds to unlock.</p><div className="hq-goal-track" aria-hidden="true"><span style={{width:Math.min(100,data.rewardedRounds/goal.rounds*100)+"%"}}/></div></>})():<><strong>All current achievements unlocked.</strong><p>Keep playing at your own pace.</p></>}<small>10 XP per eligible round · up to 50 XP per UTC day. No streak penalty.</small></div>
    <p>Earn XP by choosing <strong>Save round and earn XP</strong> in table Settings before an all-human round. Casual progress, not a ranking.</p>
    <div className="hq-achievement-header"><h4>Achievements</h4><span>{data.achievements.filter(a=>a.unlocked).length} / {data.achievements.length}</span></div><ul className="achievement-list">{data.achievements.map(a=><li key={a.id} data-unlocked={a.unlocked}><span className="hq-achievement-mark" aria-hidden="true">{a.unlocked?"★":"◇"}</span><strong>{a.name}</strong><small>{a.unlocked?"Unlocked":`${Math.min(data.rewardedRounds,a.rounds)}/${a.rounds} rewarded rounds`}</small></li>)}</ul>
   </>}

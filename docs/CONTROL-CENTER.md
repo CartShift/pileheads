@@ -1,0 +1,3 @@
+# Control Center v1
+Unlinked, noindex /control-center is an operator navigation page, not an authenticated admin dashboard. It contains no secrets, customer data, player identifiers, live status assertions or write actions. Existing growth and sandbox commerce tools retain independent server authentication. Moderation is reviewed via the private SQL runbook. Vercel, GitHub and Neon remain the systems of record for hosting, CI and runtime settings.
+No new services, credentials or migrations. A future unified private dashboard requires staff authentication, role-scoped server queries, audit logs, revocation and reviewed retention; do not make privileged data public merely to consolidate navigation.
