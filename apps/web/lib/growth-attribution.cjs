@@ -18,4 +18,4 @@ function playHref(href,source) {
   if(a.campaign)p.set("utm_campaign",a.campaign);
   return href==="/play"&&p.size?href+"?"+p.toString():href;
 }
-module.exports={SOURCES,attribution,attributionFromSearch,playHref};
+module.exports={SOURCES,MEDIUMS,CAMPAIGNS,attribution,attributionFromSearch,playHref};

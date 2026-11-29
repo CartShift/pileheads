@@ -2,6 +2,7 @@
 import {useState} from "react";
 import AdminGate from "../../components/admin-gate";
 import Link from "next/link";
+import MarketingControl from "../../components/marketing-control";
 
 type Round={started:number;completed:number;notObservedCompleted:number;observedCompletionFraction:number|null};
 type Rating={answered:number;unanswered:number;mean:number|null;distribution:number[]};
@@ -33,6 +34,7 @@ function GrowthDashboard(){
       <button type="submit" disabled={busy}>Load report</button>
       {data&&<button type="button" onClick={()=>setData(null)}>Clear report</button>}
     </form><p role="status">{message}</p>
+    <MarketingControl/>
     {data&&<>
       <h2>Last {data.windowDays} days</h2>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12}}>

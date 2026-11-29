@@ -3,6 +3,7 @@
 const crypto=require("node:crypto");
 const {validateSubmission,emailAddress,summarizeRows}=require("../scripts/growth-core.cjs");
 const {funnelAction,funnelSummary}=require("../scripts/funnel-server.cjs");
+const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
 const hex=()=>crypto.randomBytes(32).toString("hex");
 const digest=value=>crypto.createHash("sha256").update(value).digest("hex");
 const token=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
@@ -73,6 +74,10 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(!raw||Buffer.byteLength(raw)>4096)return send(413,{ok:false,error:"too_large"});
         b=JSON.parse(raw);
       }catch{return send(400,{ok:false,error:"invalid_json"});}
+      if(["marketing_preview","marketing_status"].includes(b?.action)){
+        if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
+        const result=await marketingAdminAction(db,env,b);return send(result.status,result.body);
+      }
       if(["funnel_start","funnel_event","funnel_delete"].includes(b?.action)){
         if(!flags.funnelSchemaReady)return send(503,{ok:false,error:"disabled"});
         const result=await funnelAction(db,flags,b);return send(result.status,result.body);
