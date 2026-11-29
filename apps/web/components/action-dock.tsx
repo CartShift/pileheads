@@ -69,11 +69,11 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             <button className="secondary-button" disabled={busy} onClick={onCancelTarget}>Cancel</button>
           </div>
         </div> : (
-          <div className="play-controls">
+          <div className="play-controls" data-action-state={selectedCards.length?"selected":active?"idle":"waiting"}>
             <div className="selection-note">{selectedCards.length ?
               <><strong>{selectedCards.length} selected</strong><span>{selectedAction ? ACTION_DESCRIPTIONS[selectedAction] : cardLabel(selectedCards[0])}</span></> :
               <><strong>{active ? "Your turn" : `Waiting for ${nameForSeat(g.turn)}`}</strong>
-                <span>{active ? "Select one or more matching cards." : "Watch for a SNAP or SLAM opportunity."}</span></>}</div>
+                <span>{active ? "Choose matching cards." : "Watch for a SNAP or SLAM opportunity."}</span></>}</div>
             <div className="button-group">
               {mode === "online" && <div className="reaction-menu">
                 <button className="secondary-button reaction-trigger"
