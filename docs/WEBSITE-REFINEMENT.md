@@ -23,3 +23,6 @@ Preserve the accepted Pile City stage, artwork, layout and scene motion. The rej
 - Teach only the relevant action: ready/setup, no legal move, blind/face-up stage and invalid selection. Preserve existing SNAP/SLAM and DUMP precedence, action labels, engine and network behavior.
 - Remove an unconditional next-round promise from first-place copy; tournament completion and continuation remain server-driven. Provide a named round-actions region with minimum 44px controls without moving the results overlay or changing table geometry.
 - Extend the existing coach regression suite; do not introduce a new workflow. Visual and full browser acceptance remain required.
+
+## Browser acceptance correction
+The full build/core passed, but run 46320989402 stopped at the homepage masthead ink assertion: the unified shell changed the inherited link color from the established title-screen ink. Restore the explicit approved ink in the shared rule and retain the exact browser assertion with diagnostics. Re-run acceptance; this is not visual sign-off.

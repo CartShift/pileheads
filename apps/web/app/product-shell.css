@@ -20,7 +20,7 @@
 }
 .pileheads-masthead .stack-site-nav .stack-site-links a {
   font:italic 900 clamp(14px,1.7vw,19px)/1.15 var(--brand-display);
-  min-height:44px;padding:5px 7px;text-align:center;color:inherit;
+  min-height:44px;padding:5px 7px;text-align:center;color:#28261c;
   text-underline-offset:5px;text-decoration-thickness:2px;
 }
 .pileheads-masthead .stack-site-nav .stack-site-links a:is(:hover,[aria-current="page"]){color:#982e24;text-decoration:underline}

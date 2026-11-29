@@ -64,7 +64,7 @@ async function check(browser,width,height){
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
     const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
-    assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
+    assert.ok(navColors.length===3&&navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation: "+JSON.stringify(navColors));
     assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
     const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
     assert.ok(lowerButtons.length>=4&&lowerButtons.every(bg=>bg.includes("/pile-city/button-")),"illustrated CTA family continues below the hero");
