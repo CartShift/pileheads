@@ -38,9 +38,20 @@ Full browser tests run their own local servers, and the multiplayer fixtures rep
 
 ### Production protection
 
-**Important:** As of the implementation, the private repository's `main` branch is **not protected**, and GitHub's ruleset endpoint reports that this account needs GitHub Pro or a public repository for that feature. GitHub Actions passing is therefore a documented **merge discipline**, not an enforced GitHub merge rule.
+**Audit 2026-11-29:** The repository is public, but `main` reports `protected: false` and no repository rulesets were returned. The current connector cannot modify branch protection. Configure it in GitHub Settings → Rules → Rulesets (or Branches) before relying on enforced gates.
 
-When branch protection becomes available, protect `main`, require pull requests and **both** exact status checks above, and disallow bypass/direct pushes. Until then, never merge a PR with a skipped, pending or failed full check. In particular, do not merge a Draft PR before marking it ready and seeing full green results.
+Require pull requests, block direct pushes and force pushes, and require these existing exact job names:
+- `STACK fast: engine, API, types and shared assets`
+- `STACK full: React, multiplayer`
+- `Secret scan (reachable history)`
+- `Dependency audit (.)`
+- `Dependency audit (apps/web)`
+
+Do not require path-filtered workflows globally: they may never emit a check for unrelated PRs. Verify applicable PostgreSQL, video and benchmark checks separately before merge. Require current merge-base checks for release-critical changes. Draft or skipped full acceptance is not evidence of tested application behavior; explicitly mark code PRs ready and confirm the full suite actually ran. Only known prose-only changes may skip browser execution inside the full job.
+
+Recent PR #240 had repeated Gitleaks failures after the scanner was installed, plus a failed card-back browser assertion. Do not waive these checks or add ignore fingerprints without private review and evidence. Gitleaks emits distinct generic messages for findings and execution failures without revealing scanner output. A confirmed credential must be revoked/rotated before cleanup.
+
+Vercel remains the primary production target. Run the existing live smoke manually after confirming the deployed revision; it writes one disposable room and intentionally does not certify PR code. Keep the Render fallback and its SHA verification until the owner explicitly retires it. No paid runner upgrades or additional automatic providers are introduced.
 
 CI time is measured from GitHub's actual workflow runs, not estimated from test count. Caching only saves time on cache hits, so compare cold and warm runs separately.
 

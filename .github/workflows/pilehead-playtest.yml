@@ -1,5 +1,6 @@
 name: STACK fast checks
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   push:
@@ -12,6 +13,9 @@ on:
       - 'packages/**'
       - 'apps/web/**'
       - 'dist/**'
+      - 'db/**'
+      - '.gitleaksignore'
+      - 'examples/**'
       - 'docs/**'
       - 'scripts/**'
       - 'tests/**'
