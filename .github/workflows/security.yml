@@ -38,6 +38,23 @@ jobs:
           if "$RUNNER_TEMP/gitleaks" git --log-opts="--all" --redact=100 --no-banner . >"$report" 2>&1; then
             echo "Secret history scan passed."
           else
+            # Distinguish the PR's changes from the all-refs history without
+            # publishing any finding, fingerprint, commit, file, or secret.
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              base="${{ github.event.pull_request.base.sha }}"
+              if [[ "$base" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+                if "$RUNNER_TEMP/gitleaks" git --log-opts="$base..HEAD" --redact=100 --no-banner . >"$report" 2>&1; then
+                  echo "Diagnostic: PR commit range scan passed; all-refs scan still failed."
+                else
+                  echo "Diagnostic: PR commit range scan also failed."
+                fi
+                if "$RUNNER_TEMP/gitleaks" git --log-opts="$base" --redact=100 --no-banner . >"$report" 2>&1; then
+                  echo "Diagnostic: base commit ancestry scan passed."
+                else
+                  echo "Diagnostic: base commit ancestry scan also failed."
+                fi
+              fi
+            fi
             echo "::error::Secret scan failed or found a potential credential. Inspect privately; never attach scanner reports to this public repository."
             exit 1
           fi
