@@ -1051,7 +1051,7 @@ export default function GameTable() {
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
-          selectedCards={selectedCards} selectedAction={selectedAction} active={active} reactionsOpen={reactionsOpen}
+          selectedCards={selectedCards} selectedAction={selectedAction} active={active} stage={stage} reactionsOpen={reactionsOpen}
           onToggleReactions={() => setReactionsOpen(open => !open)} reactionSymbols={reactionSymbols}
           sendReaction={sendReaction} canTake={canTake} canPlay={canPlay}
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
@@ -1170,7 +1170,7 @@ export default function GameTable() {
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
        </div>}
-       {g.phase === "over" && actionDock}
+       {g.phase === "over" && <section className="arena-round-actions" aria-label="Round actions">{actionDock}</section>}
        {notice && <div className="alert" role="alert">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"

@@ -18,3 +18,8 @@ Preserve the accepted Pile City stage, artwork, layout and scene motion. The rej
 - Prioritize immediate bot play; group custom table controls without removing or concealing any playable mode. Reduce mobile lobby introduction and omit its decorative poster below 600px, pending visual sign-off. Private invitation remains unchanged. Keep Quick Play restrictions explicit.
 - Public guides gain a keyboard skip link and use the existing bounded scene navigation for footer routes. Add a title-screen facts assertion to existing homepage browser scenarios.
 - This is an incremental refinement, not a full scene redesign. All changes require integrated CI, live browser/mobile review, and playtest acceptance. No claim of verification before these pass.
+
+## Arena activation and result follow-up
+- Teach only the relevant action: ready/setup, no legal move, blind/face-up stage and invalid selection. Preserve existing SNAP/SLAM and DUMP precedence, action labels, engine and network behavior.
+- Remove an unconditional next-round promise from first-place copy; tournament completion and continuation remain server-driven. Provide a named round-actions region with minimum 44px controls without moving the results overlay or changing table geometry.
+- Extend the existing coach regression suite; do not introduce a new workflow. Visual and full browser acceptance remain required.
