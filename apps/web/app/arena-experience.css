@@ -115,7 +115,7 @@
  .arena-v2 .opponent-seat .seat-heading .avatar{width:20px;height:20px}
  .arena-v2 .seat-heading strong{font-size:11px}
  .arena-v2 .seat-heading small{font-size:9px}
- .arena-v2 .pile-title,.arena-v2 .pile-counter{font-size:10px}
+ .arena-v2 .pile-title,.arena-v2 .pile-counter{font-size:11px}
  .arena-v2.game-table-shell .table-center{gap:clamp(5px,3vw,15px)}
  .arena-v2.game-table-shell .hand-stage{padding:10px 4px 7px}
  .arena-v2.game-table-shell .control-panel .button-group{width:100%;flex-wrap:wrap}
@@ -162,7 +162,7 @@
 .arena-v2 .seat-heading>div{background:#4b251f66;border-radius:4px;padding:3px 6px}
 .arena-v2 .seat-active .seat-heading>div{background:#f1d390}
 .arena-v2 .seat-active .seat-heading :is(strong,small){color:#35281e;text-shadow:none}
-.arena-v2 .pile-title{text-transform:uppercase;letter-spacing:.08em}
+.arena-v2 .pile-title{text-transform:uppercase;letter-spacing:.055em;color:#fff0d0;text-shadow:0 1px 2px #302019}
 .arena-v2 .pile-rule-marker{position:relative;min-width:63px;color:#31271e;background:#f3d9a1;border:1px solid #5f3b26;border-radius:5px;font-weight:900;box-shadow:0 2px #542a22}
 .arena-v2 .pile-rule-marker[data-rule="min"]{color:#31271e;border-color:#5f3b26}
 .arena-v2 .pile-rule-marker[data-rule="under"]{color:#183e39;background:#cbe1be}
@@ -252,14 +252,14 @@
 
 /* Milestone E — real render review: focus the cards and recover vertical space.
    Do not trade away card size or button hit targets for viewport fit. */
-.arena-v2.game-table-shell .arena-action-lip .button-group button:disabled{opacity:.82}
+.arena-v2.game-table-shell .arena-action-lip .button-group button:disabled{opacity:1}
 .arena-v2.game-table-shell .arena-action-lip .button-group .primary-button:disabled{color:#ead3ac;background:#542d27;border:1px dashed #e1b88099}
 .arena-v2.game-table-shell .arena-action-lip .button-group .secondary-button:disabled{color:#dfc4a0;border-color:#e4c08a66}
-.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button:not(:disabled){filter:drop-shadow(0 3px 0 #402820)}
+.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button:not(:disabled){filter:drop-shadow(0 3px 0 #402820);font-weight:900}
 .arena-v2.game-table-shell .opponent-inspect-hit::after{right:1px;top:-5px;font-size:12px;background:#572d26;border-radius:50%;width:18px;height:18px;display:grid;place-items:center}
 .arena-v2.game-table-shell .opponents-row[data-seat-count="1"] .opponent-seat{flex:0 1 152px}
 .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .avatar{display:grid;place-items:center;flex:none}
-.arena-v2.game-table-shell .hand-heading strong{font-weight:900;color:#ffe4a8}
+.arena-v2.game-table-shell .hand-heading strong{font-weight:900;color:#fff0d0;text-shadow:0 1px 2px #302019}
 .arena-v2.game-table-shell .hand-tool{background:#562c25;color:#f9e9c5;border-color:#efc98ba0}
 .arena-v2.game-table-shell .player-zones[data-active-zone="hand"] .hand-stage{background:radial-gradient(ellipse at 50% 80%,#eac58b1f,transparent 70%)}
 @media(min-width:1050px){
@@ -289,3 +289,11 @@
  .arena-v2.game-table-shell .arena-action-lip .button-group button:disabled{opacity:1;color:GrayText;background:Canvas;border:1px solid GrayText}
  .arena-v2.game-table-shell .opponent-inspect-hit::after{color:CanvasText;background:Canvas}
 }
+
+/* Result continuation is a separate, named control region; preserve board and overlay geometry. */
+.arena-v2 .arena-round-actions{width:100%;min-width:0;margin-inline:auto}
+.arena-v2.game-table-shell .arena-round-actions .control-panel{margin-top:8px}
+.arena-v2 .arena-round-actions .setup-controls{gap:10px;flex-wrap:wrap}
+.arena-v2 .arena-round-actions .button-group button{min-height:44px}
+.arena-v2 .arena-round-actions .button-group .primary-button{font-weight:900}
+.arena-v2 .arena-action-lip .selection-note span{overflow-wrap:anywhere}

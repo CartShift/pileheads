@@ -946,10 +946,10 @@ export default function GameTable() {
   if (!g || !current) return (
     <main className="game-shell stack-lobby">
       <SiteHeader current="/play" offline={offlineNetwork}/>
-      <section className="entry launch-entry">
+      <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-intro"><div className="eyebrow">WELCOME TO THE TABLE</div>
           <h1>{inviteEntry ? <>You’re<br/><em>invited.</em></> : <>One pile.<br /><em>One loser.</em></>}</h1>
-          <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Play the free PILEHEADS multiplayer card game in your browser. Get rid of your cards against bots or invite friends."}</p>
+          <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Pick a table, get rid of your cards and leave someone else holding the pile."}</p>
           <div className="lobby-facts"><span>2–5 players</span><span>Free to play</span><span>No account required</span></div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
         </div>
         <div className="entry-options"><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
@@ -961,18 +961,20 @@ export default function GameTable() {
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
-          <div className="mode-card">
-            <div className="eyebrow">01 · PRACTICE</div><h2>Play with bots</h2>
-            <p>New to PILEHEADS? Play your first card right away. A bot joins you, the cards are set up for you, and tips explain the moves.</p>
+          <div className="mode-card solo-ticket">
+            <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
+            <p>Start in seconds. Your cards are ready, and helpful tips guide your first round.</p>
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="custom-table-label">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <p className="custom-table-label">Or set up your own table:</p>
+            <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
+            <p className="custom-table-label">Custom table</p>
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             <button className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
             <small>Choose your starting cards yourself with guided tips.</small>
+            </div>
             <details className="drill-picker"><summary>Practice a special move</summary>
               <label>Special move drill <select value={drillChoice} onChange={e=>setDrillChoice(e.target.value as DrillId)}>
                 {Drills.DRILLS.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
@@ -983,7 +985,7 @@ export default function GameTable() {
           </div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card">
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
-            <p>Invite real players, fill empty seats with bots.</p>
+            <p>Create a table and share the invite, or join your friends with a room code.</p>
             <label>Your name <input maxLength={24} value={name} onChange={e => setName(e.target.value)} /></label>
             <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
               {[1, 2, 3, 4, 5].map(n => <option key={n}>{n}</option>)}
@@ -996,7 +998,7 @@ export default function GameTable() {
             <div className="lobby-join-label">Already have an invite?</div><div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-letter room code"
               value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
               <button disabled={busy || joinCode.length !== 8 || !name.trim()} onClick={() => void joinOnlineRoom()}>Join</button></div>
-          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Human matchmaking is currently a limited preview for invited, verified accounts. To play now, choose bot practice or create a private room with friends.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Find a real rival. Currently available only to invited, verified accounts.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>
@@ -1049,7 +1051,7 @@ export default function GameTable() {
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
-          selectedCards={selectedCards} selectedAction={selectedAction} active={active} reactionsOpen={reactionsOpen}
+          selectedCards={selectedCards} selectedAction={selectedAction} active={active} stage={stage} reactionsOpen={reactionsOpen}
           onToggleReactions={() => setReactionsOpen(open => !open)} reactionSymbols={reactionSymbols}
           sendReaction={sendReaction} canTake={canTake} canPlay={canPlay}
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
@@ -1168,7 +1170,7 @@ export default function GameTable() {
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
        </div>}
-       {g.phase === "over" && actionDock}
+       {g.phase === "over" && <section className="arena-round-actions" aria-label="Round actions">{actionDock}</section>}
        {notice && <div className="alert" role="alert">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"

@@ -21,12 +21,12 @@ export function BrandLink({current=false,compact=false,offline=false}: {current?
 /** Shared public/lobby navigation. Active rounds retain their compact game header. */
 export default function SiteHeader({current,offline=false,titleScreen=false}: {current?: SiteRoute;offline?:boolean;titleScreen?:boolean}) {
   return (
-    <header className="pileheads-masthead">
+    <header className="pileheads-masthead" data-title-screen={titleScreen ? "" : undefined}>
       <nav className="stack-site-nav" aria-label="Main navigation">
         <BrandLink current={current==="/"} offline={offline}/>
         {offline?<span>Offline table</span>:<div className="stack-site-links">
           {!titleScreen&&<CampaignPlayLink href="/play" className="stack-nav-primary" current={current==="/play"}>Play online</CampaignPlayLink>}
-          {(titleScreen?links.filter(link=>link.href!=="/quick-play"&&link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={false} className={titleScreen&&href==="/profile"?"stack-nav-primary":undefined} aria-current={current===href?"page":undefined}>{label}</Link>)}
+          {(titleScreen?links.filter(link=>link.href!=="/quick-play"&&link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={false} aria-current={current===href?"page":undefined}>{label}</Link>)}
         </div>}
       </nav>
     </header>
