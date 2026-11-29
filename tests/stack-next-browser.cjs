@@ -1133,7 +1133,7 @@ async function consentedFunnelScenario(browser) {
     assert.equal(start.action,"funnel_start");assert.equal(start.entry,"home");
     assert.deepEqual(start.attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
     assert.ok(!JSON.stringify(start).includes("PRIVATE"));
-    await page.getByRole("link",{name:/Play now/}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).waitFor();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
@@ -1826,7 +1826,7 @@ async function publicLaunch(browser){
     assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.[\s\S]*BAD DECISIONS\./i);
     const stage = page.getByTestId("pile-city-stage");
     assert.equal(await stage.count(),1,"layered scene is the homepage hero");
-    for (const layer of ["environment","characters","cards","effects"]) {
+    for (const layer of ["environment","lighting","characters","cards","effects"]) {
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
     }
     assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play");
