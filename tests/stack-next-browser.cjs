@@ -548,14 +548,22 @@ async function adaptiveHandFitScenarios(browser) {
         await page.getByRole("button",{name:"Spread hand"}).click();
         assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2);
         const lift=page.locator(".player-hand.is-adaptive .playing-card.is-selected .card-hit").last();
-        const liftRect=await lift.boundingBox();
-        assert.ok(liftRect);
-        await page.mouse.move(liftRect.x+liftRect.width/2,liftRect.y+liftRect.height/2);
-        await page.mouse.down();
-        await page.mouse.move(liftRect.x+liftRect.width/2,liftRect.y-22,{steps:5});
+        const liftPoint=await lift.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          for(const fy of [.5,.3,.7])for(const fx of [.5,.15,.85]){
+            const x=r.left+r.width*fx,y=r.top+r.height*fy;
+            if(document.elementFromPoint(x,y)===el)return {x,y};
+          }
+          return null;
+        });
+        assert.ok(liftPoint,"selected group has a reachable card");
+        const liftTouch=await context.newCDPSession(page);
+        await liftTouch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[liftPoint]});
+        for(let i=1;i<=5;i++)await liftTouch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:liftPoint.x,y:liftPoint.y-i*9}]});
         await page.waitForFunction(()=>document.querySelectorAll(".drag-ghost").length===2);
-        await page.mouse.move(4,4);
-        await page.mouse.up();
+        await liftTouch.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+        await liftTouch.detach();
+        await page.locator(".drag-ghost").first().waitFor({state:"detached"});
         assert.equal(await page.locator(".drag-ghost").count(),0,"both lifted cards settle together");
         assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2,"canceled group lift preserves selection");
         await page.getByRole("button",{name:"Clear 2"}).click();
@@ -1998,7 +2006,7 @@ async function unifiedNavigationScenario(browser) {
       }
       await page.goto(WEB+"/play");
       const preview=page.getByRole("region",{name:"Find an online opponent"});
-      await preview.getByText("Human matchmaking is currently a limited preview",{exact:false}).waitFor();
+      await preview.getByText("Currently available only to invited, verified accounts.",{exact:false}).waitFor();
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();

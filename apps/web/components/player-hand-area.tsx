@@ -21,7 +21,12 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   const expanded=spread && handCount>=9;
   useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
   const selectedCards=[...(current.hand||[]),...current.up].filter(card=>selection.includes(card.id));
-  const liftCards=(card:Card)=>selection.includes(card.id)?selectedCards:[card];
+  const liftCards=(card:Card)=>{
+    if(current.up.some(c=>c.id===card.id) && canBridge(card)){
+      return [...(current.hand||[]), ...current.up.filter(c=>c.id===card.id||selection.includes(c.id))];
+    }
+    return selection.includes(card.id)?selectedCards:[card];
+  };
   const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}`;
   return <div className="player-zones" data-active-zone={stage}>
           <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
