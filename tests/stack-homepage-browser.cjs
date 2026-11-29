@@ -11,9 +11,14 @@ const PORT = 44292;
 const BASE = "http://127.0.0.1:" + PORT;
 const ARTIFACTS = path.resolve(process.env.STACK_HOMEPAGE_ARTIFACTS || path.join(ROOT,"artifacts","website"));
 const assets = ["faces-v2","box-v2","back-v2","logo-v2","explorer-v2","gameplay-rc3","gameplay-wide-rc3","gameplay-desktop-rc3","sunset","box-side-v2","box-top-v2","burn-beach","faces-web-desktop","faces-web-mobile","logo-web","box-web","explorer-web-desktop","explorer-web-mobile","back-web"].map(x=>"/stack-media/stack-home-"+x+".webp");
-async function waitReady(){
-  for(let i=0;i<100;i++){try{if((await fetch(BASE+"/livez")).ok)return}catch{} await new Promise(r=>setTimeout(r,200))}
-  throw Error("Integrated server did not become ready");
+async function waitReady(server,getLogs){
+  const deadline=Date.now()+60000;
+  while(Date.now()<deadline){
+    if(server.exitCode!==null||server.signalCode!==null)throw Error("Integrated server exited: "+getLogs());
+    try{if((await fetch(BASE+"/livez",{signal:AbortSignal.timeout(1500)})).ok)return}catch{}
+    await new Promise(r=>setTimeout(r,200));
+  }
+  throw Error("Integrated server did not become ready: "+getLogs());
 }
 async function check(browser,width,height){
   const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:width<=600,hasTouch:width<=600,reducedMotion:"reduce"});
@@ -116,8 +121,10 @@ async function check(browser,width,height){
 }
 (async()=>{
   fs.mkdirSync(ARTIFACTS,{recursive:true});
-  const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:String(PORT)},stdio:"ignore"});
+  const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:String(PORT)},stdio:["ignore","pipe","pipe"]});
+  let serverLog="";
+  for(const stream of [server.stdout,server.stderr])stream.on("data",chunk=>{serverLog=(serverLog+chunk).slice(-6000)});
   let browser;
-  try{await waitReady();browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1440,900]])await check(browser,w,h)}
+  try{await waitReady(server,()=>serverLog);browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1440,900]])await check(browser,w,h)}
   finally{if(browser)await browser.close();server.kill("SIGTERM")}
 })().catch(e=>{console.error(e);process.exitCode=1});
