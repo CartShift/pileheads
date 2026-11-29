@@ -206,6 +206,13 @@ async function main(){
     assert.equal(await consent.getByRole('button',{name:'Save this round',exact:true}).count(),0);
     assert.deepEqual(consentActions,['history-link','history-unlink','history-link','history-unlink']);
     console.log('PASS private history UI: '+width+'px, no auto-consent, explicit opt-in/revocation, signed-out state');
+    // Quick Play must work on WebViews/Safari without modern AbortSignal helpers
+    // and on a device with an inaccurate wall clock.
+    await context.addInitScript(()=>{
+     Object.defineProperty(AbortSignal,'any',{configurable:true,value:undefined});
+     Object.defineProperty(AbortSignal,'timeout',{configurable:true,value:undefined});
+     const now=Date.now.bind(Date);Date.now=()=>now()+3600000;
+    });
     await page.goto(base+'/quick-play');
     await page.getByText('Quick Play is not open yet.',{exact:false}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).count(),0);
@@ -225,7 +232,7 @@ async function main(){
       if(input.action==='cancel')queueState={state:'idle'};
       if(input.action==='recover')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,seat:{code:'ABCD2345',seat:0,session:'a'.repeat(43)}})});
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,status:queueState})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,status:queueState,serverNow:Date.now()})});
     });
     await page.reload();await page.getByRole('button',{name:'Find opponent'}).waitFor();
     assert.deepEqual(queueActions,[]);
@@ -238,6 +245,7 @@ async function main(){
     await page.getByRole('button',{name:'Cancel search'}).click();
     await page.getByRole('button',{name:'Find opponent'}).click();
     await page.getByRole('button',{name:'Accept match'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Accept match'}).isEnabled(),true,'ready check uses server clock even when device clock is ahead');
     await page.getByRole('button',{name:'Accept match'}).click();
     await page.getByRole('button',{name:'Enter table'}).waitFor();
     await page.reload();await page.getByRole('button',{name:'Enter table'}).waitFor();
