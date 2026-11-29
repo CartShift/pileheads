@@ -133,6 +133,7 @@ async function main(){
     assert.equal(await progress.getByText('Unlocked',{exact:true}).count(),2);
     await progress.getByText('20 more rewarded rounds to unlock.').waitFor();
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
+    await savedHistory.getByText('Three rounds in seven days',{exact:true}).waitFor();
     await savedHistory.getByText('First-out rate',{exact:true}).waitFor();
     await savedHistory.getByText('All-human rounds',{exact:true}).waitFor();
     await savedHistory.getByText('Tournament round 2/3',{exact:false}).waitFor();
