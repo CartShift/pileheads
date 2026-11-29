@@ -42,3 +42,9 @@ The full build/core passed, but run 46320989402 stopped at the homepage masthead
 - Closing a dialog with Escape no longer clears card selection; focus trap includes native disclosure controls. Suppress repeated keyboard activation of pile and opponent targets.
 - Separate the matchmaking countdown from live-region announcements; promote the playable fallback only when matchmaking is unavailable or restricted. Add contextual multi-selection guidance and accessible sort-state descriptions.
 - Extend existing browser tests, including local one-tap replay, keyboard skip and single-card drag preview. Full visual audit, accessibility review, real multi-card pointer testing and production verification remain required. No runtime tests were executed in the editing session.
+
+## Edge-case and feedback pass
+- Use selected IDs unchanged for a drag, and only expand an unselected face-up bridge. Dragging a selected final-hand card no longer duplicates its ID. Preview and actual submission share the same selection logic; the engine's exact legal-group validation remains authoritative.
+- Existing deterministic final-hand bridge browser fixture now exercises actual captured-pointer dragging, the two-card preview and resulting move rather than only the Play cards button. This test is added, not yet observed passing.
+- Make copy-invite success visible in compact mobile headers, then restore the room code. Keep the existing clipboard and native-share behavior. Place room connection notices within the relevant lobby card rather than below the footer.
+- Account and guest play actions still enter the lobby if browser preference storage is blocked; nickname can be entered directly. No sign-in, progression, privacy or storage policy changes.

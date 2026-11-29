@@ -322,3 +322,5 @@
 .stack-lobby [data-lobby-entry="choose"] .lobby-create-heading{border-top:1px solid #bca16f;padding-top:14px;margin-top:18px;font-size:13px;font-weight:800}
 .stack-lobby [data-lobby-entry="choose"] .lobby-join-form :is(input,button):focus-visible{outline:3px solid #12645c;outline-offset:3px}
 @media(max-width:360px){.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row{flex-wrap:wrap}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row input{flex-basis:100%}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row button{width:100%}}
+
+.stack-lobby .mode-card .lobby-inline-notice{margin:8px 0 12px;padding:10px 12px;background:#fff2d6;color:#74291f;border:1px solid #a52e24;border-radius:8px;overflow-wrap:anywhere;line-height:1.45}

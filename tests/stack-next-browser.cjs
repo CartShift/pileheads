@@ -84,7 +84,22 @@ async function endgameSettingsAndBridge(browser) {
     assert.equal(await page.locator(".player-hand .playing-card.is-selected").count(),1,
       "selecting a face-up bridge automatically selects the entire last hand");
     assert.equal(await page.locator(".faceup-row .playing-card.is-selected").count(),1);
-    await page.getByRole("button",{name:/Play cards/}).click();
+    // Drag from the selected hand card, not just the face-up card. The
+    // displayed group must exactly match the two-card legal bridge.
+    const handCard=page.locator(".player-hand .playing-card.is-selected .card-hit");
+    const pile=page.locator('[data-drop-target="pile"]');
+    await handCard.scrollIntoViewIfNeeded();
+    const from=await handCard.boundingBox(),to=await pile.boundingBox();
+    assert.ok(from&&to,"bridge drag endpoints are visible");
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();
+    await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});
+    const ghost=page.locator(".drag-ghost.is-group");
+    await ghost.waitFor();
+    assert.equal(await ghost.getAttribute("data-card-count"),"2","bridge drag previews both selected cards");
+    assert.equal(await ghost.locator(".drag-group-card").count(),2);
+    await page.mouse.up();
+    await ghost.waitFor({state:"detached"});
     await page.waitForFunction(() => JSON.parse(
       localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves>=1);
     assert.notEqual((await readGame(page)).people[0].hand.length,1,

@@ -48,8 +48,8 @@ export default function PlayerProfile(){
   try{
    localStorage.setItem("stack-next-display-name",data.profile.name);
    localStorage.setItem("stack-next-deck-theme-v1","refined");
-   router.push("/play");
-  }catch{setError("This browser could not save your game settings.");}
+  }catch{/* Storage is optional; the lobby accepts a nickname directly. */}
+  router.push("/play");
  }
  return <section className="hq-panel hq-guest" aria-label="Guest profile">
   <div className="hq-panel-top"><div><div className="hq-label">LOCAL / GUEST PASS</div><h2>Keep it casual.</h2></div><span className="hq-status hq-local-status">This browser only</span></div>
