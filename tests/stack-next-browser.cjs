@@ -657,6 +657,23 @@ async function seatLayoutScenarios(browser) {
       console.log("PASS Next local: " + players + " seats on 360px mobile without overflow");
     } finally {await context.close()}
   }
+
+  for(const players of [4,5]){
+    const context=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:"reduce"});
+    try{
+      const page=await context.newPage();
+      await page.goto(WEB+"/play");
+      await page.getByRole("combobox",{name:"Players"}).selectOption(String(players));
+      await page.getByRole("button",{name:/Start game/}).click();
+      await page.getByRole("button",{name:"Start round"}).click();
+      await assertOrdinaryViewport(page,players+"-seat desktop play");
+      const seats=await page.locator(".opponent-seat").evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
+      const pile=await page.locator(".table-center").boundingBox();
+      assert.ok(seats[0].x+seats[0].w<=pile.x+2,"left player sits outside center cluster");
+      assert.ok(seats.at(-1).x>=pile.x+pile.width-2,"right player sits outside center cluster");
+      await page.screenshot({path:path.resolve(ROOT,"artifacts/next/arena-desktop-"+players+"-players.png"),fullPage:true,animations:"disabled"});
+    }finally{await context.close()}
+  }
 }
 
 async function onlineScenarios(browser, server) {
