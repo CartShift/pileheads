@@ -20,7 +20,8 @@
   }
 
   ::view-transition-old(root) {
-    animation: pileheads-native-leave 140ms ease-out both;
+    /* Hold the previous scene underneath the incoming ink to avoid a dark flash. */
+    animation: none;
     mix-blend-mode: normal;
   }
 
@@ -40,12 +41,8 @@
   }
 }
 
-@keyframes pileheads-native-leave {
-  to { opacity: 0; }
-}
-
 @keyframes pileheads-native-arrive {
-  from { opacity: .8; }
+  from { opacity: 0; }
   to { opacity: 1; }
 }
 

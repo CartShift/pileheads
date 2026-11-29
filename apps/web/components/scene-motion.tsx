@@ -13,9 +13,15 @@ const settle = "cubic-bezier(.16, 1, .3, 1)";
 const animationPrefix = "pileheads-scene:";
 let previousPath: string | null = null;
 let pendingLogo: LogoOrigin | null = null;
+let sessionPreference: MotionLevel | null = null;
+
+function routeKey(path: string) {
+  return path.replace(/\/+$/, "") || "/";
+}
 
 function motionLevel(): MotionLevel {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "reduced";
+  if (sessionPreference) return sessionPreference;
   try {
     const saved = window.localStorage.getItem(preferenceKey);
     if (saved === "reduced" || saved === "full") return saved;
@@ -44,7 +50,7 @@ function visibleRect(element: Element | null): DOMRect | null {
  * Existing move/deal/result animations retain ownership of card movement.
  */
 export default function SceneMotion() {
-  const pathname = usePathname();
+  const pathname = routeKey(usePathname() || "/");
 
   useLayoutEffect(() => {
     const routeChanged = previousPath !== null && previousPath !== pathname;
@@ -99,6 +105,7 @@ export default function SceneMotion() {
     }
 
     function lift(element: Element | null, kind: string, distance: number, duration: number, delay = 0) {
+      if (!element || !visibleRect(element)) return;
       // Additive motion preserves the element's authored transforms, including
       // centered overlays and the angled illustrated cards in the homepage.
       animate(element, kind, [
@@ -140,14 +147,19 @@ export default function SceneMotion() {
       // The title and art move independently; the world/background stays put.
       const heading = main.querySelector("h1");
       lift(heading, "route-title", 12, 280);
-      const artwork = main.querySelector(
-        ".lobby-art, [data-scene-character], [class*='heroArt'], [class*='heroComposition']",
+      const description = heading?.parentElement?.querySelector("p");
+      if (description) lift(description, "route-description", 7, 280, 24);
+      // Leave the Pile City environment stationary; settle its foreground.
+      const artGroup = main.querySelector(
+        "[data-scene-layer='characters'], .lobby-art, [class*='heroArt'], [class*='heroComposition']",
       );
-      // Prefer a whole existing decorative group over individual transformed cards.
-      const artGroup = artwork?.closest("[class*='heroArt'], [class*='heroComposition'], .lobby-art") ?? artwork;
-      if (artGroup && visibleRect(artGroup)) lift(artGroup, "route-art", 8, 320, 25);
+      lift(artGroup, "route-art", 10, 340, 32);
       const optionTitle = main.querySelector(".entry-options > h2");
       if (optionTitle !== heading) lift(optionTitle, "route-options", 8, 260, 25);
+      // Choice cards are already actionable: ink reveal only, no hitbox movement.
+      main.querySelectorAll(".entry-options > .mode-card").forEach((panel, index) => {
+        if (index < 3) reveal(panel, "route-choice", .90, 240, 24 + index * 24);
+      });
     }
 
     function enterTable() {
@@ -215,16 +227,20 @@ export default function SceneMotion() {
       if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download") ||
           (link.target && link.target !== "_self")) return;
       const target = new URL(link.href, window.location.href);
-      if (target.origin !== window.location.origin || target.pathname === pathname) return;
+      if (target.origin !== window.location.origin || routeKey(target.pathname) === pathname) return;
       const rect = visibleRect(logoElement(main));
-      if (rect) pendingLogo = { destination: target.pathname, rect, capturedAt: performance.now() };
+      if (rect) pendingLogo = { destination: routeKey(target.pathname), rect, capturedAt: performance.now() };
     }
 
     function onPreferenceChange(event: Event) {
       if (event.target instanceof HTMLSelectElement &&
           event.target.getAttribute("aria-label") === "Motion and effects") {
-        // React writes the existing local preference in its change handler.
-        queueMicrotask(syncPreference);
+        // Honor the selection even when the browser denies persistent storage.
+        const value = event.target.value;
+        if (value === "reduced" || value === "balanced" || value === "full") {
+          sessionPreference = value;
+          syncPreference();
+        }
       }
     }
 
@@ -250,7 +266,13 @@ export default function SceneMotion() {
     document.addEventListener("click", rememberLogo, true);
     document.addEventListener("change", onPreferenceChange, true);
     media.addEventListener("change", syncPreference);
-    window.addEventListener("storage", syncPreference);
+    function onStorage(event: StorageEvent) {
+      if (event.key === preferenceKey || event.key === null) {
+        sessionPreference = null;
+        syncPreference();
+      }
+    }
+    window.addEventListener("storage", onStorage);
     window.addEventListener("pageswap", skipNativeIfReduced);
 
     return () => {
@@ -260,7 +282,7 @@ export default function SceneMotion() {
       document.removeEventListener("click", rememberLogo, true);
       document.removeEventListener("change", onPreferenceChange, true);
       media.removeEventListener("change", syncPreference);
-      window.removeEventListener("storage", syncPreference);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("pageswap", skipNativeIfReduced);
     };
   }, [pathname]);

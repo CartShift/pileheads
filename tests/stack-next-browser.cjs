@@ -2018,6 +2018,7 @@ async function main() {
       const scenarios={
         launch:()=>publicLaunch(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
+        sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
         motion:()=>sharedMoveAnimationScenarios(browser),
@@ -2049,6 +2050,7 @@ async function main() {
     await unifiedNavigationScenario(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
+    await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
     await endgameSettingsAndBridge(browser);
     await localScenarios(browser);
     await seatLayoutScenarios(browser);

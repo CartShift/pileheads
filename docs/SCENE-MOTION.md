@@ -8,7 +8,7 @@ revealed without shifting the actual cards or controls.
 
 - Root App Router template mounts a wrapper-free, presentation-only controller.
 - SPA navigation reacts to committed pathname changes. A heading settles in
-  280 ms; decorative artwork follows 25 ms later over 320 ms. No first-load
+  280 ms; descriptive copy and decorative artwork follow, with a 340 ms foreground settle and a short ink reveal on the lobby choices. No first-load
   animation, navigation interception, router delay, scroll manipulation or
   experimental React/Next flag.
 - Same-origin document navigation opts into native CSS View Transitions on
@@ -39,10 +39,10 @@ PILEHEADS_MOTION_BASE_URL=http://127.0.0.1:3000 npm run test:scene-motion
 
 The focused browser scenario covers desktop, mobile, normal/full motion, OS
 reduced motion, local reduced motion, route and lobby transitions, dialog
-opening/closing, starting a round, overflow and uncaught errors. It is an
-independent command so it does not conflict with the acceptance-suite edits in
-the concurrent design PRs. Run the existing full browser suite after integrating
-the design PRs. Manually review the brand transition on both a plain-anchor
+opening/closing, starting a round, overflow and uncaught errors. The same scenarios run in the existing integrated browser acceptance and may also
+be selected using `STACK_ACCEPTANCE_SCENARIO=sceneMotion npm run test:web`.
+The test supports both the existing controls and the new arena menu and captures
+settled desktop/mobile screenshots in the existing CI artifacts. Manually review the brand transition on both a plain-anchor
 document navigation and an App Router link, on Chromium and Safari/Firefox
 (where unsupported features should fall back cleanly).
 

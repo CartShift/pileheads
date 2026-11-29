@@ -1,8 +1,10 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
 
 // Run against an integrated local build or the PR preview, not production.
-const base = (process.env.PILEHEADS_MOTION_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+const defaultBase = (process.env.PILEHEADS_MOTION_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const prefix = "pileheads-scene:";
 
 async function installRecorder(context, preference) {
@@ -24,7 +26,7 @@ async function expectMotion(page, kind) {
   await page.waitForFunction(id => window.__sceneMotionLog.includes(id), prefix + kind);
 }
 
-async function exercise(browser, { width, reducedMotion, preference }) {
+async function exercise(browser, base, { width, reducedMotion, preference }) {
   const context = await browser.newContext({
     viewport: { width, height: 900 }, reducedMotion,
     isMobile: width < 500, hasTouch: width < 500,
@@ -40,10 +42,14 @@ async function exercise(browser, { width, reducedMotion, preference }) {
     const reduced = reducedMotion === "reduce" || preference === "reduced";
     assert.equal(await page.locator("html").getAttribute("data-pileheads-motion"), reduced ? "reduced" : preference || "balanced");
 
-    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Play online" }).click();
+    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
     if (!reduced) await expectMotion(page, "route-title");
+    await page.goBack();
+    await page.getByTestId("official-home").waitFor();
+    await page.goForward();
+    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
 
     await page.getByRole("button", { name: "Learn with a bot" }).click();
     await page.locator(".game-table-shell").waitFor();
@@ -53,12 +59,28 @@ async function exercise(browser, { width, reducedMotion, preference }) {
     const before = await page.locator(".tabletop").boundingBox();
     assert.ok(before.width > 0 && before.height > 0);
 
+    const arenaMenu = page.locator(".arena-menu summary");
+    if (await arenaMenu.count()) await arenaMenu.click();
     await page.getByRole("button", { name: "Rules", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "PILEHEADS quick rules" });
     await dialog.waitFor();
     if (!reduced) await expectMotion(page, "panel");
     await dialog.getByRole("button", { name: "Back to table" }).click();
     await dialog.waitFor({ state: "detached" });
+    if (!reduced) {
+      if (await arenaMenu.count()) await arenaMenu.click();
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      const settings = page.getByRole("dialog", { name: "Game settings" });
+      await settings.getByRole("combobox", { name: "Motion and effects" }).selectOption("reduced");
+      assert.equal(await page.locator("html").getAttribute("data-pileheads-motion"), "reduced");
+      await settings.getByRole("button", { name: "Back to table" }).click();
+      const count = await page.evaluate(() => window.__sceneMotionLog.length);
+      if (await arenaMenu.count()) await arenaMenu.click();
+      await page.getByRole("button", { name: "Rules", exact: true }).click();
+      await dialog.waitFor();
+      assert.equal(await page.evaluate(() => window.__sceneMotionLog.length), count);
+      await dialog.getByRole("button", { name: "Back to table" }).click();
+    }
     await page.getByRole("button", { name: "Start round" }).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await hand.first().waitFor();
@@ -66,16 +88,26 @@ async function exercise(browser, { width, reducedMotion, preference }) {
     if (reduced) assert.deepEqual(await page.evaluate(() => window.__sceneMotionLog), [], "reduced mode cannot run scene animations");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "scene motion must not cause horizontal overflow");
     assert.deepEqual(errors, [], "no client errors");
+    if (!reduced) {
+      const out = path.resolve(__dirname, "../artifacts/next");
+      fs.mkdirSync(out, { recursive: true });
+      await page.screenshot({path: path.join(out, "scene-motion-settled-" + width + ".png"), animations: "disabled"});
+    }
   } finally { await context.close(); }
 }
 
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  try {
-    await exercise(browser, { width: 1440, reducedMotion: "no-preference" });
-    await exercise(browser, { width: 390, reducedMotion: "no-preference", preference: "full" });
-    await exercise(browser, { width: 390, reducedMotion: "reduce", preference: "full" });
-    await exercise(browser, { width: 1440, reducedMotion: "no-preference", preference: "reduced" });
-    console.log("PASS scene motion: route, table, dialog, immediate play, mobile, OS and in-game reduced motion");
-  } finally { await browser.close(); }
-})().catch(error => { console.error(error); process.exitCode = 1; });
+async function runSceneMotionScenarios(browser, base = defaultBase) {
+  await exercise(browser, base, { width: 1440, reducedMotion: "no-preference" });
+  await exercise(browser, base, { width: 390, reducedMotion: "no-preference", preference: "full" });
+  await exercise(browser, base, { width: 390, reducedMotion: "reduce", preference: "full" });
+  await exercise(browser, base, { width: 1440, reducedMotion: "no-preference", preference: "reduced" });
+  console.log("PASS scene motion: route, history, table, dialog, live preference, mobile and reduced motion");
+}
+module.exports = {runSceneMotionScenarios};
+if (require.main === module) {
+  (async () => {
+    const browser = await chromium.launch({ headless: true });
+    try { await runSceneMotionScenarios(browser); }
+    finally { await browser.close(); }
+  })().catch(error => { console.error(error); process.exitCode = 1; });
+}
