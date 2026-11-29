@@ -54,7 +54,7 @@ export default function OpponentsStrip({g, me, theme: deckTheme, room, nameForSe
   chooseDumpSeat: (seat: number) => void; onInspect: (seat: number) => void;
   newestReactions: Reaction[]; reactionSymbols: Record<Reaction["kind"], string>;
 }) {
-  return <div className="opponents-row">
+  return <div className="opponents-row" data-seat-count={g.players.filter(p=>p.seat!==me).length}>
           {g.players.filter(p => p.seat !== me).map(p =>
             <PlayerPosition key={p.seat} seat={p.seat} theme={deckTheme} name={nameForSeat(p.seat)} self={false} out={p.out}
               targetable={choosingDumpTarget && !p.out} onTarget={() => chooseDumpSeat(p.seat)}
