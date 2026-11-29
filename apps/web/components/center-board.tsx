@@ -7,7 +7,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSel
 }) {
   return <div className="table-center">
           <div className="pile-zone">
-            <span className="pile-title">DRAW DECK</span>
+            <span className="pile-title">Draw</span>
             <div className="pile-slot">
               {g.stockCount > 0 ? <PlayingCard hidden theme={deckTheme} /> : <div className="slot-empty">Empty</div>}
               {g.stockCount > 1 && <span className="stack-depth" />}
@@ -15,7 +15,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSel
             <span className="pile-counter">{g.stockCount} cards</span>
           </div>
           <div className="pile-zone is-main">
-            <span className="pile-title">PLAY PILE</span>
+            <span className="pile-title">The pile</span>
             <div className={"pile-slot played " + (canPlay && !busy ? "is-drop-ready" : "")}
               data-drop-target="pile" role="button" tabIndex={0}
               aria-label="Play selected cards onto the pile"
@@ -32,14 +32,13 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSel
                 </div>)}
               {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
             </div>
-            {g.limit && <span className="pile-rule-marker" data-rule={g.limit.type}
-                aria-label={rule}>{g.limit.type === "under" ? "1–4" : "≥ " + g.limit.value}</span>}
-              <span className="pile-counter">{g.pile.length} cards{g.limit ? "" : " · Any number can follow"}</span>
+            <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? "1–4" : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
+              <span className="pile-counter">{g.pile.length} cards</span>
              <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
                onClick={() => onInspect()}>Inspect pile</button>
           </div>
           <div className="pile-zone">
-            <span className="pile-title">BURNED</span>
+            <span className="pile-title">Burned</span>
             <div className="pile-slot burned"><span className="burn-mark" aria-hidden="true"><svg viewBox="0 0 48 56" focusable="false"><path d="M26 3c3 14-8 18-3 27 3-4 8-7 11-13 8 8 12 16 10 24-2 9-10 13-20 13C12 54 4 46 4 35c0-10 7-17 12-24-1 9 2 12 4 13 3-7 6-14 6-21z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/><path d="M25 35c6 7 6 12 0 15-7-2-9-8 0-15z" fill="currentColor"/></svg></span></div>
             <span className="pile-counter">{g.ashesCount} removed</span>
           </div>
