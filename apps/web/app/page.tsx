@@ -23,7 +23,7 @@ function Brand() {
   return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
 }
 function Button({href, children, kind = "red"}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow"}) {
-  const cls = styles.button + " " + styles[kind];
+  const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[`${kind}Frame`];
   return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href}>{children}</CampaignPlayLink> : <a className={cls} href={href}>{children}</a>;
 }
 function BenefitIcon({kind}: {kind: "bolt"|"friends"|"repeat"}) {
@@ -64,31 +64,31 @@ export default function HomePage() {
         <Button href="/deck" kind="cream">Explore the crew →</Button>
       </div>
     </section>
-    <section className={styles.benefits + " " + polish.paperEdge} aria-labelledby="why-stack">
+    <section className={styles.benefits + " " + polish.paperEdge + " " + scene.benefitChapter} aria-labelledby="why-stack">
       <p className={scene.originalTagline}>ONE PILE. ONE LOSER. <span>2–5 players · Free online · No account</span></p><h2 id="why-stack">Why PILEHEADS?</h2><div className={styles.benefitGrid}>
         <article><span aria-hidden="true"><BenefitIcon kind="bolt"/></span><div><h3>Easy to learn</h3><p>Match or beat the pile. Empty your hand.</p></div></article>
         <article><span aria-hidden="true"><BenefitIcon kind="friends"/></span><div><h3>Better together</h3><p>Send the pile to a friend with DUMP.</p></div></article>
         <article><span aria-hidden="true"><BenefitIcon kind="repeat"/></span><div><h3>One more round</h3><p>One last card can change everything.</p></div></article>
       </div>
     </section>
-    <section className={polish.moveStrip} aria-labelledby="moves-heading">
+    <section className={polish.moveStrip + " " + scene.moveChapter} aria-labelledby="moves-heading">
       <div className={polish.moveInner}><p className={styles.kicker}>Small cards. Big consequences.</p><h2 id="moves-heading">Turn the tables<span>.</span></h2>
       <MoveExamples/>
 <Button href="/play">Try it yourself →</Button></div>
     </section>
-    <section className={styles.deck} id="the-deck"><div className={styles.split}>
+    <section className={styles.deck + " " + scene.deckChapter} id="the-deck"><div className={styles.split}>
       <div><p className={styles.kicker}>10 numbers. 6 action cards.</p><h2>Meet<br/>the cards<span>.</span></h2><p>Numbers keep the game moving. Action cards shake things up.</p><Button href="/deck" kind="cream">Explore the full deck →</Button></div>
       <div className={styles.actionFan + " " + polish.actionFan}>{actions.map((name,i)=><Card key={name} name={name} className={styles["fan"+i]}/>)}</div>
     </div></section>
-    <section className={styles.online} id="how-to-play"><div className={styles.split + " " + polish.onlineLayout}>
+    <section className={styles.online + " " + scene.onlineChapter} id="how-to-play"><div className={styles.split + " " + polish.onlineLayout}>
       <div className={styles.gamePreview + " " + polish.gameShowcase}><div className={styles.previewBurst} aria-hidden="true"/><figure className={styles.phone + " " + polish.gameDevice}><picture><source media="(min-width: 851px)" srcSet="/stack-media/stack-home-gameplay-desktop-rc3.webp" width={731} height={491}/><source media="(min-width: 601px)" srcSet="/stack-media/stack-home-gameplay-wide-rc3.webp" width={507} height={605}/><img src="/stack-media/stack-home-gameplay-rc3.webp" alt="Actual PILEHEADS browser game with the current illustrated deck, showing cards in hand, draw deck and turn controls" width={321} height={695} loading="lazy" decoding="async"/></picture></figure><div className={styles.previewLabel}>Actual gameplay<br/><small>Illustrated deck</small></div></div>
       <div className={polish.onlineCopy}><p className={styles.kicker}>No download needed</p><h2>Play online.<br/>Anytime, anywhere<span>.</span></h2><p>Try PILEHEADS in your browser. Challenge the bots or invite your friends to a private table.</p><div className={styles.buttons}><Button href="/play">Play now →</Button><a className={styles.textLink} href="/how-to-play">Learn the rules</a></div></div><img className={polish.beachMascot} src="/stack-media/stack-home-burn-beach.webp" alt="" width={277} height={235} loading="lazy"/>
     </div></section>
-    <section className={styles.physical} id="physical"><div className={styles.split + " " + polish.physicalLayout}>
+    <section className={styles.physical + " " + scene.physicalChapter} id="physical"><div className={styles.split + " " + polish.physicalLayout}>
       <div className={styles.productArt} aria-label="PILEHEADS card deck illustration" role="group"><div className={styles.productBox + " " + polish.box}><img src="/stack-media/stack-home-box-web.webp?v=production-rc3" alt="PILEHEADS packaging concept, 54 cards for 2–5 players" width={440} height={607} loading="lazy"/><img className={polish.boxSide} src="/stack-media/stack-home-box-side-v2.webp?v=production-rc3" alt="" width={242} height={1000} loading="lazy"/><img className={polish.boxTop} src="/stack-media/stack-home-box-top-v2.webp?v=production-rc3" alt="" width={720} height={240} loading="lazy"/></div><div className={styles.productBack}/></div>
       <div><p className={styles.kicker}>From screen to table</p><h2>The physical<br/>game<span>.</span></h2><p>Small box. Big fun. Made for game nights, holidays and spontaneous showdowns. The physical deck is currently in playtesting.</p><Button href="/deck" kind="yellow">Meet the physical deck →</Button><p className={styles.releaseNote}>Physical retail launch to be announced.</p><DeckWaitlist/></div><div className={polish.physicalFan} role="group" aria-label="Three illustrated numbered cards">{["2","3","1"].map((name,i)=><Card key={name} name={name} className={polish["physicalCard"+i]}/>)}</div>
     </div></section>
-    <section className={styles.closing}><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><p className={styles.kicker}>Good games. Great company.</p><h2>Bring PILEHEADS<br/>to your table<span>.</span></h2><Button href="/play" kind="yellow">One more round? →</Button></div></section>
+    <section className={styles.closing + " " + scene.closingChapter}><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><p className={styles.kicker}>Good games. Great company.</p><h2>Bring PILEHEADS<br/>to your table<span>.</span></h2><Button href="/play" kind="yellow">One more round? →</Button></div></section>
     <footer className={styles.footer}><Link href="/" aria-label="PILEHEADS home"><Brand/></Link><nav aria-label="Footer navigation"><CampaignPlayLink href="/play">Play online</CampaignPlayLink><Link href="/quick-play">Quick Play</Link><a href="/how-to-play">How to play</a><a href="/deck">The deck</a><Link href="/strategy">Game strategy</Link><a href="/#physical">The physical game</a><Link href="/profile">Profile</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/impressum">Impressum</Link></nav><small>© PILEHEADS</small><FunnelConsent/></footer>
   </main>;
 }
