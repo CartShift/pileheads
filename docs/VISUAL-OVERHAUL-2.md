@@ -19,8 +19,12 @@ Editorial game-publishing art direction: official art is the hero, cream printed
 - Capture and review actual desktop, tablet and mobile previews; refine mascot composition and text hierarchy using real screenshots rather than mockups.
 - Visually review public rules, deck, shop, profile and lobby journeys and finish any remaining style debt after acceptance.
 - Visually review tabletop materials, result screens, turn feedback and waiting/reconnect; validate SNAP, DUMP, bot and multiplayer rounds.
-- Review the independent scene-motion PR #265 before integration; keep its motion semantics.
+- Verify the cinematic transition changes from PR #265 together with the editorial composition. Its independent full acceptance passed; its exact changed files are integrated, with the three homepage link/logo changes resolved against the editorial layout.
 - Reconcile competing stylesheet rules and establish a single owner for each surface once the visual direction is accepted.
+
+## Integration pass
+- Fixed the integrated static-export test to assert the intentional new benefits headline. The failed full run had passed all 73 core test files, then stopped at the legacy literal `Why PILEHEADS?` assertion before browser capture. The updated assertion still checks exported content; no checks removed.
+- Integrated the independently green cinematic transition PR #265, preserving public-link scope, bounded native transitions, reduced motion and active-game exclusions. Combined acceptance is still required.
 
 ## Acceptance
 No production merge until real rendered captures at 320, 390, 768, 1280 and 1440 widths; 200% zoom; keyboard, touch and contrast checks; mobile performance; existing browser, PWA, analytics and game checks pass. Initial implementation is not a visual approval. No additional CI workflow is introduced.

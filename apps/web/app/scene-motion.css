@@ -59,3 +59,86 @@ html[data-pileheads-motion="reduced"]::view-transition-old(*),
 html[data-pileheads-motion="reduced"]::view-transition-new(*) {
   animation: none !important;
 }
+
+/* Scene cuts: illustrated comic panels slide over one another, with the
+   existing logo treated as an independent printed piece. No synthetic loader. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-pileheads-motion="reduced"]) main[data-testid="official-home"] .pileheads-masthead .stack-site-brand img {
+    view-transition-name: none;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-logo] {
+    view-transition-name: pileheads-brand;
+  }
+
+  html[data-scene-cut]::view-transition-group(root) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(.22,.75,.22,1);
+  }
+  html[data-scene-cut]::view-transition-old(root) {
+    animation: pileheads-comic-out 350ms cubic-bezier(.3,.02,.2,1) both;
+  }
+  html[data-scene-cut]::view-transition-new(root) {
+    animation: pileheads-comic-in 380ms cubic-bezier(.22,.75,.22,1) both;
+  }
+  html[data-scene-cut="return"]::view-transition-old(root) {
+    animation-name: pileheads-comic-out-back;
+  }
+  html[data-scene-cut="return"]::view-transition-new(root) {
+    animation-name: pileheads-comic-in-back;
+  }
+  html[data-scene-cut="table"]::view-transition-new(root) {
+    animation-name: pileheads-table-cut;
+  }
+  html[data-scene-cut]::view-transition-group(pileheads-brand) {
+    z-index: 2;
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-scene-cut]::view-transition-old(pileheads-brand),
+  html[data-scene-cut]::view-transition-new(pileheads-brand) {
+    animation-duration: 250ms;
+  }
+  @media (max-width: 600px) {
+    html[data-scene-cut]::view-transition-group(root),
+    html[data-scene-cut]::view-transition-old(root),
+    html[data-scene-cut]::view-transition-new(root) { animation-duration: 300ms; }
+    html[data-scene-cut]::view-transition-group(pileheads-brand) { animation-duration: 340ms; }
+  }
+}
+
+@keyframes pileheads-comic-out {
+  from { transform: none; }
+  to { transform: translateX(-3%) scale(1.015); }
+}
+@keyframes pileheads-comic-out-back {
+  from { transform: none; }
+  to { transform: translateX(3%) scale(1.015); }
+}
+@keyframes pileheads-comic-in {
+  from { clip-path: polygon(108% 0,100% 0,100% 100%,100% 100%); }
+  to { clip-path: polygon(-8% 0,100% 0,100% 100%,-8% 100%); }
+}
+@keyframes pileheads-comic-in-back {
+  from { clip-path: polygon(0 0,0 0,-8% 100%,0 100%); }
+  to { clip-path: polygon(0 0,108% 0,108% 100%,0 100%); }
+}
+@keyframes pileheads-table-cut {
+  from { clip-path: polygon(0 105%,100% 92%,100% 100%,0 100%); }
+  to { clip-path: polygon(0 -5%,100% -5%,100% 100%,0 100%); }
+}
+
+/* The existing persisted game preference must also stop ambient title-screen
+   animations, rather than only the route controller. */
+html[data-pileheads-motion="reduced"] [data-scene-character],
+html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-scene-cut]::view-transition-group(root),
+  html[data-scene-cut]::view-transition-old(root),
+  html[data-scene-cut]::view-transition-new(root),
+  html[data-scene-cut]::view-transition-group(pileheads-brand) {
+    animation: none !important;
+  }
+}

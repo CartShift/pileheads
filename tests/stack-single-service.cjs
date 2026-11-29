@@ -20,7 +20,7 @@ for(const asset of ["stack-characters.webp","stack-sheet.webp","stack-back.webp"
 console.log("PASS single Render service: Classic retired, /play + /stack published, Next assets available");
 
 const officialHome = read("stack.html").toString("utf8");
-for (const label of ["PILEHEADS", "ONE LOSER", "Why PILEHEADS?", "Meet", "Play online", "The physical", "Physical retail launch to be announced."]) {
+for (const label of ["PILEHEADS", "ONE LOSER", "Learn fast. Play dirty.", "Meet", "Play online", "The physical", "Physical retail launch to be announced."]) {
   assert.ok(officialHome.includes(label), "Official homepage missing: " + label);
 }
 for (const href of ["/play", "/deck", "/how-to-play"]) {

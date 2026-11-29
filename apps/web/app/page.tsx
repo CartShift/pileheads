@@ -1,7 +1,7 @@
 import SeoJsonLd from "../components/seo-json-ld";
 import {websiteSchema} from "../lib/seo";
 import {routeMetadata} from "../lib/seo";
-import Link from "next/link";
+import Link from "../components/scene-link";
 import SiteHeader from "../components/site-header";
 import CampaignPlayLink from "../components/campaign-play-link";
 import DeckWaitlist from "../components/deck-waitlist";
@@ -24,7 +24,7 @@ function Brand() {
 }
 function Button({href, children, kind = "red"}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow"}) {
   const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[kind==="yellow"?"goldFrame":`${kind}Frame`];
-  return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href}>{children}</CampaignPlayLink> : <a className={cls} href={href}>{children}</a>;
+  return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href}>{children}</CampaignPlayLink> : href.startsWith("/") && !href.includes("#") ? <Link className={cls} href={href}>{children}</Link> : <a className={cls} href={href}>{children}</a>;
 }
 const benefits = [
   {mascot:"hero",width:327,height:365,title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",number:"01"},
@@ -50,7 +50,7 @@ export default function HomePage() {
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
         <div className={scene.copy}>
           <p className={scene.eyebrow}>The wonderfully unfair card game</p>
-          <img className={scene.logo} src="/stack-media/stack-home-logo-web.webp" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
+          <img data-scene-logo className={scene.logo} src="/stack-media/stack-home-logo-web.webp" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
           <p className={scene.description}>Outsmart your friends, turn the tables and be the first to empty your hand.</p>
           <div className={scene.actions}><Button href="/play">Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
