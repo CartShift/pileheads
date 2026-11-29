@@ -137,7 +137,7 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
    setCookie(res,SESSION,opened.token,TTL);
    const proof=Admin.issue(config,identity,opened.token,now());
    setCookie(res,Admin.COOKIE,proof||'',proof?Admin.TTL:0);
-   return redirect(res,flow.admin?'/control-center':'/profile');
+   return redirect(res,flow.admin?'/control-center':opened.registered===true?'/profile?login=registered':'/profile?login=success');
   }catch{return redirect(res,'/profile?login=failed')}
  }
  return {api,callback};

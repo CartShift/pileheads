@@ -93,6 +93,7 @@ async function serveFile(req, res, url) {
     res.setHeader('Cache-Control', 'no-cache');
     return res.end();
   }
+  if (pathname === '/analytics/bridge') pathname = '/analytics/bridge.html';
   if (pathname === '/play' || pathname === '/play/') pathname = '/play.html';
   else if (pathname === '/stack' || pathname === '/stack/') pathname = '/stack.html';
   else if (['/growth','/growth/','/deck-updates','/deck-updates/','/how-to-play','/how-to-play/','/deck','/deck/','/shop','/shop/','/commerce-admin','/commerce-admin/','/control-center','/control-center/','/profile','/profile/','/quick-play','/quick-play/','/privacy','/privacy/','/terms','/terms/','/impressum','/impressum/','/strategy','/strategy/','/guides/shithead-vs-pileheads','/guides/shithead-vs-pileheads/','/pilehead/print','/pilehead/print/','/pilehead/playtest','/pilehead/playtest/','/pilehead/endgame-lab','/pilehead/endgame-lab/','/pilehead/gallery','/pilehead/gallery/'].includes(pathname)) pathname = pathname.replace(/\/$/,'') + '.html';
@@ -113,10 +114,12 @@ async function serveFile(req, res, url) {
   if (path.extname(filename) === '.html' && /(?:^|\.)onrender\.com(?::\d+)?$/i.test(req.headers.host || '')) res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Content-Type', contentTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('X-Frame-Options', 'DENY');
+  const analyticsBridge = pathname === '/analytics/bridge.html';
+  res.setHeader('Referrer-Policy', analyticsBridge ? 'no-referrer' : 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', analyticsBridge ? 'SAMEORIGIN' : 'DENY');
+  if (analyticsBridge) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+  res.setHeader('Content-Security-Policy', analyticsBridge ? "frame-ancestors 'self'; object-src 'none'; base-uri 'none'" : "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
   const nextFingerprint = pathname.startsWith('/_next/static/');
   const routePayload = path.extname(filename) === '.txt';
   res.setHeader('Cache-Control', ['/pwa-sw.js','/manifest.webmanifest'].includes(pathname) ? 'no-cache' : nextFingerprint ? 'public, max-age=31536000, immutable'

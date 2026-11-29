@@ -8,7 +8,7 @@ export default function PlaytestInsights({ insights }: { insights: ReturnType<ty
     <section aria-label="Voluntary playtest report">
       <label className="rule-toggle">
         <input type="checkbox" checked={enabled} onChange={event => changeEnabled(event.target.checked)} />
-        <span><strong>Help improve PILEHEADS</strong><small>Optional playtest report. Counts rounds observed from setup in this tab only. Nothing is uploaded automatically or saved in browser storage. Turn off or refresh to clear the local report.</small></span>
+        <span><strong>Help improve PILEHEADS</strong><small>Optional playtest report. Counts rounds observed from setup or an explicit quick start in this tab only. Nothing is uploaded automatically or saved in browser storage. Turn off or refresh to clear the local report.</small></span>
       </label>
       {enabled && <>
         <p>Local: {summary.local.completed} of {summary.local.started} started rounds completed. Online: {summary.online.completed} of {summary.online.started} started rounds completed.</p>

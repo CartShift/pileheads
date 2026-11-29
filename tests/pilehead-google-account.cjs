@@ -52,9 +52,11 @@ async function call(handler,{method='GET',url='/api/account',input={},cookie,hea
  const callbackUrl='/api/account/callback?code=synthetic-code&state='+authorization.searchParams.get('state');
  const bad=await call(handlers.callback,{url:callbackUrl+'&state=duplicate',cookie:flowCookie});assert.equal(bad.headers.Location,'/profile?login=failed');assert.equal(calls.length,0);
  const accepted=await call(handlers.callback,{url:callbackUrl,cookie:flowCookie+'; '+SESSION+'='+old,headers:{'sec-fetch-site':'cross-site'}});
- assert.equal(accepted.statusCode,303);assert.equal(accepted.headers.Location,'/profile');assert.deepEqual(calls[0],{identity:{provider:'google',subject:'123'},previous:old});
+ assert.equal(accepted.statusCode,303);assert.equal(accepted.headers.Location,'/profile?login=success');assert.deepEqual(calls[0],{identity:{provider:'google',subject:'123'},previous:old});
  assert.ok(accepted.headers['Set-Cookie'].some(x=>x.startsWith(FLOW+'=;')&&x.includes('Max-Age=0')));
  assert.ok(accepted.headers['Set-Cookie'].some(x=>x.startsWith(SESSION+'='+fresh)&&x.includes('HttpOnly')));
+ const registered=createHandlers({config,store:{...store,loginVerifiedIdentity:async()=>({token:fresh,account,registered:true})},exchange,now:()=>now,allowLogin:()=>true});
+ const newAccount=await call(registered.callback,{url:callbackUrl,cookie:flowCookie});assert.equal(newAccount.headers.Location,'/profile?login=registered');
  const cookie=SESSION+'='+fresh;
  const profile=await call(handlers.api,{cookie});assert.deepEqual(profile.body.profile,{kind:'account',name:'Card Shark',deck:'refined',expiresAt:account.expires_at});
  assert.equal((await call(handlers.api,{cookie,headers:{'sec-fetch-site':'cross-site'}})).statusCode,403);
