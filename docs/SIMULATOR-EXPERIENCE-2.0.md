@@ -1,0 +1,64 @@
+# PILEHEADS — Simulator Experience 2.0
+
+Status: proposed implementation plan, not implemented.
+Baseline: PR #258, V12 commit `93ce7b8d18ebbf4dff574d41c2ac007621b1d247`. Fast checks, full acceptance and security passed at planning time. Passing tests do not establish artistic acceptance. The user rejected the incremental reskin direction and wants a structural, organic, game-first experience.
+
+## Product brief
+Make the simulator feel like a native, professionally art-directed digital tabletop game in Pile City, not a responsive website containing cards. Remove unnecessary permanent chrome and competing panels. Prioritize a coherent scene, spatial player seating, legible cards, a tactile hand, contextual actions and expressive committed-move feedback.
+
+Retain the homepage's illustrated vintage-comic vocabulary (official card artwork, warm paper, ink outlines, teal/red/gold accents), but keep the arena visually quieter than the landing page. Do not copy a full homepage image into the game or bake UI into scenery.
+
+Non-goals: changing game rules, replacing the engine/network protocol, changing the canonical deck, expanding monetization, adding a new renderer or paid infrastructure. Do not promise native platform fullscreen; use a responsive immersive viewport with safe-area handling and natural scrolling for exceptional hands/short screens.
+
+## P0 — Establish reference and protect the baseline
+- Preserve the V12 baseline; branch the structural work from its reviewed commit, not an accumulating V13 skin override. Coordinate with open PR #258; do not merge the redesign prematurely.
+- Inventory actual markup, state branches and shared selectors. Capture setup, normal play, selected cards, opponent turn, DUMP targeting/counter, SNAP/SLAM, BURN, face-up/blind, large hands, reconnect and results at representative widths. Preserve before images.
+- Create an art-directed target for portrait and landscape/desktop. Use official assets and separate environmental, felt, seat, card, effect and HUD layers. Resolve proportions and composition before producing production assets. Establish a visual checkpoint rather than another tiny styling iteration.
+- Record baseline viewport geometry, image transfer size, performance and interaction tests. The known slow-mobile landing-page LCP result is not a measured arena baseline.
+- Deliverable: reference views, state inventory, baseline metrics and acceptance matrix.
+
+## P1 — Separate presentation from game authority
+Current components in apps/web/components: game-table.tsx orchestrates state, engine, room transport, coach, analytics and presentation; opponents-strip.tsx, center-board.tsx, player-hand-area.tsx, action-dock.tsx and move-theater.tsx already expose useful boundaries. tabletop-layout.css owns much of the existing viewport geometry.
+- Extract a typed presentational ArenaScene/ArenaHUD shell and UI-only view model derived from existing authoritative state. Proposed child boundaries: TableSurface, SeatRing, PileCluster, HandTray, ContextActions, ArenaMenu, ArenaCoach, ResultScene. Names are provisional.
+- Retain the existing action callbacks, refs, card IDs, keyboard/drag handlers, selection, layout solver and motion anchors. Do not duplicate legality or room state in the presentation layer.
+- Keep old layout selectable for comparison during development via a local/internal flag; no separate public product, no new paid service. Avoid new permanent CSS overrides; isolate new arena tokens/styles and retire superseded rules only after regression tests pass.
+- Deliverable: new render boundary, no behavior changes, and baseline parity.
+
+## P2 — Structural arena layout (highest visual priority)
+- Replace full website header with a compact brand/menu/status HUD. Rules, settings, leave confirmation, audio/motion, room code/invite and connection status remain discoverable; critical reconnect/turn states remain visible. Use semantic button and accessible drawer/dialog with focus return and Escape.
+- One illustrated table, not a grid of cards/panels. Environmental layer is restrained; soft illumination, inked wooden edge, felt, printed zone marks and subtle depth. Use real DOM card components and decorative pointer-events:none assets.
+- Desktop: seat opponents around upper/side edges according to seat count and available space, center pile as visual anchor, stock left, burn right, self hand along lower edge. Portrait: compact top seating fan, central pile trio, personal face-up/blind stacks and hand below, bottom contextual actions. Landscape/short screens adapt rather than crop. Seat identity and reading order remain stable.
+- Rebuild seat nameplates as compact badges associated with their stacks; preserve active/out/disconnected status, inspectability, targetable DUMP seats, keyboard interaction and privacy. No client receives opponent hidden faces.
+- Move the long coach strip into a short contextual bubble; offer an explicit way to reopen tips. Keep required phase instructions and persistent accessible announcements.
+- Remove redundant permanent footer and duplicate labels only where equivalent discoverability and accessible naming remain.
+- Deliverable: visibly different, navigable arena for 2–5 players, portrait and desktop. No additional rules changes.
+
+## P3 — Tactile hand and contextual action system
+- For small hands, use a shallow fan/arc with stable positions, touch-friendly exposed card areas, and an intentional lift/outline on selection. Preserve readable faces. For larger hands, use the existing adaptive layout/expand controls or improve the solver without reducing existing hit-target safeguards. No unrelated card shaking or overlap of selected cards and actions.
+- Make the active zone (hand / face-up / blind) explicit visually and in accessible text. Retain the ability to play matching cards, bridge a last hand card to matching face-up cards, choose blind cards, swap in setup, sort, clear selection, and play a matching immediate draw where supported by existing rules.
+- Rebuild ActionDock as an integrated contextual tray: idle = concise prompt; selected legal cards = primary Play with count if useful; Take pile remains available whenever existing rules allow; setup = ready/start controls; DUMP = target/counter instructions; SNAP/SLAM = immediate existing follow-up affordances; waiting/busy/offline = honest status and no misleading enabled actions.
+- Support both tap/select + commit and existing drag/drop. A visual redesign must not introduce accidental plays or require a gesture for a critical action. Keep action controls in flow or reserve their space; do not cover the hand.
+- Deliverable: every existing interaction works from the new composition; no permanent disabled-action clutter unless the affordance is useful for learning.
+
+## P4 — Motion, characters and round climax
+- Extend existing MoveTheater, useCommittedCardTravel and useRoundChoreography. Animate only committed events, respect existing counter/follow-up timing and server authority, and never wait for decorative animation before accepting a legal action.
+- Directional travel for played cards and DUMP; short flame/ink burst for BURN, distinct compact effects for GHOST/RESET/UNDER/SNAP/SLAM/other existing actions; deal and turn handoff cues; no new gameplay semantics. Use official illustrations, lightweight SVG/CSS and optional existing feedback controls. No permanent animated clutter.
+- Redesign results as collectible comic posters: winner/loser-specific official art, standings, rematch, share, lobby/leave and tournament context. Preserve existing round history consent and functionality.
+- Honor reduced motion, mute/feedback settings and forced colors. No flashes, obscured critical controls or animation-based information without a textual equivalent.
+- Deliverable: event/state-specific captures and clips, not just static screenshots.
+
+## P5 — Release gate and cleanup
+- Check 320, 360, 390/412, 768, 1024, 1280 and 1440 widths; portrait/landscape, short height, safe areas, browser bars and 200% zoom. Ordinary hands must fit the usable viewport where feasible; exceptional hands/zoom scroll without obscuring controls. Keep action targets at least 44 CSS px.
+- Cover 2–5 players, local bots, online private rooms, setup, all card stages, legal/blocked/matching selection, voluntary take, four-of-a-kind burn, DUMP counter, SNAP/SLAM, immediate draws, reconnect, offline and rematch/results. Retain current engine and browser tests; update obsolete presentation selectors without weakening behavioral assertions. Include keyboard, screen reader and reduced-motion checks.
+- Verify actual captures and clips against the visual target: no dashboard panels, no clutter, unmistakable PILEHEADS art direction, legible cards, clear active player/next move, naturally associated seats, no accidental overlays or clipping. Review with real-device touch testing. User visual approval is the artistic gate; CI alone is insufficient.
+- Compare arena performance against measured baseline; optimize asset sizes, prioritize initial card assets, lazy-load noncritical art and effects, avoid extra libraries/requests. Proposed targets: no meaningful regression in initial load or input responsiveness; standard web-vitals targets where measurable (LCP <= 2.5s, CLS <= 0.1, INP <= 200ms at p75 field data; lab proxies are not field measurements). No paid infrastructure changes.
+- Run full CI once per coherent milestone, fast targeted checks during development. Fix regressions, remove temporary flags and obsolete arena CSS after parity, document the final architecture and rollback path. Merge only the verified and visually accepted revision.
+
+## Priority / dependencies
+P0 -> P1 -> P2 -> P3 -> P4 -> P5. P2 and P3 are the core structural redesign, not optional polish. Artwork preparation can proceed alongside P1. Do not spend another iteration changing rim colors before P2/P3 are working.
+
+## Decisions / open questions
+- Responsive HTML/CSS and original assets, not canvas/WebGL or native rewrite; proposed based on existing architecture.
+- Retain all authoritative mechanics and private-card boundaries, existing room transport and hosting.
+- Actual art target and exact seat geometry need prototype/visual review; no new target image or production implementation is supplied by this planning document.
+- The previous V12 PR remains open at plan time. This document does not approve or merge it.
