@@ -285,3 +285,27 @@
  .game-table-shell .pile-title,.game-table-shell .pile-counter,.game-table-shell .zone-heading strong,.game-table-shell .zone-heading span,.game-table-shell .opponent-seat .seat-heading strong,.game-table-shell .opponent-seat .seat-heading small{color:CanvasText;text-shadow:none}
  .game-table-shell .opponent-seat.seat-active{outline:2px solid Highlight}
 }
+
+/* Lobby hierarchy: one primary start, compact secondary setup, no hidden game modes. */
+.stack-lobby [data-lobby-entry="choose"] .solo-ticket{border-color:#b82e25;box-shadow:0 3px #29221a,0 0 0 1px #e6b56c}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:8px 12px;border-top:1px solid #bca16f;margin-top:18px;padding-top:12px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table :is(.custom-table-label,small,.learn-button){grid-column:1/-1}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table .custom-table-label{margin:0!important;font-size:13px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table label{margin:0}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table .cta{margin:0;min-height:44px;padding:8px 10px 11px;font-size:18px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table .learn-button{min-height:44px;margin:0}
+.stack-lobby [data-lobby-entry="choose"] .public-matchmaking-card{background:var(--brand-grain),#f0e2c4;background-size:180px 180px,auto}
+@media(max-width:600px){
+ .stack-lobby [data-lobby-entry="choose"] .entry-intro{padding:14px 16px}
+ .stack-lobby [data-lobby-entry="choose"] .entry-intro h1{font-size:clamp(35px,10vw,50px);margin:7px 0}
+ .stack-lobby [data-lobby-entry="choose"] .entry-intro h1 br{display:none}
+ .stack-lobby [data-lobby-entry="choose"] .entry-intro h1 em::before{content:" "}
+ .stack-lobby [data-lobby-entry="choose"] .entry-intro p{margin-block:5px;font-size:14px}
+ .stack-lobby [data-lobby-entry="choose"] .lobby-art{display:none}
+ .stack-lobby [data-lobby-entry="choose"] .lobby-facts{margin-block:8px}
+ .stack-lobby [data-lobby-entry="choose"] .lobby-links{margin-block:6px;gap:6px}
+}
+@media(max-width:360px){.stack-lobby [data-lobby-entry="choose"] .lobby-custom-table{grid-template-columns:minmax(0,1fr)}}
+/* Public guides share the same semantic keyboard entry and route choreography. */
+.public-skip-link{position:absolute;left:12px;top:8px;z-index:100;padding:10px 14px;background:#fff0d0;color:#28231b;border:2px solid currentColor;transform:translateY(-200%)}
+.public-skip-link:focus{transform:none;outline:3px solid #12645c;outline-offset:2px}

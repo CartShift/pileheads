@@ -297,3 +297,7 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:44px 44px 16px 1
 /* Native checkbox must cover at least 44 CSS pixels inside its 2px rim. */
 .stage .motionControl{width:48px;height:48px;min-height:48px;box-sizing:border-box}
 .stage .motionControl input{width:100%;height:100%;min-width:44px;min-height:44px;box-sizing:border-box}
+
+/* Activation copy: factual information belongs in the title screen, not below the fold. */
+section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%;margin:5px auto 0;padding:4px 10px;border:1px solid #6f563b;border-radius:4px;background:#fff0d0;color:#28231b;font:700 clamp(11px,1vw,14px)/1.35 system-ui,sans-serif;letter-spacing:0;text-shadow:none;-webkit-text-stroke:0;text-wrap:balance;box-shadow:0 2px #4b291e40}
+@media(max-width:600px){section.hero.hero.hero .heroFacts{font-size:11px;padding:3px 7px;margin-top:3px}}

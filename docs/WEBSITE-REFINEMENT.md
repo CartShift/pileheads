@@ -12,3 +12,9 @@ Preserve the accepted Pile City stage, artwork, layout and scene motion. The rej
 - TypeScript and integrated static production export passed for c892717 (19 pages).
 - Mobile browser captures generated for all seven shared navigation routes, and a real mobile practice round. The navigation scenario exceeded its 600-second worker limit; the brand scenario later timed out waiting for a stable Start round control. These are incomplete acceptance runs, not passing suites.
 - Recovered low-resolution mobile homepage and tabletop previews; original composition preserved. Follow-up arena CSS adjusts label legibility and disabled control contrast only, leaving geometry, motion and logic intact. Revalidate this follow-up before merging.
+
+## Activation and public-shell follow-up
+- Put factual game format, free online access and no-account entry in the existing hero. Preserve scene and original tagline.
+- Prioritize immediate bot play; group custom table controls without removing or concealing any playable mode. Reduce mobile lobby introduction and omit its decorative poster below 600px, pending visual sign-off. Private invitation remains unchanged. Keep Quick Play restrictions explicit.
+- Public guides gain a keyboard skip link and use the existing bounded scene navigation for footer routes. Add a title-screen facts assertion to existing homepage browser scenarios.
+- This is an incremental refinement, not a full scene redesign. All changes require integrated CI, live browser/mobile review, and playtest acceptance. No claim of verification before these pass.

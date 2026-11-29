@@ -38,6 +38,9 @@ async function check(browser,width,height){
     const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
     const stage=page.getByTestId("pile-city-stage");
+    const facts=stage.getByTestId("hero-facts");
+    assert.ok(await facts.isVisible(),"game format and free access are visible in the title screen");
+    assert.match(await facts.innerText(),/2–5 players.*Free online.*No account required/);
     for(const layer of ["environment","lighting","characters","cards","effects"]){
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
     }
