@@ -12,3 +12,6 @@ Manual operator-only maintenance, disabled from deploy and API execution.
 5. Apply only after privacy/retention approval and isolated tests. Establish a maintenance cadence before enabling data collection.
 ## Acceptance
 Exact statements run against a disposable PostgreSQL database with scoped roles, >500 synthetic expired rows, active rows, seven-day quota cutoff, dry-run, bounded repeat, no account deletion, and denied cross-role access. Production migration, backup review and operator schedule are not performed by this change.
+
+## Optional moderation reports
+After approval and installation of the moderation schema, apply db/room-moderation-operator-access.sql. The existing room maintenance login can read only report keys/expiry for cleanup, not reasons or reported account IDs. Run `node scripts/player-retention.cjs reports` for aggregate dry-run counts, then append `--apply` only after review. One invocation deletes at most 500 expired reports; repeat until zero, preserve active reports. No automatic job is installed. See [moderation operator runbook](MODERATION-OPERATOR.md). The proposed 30-day report policy is not legal approval.
