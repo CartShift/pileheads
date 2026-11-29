@@ -1,4 +1,4 @@
-import type {Metadata} from "next";
+import {routeMetadata} from "../../lib/seo";
 import Link from "next/link";
 import {PublicShell,PublicCard} from "../../components/public-guide";
 import DeckWaitlist from "../../components/deck-waitlist";
@@ -6,7 +6,7 @@ import TestCheckout from "../../components/test-checkout";
 import catalog from "../../lib/commerce-catalog.json";
 import styles from "./shop.module.css";
 
-export const metadata:Metadata={title:"Shop PILEHEADS",description:"Meet the original physical PILEHEADS deck. Follow its progress from playtest to retail release.",alternates:{canonical:"/shop"}};
+export const metadata=routeMetadata("/shop");
 
 export default function Shop(){
  const product=catalog[0];

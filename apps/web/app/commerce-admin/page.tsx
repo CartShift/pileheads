@@ -1,4 +1,4 @@
-import type {Metadata} from "next";
+import {routeMetadata} from "../../lib/seo";
 import CommerceAdmin from "../../components/commerce-admin";
-export const metadata:Metadata={title:"Commerce operations sandbox",robots:{index:false,follow:false}};
+export const metadata=routeMetadata("/commerce-admin");
 export default function Page(){return <CommerceAdmin/>;}
