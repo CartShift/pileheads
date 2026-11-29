@@ -1883,7 +1883,7 @@ async function unifiedNavigationScenario(browser) {
         await page.goto(WEB+route);
         const nav=page.getByRole("navigation",{name:"Main navigation"});
         assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),["Play online","Quick Play","How to play","The deck","Profile"]);
+        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","Quick Play","How to play","The deck","Profile"]);
         assert.equal(await nav.locator('[aria-current="page"]').count(),1);
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
