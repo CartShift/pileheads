@@ -213,6 +213,8 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-continuous-felt").trim()),"1","continuous physical felt is applied");
   assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--arena-v2-ready").trim()),"1","structural arena scene active");
   assert.equal(await page.locator(".arena-surface").count(),1,"single physical scene");
+  assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"active controls are inside the physical scene");
+  assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
   assert.equal(await page.locator(".arena-menu summary").count(),1,"minimal HUD");
   assert.equal(await page.locator(".table-center").evaluate(el=>getComputedStyle(el,"::before").backgroundImage),"none","center ring must be ink on the table, not a second panel");
   assert.equal(await page.locator(".burn-mark svg").count(),1,"printed burn emblem remains decorative");
