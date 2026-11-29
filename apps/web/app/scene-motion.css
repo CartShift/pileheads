@@ -1,0 +1,64 @@
+/* Same-origin document navigations (plain anchors, not Next client routing).
+   The client scene controller handles committed App Router navigation instead.
+   No browser view-transition snapshot is ever used for a live game action. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  html:not([data-pileheads-motion="reduced"]) :is(
+    .pileheads-masthead .stack-site-brand img,
+    .game-header .stack-site-brand img
+  ) {
+    view-transition-name: pileheads-brand;
+  }
+
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-group(root) {
+    animation-duration: 180ms;
+  }
+
+  ::view-transition-old(root) {
+    animation: pileheads-native-leave 140ms ease-out both;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(root) {
+    animation: pileheads-native-arrive 180ms cubic-bezier(.16, 1, .3, 1) both;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-group(pileheads-brand) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(.16, 1, .3, 1);
+  }
+
+  ::view-transition-old(pileheads-brand),
+  ::view-transition-new(pileheads-brand) {
+    animation-duration: 160ms;
+  }
+}
+
+@keyframes pileheads-native-leave {
+  to { opacity: 0; }
+}
+
+@keyframes pileheads-native-arrive {
+  from { opacity: .8; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+html[data-pileheads-motion="reduced"]::view-transition-group(*),
+html[data-pileheads-motion="reduced"]::view-transition-old(*),
+html[data-pileheads-motion="reduced"]::view-transition-new(*) {
+  animation: none !important;
+}
