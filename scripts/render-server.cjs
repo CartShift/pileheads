@@ -8,6 +8,8 @@ const fs = require('node:fs');
 const { stat } = require('node:fs/promises');
 const roomHandler = require('../api/pilehead.js');
 const growthHandler = require('../api/growth.js');
+const marketingUnsubscribe = require('../api/marketing-unsubscribe.js');
+const marketingWebhook = require('../api/marketing-webhook.js');
 const playerHandler = require('../api/player.js');
 const accountHandler = require('../api/account.js');
 const accountCallback = require('../api/account/callback.js');
@@ -41,6 +43,11 @@ function respond(res, status, data, type = 'text/plain; charset=utf-8') {
   res.end(data);
 }
 
+async function serveRawMarketing(req,res,handler) {
+  res.status=function(status){this.statusCode=status;return this;};
+  res.json=function(value){this.setHeader('Content-Type','application/json; charset=utf-8');this.end(JSON.stringify(value));return this;};
+  await handler(req,res);
+}
 async function serveApi(req, res, url, handler = roomHandler) {
   req.query = Object.fromEntries(url.searchParams.entries());
   // Vercel provides res.status().json(); preserve that interface here.
@@ -142,6 +149,8 @@ const server = http.createServer(async (req, res) => {
     }
     else if (url.pathname === '/api/pilehead') await serveApi(req, res, url);
     else if (url.pathname === '/api/growth') await serveApi(req, res, url, growthHandler);
+    else if (url.pathname === '/api/marketing-unsubscribe') await serveRawMarketing(req,res,marketingUnsubscribe);
+    else if (url.pathname === '/api/marketing-webhook') await serveRawMarketing(req,res,marketingWebhook);
     else if (url.pathname === '/api/player') await serveApi(req, res, url, playerHandler);
     else if (url.pathname === '/api/account') await serveApi(req, res, url, accountHandler);
     else if (url.pathname === '/api/account/callback') await serveApi(req, res, url, accountCallback);

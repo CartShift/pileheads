@@ -2,6 +2,9 @@
 
 const {WORKFLOWS}=require("./marketing-policy.cjs");
 const {marketingOperation}=require("./marketing-operations.cjs");
+const {dispatchAction}=require("./marketing-dispatch.cjs");
+const P=require("./marketing-provider.cjs");
+const {weeklyReport}=require("./marketing-report.cjs");
 const exact=(value,keys)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
 const response=(status,body)=>({status,body});
 const fail=(status,error)=>response(status,{ok:false,error});
@@ -13,8 +16,13 @@ async function marketingAdminAction(db,env,body){
   const enabled=env.PILEHEAD_MARKETING_PREVIEW_ENABLED==="1"&&!!env.PILEHEAD_GROWTH_DATABASE_URL&&/^[a-zA-Z0-9._-]{1,40}$/.test(env.PILEHEAD_GROWTH_NOTICE_VERSION||"");
   if(body?.action==="marketing_status"){
     if(!exact(body,["action"]))return fail(400,"invalid_request");
-    return response(200,{ok:true,previewEnabled:enabled,workspaceEnabled:env.PILEHEAD_MARKETING_WORKSPACE_ENABLED==="1"&&env.PILEHEAD_MARKETING_SCHEMA_READY==="1"&&!!env.PILEHEAD_GROWTH_DATABASE_URL,deliveryEnabled:false,
+    return response(200,{ok:true,previewEnabled:enabled,workspaceEnabled:env.PILEHEAD_MARKETING_WORKSPACE_ENABLED==="1"&&env.PILEHEAD_MARKETING_SCHEMA_READY==="1"&&!!env.PILEHEAD_GROWTH_DATABASE_URL,deliveryEnabled:P.emailConfigured(env),deliverySchemaReady:P.schemaReady(env),
       workflows:Object.entries(WORKFLOWS).map(([id,w])=>({id,channel:w.channel,purpose:w.purpose,state:w.deferred?"planned":enabled?"preview_only":"disabled"}))});
+  }
+  if(["marketing_delivery_status","marketing_dispatch_one","marketing_queue_delivery","marketing_buffer_draft"].includes(body?.action))return dispatchAction(db,env,body);
+  if(body?.action==="marketing_report"){
+    if(!exact(body,["action"]))return fail(400,"invalid_request");
+    return weeklyReport(db,env);
   }
   if(["marketing_list","marketing_create","marketing_approve","marketing_archive","marketing_enqueue","marketing_run"].includes(body?.action))return marketingOperation(db,env,body);
   if(!exact(body,["action","workflow"])||body.action!=="marketing_preview"||body.workflow!=="deck_update")return fail(400,"invalid_request");

@@ -2,6 +2,7 @@
 import {useState,useRef} from "react";
 import {MARKETING_SOURCES,MARKETING_MEDIUMS,MARKETING_CAMPAIGNS} from "../lib/marketing-links";
 import styles from "./marketing-workspace.module.css";
+import MarketingDelivery from "./marketing-delivery";
 type Campaign={id:string;workflow:"deck_update"|"social_post";title:string;content:string;source:string;medium:string;campaign:string;scheduled_for:string;state:"draft"|"approved"|"archived";url:string};
 type Job={id:string;campaign_revision:string;state:string;candidate_count:string|null;due_at:string};
 type Workspace={campaigns:Campaign[];jobs:Job[];limit:number};
@@ -11,7 +12,7 @@ async function request<T>(body:object):Promise<T>{
  const response=await fetch("/api/growth",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  const data=await response.json();if(!response.ok||data.ok!==true)throw Error("unavailable");return data as T;
 }
-export default function MarketingWorkspace({previewEnabled}:{previewEnabled:boolean}){
+export default function MarketingWorkspace({previewEnabled,deliverySchemaReady}:{previewEnabled:boolean;deliverySchemaReady:boolean}){
  const [workspace,setWorkspace]=useState<Workspace|null>(null);
  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const lock=useRef(false),revision=useRef<string|null>(null);
@@ -37,7 +38,7 @@ export default function MarketingWorkspace({previewEnabled}:{previewEnabled:bool
   catch{setMessage("Copy the displayed content and link manually.");}
  }
  return <div className={styles.workspace}>
-  <header><h3>Campaign studio</h3><p>Draft, approve, preview, and export. No automated external delivery.</p></header>
+  <header><h3>Campaign studio</h3><p>Draft, approve, preview, and export. Delivery is separately gated and only available for confirmed deck-update subscribers.</p></header>
   <div className={styles.actions}><button type="button" disabled={busy} onClick={()=>void act({action:"marketing_list"},"Workspace refreshed.")}>Load campaigns</button><button type="button" disabled={busy||!previewEnabled} onClick={()=>void act({action:"marketing_run"},"Due preview batch processed. No messages sent.")}>Run due previews</button></div>
   <form className={styles.form} onSubmit={create}>
    <fieldset disabled={busy}>
@@ -73,6 +74,7 @@ export default function MarketingWorkspace({previewEnabled}:{previewEnabled:bool
     </article>;
    })}
   </>}
+  {deliverySchemaReady&&<MarketingDelivery campaigns={workspace?.campaigns??[]} previews={workspace?.jobs??[]}/>}
   <p role="status" aria-live="polite">{message}</p>
  </div>;
 }

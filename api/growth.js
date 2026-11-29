@@ -4,6 +4,8 @@ const crypto=require("node:crypto");
 const {validateSubmission,emailAddress,summarizeRows}=require("../scripts/growth-core.cjs");
 const {funnelAction,funnelSummary}=require("../scripts/funnel-server.cjs");
 const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
+const MarketingProvider=require("../scripts/marketing-provider.cjs");
+const {removeByToken}=require("../scripts/marketing-dispatch.cjs");
 const hex=()=>crypto.randomBytes(32).toString("hex");
 const digest=value=>crypto.createHash("sha256").update(value).digest("hex");
 const token=value=>typeof value==="string"&&/^[a-f0-9]{64}$/.test(value);
@@ -74,6 +76,11 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(!raw||Buffer.byteLength(raw)>4096)return send(413,{ok:false,error:"too_large"});
         b=JSON.parse(raw);
       }catch{return send(400,{ok:false,error:"invalid_json"});}
+      if(b?.action==="waitlist_campaign_unsubscribe"){
+        if(!MarketingProvider.schemaReady(env))return send(503,{ok:false,error:"disabled"});
+        if(Object.keys(b).sort().join(",")!=="action,token"||!token(b.token))return send(400,{ok:false,error:"invalid_token"});
+        await removeByToken(db,b.token);return send(200,{ok:true});
+      }
       if(typeof b?.action==="string"&&b.action.startsWith("marketing_")){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
         const result=await marketingAdminAction(db,env,b);return send(result.status,result.body);
@@ -94,6 +101,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         const email=emailAddress(b.email);
         if(Object.keys(b).sort().join(",")!=="action,consent,email,noticeVersion"||!email||b.consent!==true||b.noticeVersion!==flags.noticeVersion)return send(400,{ok:false,error:"invalid_request"});
         if(!(await quota("waitlist",50)))return send(429,{ok:false,error:"try_later"});
+        if(MarketingProvider.schemaReady(env)&&(await db("SELECT 1 FROM pileheads_marketing_suppression WHERE email=$1",[email])).length)return send(202,{ok:true});
         const confirm=hex(),unsubscribe=hex(),hash=digest(confirm);
         const rows=await db("INSERT INTO pileheads_waitlist(email,confirm_hash,unsubscribe_hash,expires_at,notice_version) VALUES($1,$2,$3,now()+interval '24 hours',$4) ON CONFLICT(email) DO UPDATE SET confirm_hash=excluded.confirm_hash,unsubscribe_hash=excluded.unsubscribe_hash,requested_at=now(),expires_at=excluded.expires_at,notice_version=excluded.notice_version WHERE pileheads_waitlist.confirmed_at IS NULL AND pileheads_waitlist.requested_at<now()-interval '15 minutes' RETURNING email",[email,hash,digest(unsubscribe),flags.noticeVersion]);
         if(rows.length)try{await mail(env,email,confirm,unsubscribe);}catch{

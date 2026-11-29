@@ -1,9 +1,10 @@
 "use client";
 import {useState} from "react";
 import MarketingWorkspace from "./marketing-workspace";
+import MarketingWeeklyReport from "./marketing-weekly-report";
 import {marketingCampaignLink,MARKETING_SOURCES,MARKETING_MEDIUMS,MARKETING_CAMPAIGNS} from "../lib/marketing-links";
 
-type Status={ok:true;previewEnabled:boolean;workspaceEnabled:boolean;deliveryEnabled:false;workflows:{id:string;channel:string;purpose:string;state:string}[]};
+type Status={ok:true;previewEnabled:boolean;workspaceEnabled:boolean;deliveryEnabled:boolean;deliverySchemaReady:boolean;workflows:{id:string;channel:string;purpose:string;state:string}[]};
 type Preview={ok:true;candidateCount:number;limitations:string[]};
 async function request<T>(body:object):Promise<T>{
   const response=await fetch("/api/growth",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
@@ -31,17 +32,18 @@ export default function MarketingControl(){
   }
   return <section aria-labelledby="marketing-heading" style={{margin:"24px 0",border:"1px solid currentColor",borderRadius:12,padding:16,display:"grid",gap:12}}>
     <h2 id="marketing-heading" style={{margin:0}}>Marketing automation</h2>
-    <p style={{margin:0}}>Operator planning and audience preview. External delivery is not implemented or enabled.</p>
+    <p style={{margin:0}}>Operator planning, audience preview, approved campaigns and gated provider actions.</p>
     <div><button type="button" disabled={busy} onClick={()=>void load("status")}>Load automation status</button></div>
     {status&&<>
-      <p>Audience preview: {status.previewEnabled?"enabled":"disabled"} · External delivery: disabled</p>
+      <p>Audience preview: {status.previewEnabled?"enabled":"disabled"} · Deck email delivery: {status.deliveryEnabled?"enabled":"disabled"}</p>
       <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Workflow</th><th>Channel</th><th>State</th></tr></thead><tbody>
         {status.workflows.map(w=><tr key={w.id}><td>{w.id.replaceAll("_"," ")}</td><td>{w.channel}</td><td>{w.state.replaceAll("_"," ")}</td></tr>)}
       </tbody></table></div>
       <div><button type="button" disabled={busy||!status.previewEnabled} onClick={()=>void load("preview")}>Preview deck-update audience</button></div>
       {preview&&<div><strong>{preview.candidateCount} confirmed candidate requests</strong><ul>{preview.limitations.map(x=><li key={x}>{x}</li>)}</ul></div>}
     </>}
-    {status?.workspaceEnabled&&<MarketingWorkspace previewEnabled={status.previewEnabled}/>}
+    {status?.workspaceEnabled&&<MarketingWorkspace previewEnabled={status.previewEnabled} deliverySchemaReady={status.deliverySchemaReady}/>}
+    <MarketingWeeklyReport/>
     <h3 style={{margin:0}}>Campaign link builder</h3>
     <p style={{margin:0}}>Use existing approved attribution categories. No additional tracking or automatic publishing.</p>
     <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
