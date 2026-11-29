@@ -190,10 +190,12 @@ export default function GameTable() {
   const [nativeShareAvailable,setNativeShareAvailable]=useState(false);
   useEffect(()=>setNativeShareAvailable(typeof navigator.share==="function"),[]);
   const [reactionsOpen, setReactionsOpen] = useState(false);
+  const [muteReactions,setMuteReactions]=useState(false);
   const [reactionClock, setReactionClock] = useState(0);
   // Presentation preference is local-only; never part of multiplayer game state.
   useEffect(() => {
     try {
+      setMuteReactions(readPreference("stack-mute-reactions-v1")==="true");
       const value = readPreference("stack-motion-level-v1");
       if (value === "full" || value === "balanced" || value === "reduced")
         setMotionLevel(value);
@@ -203,6 +205,12 @@ export default function GameTable() {
     setMotionLevel(next);
     try { localStorage.setItem("stack-motion-level-v1", next); } catch {}
   };
+  const reactionSetting=<label className="rule-toggle">
+    <input type="checkbox" checked={muteReactions} onChange={event=>{
+      setMuteReactions(event.target.checked);writePreference("stack-mute-reactions-v1",String(event.target.checked));
+    }}/>
+    <span><strong>Mute opponent reactions</strong><small>Hide emoji reactions on this device. Your game and outgoing reactions are unaffected.</small></span>
+  </label>;
   const motionSetting = <label className="motion-setting">
     <strong>Motion & effects</strong>
     <select aria-label="Motion and effects" value={motionLevel}
@@ -619,12 +627,12 @@ export default function GameTable() {
   const me = mode === "local" ? 0 : room?.me ?? 0;
   const face = g?.blindReveal;
   const showFlip = !!face && face.expiresAt > Date.now();
-  const newestReactions = (g?.reactions || []).filter(r => Date.now() - r.at < 8000);
+  const newestReactions = muteReactions ? [] : (g?.reactions || []).filter(r => Date.now() - r.at < 8000);
   useEffect(() => {
     if (!newestReactions.length && !showFlip) return;
     const id = window.setTimeout(() => setReactionClock(n => n + 1), 1100);
     return () => clearTimeout(id);
-  }, [reactionClock, room?.game.reactions, face?.expiresAt, local?.moves, mode]);
+  }, [reactionClock, room?.game.reactions, face?.expiresAt, local?.moves, mode, muteReactions]);
   const reactionSymbols: Record<Reaction["kind"],string> = {
     fire: "🔥", wow: "😮", laugh: "😂", ouch: "😬", gg: "🏆"
   };
@@ -1001,6 +1009,7 @@ export default function GameTable() {
               every pile pickup burns the visible top card. Off by default.</small></span>
           </label>
           {motionSetting}
+          {reactionSetting}
           <FeedbackSettings feedback={feedback} />
            <PlaytestInsights insights={insights} />
            <FunnelConsent/>
@@ -1172,6 +1181,7 @@ export default function GameTable() {
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>}
           {motionSetting}
+          {mode==="online"&&reactionSetting}
           <FeedbackSettings feedback={feedback} />
            <PlaytestInsights insights={insights} />
            <FunnelConsent/>
