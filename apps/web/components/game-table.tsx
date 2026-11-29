@@ -89,6 +89,7 @@ const ROOM_ERRORS: Record<string,string> = {
   network_unavailable: "The game server is unreachable. Check your connection and try again.",
   request_timeout: "The game server is taking too long to respond. Refreshing is safe.",
   service_unavailable: "The game service is temporarily unavailable.",
+  new_rooms_paused: "New online rooms are temporarily limited. Try again shortly or play locally with bots.",
   online_not_configured: "Online play is not configured on the game server.",
   room_expired: "This room expired. Create a new one to play.",
   not_member: "This browser no longer owns a seat in this room.",

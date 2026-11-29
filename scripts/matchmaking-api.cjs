@@ -2,6 +2,7 @@
 // Invite-only pilot. Canonical production requires a separate explicit live flag.
 const crypto=require('node:crypto');
 const Runtime=require('./runtime-config.cjs');
+const {admission}=require('./admission-control.cjs');
 const {digest}=require('./account-store.cjs');
 const {configuration:accountConfiguration}=require('./account-api.cjs');
 const {createQueue,SQL:Q}=require('./matchmaking-queue.cjs');
@@ -53,7 +54,7 @@ async function body(req){
   const b=JSON.parse(raw);return valid(b)?b:null;
  }catch{return null}
 }
-function createService(query,c){
+function createService(query,c,gate=admission){
  // Restricted preview account set is checked both during claim and assignment.
  const claim=Q.claim.replaceAll('q.offer_id IS NULL','q.account_id=ANY($2::uuid[]) AND q.offer_id IS NULL').replace('candidate.account_id<>q.account_id','candidate.account_id=ANY($2::uuid[]) AND candidate.account_id<>q.account_id');
  const assign=A.assign.replace('WHERE o.id=$1::uuid','WHERE o.account_a=ANY($7::uuid[]) AND o.account_b=ANY($7::uuid[]) AND o.id=$1::uuid');
@@ -66,8 +67,8 @@ function createService(query,c){
   async status(raw){const status=await q.status(raw);if(status.state==='assigned'){const [r]=await query(terminalSQL,[digest(raw),status.offer]);return {...status,canRelease:r?.terminal===true,canRecover:r?.recoverable===true}}return status},
   async tick(raw){
    let s=await q.status(raw);
-   if(s.state==='waiting'){await q.claim();s=await q.status(raw)}
-   if(s.state==='ready'){await a.assign(s.offer);s=await q.status(raw)}
+   if(s.state==='waiting'&&!gate.paused()){await q.claim();s=await q.status(raw)}
+   if(s.state==='ready'){const result=await gate.run(()=>a.assign(s.offer));if(result.admitted)s=await q.status(raw)}
    if(s.state==='assigned'){await settle(raw,s.offer);const [r]=await query(terminalSQL,[digest(raw),s.offer]);return {...s,canRelease:r?.terminal===true,canRecover:r?.recoverable===true}}
    return s;
   },
@@ -78,7 +79,7 @@ function createService(query,c){
   async release(raw,offer){await settle(raw,offer);await a.release(raw,offer);return this.status(raw)}
  };
 }
-function createHandler(c,service){
+function createHandler(c,service,gate=admission){
  function reply(res,status,data){res.statusCode=status;res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(data))}
  return async function handler(req,res){
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return reply(res,405,{ok:false})}
@@ -92,6 +93,7 @@ function createHandler(c,service){
    if(!await service.quota(actor))return reply(res,429,{ok:false});
    if(req.method==='GET')return reply(res,200,{available:true,authorized:true,status:await service.status(raw)});
    const b=await body(req);if(!b)return reply(res,400,{ok:false});
+   if(b.action==='join'&&gate.paused()){res.setHeader('Retry-After','30');return reply(res,503,{ok:false,error:'new_rooms_paused'});}
    if(b.action==='recover'){
     const seat=await service.recover(raw);
     return seat?reply(res,200,{available:true,authorized:true,seat}):reply(res,409,{ok:false});

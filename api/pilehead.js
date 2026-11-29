@@ -11,6 +11,7 @@ const PrivateHistory=require('../scripts/private-history.cjs');
 const Progression=require('../scripts/player-progression.cjs');let client;
 function db(){if(!process.env.PILEHEAD_DATABASE_URL)throw error(503,'online_not_configured');return client||(client=require('@neondatabase/serverless').neon(process.env.PILEHEAD_DATABASE_URL))}
 const {metrics}=require('../scripts/runtime-metrics.cjs');
+const {admission}=require('../scripts/admission-control.cjs');
 const {performance}=require('node:perf_hooks');
 function query(s,args=[]){
  if(!metrics.enabled)return db().query(s,args);
@@ -312,7 +313,12 @@ module.exports=async function handler(req,res){const started=metrics.enabled?per
   let encoded;try{encoded=JSON.stringify(b)}catch{fail(400,'bad_json')}
   if(typeof encoded!=='string')fail(400,'bad_json');
   if(Buffer.byteLength(encoded)>4096)fail(413,'too_large');
-  db();const env=await Runtime.load();if(b.action==='create')return send(201,await create(req,b,env));if(b.action==='join')return send(201,await join(req,b,env));
+  if(b.action==='create'){
+   const result=await admission.run(async()=>{db();return create(req,b,await Runtime.load())});
+   if(!result.admitted){res.setHeader('Retry-After','30');return send(503,{ok:false,error:'new_rooms_paused'});}
+   return send(201,result.value);
+  }
+  db();const env=await Runtime.load();if(b.action==='join')return send(201,await join(req,b,env));
   requireSession(req);
   let {r,seat}=await loadAuthenticated(code(b.code),req);
   const settled=await settleDeadline(r,req);
@@ -353,7 +359,7 @@ module.exports=async function handler(req,res){const started=metrics.enabled?per
    return send(200,await view(r,seat,env));
   }
   return send(200,await mutation(r,seat,b,env))
- }catch(e){if(e.status)return send(e.status,{ok:false,error:e.code});if(e.code==='23505')return send(409,{ok:false,error:'room_conflict_retry'});
+ }catch(e){if(e.code==='PHL01'){res.setHeader('Retry-After','30');return send(503,{ok:false,error:'new_rooms_paused'});}if(e.status)return send(e.status,{ok:false,error:e.code});if(e.code==='23505')return send(409,{ok:false,error:'room_conflict_retry'});
   console.error('PILEHEAD backend request failed');return send(503,{ok:false,error:'service_unavailable'})}}
 
 module.exports.realtimeAuth=async function realtimeAuth(room,token){
