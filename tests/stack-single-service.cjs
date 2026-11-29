@@ -36,8 +36,8 @@ for (const asset of ["stack-home-faces-v2.webp","stack-home-box-v2.webp","stack-
 assert.ok(officialHome.includes("/stack-media/stack-home-box-web.webp"), "Homepage must use corrected packaging");
 assert.ok(officialHome.includes("/stack-media/stack-home-logo-web.webp"), "Homepage must use the source-derived logo");
 
-assert.ok(officialHome.includes("/stack-media/universe/character-three-chef.webp"), "Hero uses the curated canonical Chef mascot");
-for(const layer of ["environment","environment-mobile"]){const asset="/stack-media/pile-city/"+layer+".webp";assert.ok(officialHome.includes(asset),"Illustrated environment asset missing: "+layer);assert.equal(read(asset.slice(1)).toString("ascii",8,12),"WEBP");}
+assert.ok(officialHome.includes("/stack-media/pile-city/mascot-chef.webp"), "Hero uses the original RC3 Chef mascot");
+for(const layer of ["environment","environment-mobile","mascot-dj","mascot-chef","mascot-skater","mascot-hero","mascot-zen","mascot-ghost","mascot-burn"]){const asset="/stack-media/pile-city/"+layer+".webp";assert.ok(officialHome.includes(asset),"Illustrated environment asset missing: "+layer);assert.equal(read(asset.slice(1)).toString("ascii",8,12),"WEBP");}
 assert.equal(read("stack-media/stack-home-explorer-v2.webp").toString("ascii",8,12),"WEBP");
 
 for (const asset of ["stack-home-gameplay-rc3.webp","stack-home-gameplay-wide-rc3.webp","stack-home-gameplay-desktop-rc3.webp"]) { assert.equal(read("stack-media/"+asset).toString("ascii",8,12),"WEBP"); assert.ok(officialHome.includes("/stack-media/"+asset)); }
