@@ -50,7 +50,7 @@ async function waitReady(){
         event.userChoice=Promise.resolve({outcome:"dismissed"});
         window.dispatchEvent(event);
       });
-      await page.getByRole("link",{name:"Play free online",exact:true}).click();
+      await page.getByRole("link",{name:"Play now",exact:true}).click();
       await page.waitForURL("**/play");
       const install=page.getByRole("button",{name:"Install PILEHEADS",exact:true});
       await install.click();

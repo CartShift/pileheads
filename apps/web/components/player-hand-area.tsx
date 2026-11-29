@@ -19,8 +19,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   const [spread,setSpread]=useState(false);
   const expanded=spread && handCount>=9;
   useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
-  return <div className="player-zones">
-          <div className="zone-heading"><strong>YOUR FACE-UP CARDS</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
+  return <div className="player-zones" data-active-zone={stage}>
+          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
           <div className="faceup-row">
             {Array.from({ length: Math.max(current.up.length, current.downCount) }, (_, index) => {
               const upCard = current.up[index];
@@ -41,7 +41,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               </div>;
             })}
           </div>
-          <div className="zone-heading hand-heading"><strong>YOUR HAND · {current.handCount}</strong>
+          <div className="zone-heading hand-heading"><strong>In hand · {current.handCount}</strong>
             <span className="hand-utilities">
               {handCount>=9 && <button type="button" className="hand-tool" aria-label="Spread hand"
                 aria-pressed={expanded} onClick={()=>setSpread(value=>!value)}>{expanded?"Compact":"Spread"}</button>}
@@ -56,10 +56,10 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 </button>}
             </span></div>
           <div className={`hand-stage${expanded?" is-spread":""}`} ref={handStageRef}
-            role="group" aria-label={`Your hand, ${current.handCount} cards`}>
+            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} cards`}>
             <div className={`player-hand ${handCount ? expanded ? "is-spread" : "is-adaptive" : "is-empty"}`}
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
-              data-hand-columns={handColumns}>
+              data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>
               {handCards.map((card, index) =>
                 <PlayingCard key={card.id} card={card}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}

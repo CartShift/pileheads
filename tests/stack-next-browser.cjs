@@ -122,7 +122,8 @@ async function endgameSettingsAndBridge(browser) {
     await regular.getByRole("button",{name:/Start game/}).click();
     assert.equal((await readGame(regular)).endgameRule,"final-duel",
       "chosen Final Duel rule must be in actual local engine state");
-    await regular.getByRole("button",{name:"Settings"}).click();
+    await regular.locator(".arena-menu summary").click();
+    await regular.getByRole("button",{name:"Settings",exact:true}).click();
     const inMatch=regular.getByRole("dialog",{name:"Game settings"}).getByRole("checkbox",{name:/Final Duel/i});
     assert.equal(await inMatch.isChecked(),true);
     await inMatch.uncheck();
@@ -130,7 +131,8 @@ async function endgameSettingsAndBridge(browser) {
       "setup settings must update current match, not only future preference");
     await regular.getByRole("button",{name:"Back to table"}).click();
     await regular.getByRole("button",{name:"Start round"}).click();
-    await regular.getByRole("button",{name:"Settings"}).click();
+    await regular.locator(".arena-menu summary").click();
+    await regular.getByRole("button",{name:"Settings",exact:true}).click();
     assert.equal(await regular.getByRole("dialog",{name:"Game settings"})
       .getByRole("checkbox",{name:/Final Duel/i}).isDisabled(),true,"live round rules must be locked");
     await regular.reload();
@@ -146,11 +148,11 @@ async function sameOriginNavigation(browser) {
   const page = await context.newPage();
   try {
     await page.goto(WEB + "/stack", {waitUntil:"domcontentloaded"});
-    await page.getByRole("link",{name:"Play free online",exact:true}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.getByRole("button",{name:/Start game/}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/play","Next landing should lead to the real playable table");
     await page.getByRole("link", {name:"PILEHEADS home", exact:true}).click();
-    await page.getByRole("heading",{name:/ONE PILE\.\s*ONE LOSER\./}).waitFor();
+    await page.getByRole("heading",{name:/GOOD CARDS\.\s*BAD DECISIONS\./}).waitFor();
     assert.equal(new URL(page.url()).pathname,"/","logo returns to Next landing, not Classic redirect");
     assert.equal(await page.locator('a[href="/pilehead/index.html"]').count(),0);
     console.log("PASS one-server Next route transitions: /stack → /play → /");
@@ -206,6 +208,16 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".game-table-shell").evaluate(el =>
     getComputedStyle(el).getPropertyValue("--tabletop-skin-ready").trim()), "1",
     "comic tabletop skin must be loaded");
+  assert.equal(await page.locator(".game-table-shell").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-arena-ready").trim()),"1","Pile City arena skin must be loaded");
+  assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-arena-finish").trim()),"1","printed arena finish is applied");
+  assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-continuous-felt").trim()),"1","continuous physical felt is applied");
+  assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--arena-v2-ready").trim()),"1","structural arena scene active");
+  assert.equal(await page.locator(".arena-surface").count(),1,"single physical scene");
+  assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"active controls are inside the physical scene");
+  assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
+  assert.equal(await page.locator(".arena-menu summary").count(),1,"minimal HUD");
+  assert.equal(await page.locator(".table-center").evaluate(el=>getComputedStyle(el,"::before").backgroundImage),"none","center ring must be ink on the table, not a second panel");
+  assert.equal(await page.locator(".burn-mark svg").count(),1,"printed burn emblem remains decorative");
   assert.ok(geometry.scrollY <= 2, label+" must start at scroll zero");
   assert.ok(geometry.pageWidth <= geometry.width+2,label+" horizontal overflow");
   for(const key of ["pile","hand","actions","turn"]){
@@ -264,6 +276,17 @@ async function localScenarios(browser) {
       assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
+      const menu=page.locator(".arena-menu summary");
+      const menuCard=hand.first();
+      await menuCard.click();
+      await menu.click();
+      await page.keyboard.press("p");
+      assert.equal((await readGame(page)).moves,0,"open game menu suppresses gameplay hotkeys");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator(".arena-menu[open]").count(),0,"Escape closes game menu");
+      assert.equal(await menuCard.getAttribute("aria-pressed"),"true","closing menu preserves selection");
+      assert.equal(await menu.evaluate(el=>document.activeElement===el),true,"menu returns focus");
+      await menuCard.click();
       assert.equal(await page.locator('.player-hand .playing-card[data-availability="playable"]').count(), 3,
         "all opening hand cards are legal at an empty pile");
       assert.match(await hand.first().getAttribute("aria-description"), /legal play/);
@@ -351,7 +374,8 @@ async function localScenarios(browser) {
         await cancellable.click();
         assert.equal(await cancellable.getAttribute("aria-pressed"),"false");
       }
-      await page.getByRole("button", { name: "Rules" }).click();
+      await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Rules",exact:true}).click();
       await page.getByRole("dialog", { name: "PILEHEADS quick rules" }).waitFor();
       assert.ok(await page.getByText("Final Duel:", { exact: false }).count(), "rules explain duel");
       await page.getByRole("button", { name: "Back to table" }).click();
@@ -543,7 +567,9 @@ async function assertHeaderControlsDoNotOverlap(page,label) {
     return {header:box(header),controls:controls.map(box)};
   });
   const {header,controls}=geometry;
-  assert.ok(controls.length>=4,label+" expected game-header controls");
+  assert.ok(controls.length>=2,label+" expected compact game-header controls");
+  assert.equal(await page.locator(".arena-menu summary").count(),1,"compact game menu exists");
+  assert.equal(await page.locator(".arena-menu[open]").count(),0,"menu closed by default");
   for(const a of controls){
     assert.ok(a.left>=header.left-1&&a.right<=header.right+1,
       label+" header control exceeds available width: "+JSON.stringify(geometry));
@@ -631,6 +657,23 @@ async function seatLayoutScenarios(browser) {
       console.log("PASS Next local: " + players + " seats on 360px mobile without overflow");
     } finally {await context.close()}
   }
+
+  for(const players of [4,5]){
+    const context=await browser.newContext({viewport:{width:1280,height:800},reducedMotion:"reduce"});
+    try{
+      const page=await context.newPage();
+      await page.goto(WEB+"/play");
+      await page.getByRole("combobox",{name:"Players"}).selectOption(String(players));
+      await page.getByRole("button",{name:/Start game/}).click();
+      await page.getByRole("button",{name:"Start round"}).click();
+      await assertOrdinaryViewport(page,players+"-seat desktop play");
+      const seats=await page.locator(".opponent-seat").evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
+      const pile=await page.locator(".table-center").boundingBox();
+      assert.ok(seats[0].x+seats[0].w<=pile.x+2,"left player sits outside center cluster");
+      assert.ok(seats.at(-1).x>=pile.x+pile.width-2,"right player sits outside center cluster");
+      await page.screenshot({path:path.resolve(ROOT,"artifacts/next/arena-desktop-"+players+"-players.png"),fullPage:true,animations:"disabled"});
+    }finally{await context.close()}
+  }
 }
 
 async function onlineScenarios(browser, server) {
@@ -670,7 +713,8 @@ async function onlineScenarios(browser, server) {
     await guest.getByRole("button", { name: "Join" }).click();
     await guest.getByRole("button", { name: "I'm ready" }).waitFor();
     // Settings are server-owned, host-only during setup, and off by default.
-    await host.getByRole("button", { name: "Settings" }).click();
+    await host.locator(".arena-menu summary").click();
+    await host.getByRole("button",{name:"Settings",exact:true}).click();
     const hostRule = host.getByRole("dialog", { name: "Game settings" }).getByRole("checkbox",{name:/Final Duel/i});
     assert.equal(await hostRule.isChecked(), false, "online Final Duel starts OFF");
     await hostRule.check();
@@ -680,7 +724,8 @@ async function onlineScenarios(browser, server) {
       const element = document.querySelector(".game-header");
       return !!element && !document.querySelector('[role="dialog"]');
     });
-    await guest.getByRole("button", { name: "Settings" }).click();
+    await guest.locator(".arena-menu summary").click();
+    await guest.getByRole("button",{name:"Settings",exact:true}).click();
     const guestRule = guest.getByRole("dialog", { name: "Game settings" }).getByRole("checkbox",{name:/Final Duel/i});
     await guest.waitForFunction(() => {
       const box = document.querySelector('.game-modal [type="checkbox"]');
@@ -688,11 +733,13 @@ async function onlineScenarios(browser, server) {
     }, null, { timeout: 14000 });
     await guest.getByRole("dialog", { name: "Game settings" })
       .getByRole("button", { name: "Back to table" }).click();
-    await host.getByRole("button", { name: "Settings" }).click();
+    await host.locator(".arena-menu summary").click();
+    await host.getByRole("button",{name:"Settings",exact:true}).click();
     await host.getByRole("dialog", { name: "Game settings" }).getByRole("checkbox",{name:/Final Duel/i}).uncheck();
     await host.getByRole("dialog", { name: "Game settings" })
       .getByRole("button", { name: "Back to table" }).click();
-    await guest.getByRole("button", { name: "Settings" }).click();
+    await guest.locator(".arena-menu summary").click();
+    await guest.getByRole("button",{name:"Settings",exact:true}).click();
     await guest.waitForFunction(() => {
       const box = document.querySelector('.game-modal [type="checkbox"]');
       return !!box && !box.checked && box.disabled;
@@ -782,6 +829,7 @@ async function onlineScenarios(browser, server) {
     await guest.getByRole("button", { name: "React fire" }).click();
     await host.locator(".opponent-seat .seat-reaction").first().waitFor({ timeout: 12000 });
     // Incoming reactions can be muted immediately, without a room mutation.
+    await host.locator(".arena-menu summary").click();
     await host.getByRole("button",{name:"Settings",exact:true}).click();
     const mute=host.getByRole("checkbox",{name:/Mute opponent reactions/});
     await mute.check();
@@ -879,7 +927,8 @@ async function onlineScenarios(browser, server) {
     await host.getByRole("button", { name: "I'm ready" }).waitFor({ timeout: 15000 });
     assert.equal(new URL(host.url()).searchParams.get("room"), code,
       "rematch must preserve private room identity");
-    await host.getByRole("button", { name: "Settings" }).click();
+    await host.locator(".arena-menu summary").click();
+    await host.getByRole("button",{name:"Settings",exact:true}).click();
     assert.equal(await host.getByRole("dialog", { name: "Game settings" })
       .getByRole("checkbox",{name:/Final Duel/i}).isChecked(), false,
       "room rematch must preserve the authoritative Classic rule");
@@ -1007,7 +1056,8 @@ async function specialMoveDrillsScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     const original=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
-    await page.getByRole("button",{name:"Leave table"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
     for(const [id,action] of [["snap","SNAP"],["slam","SLAM"],["counter","Counter DUMP"]]){
       await page.getByText("Practice a special move",{exact:true}).click();
       await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);
@@ -1020,7 +1070,8 @@ async function specialMoveDrillsScenario(browser) {
       assert.equal(await button.isEnabled(),true,"initial drill action waits for learner");
       await button.click();
       await page.waitForFunction(()=>document.querySelector(".move-story-overlay")!==null);
-      await page.getByRole("button",{name:"Leave table"}).click();
+      await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
       assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original,
         "practice drills never overwrite saved games");
     }
@@ -1082,7 +1133,8 @@ async function playtestInsightsScenario(browser) {
     await page.getByRole("button",{name:"Learn with a bot"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
-    await page.getByRole("button",{name:"Settings"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
     dialog = page.getByRole("dialog",{name:"Game settings"});
     await dialog.getByText("Local: 0 of 1 started rounds completed. Online: 0 of 0 started rounds completed.").waitFor();
     await dialog.getByLabel("How fun was the game?").selectOption("5");
@@ -1133,14 +1185,15 @@ async function consentedFunnelScenario(browser) {
     assert.equal(start.action,"funnel_start");assert.equal(start.entry,"home");
     assert.deepEqual(start.attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
     assert.ok(!JSON.stringify(start).includes("PRIVATE"));
-    await page.getByRole("link",{name:/Play free online/}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).waitFor();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
     for(let i=0;i<80&&!posts.some(p=>p.event==="first_started");i++)await sleep(100);
     assert.deepEqual(posts.filter(p=>p.action==="funnel_event").map(p=>p.event),["play_opened","first_started"]);
     assert.ok(posts.every(p=>p.id===start.id&&p.token===start.token),"session is consistent across navigation");
-    await page.getByRole("button",{name:"Settings"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
     const settings=page.getByRole("dialog",{name:"Game settings"});
     await settings.getByRole("button",{name:"Stop and remove session data"}).click();
     await settings.getByText("Measurement stopped and session removal requested.",{exact:true}).waitFor();
@@ -1169,7 +1222,8 @@ async function roundChoreographyScenario(browser) {
     await page.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"resume is silent");
     await page.emulateMedia({reducedMotion:"reduce"});
-    await page.getByRole("button",{name:"Leave table"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses deal");
     await page.getByRole("button",{name:"Start round"}).click();
@@ -1199,7 +1253,12 @@ async function guidedPracticeScenario(browser) {
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.getByRole("button",{name:"Hide tips"}).click();
     assert.equal(await page.getByRole("complementary",{name:"Learning coach"}).count(),0);
-    await page.getByRole("button",{name:"Settings"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Show tips",exact:true}).click();
+    await page.getByRole("complementary",{name:"Learning coach"}).waitFor();
+    await page.getByRole("button",{name:"Hide tips"}).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
     await page.getByRole("checkbox",{name:/Practice tips/}).check();
     await page.getByRole("button",{name:"Back to table"}).click();
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
@@ -1504,7 +1563,8 @@ async function sharedMoveAnimationScenarios(browser) {
   assert.equal(style.caption,"1","reduced-motion users still see a readable action");
   assert.equal(await theater.getAttribute("data-motion"),"balanced");
   console.log("PASS Next reduced motion: public action stays readable without animated flights");
-  await page.getByRole("button",{name:"Settings"}).click();
+  await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
   await page.getByRole("combobox",{name:"Motion and effects"}).selectOption("reduced");
   assert.equal(await page.evaluate(() => localStorage.getItem("stack-motion-level-v1")),"reduced");
   await page.getByRole("button",{name:"Back to table"}).click();
@@ -1545,7 +1605,8 @@ async function abandonedRoomScenario(browser) {
     await page.locator(".player-hand .card-hit").first().click();
     await page.getByRole("button", { name: /Play cards/ }).click();
     await moveHeld;
-    await page.getByRole("button", { name: "Leave table" }).click();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
     await page.getByRole("button", { name: "Learn with a bot" }).click();
     await page.getByRole("heading", { name: "Choose your opening cards" }).waitFor();
     releaseMove();
@@ -1805,7 +1866,8 @@ async function privateTournament(browser,server){
   await page.getByRole("button",{name:"I'm ready"}).click();
   await page.getByRole("button",{name:"Start round"}).click();
   await page.locator('.game-table-shell[data-phase="play"]').waitFor();
-  await page.getByRole("button",{name:"Settings"}).click();
+  await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
   await page.getByText("Withdraw from tournament",{exact:true}).click();
   await page.getByRole("button",{name:"Confirm withdrawal"}).click();
   await page.getByRole("heading",{name:/Table\s*closed\./i}).waitFor();
@@ -1823,7 +1885,21 @@ async function publicLaunch(browser){
   const page=await context.newPage();
   try{
     await page.goto(WEB+"/");
-    assert.match(await page.locator("h1").innerText(),/ONE PILE\.[\s\S]*ONE LOSER\./i);
+    assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.[\s\S]*BAD DECISIONS\./i);
+    const stage = page.getByTestId("pile-city-stage");
+    assert.equal(await stage.count(),1,"layered scene is the homepage hero");
+    for (const layer of ["environment","lighting","characters","cards","effects"]) {
+      assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
+    }
+    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play");
+    assert.equal(await stage.getByRole("link",{name:"How to play",exact:true}).getAttribute("href"),"/how-to-play");
+    assert.equal(await stage.getByRole("checkbox",{name:"Pause scene motion"}).count(),0,"motion control hidden under reduced motion");
+    assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(node=>getComputedStyle(node).animationName==="none")),"reduced motion disables all scene animation");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"layered mobile homepage does not overflow");
+    const art = await stage.locator("img").evaluateAll(async images=>{await Promise.all(images.map(img=>img.decode()));return images.every(img=>img.naturalWidth>0)});
+    assert.ok(art,"scene uses loadable original assets");
+    const sceneAsset = await page.request.get(WEB+"/stack-media/pile-city/environment.webp");
+    assert.equal(sceneAsset.status(),200,"environment asset served by integrated deployment");
     for(const route of ["/how-to-play","/deck","/strategy","/guides/shithead-vs-pileheads"]){
       const response=await page.goto(WEB+route);
       assert.equal(response.status(),200);
@@ -1869,11 +1945,13 @@ async function unifiedNavigationScenario(browser) {
         await page.goto(WEB+route);
         const nav=page.getByRole("navigation",{name:"Main navigation"});
         assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),["Play online","Quick Play","How to play","The deck","Shop","Profile"]);
+        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","Quick Play","How to play","The deck","Shop","Profile"]);
         assert.equal(await nav.locator('[aria-current="page"]').count(),1);
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
+        if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
+        if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
       await page.goto(WEB+"/play");
       const preview=page.getByRole("region",{name:"Find an online opponent"});
@@ -1888,7 +1966,8 @@ async function unifiedNavigationScenario(browser) {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"deck updates fits "+width);
       await page.goto(WEB+"/play");
       await page.getByRole("button",{name:"Learn with a bot"}).click();
-      await page.getByRole("button",{name:"Rules",exact:true}).click();
+      await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Rules",exact:true}).click();
       const dialog=page.getByRole("dialog",{name:"PILEHEADS quick rules"});
       assert.equal(await dialog.count(),1);
       assert.ok(await dialog.evaluate(el=>getComputedStyle(el).fontFamily.includes("system-ui")),"shared body typography");

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 850" fill="none">
+<!-- Original vector scenery, independent of the official card art. -->
+<defs>
+ <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#16292a" opacity=".21"/></pattern>
+ <pattern id="pavers" width="100" height="46" patternUnits="userSpaceOnUse"><path d="M0 0H100M0 46H100M0 0V46M50 0V23M50 23H100" stroke="#99734e" stroke-width="1.3" opacity=".35"/></pattern>
+ <g id="window"><path d="M0 45V15Q0 0 15 0T30 15V45Z" fill="#296b72" stroke="#203132" stroke-width="4"/><path d="M15 3V43M2 23H28" stroke="#ecd29b" stroke-width="3"/></g>
+ <g id="palm"><path d="M0 110Q18 52 8 0" stroke="#342e26" stroke-width="13"/><path d="M0 110Q18 52 8 0" stroke="#b48548" stroke-width="7"/><path d="M8 3Q-34-33-76-3Q-22-9 5 9Q-41 3-53 40Q-20 18 10 10Q53-19 91 5Q43 1 11 15Q52 19 63 48Q24 29 11 12Q12-23 42-46Q35-7 8 3Z" fill="#40735a" stroke="#263b32" stroke-width="4" stroke-linejoin="round"/></g>
+ <g id="lamp"><path d="M0 0V157M-15 157H15" stroke="#273332" stroke-width="8" stroke-linecap="round"/><path d="M-19 0H19L12 36H-12Z" fill="#f3c94b" stroke="#273332" stroke-width="4"/><path d="M-24 0 0-17 24 0Z" fill="#273332"/></g>
+</defs>
+<path d="M0 430Q175 389 310 446L450 494 1150 494Q1370 398 1600 420V850H0Z" fill="#d0a570" stroke="#283734" stroke-width="5"/>
+<path d="M0 430Q175 389 310 446L450 494 1150 494Q1370 398 1600 420V850H0Z" fill="url(#pavers)"/>
+<path d="M0 560Q320 500 520 520M1600 560Q1280 500 1080 520M0 700Q330 625 500 619M1600 700Q1270 625 1100 619" stroke="#a58257" stroke-width="3"/>
+<!-- Record-shop silhouette -->
+<path d="M0 246 176 195 350 241V570H0Z" fill="#d4ab73" stroke="#253231" stroke-width="6"/>
+<path d="M0 246 176 195 350 241 346 270 176 229 0 277Z" fill="#b84831" stroke="#253231" stroke-width="5"/>
+<path d="M20 281H329V379H20Z" fill="#ebc885" stroke="#253231" stroke-width="5"/>
+<use href="#window" x="48" y="306"/><use href="#window" x="110" y="306"/><use href="#window" x="238" y="306"/><use href="#window" x="290" y="306"/>
+<circle cx="188" cy="337" r="44" fill="#203132" stroke="#f2d89e" stroke-width="6"/><circle cx="188" cy="337" r="29" stroke="#547979" stroke-width="2"/><circle cx="188" cy="337" r="12" fill="#dfb63e"/><circle cx="188" cy="337" r="4" fill="#203132"/>
+<path d="M14 381H337L355 423H0Z" fill="#f4dcaa" stroke="#273332" stroke-width="4"/>
+<path d="M14 381H56L42 423H0ZM98 381H140L134 423H88ZM182 381H224L232 423H184ZM266 381H308L336 423H280Z" fill="#c24c35" stroke="#273332" stroke-width="2"/>
+<path d="M25 438H130V547H25ZM215 438H327V547H215Z" fill="#2a6267" stroke="#273332" stroke-width="5"/>
+<path d="M149 570V440H194V570" fill="#926c44" stroke="#273332" stroke-width="5"/>
+<!-- Town hall and clock tower -->
+<path d="M263 291 374 228 486 291V474H263Z" fill="#efd29a" stroke="#273332" stroke-width="5"/><path d="m250 292 124-81 125 81Z" fill="#b64d34" stroke="#273332" stroke-width="5"/>
+<path d="M337 230V135H411V230" fill="#edce8f" stroke="#273332" stroke-width="5"/><path d="m324 137 50-54 50 54Z" fill="#bd5138" stroke="#273332" stroke-width="5"/>
+<circle cx="374" cy="168" r="23" fill="#f5e5bb" stroke="#273332" stroke-width="4"/><path d="M374 151V168L387 177" stroke="#273332" stroke-width="3"/>
+<path d="M374 83V51l43 11-43 13" fill="#cf4835" stroke="#273332" stroke-width="3"/>
+<path d="M277 302H471M278 465H471" stroke="#273332" stroke-width="5"/><use href="#window" x="289" y="325"/><use href="#window" x="429" y="325"/><path d="M352 474V379Q374 349 396 379V474Z" fill="#477674" stroke="#273332" stroke-width="4"/>
+<!-- Diner and skate ramp -->
+<path d="M1233 269 1393 234 1600 269V534H1233Z" fill="#e1b977" stroke="#273332" stroke-width="6"/>
+<path d="M1218 272 1393 211 1600 250V284L1393 246 1222 302Z" fill="#2a7776" stroke="#273332" stroke-width="5"/>
+<path d="M1250 304H1600V378H1250Z" fill="#eacb91" stroke="#273332" stroke-width="5"/>
+<use href="#window" x="1283" y="318"/><use href="#window" x="1355" y="318"/><use href="#window" x="1500" y="318"/><use href="#window" x="1565" y="318"/>
+<path d="M1247 386H1600V428H1233Z" fill="#d14f37" stroke="#273332" stroke-width="5"/><path d="M1278 386h32v42h-32ZM1355 386h32v42h-32ZM1432 386h32v42h-32ZM1509 386h32v42h-32ZM1586 386h14v42h-14Z" fill="#f6dfa9"/>
+<path d="M1262 444H1400V532H1262ZM1461 444H1585V532H1461Z" fill="#376b70" stroke="#273332" stroke-width="4"/>
+<path d="M1600 498H1455Q1415 632 1265 638H1174V706H1600Z" fill="#bd8053" stroke="#273332" stroke-width="6"/><path d="M1600 510H1469Q1420 648 1265 652H1174" stroke="#f1ca8c" stroke-width="6"/>
+<path d="M1470 577 1502 550 1497 581 1529 567 1516 596 1470 605Z" stroke="#b54735" stroke-width="5" stroke-linejoin="round"/>
+<use href="#palm" x="92" y="178"/><use href="#palm" x="1540" y="200"/><use href="#lamp" x="298" y="461"/><use href="#lamp" x="1300" y="446"/>
+<!-- Fountain behind the foreground table -->
+<ellipse cx="800" cy="604" rx="206" ry="48" fill="#b28b5b" stroke="#293b36" stroke-width="5"/><ellipse cx="800" cy="591" rx="185" ry="35" fill="#5d9693" stroke="#293b36" stroke-width="5"/>
+<path d="M754 587 767 546H833L846 587Z" fill="#c6a56c" stroke="#293b36" stroke-width="4"/><path d="M800 542Q763 495 726 570M800 542Q837 495 874 570" stroke="#f8ecd0" stroke-width="4" stroke-linecap="round"/>
+<path d="M0 0H1600V850H0Z" fill="url(#dots)" opacity=".55"/>
+</svg>

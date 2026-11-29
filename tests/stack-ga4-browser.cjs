@@ -55,7 +55,7 @@ const ID="G-CITEST0001";
     assert.ok(!(JSON.stringify(await events())).includes("synthetic-private"));
     // Prevent this particular navigation after the capture listener fires;
     // a separate private-page load below verifies the exclusion.
-    const cta=page.getByRole("link",{name:"Play free online",exact:true});
+    const cta=page.getByRole("link",{name:"Play now",exact:true});
     await cta.evaluate(a=>a.addEventListener("click",e=>e.preventDefault(),{once:true}));
     await cta.click();
     assert.ok((await events()).some(e=>e[0]==="event"&&e[1]==="play_cta_click"));

@@ -267,6 +267,7 @@ async function main(){
     await page.getByRole('textbox',{name:'Your name'}).fill('History player');
     await page.getByRole('button',{name:/Create a room/}).click();
     await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
+    await page.locator('.arena-menu summary').click();
     await page.getByRole('button',{name:'Settings',exact:true}).click();
     const modal=page.getByRole('dialog',{name:'Game settings'});
     const consent=modal.getByRole('region',{name:'Private round history'});
@@ -275,6 +276,7 @@ async function main(){
     await consent.getByRole('button',{name:'Save this round',exact:true}).click();
     await consent.getByText('This round is selected for your private history.').waitFor();
     await modal.getByRole('button',{name:'Back to table'}).click();
+    await page.locator('.arena-menu summary').click();
     await page.getByRole('button',{name:'Settings',exact:true}).click();
     await consent.getByRole('button',{name:'Do not save this round'}).click();
     await consent.getByText('This round is not selected for your account.').waitFor();

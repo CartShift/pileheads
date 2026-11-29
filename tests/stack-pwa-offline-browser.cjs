@@ -50,6 +50,7 @@ function shortRound(){
 }
 async function completeOfflineRound(page){
   const {initial,steps}=shortRound();
+  await page.locator(".arena-menu summary").click();
   await page.getByRole("button",{name:"Leave table",exact:true}).click();
   await page.locator(".stack-lobby").waitFor();
   await page.evaluate(({key,game})=>localStorage.setItem(key,JSON.stringify({version:1,game})),{key:SAVE,game:initial});
@@ -117,6 +118,7 @@ async function waitReady(){
       });
       assert(cached.some(url=>new URL(url).pathname==="/play"));
       assert(cached.some(url=>new URL(url).pathname.startsWith("/_next/static/")));
+      for(const asset of ["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
       assert(!cached.some(url=>/\/api\/|\/profile(?:\?|$)|[?&](?:room|token)=/.test(url)));
       await page.reload();
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -129,6 +131,10 @@ async function waitReady(){
       await page.getByRole("button",{name:"Learn with a bot"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:10000});
+      fs.mkdirSync(path.join(ROOT,"artifacts/next"),{recursive:true});
+      await page.evaluate(()=>document.fonts.ready);
+      await page.screenshot({path:path.join(ROOT,"artifacts/next/arena-offline-mobile.png"),fullPage:true,animations:"disabled"});
+      assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"offline arena includes contextual actions");
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
       await page.getByRole("button",{name:/Play cards/}).click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);

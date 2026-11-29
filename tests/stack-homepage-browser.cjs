@@ -11,9 +11,14 @@ const PORT = 44292;
 const BASE = "http://127.0.0.1:" + PORT;
 const ARTIFACTS = path.resolve(process.env.STACK_HOMEPAGE_ARTIFACTS || path.join(ROOT,"artifacts","website"));
 const assets = ["faces-v2","box-v2","back-v2","logo-v2","explorer-v2","gameplay-rc3","gameplay-wide-rc3","gameplay-desktop-rc3","sunset","box-side-v2","box-top-v2","burn-beach","faces-web-desktop","faces-web-mobile","logo-web","box-web","explorer-web-desktop","explorer-web-mobile","back-web"].map(x=>"/stack-media/stack-home-"+x+".webp");
-async function waitReady(){
-  for(let i=0;i<100;i++){try{if((await fetch(BASE+"/livez")).ok)return}catch{} await new Promise(r=>setTimeout(r,200))}
-  throw Error("Integrated server did not become ready");
+async function waitReady(server,getLogs){
+  const deadline=Date.now()+60000;
+  while(Date.now()<deadline){
+    if(server.exitCode!==null||server.signalCode!==null)throw Error("Integrated server exited: "+getLogs());
+    try{if((await fetch(BASE+"/livez",{signal:AbortSignal.timeout(1500)})).ok)return}catch{}
+    await new Promise(r=>setTimeout(r,200));
+  }
+  throw Error("Integrated server did not become ready: "+getLogs());
 }
 async function check(browser,width,height){
   const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:width<=600,hasTouch:width<=600,reducedMotion:"reduce"});
@@ -22,7 +27,7 @@ async function check(browser,width,height){
     const response=await page.goto(BASE+"/stack",{waitUntil:"networkidle"});assert.equal(response.status(),200);
     await page.getByTestId("official-home").waitFor();
     assert.equal(await page.locator("h1").count(),1);
-    assert.match(await page.locator("h1").innerText(),/ONE PILE\.\s*ONE LOSER\./);
+    assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.\s*BAD DECISIONS\./);
     for(const selector of ["#main-content","#the-deck","#how-to-play","#physical","footer"]) assert.equal(await page.locator(selector).count(),1,selector);
     for(const asset of assets){const r=await page.request.get(BASE+asset);assert.equal(r.status(),200,asset);assert.equal((await r.body()).subarray(8,12).toString(),"WEBP",asset)}
     await page.evaluate(async()=>{await document.fonts.ready;for(const im of document.images){im.loading="eager";await im.decode()}});
@@ -30,8 +35,48 @@ async function check(browser,width,height){
     const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
-    const sprite=await page.locator("#main-content [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
+    const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
+    const stage=page.getByTestId("pile-city-stage");
+    for(const layer of ["environment","lighting","characters","cards","effects"]){
+      assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
+    }
+    for(const asset of ["plaza.svg","skyline.svg"]){
+      const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset);
+      assert.equal(res.status(),200,asset);
+      assert.match(res.headers()["content-type"],/svg/);
+    }
+    assert.equal(await stage.locator("[data-scene-character]").count(),7,"seven independent canonical mascot assets");
+    assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
+    const pauseBox=await pause.boundingBox();assert.ok(pauseBox&&pauseBox.width>=44&&pauseBox.height>=44&&pauseBox.width<=50,"compact accessible motion toggle");
+    await pause.check();
+    assert.ok(await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).animationPlayState==="paused")),"pause freezes all characters");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    for(const asset of ["environment","environment-mobile","mascot-dj","mascot-chef","mascot-skater","mascot-hero","mascot-zen","mascot-ghost","mascot-burn"]){
+      const res=await page.request.get(BASE+"/stack-media/pile-city/"+asset+".webp");
+      assert.equal(res.status(),200,asset);
+      assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
+    }
+    assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
+    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
+    assert.ok(navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation");
+    assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
+    const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
+    assert.ok(lowerButtons.length>=4&&lowerButtons.every(bg=>bg.includes("/pile-city/button-")),"illustrated CTA family continues below the hero");
+    assert.equal(await page.getByTestId("illustrated-benefits").locator("article").count(),3,"three original illustrated comic panels");
+    const moveHeading=page.locator("#moves-heading");
+    const movePaint=await moveHeading.evaluate(el=>({ink:getComputedStyle(el).color,paper:getComputedStyle(el.parentElement).backgroundColor,backdrop:getComputedStyle(el.parentElement).backgroundImage}));
+    assert.equal(movePaint.ink,"rgb(40, 35, 27)","move chapter has readable ink");
+    assert.equal(movePaint.paper,"rgba(0, 0, 0, 0)","editorial heading must not inherit masthead background");
+    assert.equal(movePaint.backdrop,"none","no dark masthead texture on editorial heading");
+    const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
+    assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
+    assert.ok(width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
+    for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
+    assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
+    assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
     const layout=await page.evaluate(()=>({
@@ -42,7 +87,7 @@ async function check(browser,width,height){
     assert.ok(layout.documentWidth<=layout.viewport+1,JSON.stringify(layout));
     assert.deepEqual(layout.broken,[]);
     assert.deepEqual(layout.buttons,[]);
-    const cta=page.getByRole("link",{name:"Play free online",exact:true});
+    const cta=page.getByRole("link",{name:"Play now",exact:true});
     assert.equal(await cta.getAttribute("href"),"/play");
     const rect=await cta.boundingBox();assert.ok(rect&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,"primary CTA must fit and be touch-friendly");
     for(const href of ["/play","/deck","/how-to-play","/privacy","/terms","/impressum"]){assert.ok(await page.locator('a[href="'+href+'"]').count(),href);assert.equal((await page.request.get(BASE+href)).status(),200,href)}
@@ -68,7 +113,7 @@ async function check(browser,width,height){
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
     assert.equal(await page.locator(".public-card").count(),17);
     await page.goto(BASE+"/stack");
-    await page.getByRole("link",{name:"Play free online",exact:true}).click();
+    await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");
     assert.deepEqual(errors,[],"client errors");
     console.log("PASS official homepage "+width+"px: layout, media, links, game navigation");
@@ -76,8 +121,10 @@ async function check(browser,width,height){
 }
 (async()=>{
   fs.mkdirSync(ARTIFACTS,{recursive:true});
-  const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:String(PORT)},stdio:"ignore"});
+  const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:String(PORT)},stdio:["ignore","pipe","pipe"]});
+  let serverLog="";
+  for(const stream of [server.stdout,server.stderr])stream.on("data",chunk=>{serverLog=(serverLog+chunk).slice(-6000)});
   let browser;
-  try{await waitReady();browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1440,900]])await check(browser,w,h)}
+  try{await waitReady(server,()=>serverLog);browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1440,900]])await check(browser,w,h)}
   finally{if(browser)await browser.close();server.kill("SIGTERM")}
 })().catch(e=>{console.error(e);process.exitCode=1});
