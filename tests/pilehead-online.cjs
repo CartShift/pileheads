@@ -92,6 +92,7 @@ async function query(sql,args=[]){
  if(sql.startsWith('UPDATE pilehead_members SET last_seen_at')){
   const [code,seat,away]=args,member=(members.get(code)||[]).find(m=>m.seat===seat);
   assert.ok(member,'presence writes require a joined player');
+  if(sql.includes("interval '4 seconds'")&&!member.is_away&&Date.now()-new Date(member.last_seen_at).getTime()<4000)return [];
   member.last_seen_at=new Date();member.is_away=away===true;return [];
  }
  if(sql.startsWith('SELECT seat FROM pilehead_members')&&sql.includes('token_hash')){legacyAuthReads++;return (members.get(args[0])||[]).filter(x=>x.token_hash===args[1]).map(m=>({seat:m.seat}));}
@@ -186,6 +187,14 @@ async function run(){
  assert.equal(heart.status,200);
  assert.equal(heart.data.members.find(m=>m.seat===1).presence,'online');
  assert.equal(rooms.get(code).revision,0);checks++;
+ const recentSeen=guestMember.last_seen_at;
+ const duplicateHeart=await request({action:'state',code,heartbeat:true},guestToken);
+ assert.equal(duplicateHeart.status,200);
+ assert.equal(guestMember.last_seen_at,recentSeen,'duplicate heartbeat must not write a recent online seat');
+ guestMember.is_away=true;
+ const resumeHeart=await request({action:'state',code,heartbeat:true},guestToken);
+ assert.equal(resumeHeart.data.members.find(m=>m.seat===1).presence,'online','away seat resumes immediately');
+ checks++;
  const beforeAuthReads=authenticatedReads;
  const state=await request({action:'state',code},guestToken);
  assert.equal(authenticatedReads-beforeAuthReads,1,'state loads room and seat in one query');

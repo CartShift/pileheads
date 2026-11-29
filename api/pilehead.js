@@ -341,7 +341,9 @@ module.exports=async function handler(req,res){const send=(status,data)=>{res.st
   }
   if(b.action==='react')return send(200,{ok:true,code:r.code,reaction:await realtimeReact(r.code,seat,b.kind)});
   if(b.action==='state'){
-   if(b.heartbeat===true)await query('UPDATE pilehead_members SET last_seen_at=now(),is_away=false WHERE code=$1 AND seat=$2',[r.code,seat]);
+   // Coalesce repeated heartbeats across tabs at the database boundary.
+   // Always restore an away seat immediately; normal 8s client cadence and 25s offline cutoff remain unchanged.
+   if(b.heartbeat===true)await query("UPDATE pilehead_members SET last_seen_at=now(),is_away=false WHERE code=$1 AND seat=$2 AND (is_away OR last_seen_at<=now()-interval '4 seconds')",[r.code,seat]);
    return send(200,await view(r,seat,env));
   }
   return send(200,await mutation(r,seat,b,env))

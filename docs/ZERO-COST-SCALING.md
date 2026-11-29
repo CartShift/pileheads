@@ -1,0 +1,35 @@
+# PILEHEADS — Zero-additional-cost scaling
+Status: implementation in progress; owner constraint: EUR 0 additional monthly spend until recurring real usage and explicit approval. This is a hard development constraint, not a promise of unlimited free production capacity.
+
+## Cost policy
+- Do not purchase services, upgrade plans, activate metered billing, add paid CI or change provider spending settings without explicit owner approval.
+- Do not run load tests against production, previews backed by shared databases, Neon, Vercel, or any internet endpoint. Heavy tests use loopback and disposable local PostgreSQL only. No production credentials.
+- Existing CI and preview builds can consume quota; check remaining allowances before opening heavy PRs or dispatching workflows. Stop rather than trigger paid overages. Do not equate public-repository CI with free third-party runners.
+- If the commercial use policy of a provider requires a paid plan, stop commercial activation on that provider until approved; traction does not override terms.
+- Record actual plan, quota, billing guard and observed usage before capacity claims. Alerts are not guaranteed hard caps.
+- Keep local single-player fully functional when multiplayer admission is restricted. Prefer preserving running games over new rooms when capacity is exhausted.
+- Paid infrastructure or migration requires a cost comparison, measured bottleneck, rollback plan and owner approval.
+
+## Baseline (main eaf5de3)
+Vercel static frontend and Node HTTP/WS functions in fra1; Neon-backed authoritative revisions. Older ARCHITECTURE.md describes the Render topology, which remains a compatible runtime, not the current canonical deployment. See MULTIPLAYER-LATENCY.md for 2026-11-28 production samples (20 sequential moves, not a load test).
+The hub caps connections at 200 per instance and room peers at 20; polls active rooms at 750 ms, idle at 2500 ms, checks scheduler every 250 ms, batches at most 100 room codes. HTTP state snapshots are seat-private. Cross-instance room copies may multiply polling work. Database heartbeat writes, rate-limit counters, JSONB room mutation and member lookups need measurement. Do not weaken privacy, CAS, deadlines, expiry, quotas, hidden-card handling or SNAP/SLAM ordering to save resources.
+
+## Offline analytical baseline
+Run `node scripts/scale-model.cjs` or `node scripts/scale-model.cjs '{"players":10000,"seats":4,"replicas":2,"activeFraction":0.5}'`. Run `node tests/pilehead-scale-model.cjs` for arithmetic regressions.
+Default: 4 human seats, one move per 10s, 4 peak hours/day, 30 days, all rooms active, one room copy, 8s heartbeat assumption, 4KiB snapshot assumption. At 10k CCU: 2500 rooms, 250 moves/s, ~3333 room checks/s, up to 1000 move-triggered snapshots/s, 50 instances minimum under the 200 connection cap if one socket/player. This is not a measured provider instance count. Batched SQL lower bound assumes full batches; upper bound assumes each check requires a query. Actual scheduler, distribution, client coalescing, deadline handling, reconnection, presence and traffic change the result. No currency estimate until observed resources and verified tariff.
+Measure cost per 1000 player-hours once actual usage is available.
+
+## Execution and release gates
+1. [x] Offline model and arithmetic regression; [ ] run against checked-out Node 24 repository and collect evidence.
+2. [ ] Instrument sampled aggregate counters: command/query count and duration, response bytes, active peers and rooms, revision lag, rate-limited/reconnect counts, DB time, event-loop lag and RSS. No tokens, cards, room codes or user IDs in logs; no paid telemetry.
+3. [ ] Local real WebSocket harness, then actual local PostgreSQL API load; 100/500/1k/5k/10k CCU only as local hardware permits; spike, soak, recovery, simultaneous SNAP/DUMP and reconnect. Record test hardware, durations, errors, p50/p95/p99, query and write counts; no production load.
+4. [ ] Reduce heartbeat write amplification and redundant snapshot reads; maintain seat presence transitions and 25s offline cutoff. Verify multi-tab, away, reconnect and expiry. Measure before/after rather than assuming savings.
+5. [ ] Prototype event transport locally behind a feature flag; evaluate transactional outbox / LISTEN-NOTIFY (direct session connection, not HTTP or transaction pool). Persist before notify; handle loss, duplication, reconnect and revision gap through bounded reconciliation. Do not activate a persistent cloud listener that prevents scale-to-zero without cost evidence. Preserve current transport fallback.
+6. [ ] Evaluate seat-private deltas only after payload measurement; versioned full snapshot recovery, no hidden-state broadcasting, compatibility with existing clients and PWA.
+7. [ ] Add admission control, bounded backpressure, reconnect jitter, circuit breaking; test overload without dropping committed moves. Keep local play available.
+8. [ ] Benchmark existing hosting vs local persistent Node and optional room-actor prototype; no paid trials or migration. Evaluate provider terms and realistic quota at recurring usage.
+9. [ ] Establish free-tier capacity and SLO evidence. Proposed EU warm targets p95 command <=200ms and opponent update <=350ms, error <=0.1%, headroom 30%; not demonstrated. Capacity threshold based on measurement, not guessed CCU.
+10. [ ] Owner-approved budget gate: recurring usage measured over at least 14 days (proposed observation window), sustained approaching quota/latency/error limits, alternatives compared, explicit approval. No automatic upgrades.
+
+## Rollback and scope
+No new runtime dependencies, DB schema, environment variables, credentials, deployment configuration or provider account changes for the initial model. The first heartbeat guard is independently revertible; full regression and local PostgreSQL semantics must be checked before release. Do not mark the overall roadmap complete based on a model or unit test.

@@ -71,7 +71,7 @@ async function query(sql,args=[]){
  if(sql.startsWith('SELECT seat FROM pilehead_members'))return(members.get(args[0])||[]).map(m=>({seat:m.seat}));
  if(sql.startsWith('UPDATE pilehead_members SET last_seen_at')){
   const [code,seat,away]=args,m=(members.get(code)||[]).find(x=>x.seat===seat);
-  if(m){m.last_seen_at=new Date();m.is_away=Boolean(away)}return[];
+  if(m){if(sql.includes("interval '4 seconds'")&&!m.is_away&&Date.now()-new Date(m.last_seen_at).getTime()<4000)return [];m.last_seen_at=new Date();m.is_away=Boolean(away)}return[];
  }
  if(sql.startsWith('UPDATE pilehead_rooms')&&sql.includes("state=jsonb_set(state,'{reactionEvents}'")){
   const [code,payload]=args,r=rooms.get(code);if(!r)return[];

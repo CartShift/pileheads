@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {estimate}=require('../scripts/scale-model.cjs');
+const a=estimate({players:10000});
+assert.equal(a.rooms,2500);
+assert.equal(a.minimumInstances,50);
+assert.equal(a.movesPerSecond,250);
+assert.equal(a.snapshotsPerSecond,1000);
+assert.ok(Math.abs(a.roomChecksPerSecond-3333.3333333333335)<1e-8);
+assert.equal(estimate({activeFraction:0}).movesPerSecond,0);
+assert.equal(estimate({replicas:2}).roomChecksPerSecond,2*estimate().roomChecksPerSecond);
+assert.equal(estimate({hoursPerDay:0}).monthly.playerHours,0);
+assert.throws(()=>estimate({seats:0}));
+assert.throws(()=>estimate({replicas:5,seats:4}));
+console.log('PASS offline scale model, scenarios and validation');
