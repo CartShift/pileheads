@@ -209,14 +209,17 @@ async function main(){
     await page.goto(base+'/quick-play');
     await page.getByText('Quick Play is not open yet.',{exact:false}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).count(),0);
-    let queueState={state:'idle'},queueActions=[];
+    let queueState={state:'idle'},queueActions=[],failJoinOnce=true;
     const ticket='4c0c6815-e56b-4e6f-a6e3-000000000001',offer='5c0c6815-e56b-4e6f-a6e3-000000000001';
     const expiresAt=new Date(Date.now()+60000).toISOString();
     await context.route('**/api/matchmaking',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
       const input=req.postDataJSON();queueActions.push(input.action);
-      if(input.action==='join')queueState={state:'waiting',ticket,expiresAt};
+      if(input.action==='join'){
+       queueState={state:'waiting',ticket,expiresAt};
+       if(failJoinOnce){failJoinOnce=false;return route.fulfill({status:503,body:'unknown outcome'})}
+      }
       if(input.action==='status'&&queueState.state==='waiting')queueState={state:'offered',offer,expiresAt,ownReady:false,rivalReady:true};
       if(input.action==='accept')queueState={state:'assigned',offer,canRelease:false};
       if(input.action==='cancel')queueState={state:'idle'};
@@ -227,6 +230,11 @@ async function main(){
     await page.reload();await page.getByRole('button',{name:'Find opponent'}).waitFor();
     assert.deepEqual(queueActions,[]);
     await page.getByRole('button',{name:'Find opponent'}).click();
+    await page.getByRole('alert').filter({hasText:'Could not confirm your request.'}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Find opponent'}).isDisabled(),true,'unknown outcome must not permit a second mutation');
+    await page.getByRole('button',{name:'Retry connection'}).click();
+    await page.getByRole('button',{name:'Cancel search'}).waitFor();
+    assert.deepEqual(queueActions,['join'],'retry is a read, not duplicate join');
     await page.getByRole('button',{name:'Cancel search'}).click();
     await page.getByRole('button',{name:'Find opponent'}).click();
     await page.getByRole('button',{name:'Accept match'}).waitFor();
