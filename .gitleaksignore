@@ -3,3 +3,5 @@ b69fcede271be888907a6d34f70ab200c3b9dd41:tests/stack-ga4-browser.cjs:generic-api
 
 # Historical Player HQ documentation: ordinary achievement/result styling prose, not a credential.
 03e8bd4908adf2552e63714d9af3425174c0e0fe:docs/PLAYER-HQ.md:generic-api-key:13
+# Same verified non-secret documentation line after squash merge of #240.
+3745347727e724634780d369dffb5266ebdb8b1e:docs/PLAYER-HQ.md:generic-api-key:13
