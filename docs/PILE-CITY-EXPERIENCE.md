@@ -70,3 +70,7 @@ No production merge until automated checks, browser screenshots and visual revie
 - Shared cream masthead and illustrated button frame family extend to lobby and profile; use warm paper game-mode tickets, official character artwork, and a distinct game-club composition. Quick Play stays restricted. Legal text unchanged, with readable paper presentation. Arena retains geometry, card state semantics and action timing while getting scoped felt/ink treatment.
 - Fix V8 44px checkbox assertion: a 44px outer box minus its 2px border on each side left only 40px for the native control. Use 48px outer rim, at least 44px native hit target.
 - Add actual 390px/1440px route screenshots and shared masthead assertions to the existing acceptance suite. No production merge until validation and visual review; signed-in, queue, error and legacy states still require dedicated captures.
+
+## V10 — Active table visual pass
+- User-provided V9 mobile screenshot showed a largely monochromatic, dashboard-like arena. Preserve existing layout and interaction semantics, but differentiate the felt, warm wood-tone rim, red center mat, paper coach strip and enabled action controls. Add inline decorative crown/flame emblems (no additional network requests).
+- Preserve all controls, card geometry, active and DUMP-target states, rules, motion, and offline behavior. No game-engine change. The existing viewport tests remain unchanged except for verifying the new arena and decorative emblem. Full acceptance and actual mobile/desktop captures are required before approving visual quality.
