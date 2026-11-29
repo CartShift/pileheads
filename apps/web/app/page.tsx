@@ -10,6 +10,7 @@ import UniverseIllustration from "../components/universe-illustration";
 import {FunnelConsent} from "../components/funnel-provider";
 import styles from "./official-home.module.css";
 import polish from "./homepage-refinement.module.css";
+import scene from "./pile-city-home.module.css";
 
 export const metadata = routeMetadata("/");
 
@@ -35,22 +36,26 @@ export default function HomePage() {
   return <main className={styles.home + " " + polish.refined} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
     <a href="#main-content" className={styles.skip}>Skip to content</a>
     <SiteHeader current="/" />
-    <section className={styles.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
-      <div className={styles.heroInner}>
-        <div className={styles.heroCopy + " " + polish.heroEditorial}>
-          <p className={styles.kicker}>The card game with character</p>
-          <h1 id="home-heading">ONE PILE.<br/><span className={polish.headlineLine}>ONE LOSER<span>.</span></span></h1>
-          <p className={styles.lead}>An illustrated card game for 2–5 players. Get rid of your cards, turn the tables on your friends and don’t be the Pilehead.</p>
-          <div className={styles.buttons + " " + polish.heroActions}><Button href="/play"><span aria-hidden="true">▶</span> Play free online</Button><Button href="#physical" kind="cream">Discover the deck <span aria-hidden="true">↘</span></Button></div>
-          <div className={styles.facts + " " + polish.heroFacts}><span>2–5 players</span><span>No download</span><span>No account</span></div>
+    <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
+      <div className={scene.stage} data-testid="pile-city-stage">
+        <div className={scene.clouds} aria-hidden="true" data-scene-layer="sky"><span className={scene.cloud}/><span className={scene.cloud}/></div>
+        <div className={scene.scenery} aria-hidden="true" data-scene-layer="city"/>
+        <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
+          <div className={scene.table} data-scene-layer="table"/>
+          <img className={scene.crew} src="/stack-media/universe/hero-game-night.webp" width={760} height={435} alt="" decoding="async" draggable={false}/>
+          <img className={scene.explorer} src="/stack-media/stack-home-explorer-web-desktop.webp" srcSet="/stack-media/stack-home-explorer-web-mobile.webp 360w, /stack-media/stack-home-explorer-web-desktop.webp 600w, /stack-media/stack-home-explorer-v2.webp 797w" sizes="(max-width: 600px) 33vw, 295px" width={797} height={1000} alt="" decoding="async" draggable={false}/>
+          <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/></div>
         </div>
-        <div className={styles.heroArt + " " + polish.heroComposition} aria-label="Illustrated PILEHEADS cards and deck" role="group">
-          <span className={styles.burst} aria-hidden="true"/><span className={polish.sunRays} aria-hidden="true"/><span className={polish.cloudLeft} aria-hidden="true"/><span className={polish.cloudRight} aria-hidden="true"/>
-          <Card name="BURN" className={styles.heroBurn}/><Card name="DUMP" className={styles.heroDump}/><Card name="GHOST" className={styles.heroGhost}/><Card name="RESET" className={styles.heroReset}/>
-          <img className={styles.explorer} src="/stack-media/stack-home-explorer-web-desktop.webp" srcSet="/stack-media/stack-home-explorer-web-mobile.webp 360w, /stack-media/stack-home-explorer-web-desktop.webp 600w, /stack-media/stack-home-explorer-v2.webp 797w" sizes="(max-width: 600px) 45vw, 310px" alt="" width={797} height={1000} fetchPriority="high"/><Card name="7" className={styles.heroSeven + " " + polish.heroRankSeven}/><Card name="3" className={polish.heroRankThree}/><Card name="2" className={styles.heroTwo + " " + polish.heroRankTwo}/>
-          <div className={styles.backStack + " " + polish.heroDeck} aria-hidden="true"/>
-          <span className={styles.artCaption}>MAKE YOUR MOVE!</span>
+        <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
+        <div className={scene.copy}>
+          <img className={scene.logo} src="/stack-media/stack-home-logo-web.webp" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
+          <p className={scene.tagline}>Good cards. Bad decisions.</p>
+          <h1 id="home-heading">ONE PILE.<br/>ONE LOSER.</h1>
+          <p className={scene.description}>An illustrated card game for 2–5 players. Get rid of your cards, turn the tables on your friends and don’t be the Pilehead.</p>
+          <div className={scene.actions}><Button href="/play">Play free online</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
+          <div className={scene.facts}><span>2–5 players</span><span>No download</span><span>No account</span></div>
         </div>
+        <label className={scene.motionControl}><input type="checkbox"/> Pause scene motion</label>
       </div>
     </section>
     <section className={styles.benefits + " " + polish.paperEdge} aria-labelledby="why-stack">
