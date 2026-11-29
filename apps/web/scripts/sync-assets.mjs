@@ -26,3 +26,22 @@ await import("./public-card-assets.mjs");
 await import("./pwa-icons.mjs");
 
 await import("./sync-seo.mjs");
+
+// Reference illustration fragments only: no logo, headline, CTA or navigation pixels.
+const sceneDir = path.resolve(base, "../public/stack-media/pile-city");
+await mkdir(sceneDir, {recursive:true});
+const {readFile} = await import("node:fs/promises");
+const sharp = (await import("sharp")).default;
+const referenceAtlas = Buffer.from((await readFile(path.resolve(base,"../artwork/pile-city-reference-atlas.webp.b64"),"utf8")).trim(),"base64");
+const tiles = {
+ west:[8,8,569,622], east:[585,8,536,580],
+ dj:[8,638,410,427], chef:[426,638,279,272],
+ skater:[713,638,327,323], burn:[1048,638,337,235],
+ "foliage-left":[8,1073,218,103], "foliage-right":[234,1073,103,219]
+};
+const atlasMeta=await sharp(referenceAtlas).metadata();
+if(atlasMeta.width!==1536||atlasMeta.height!==1300)throw Error("Unexpected Pile City art atlas dimensions");
+for (const [name,[left,top,width,height]] of Object.entries(tiles)){
+ await sharp(referenceAtlas).extract({left,top,width,height}).webp({quality:86,alphaQuality:95}).toFile(path.join(sceneDir,name+".webp"));
+}
+console.log("Prepared independent Pile City reference illustration layers");
