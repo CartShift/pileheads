@@ -71,7 +71,15 @@ function createService(query,c){
    if(s.state==='assigned'){await settle(raw,s.offer);const [r]=await query(terminalSQL,[digest(raw),s.offer]);return {...s,canRelease:r?.terminal===true,canRecover:r?.recoverable===true}}
    return s;
   },
-  async join(raw){await query(Q.expireOffers,[]);await query(Q.expireWaiting,[]);await q.join(raw);return this.tick(raw)},
+  async join(raw){
+   await query(Q.expireOffers,[]);await query(Q.expireWaiting,[]);
+   if(!await q.join(raw)&&(await q.status(raw)).state==='expired'){
+    // A bounded global sweep may leave this account's expired ticket behind.
+    // Recheck identity and expiry in SQL; never remove a live assignment.
+    await q.clearExpired(raw);await q.join(raw);
+   }
+   return this.tick(raw);
+  },
   async accept(raw,offer){await q.accept(raw,offer);return this.tick(raw)},
   async cancel(raw,b){await q.cancel(raw,b);return this.status(raw)},
   async recover(raw){await settle(raw);return a.recover(raw)},

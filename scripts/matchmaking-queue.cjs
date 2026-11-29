@@ -52,6 +52,13 @@ const SQL={
  cancelWaiting:`DELETE FROM pileheads_queue_tickets q USING pileheads_account_sessions s
  WHERE s.token_hash=$1 AND s.expires_at>now() AND q.account_id=s.account_id AND q.ticket_id=$2::uuid AND q.offer_id IS NULL
  RETURNING q.ticket_id`,
+ expireOwnOffer:`DELETE FROM pileheads_match_offers o USING pileheads_account_sessions s,pileheads_queue_tickets q
+ WHERE s.token_hash=$1 AND s.expires_at>now() AND q.account_id=s.account_id AND q.offer_id=o.id
+ AND s.account_id IN(o.account_a,o.account_b) AND o.room_code IS NULL AND o.expires_at<=now()
+ RETURNING o.id`,
+ expireOwnWaiting:`DELETE FROM pileheads_queue_tickets q USING pileheads_account_sessions s
+ WHERE s.token_hash=$1 AND s.expires_at>now() AND q.account_id=s.account_id AND q.offer_id IS NULL AND q.expires_at<=now()
+ RETURNING q.ticket_id`,
  expireOffers:`WITH candidates AS (SELECT id FROM pileheads_match_offers WHERE room_code IS NULL AND expires_at<=now() ORDER BY expires_at,id LIMIT 500),
  removed AS (DELETE FROM pileheads_match_offers o USING candidates c WHERE o.id=c.id AND o.room_code IS NULL AND o.expires_at<=now() RETURNING 1)
  SELECT count(*) AS deleted FROM removed`,
@@ -76,6 +83,9 @@ function createQueue(query){
  return {
   async join(raw){const key=digest(raw);if(!key)return false;return (await query(SQL.join,[key,randomUUID()])).length===1},
   async status(raw){const key=digest(raw);if(!key)return {state:'idle'};return publicStatus((await query(SQL.status,[key]))[0])},
+  async clearExpired(raw){const key=digest(raw);if(!key)return;
+   await query(SQL.expireOwnOffer,[key]);await query(SQL.expireOwnWaiting,[key]);
+  },
   async claim(){const row=(await query(SQL.claim,[randomUUID()]))[0];return Number(row?.paired)===2},
   async accept(raw,offer){const key=digest(raw);if(!key||!UUID.test(offer))return null;const [row]=await query(SQL.accept,[key,offer]);return row?{bothReady:row.both_ready===true}:null},
   async cancel(raw,{ticket,offer}){const key=digest(raw);if(!key||Boolean(ticket)===Boolean(offer)||!UUID.test(ticket||offer))return false;return (await query(offer?SQL.cancelOffer:SQL.cancelWaiting,[key,offer||ticket])).length===1}

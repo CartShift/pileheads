@@ -25,3 +25,6 @@ Server-only deadline policy for rooms created by public assignment. Private room
 
 ## Returning after an expired turn
 An authenticated Quick Play status POST checks only the caller's current assigned room, using database time and one revision CAS. Release and explicit seat recovery also settle that assignment when due. GET remains read-only; the visible assigned screen polls until terminal and then stops. No cron, anonymous sweep, fabricated win, XP, or rating. Unattended tables still settle only when an authenticated player returns; hard room expiry is separate. Concurrent valid moves can win CAS; status is read again instead of overwriting them.
+
+## Bounded rejoin recovery
+A join retains the existing bounded global expiry sweeps. If the caller still owns an expired ticket after those sweeps, the service makes one authenticated, expiry-guarded cleanup of that account's unassigned offer/ticket and retries insertion once. Active tickets, assigned rooms and other accounts' unrelated tickets are never cleared. This prevents a large expiry backlog from requiring repeated clicks. No migration, new service, cron or production flag changes. Exact PostgreSQL and service regression coverage are required before merge.

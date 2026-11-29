@@ -287,6 +287,20 @@ jobs:
             psql("UPDATE pileheads_queue_tickets SET joined_at=now()-interval '10 minutes',expires_at=now()-interval '1 minute';");
             assert.equal(psql(Q.SQL.expireWaiting+';',runtime),'1');
             assert.equal(count('pileheads_queue_tickets'),0);
+            // Scoped recovery: never remove somebody else's expired ticket or a live ticket.
+            assert.equal(qrun(Q.SQL.join,[keys[0],tid(0)]),tid(0));
+            assert.equal(qrun(Q.SQL.join,[keys[2],tid(2)]),tid(2));
+            assert.equal(qrun(Q.SQL.expireOwnWaiting,[keys[0]]),'','active own ticket survives');
+            psql("UPDATE pileheads_queue_tickets SET joined_at=now()-interval '10 minutes',expires_at=now()-interval '1 minute' WHERE account_id='"+ids[0]+"';");
+            assert.equal(qrun(Q.SQL.expireOwnWaiting,[keys[2]]),'','cannot delete another account ticket');
+            assert.equal(qrun(Q.SQL.expireOwnWaiting,[keys[0]]),tid(0));
+            assert.equal(qrun(Q.SQL.join,[keys[0],tid(0)]),tid(0));
+            assert.equal(qrun(Q.SQL.claim,[oid(0)]),'2');
+            assert.equal(qrun(Q.SQL.expireOwnOffer,[keys[0]]),'','active offer survives');
+            psql("UPDATE pileheads_match_offers SET created_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute' WHERE id='"+oid(0)+"';");
+            assert.equal(qrun(Q.SQL.expireOwnOffer,[keys[1]]),'','outsider cannot expire offer');
+            assert.equal(qrun(Q.SQL.expireOwnOffer,[keys[0]]),oid(0));
+            assert.equal(count('pileheads_queue_tickets'),0,'expired paired tickets cascade');
             console.log('PASS exact matchmaking queue SQL: authentication, blocks, concurrent claims, ready check, cancellation and expiry');
             assert.equal(qrun(Q.SQL.join,[keys[0],tid(0)]),tid(0));
             assert.equal(qrun(Q.SQL.join,[keys[2],tid(2)]),tid(2));
@@ -306,6 +320,8 @@ jobs:
             assert.ok(qrun(A.SQL.recover,[keys[0]]).includes('ASSIGN01'));
             assert.ok(qrun(A.SQL.recover,[keys[2]]).includes('ASSIGN01'));
             assert.equal(qrun(A.SQL.recover,[keys[1]]),'');
+            assert.equal(qrun(Q.SQL.expireOwnOffer,[keys[0]]),'','assigned offer cannot be cleared');
+            assert.equal(qrun(Q.SQL.expireOwnWaiting,[keys[0]]),'','assigned ticket cannot be cleared');
             assert.equal(qrun(Q.SQL.cancelOffer,[keys[0],oid(4)]),'','assigned offers cannot cancel');
             assert.equal(qrun(Q.SQL.accept,[keys[0],oid(4)]),'');
             assert.equal(qrun(A.SQL.release,[keys[0],oid(4)]),'','active room cannot release');
