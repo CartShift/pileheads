@@ -1,2 +1,5 @@
 b69fcede271be888907a6d34f70ab200c3b9dd41:tests/stack-ga4-browser.cjs:generic-api-key:10
 0e821dd4cd00583822331018288bd34bdf03f2d6:apps/web/components/google-analytics.tsx:generic-api-key:16
+
+# Historical Player HQ documentation: ordinary achievement/result styling prose, not a credential.
+03e8bd4908adf2552e63714d9af3425174c0e0fe:docs/PLAYER-HQ.md:generic-api-key:13

@@ -7,14 +7,15 @@ on:
         type: choice
         options: ['1', '20']
         default: '1'
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+# This writes a disposable room on the live site. Dispatch after verifying
+# the intended Vercel release; do not test unrelated PRs against production.
 permissions:
   contents: read
+concurrency:
+  group: pileheads-live-smoke
+  cancel-in-progress: false
 jobs:
   live-smoke:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'deploy/vercel-restore-20261126')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
