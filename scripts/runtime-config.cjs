@@ -19,7 +19,7 @@ function emailHash(email){return typeof email==='string'?crypto.createHash('sha2
 function deriveSeatKey(secret){if(typeof secret!=='string'||secret.length<32)return null;return Buffer.from(crypto.hkdfSync('sha256',Buffer.from(secret),Buffer.from('pileheads-runtime-v1'),Buffer.from('quick-play-seat-signing-v1'),32)).toString('base64url')}
 function disabledEnv(e){
  // Deliberately reconstruct, never inherit stale operational flags in production.
- return {VERCEL_ENV:e.VERCEL_ENV,PILEHEAD_DATABASE_URL:e.PILEHEAD_DATABASE_URL,PILEHEAD_PLAYER_DATABASE_URL:e.PILEHEAD_PLAYER_DATABASE_URL,PILEHEAD_GOOGLE_CLIENT_ID:e.PILEHEAD_GOOGLE_CLIENT_ID,PILEHEAD_GOOGLE_CLIENT_SECRET:e.PILEHEAD_GOOGLE_CLIENT_SECRET,PILEHEAD_ACCOUNT_FLOW_SECRET:e.PILEHEAD_ACCOUNT_FLOW_SECRET,PILEHEAD_PLAYER_ORIGIN:ORIGIN};
+ return {VERCEL_ENV:e.VERCEL_ENV,PILEHEAD_DATABASE_URL:e.PILEHEAD_DATABASE_URL,PILEHEAD_PLAYER_DATABASE_URL:e.PILEHEAD_PLAYER_DATABASE_URL,PILEHEAD_GOOGLE_CLIENT_ID:e.PILEHEAD_GOOGLE_CLIENT_ID,PILEHEAD_GOOGLE_CLIENT_SECRET:e.PILEHEAD_GOOGLE_CLIENT_SECRET,PILEHEAD_ACCOUNT_FLOW_SECRET:e.PILEHEAD_ACCOUNT_FLOW_SECRET,PILEHEAD_ADMIN_EMAILS:e.PILEHEAD_ADMIN_EMAILS,PILEHEAD_PLAYER_ORIGIN:ORIGIN};
 }
 function effective(e,room,player){
  const out=disabledEnv(e),flag=(k,on)=>{if(on)out[k]='1'};
