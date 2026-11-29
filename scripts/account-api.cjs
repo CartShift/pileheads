@@ -166,6 +166,7 @@ const handlers={
 async function authorizeAdmin(req){
  if(req.headers['sec-fetch-site']&&!['same-origin','none'].includes(req.headers['sec-fetch-site']))return false;
  const raw=Admin.cookie(req.headers.cookie,SESSION);
+ if(!raw||!Admin.cookie(req.headers.cookie,Admin.COOKIE))return false;
  const config=configuration(await Runtime.load());
  return (!req.headers.origin||req.headers.origin===config.origin)&&Admin.valid(config,req.headers.cookie,raw)&&Boolean(await store.find(raw));
 }

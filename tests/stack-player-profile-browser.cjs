@@ -20,6 +20,22 @@ async function main(){
   const inactiveCallback=await fetch(base+'/api/account/callback',{redirect:'manual'});assert.equal(inactiveCallback.status,303);assert.equal(inactiveCallback.headers.get('location'),'/profile?login=unavailable');
   browser=await chromium.launch({headless:true});
   const shots=path.join(root,'artifacts/next');fs.mkdirSync(shots,{recursive:true});
+  const staffContext=await browser.newContext({viewport:{width:390,height:844}});
+  try{
+   const page=await staffContext.newPage();let authorized=false;
+   await staffContext.route('**/api/account',route=>route.fulfill({json:{enabled:true,profile:{kind:'account',name:'Staff Test',deck:'refined',expiresAt:new Date(Date.now()+3600000).toISOString()},admin:authorized}}));
+   for(const route of ['/control-center','/growth','/commerce-admin']){
+    await page.goto(base+route);await page.getByText('An authorized Google account is required.').waitFor();
+    assert.equal(await page.getByRole('button',{name:'Load report'}).count(),0);
+    assert.equal(await page.getByRole('link',{name:'Open growth dashboard →'}).count(),0);
+   }
+   authorized=true;
+   await page.goto(base+'/control-center');await page.getByRole('heading',{name:'Control Center',exact:true}).waitFor();
+   await page.getByRole('link',{name:'Open growth dashboard →'}).click();await page.getByRole('button',{name:'Load report'}).waitFor();
+   assert.equal(await page.getByLabel('Operator token').count(),0);
+   authorized=false;await page.reload();await page.getByText('An authorized Google account is required.').waitFor();
+   console.log('PASS production admin UI: unauthorized routes, authorized Control Center and token-free Growth');
+  }finally{await staffContext.close();}
   for(const width of [320,360,390,768,1280]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
    try{

@@ -97,6 +97,12 @@ async function main(){
   assert.equal(summary.status,200);assert.equal(summary.value.waitlist.confirmed,1);
   assert.equal(summary.value.all.rounds.online.completed,1);
   assert.ok(!JSON.stringify(summary.value).includes("test@example.com"));
+  const beforeAdmin=calls.length;
+  const liveDenied=createHandler({env:{...env,VERCEL_ENV:"production"},db,mail,admin:async()=>false});
+  assert.equal((await req(liveDenied,{method:"GET",query:{summary:"1"},headers:{authorization:"Bearer "+env.PILEHEAD_GROWTH_OPERATOR_TOKEN}})).status,401);
+  assert.equal(calls.length,beforeAdmin,"denied admin must not query growth data");
+  const liveStaff=createHandler({env:{...env,VERCEL_ENV:"production",PILEHEAD_GROWTH_OPERATOR_TOKEN:undefined},db,mail,admin:async()=>true});
+  assert.equal((await req(liveStaff,{method:"GET",query:{summary:"1"}})).status,200);
   const stopped=createHandler({env:{...env,PILEHEAD_WAITLIST_ENABLED:"0"},db,mail});
   assert.equal((await req(stopped,{body:{action:"waitlist_unsubscribe",token:sent[0].unsubscribe}})).status,200);
   assert.equal(emails.size,0);
