@@ -56,7 +56,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 </button>}
             </span></div>
           <div className={`hand-stage${expanded?" is-spread":""}`} ref={handStageRef}
-            role="group" aria-label={`Your hand, ${current.handCount} cards`}>
+            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} cards`}>
             <div className={`player-hand ${handCount ? expanded ? "is-spread" : "is-adaptive" : "is-empty"}`}
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
               data-hand-columns={handColumns}>
