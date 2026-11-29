@@ -96,6 +96,21 @@
       "index": false,
       "follow": true,
       "canonical": "/impressum"
+    },
+    "/shop": {
+      "title": "Shop PILEHEADS – The Original Physical Deck",
+      "description": "Explore the original illustrated PILEHEADS card game in development. Physical deck sales are not open yet.",
+      "index": true
+    },
+    "/commerce-admin": {
+      "title": "Commerce sandbox | PILEHEADS",
+      "index": false,
+      "follow": false
+    },
+    "/control-center": {
+      "title": "Control Center | PILEHEADS",
+      "index": false,
+      "follow": false
     }
   }
 }
