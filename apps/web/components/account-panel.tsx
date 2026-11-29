@@ -6,8 +6,9 @@ import {ProfileEditor,ProfileLoading} from "./profile-hq-controls";
 import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
 import PlayerProgression from "./player-progression";
+import PlayerFriends from "./player-friends";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
-type Result={enabled:boolean;privacyUrl?:string|null;profile:Profile|null};
+type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
 async function request(action?:Action){
@@ -57,6 +58,7 @@ export default function AccountPanel(){
     <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
     <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
     {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>Play with account preferences <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
+    {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
     {!data?.profile&&<small>Always free to play. No account required.</small>}
    </div>
    <div className="hq-hero-art" aria-hidden="true"><div className="hq-art-card hq-art-back"/><div className="hq-art-card hq-art-front"><span>10</span><img src="/stack-media/universe/character-ten-victory.webp" alt=""/><span>10</span></div><div className="hq-art-label">GOOD GAME.</div></div>
@@ -77,6 +79,7 @@ export default function AccountPanel(){
     </section>
     <PlayerProgression/>
     <SavedRoundHistory/>
+    {data.friendsAvailable===true&&<PlayerFriends/>}
    </div>
    <section className="hq-panel hq-settings" aria-label="Account settings">
     <div><div className="hq-label">ACCOUNT / CONTROL</div><h3>Your account, your rules.</h3><p>Manage your session or permanently remove your account data.</p></div>

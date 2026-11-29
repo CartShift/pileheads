@@ -3,6 +3,9 @@ const crypto=require('node:crypto');
 const ORIGIN='https://pileheads.com',PRIVACY=ORIGIN+'/privacy',VERSION='v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_history,private_history,progression,quick_play,pilot_accounts,
+ COALESCE(to_jsonb(pileheads_product_settings)->'admin_email_hashes','[]'::jsonb) AS admin_email_hashes,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
+ (to_regclass('public.pileheads_friendships') IS NOT NULL AND to_regclass('public.pileheads_friend_invites') IS NOT NULL) AS friends_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'moderation'='true',false) AS moderation,
  (to_regclass('public.pileheads_match_reports') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='block_id' AND NOT attisdropped) AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='created_at' AND NOT attisdropped)) AS moderation_ready,
  (to_regclass('public.pileheads_guest_profiles') IS NOT NULL AND to_regclass('public.pileheads_profile_quota') IS NOT NULL) AS player_ready,
@@ -32,10 +35,14 @@ function effective(e,room,player){
  const allow=Array.isArray(room.pilot_accounts)&&Array.isArray(player.pilot_accounts)&&room.pilot_accounts.length<=50&&room.pilot_accounts.every(x=>typeof x==='string'&&UUID.test(x))&&JSON.stringify(room.pilot_accounts)===JSON.stringify(player.pilot_accounts)?room.pilot_accounts:[];
  const oauth=Boolean(out.PILEHEAD_GOOGLE_CLIENT_ID&&out.PILEHEAD_GOOGLE_CLIENT_SECRET&&deriveSeatKey(out.PILEHEAD_ACCOUNT_FLOW_SECRET));
  const accountOn=account&&privacy&&on('accounts')&&oauth;
+ const hashes=room.admin_email_hashes;
+ if(accountOn&&Array.isArray(hashes)&&hashes.length<=20&&hashes.every(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h))&&JSON.stringify(hashes)===JSON.stringify(player.admin_email_hashes))out.PILEHEAD_ADMIN_EMAIL_HASHES=hashes;
  flag('PILEHEAD_PLAYER_SCHEMA_READY',profile);flag('PILEHEAD_ACCOUNT_SCHEMA_READY',account);
  flag('PILEHEAD_HISTORY_SHARED_DATABASE_READY',history||ready('matchmaking_ready'));
  flag('PILEHEAD_ROUND_HISTORY_SCHEMA_READY',receipts);flag('PILEHEAD_PRIVATE_HISTORY_SCHEMA_READY',history);flag('PILEHEAD_PROGRESSION_SCHEMA_READY',progress);
  flag('PILEHEAD_PLAYER_ENABLED',profile&&privacy&&on('guest_profiles'));
+ flag('PILEHEAD_FRIENDS_SCHEMA_READY',ready('friends_ready'));
+ flag('PILEHEAD_FRIENDS_ENABLED',accountOn&&ready('friends_ready')&&on('friends'));
  flag('PILEHEAD_ACCOUNT_ENABLED',accountOn);flag('PILEHEAD_ACCOUNT_OPEN_REGISTRATION',accountOn);
  const receiptOn=receipts&&privacy&&on('round_history'),historyOn=history&&accountOn&&receiptOn&&on('private_history');
  flag('PILEHEAD_ROUND_HISTORY_ENABLED',receiptOn);flag('PILEHEAD_PRIVATE_HISTORY_ENABLED',historyOn);flag('PILEHEAD_PROGRESSION_ENABLED',progress&&historyOn&&on('progression'));

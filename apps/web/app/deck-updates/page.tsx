@@ -4,16 +4,16 @@ import {growthPost} from "../../lib/growth-api";
 import Link from "next/link";
 import SiteHeader from "../../components/site-header";
 export default function DeckUpdates(){
-  const [request,setRequest]=useState<{action:"waitlist_confirm"|"waitlist_unsubscribe";token:string}|null>(null);
+  const [request,setRequest]=useState<{action:"waitlist_confirm"|"waitlist_unsubscribe"|"waitlist_campaign_unsubscribe";token:string}|null>(null);
   const [ready,setReady]=useState(false);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   useEffect(()=>{
     const p=new URLSearchParams(location.hash.slice(1));
-    const confirm=p.get("confirm"),unsubscribe=p.get("unsubscribe");
-    const token=confirm||unsubscribe;
-    if(token&&/^[a-f0-9]{64}$/.test(token)&&!(confirm&&unsubscribe)){
-      setRequest({action:confirm?"waitlist_confirm":"waitlist_unsubscribe",token});
+    const confirm=p.get("confirm"),unsubscribe=p.get("unsubscribe"),campaign=p.get("campaign_unsubscribe");
+    const token=confirm||unsubscribe||campaign;
+    if(token&&/^[a-f0-9]{64}$/.test(token)&&p.size===1){
+      setRequest({action:confirm?"waitlist_confirm":unsubscribe?"waitlist_unsubscribe":"waitlist_campaign_unsubscribe",token});
       history.replaceState(null,"",location.pathname);
     }
     setReady(true);

@@ -16,6 +16,7 @@ import TableStandings from "./table-standings";
 import RoundHistoryConsent from "./round-history-consent";
 import PublicDeadline from "./public-deadline";
 import ResultShare from "./result-share";
+const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
 const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean }) => {title:string;text:string;url:string} | null };
@@ -879,16 +880,15 @@ export default function GameTable() {
 
   async function shareInvite(){
     if(!room)return;
-    const url=new URL("/play?room="+encodeURIComponent(room.code),window.location.origin).toString();
+    const url=MarketingReferral.invitationHref(window.location.origin,room.code);
     if(typeof navigator.share!=="function"){await copyInvite();return;}
-    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});}
+    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});emitFunnel("invite_copied");}
     catch(error){if(error instanceof Error&&error.name==="AbortError")return;await copyInvite();}
   }
 
   async function copyInvite() {
     if (!room) return;
-    const invite = new URL("/play?room=" + encodeURIComponent(room.code),
-      window.location.origin).toString();
+    const invite = MarketingReferral.invitationHref(window.location.origin,room.code);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard_unsupported");
       await navigator.clipboard.writeText(invite);

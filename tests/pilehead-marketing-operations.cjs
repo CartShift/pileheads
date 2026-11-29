@@ -1,0 +1,36 @@
+"use strict";
+const assert=require("node:assert/strict");
+const crypto=require("node:crypto");
+const {marketingOperation,validDraft,campaignUrl,RUN_SQL}=require("../scripts/marketing-operations.cjs");
+const env={PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_PREVIEW_ENABLED:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_NOTICE_VERSION:"v1"};
+const id=crypto.randomUUID();
+const draft={action:"marketing_create",id,workflow:"deck_update",title:"Deck news",content:"Our prototype is in testing.",source:"deck_updates",medium:"email",campaign:"deck_update",scheduledFor:new Date(Date.now()+3600000).toISOString()};
+assert.ok(validDraft(draft));
+for(const changes of [{title:""},{title:"x\ny"},{source:"secret"},{content:"x".repeat(1601)},{id:"bad"},{scheduledFor:"bad"},{extra:"secret"},{workflow:"deck_launch"}])assert.equal(validDraft({...draft,...changes}),false);
+assert.equal(campaignUrl(draft),"https://pileheads.com/deck?utm_source=deck_updates&utm_medium=email&utm_campaign=deck_update");
+const social={...draft,workflow:"social_post",source:"instagram",medium:"organic_social",campaign:"playtest"};
+assert.ok(validDraft(social));assert.ok(validDraft({...social,creativeFingerprint:"a".repeat(64)}));assert.equal(validDraft({...social,creativeFingerprint:"bad"}),false);assert.equal(validDraft({...draft,creativeFingerprint:"a".repeat(64)}),false);assert.equal(campaignUrl(social),"https://pileheads.com/play?utm_source=instagram&utm_medium=organic_social&utm_campaign=playtest");
+assert.equal(validDraft({...draft,source:"instagram"}),false);
+assert.match(RUN_SQL,/LIMIT 5 FOR UPDATE OF c SKIP LOCKED/);
+assert.match(RUN_SQL,/j.notice_version=\$1/);
+let calls=[];
+const db=async(sql,params)=>{calls.push({sql,params});return [{id,state:"completed"}]};
+async function main(){
+ assert.equal((await marketingOperation(db,{},draft)).status,503);assert.equal(calls.length,0);
+ assert.equal((await marketingOperation(db,env,{...draft,source:"private"})).status,400);assert.equal(calls.length,0);
+ assert.equal((await marketingOperation(db,env,draft)).status,201);
+ assert.equal(calls[0].params[0],id);assert.match(calls[0].sql,/ON CONFLICT\(id\) DO NOTHING/);
+ assert.equal((await marketingOperation(db,env,{action:"marketing_approve",id})).status,200);
+ assert.match(calls.at(-1).sql,/state='draft'/);
+ assert.equal((await marketingOperation(db,env,{action:"marketing_enqueue",id})).status,201);
+ assert.match(calls.at(-1).sql,/workflow='deck_update' FOR UPDATE/);
+ assert.match(calls.at(-1).sql,/ON CONFLICT\(campaign_revision\) DO NOTHING/);
+ const n=calls.length;
+ assert.equal((await marketingOperation(db,{...env,PILEHEAD_MARKETING_PREVIEW_ENABLED:"0"},{action:"marketing_run"})).status,503);assert.equal(calls.length,n);
+ const run=await marketingOperation(db,env,{action:"marketing_run"});assert.equal(run.body.completed,1);assert.equal(run.body.deliveryEnabled,false);
+ assert.equal((await marketingOperation(db,env,{action:"marketing_archive",id})).status,200);assert.match(calls.at(-1).sql,/j.state='queued'/);
+ assert.equal((await marketingOperation(async()=>[],env,{action:"marketing_enqueue",id})).status,409);
+ assert.equal((await marketingOperation(db,env,{action:"marketing_send",id})).status,400);
+ console.log("Marketing operations: immutable drafts, approvals, bounded preview, archive, disabled gates passed");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

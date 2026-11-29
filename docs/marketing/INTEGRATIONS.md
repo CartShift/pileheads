@@ -1,0 +1,7 @@
+# Provider integration contracts
+
+- Resend: https://resend.com/features/email-api ; https://resend.com/changelog/idempotency-keys ; https://resend.com/changelog/managing-webhooks-via-api ; https://resend.com/pricing ; https://resend.com/legal/acceptable-use .
+- Direct Email API uses a stable per-delivery idempotency key and both List-Unsubscribe headers plus a visible unsubscribe link. Verify actual provider limits/terms and approved data-processing arrangements; no marketing delivery until explicit release gates. Webhooks use original bytes, Svix HMAC-SHA256, timestamp and event ID; only matched sender/message/recipient records can suppress.
+- Buffer: https://developers.buffer.com/examples/create-draft-post.html ; https://developers.buffer.com/types/CreatePostInput.html ; https://developers.buffer.com/guides/getting-started.html . Fixed GraphQL mutation, variables rather than interpolated text, mapped channel and saveToDraft=true. No automatic publication. One external draft per campaign revision; unknown outcome requires review in provider UI.
+- Both adapters are dependency-free, use bounded HTTPS requests and avoid printing provider bodies or credentials. Actual connected account state and secrets remain private and are not represented in this public documentation.
+- See IMPLEMENTATION-STATUS.md for rollout and prerequisites. No credentials in source, no NEXT_PUBLIC provider variables, no automatic provisioning or billing changes.

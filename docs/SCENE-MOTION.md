@@ -1,0 +1,53 @@
+# PILEHEADS scene motion
+
+Motion describes the illustrated world, not a generic web application. A page
+arrives in layers; the brand remains a visual anchor, and the tabletop is
+revealed without shifting the actual cards or controls.
+
+## Architecture
+
+- Root App Router template mounts a wrapper-free, presentation-only controller.
+- SPA navigation reacts to committed pathname changes. A heading settles in
+  280 ms; descriptive copy and decorative artwork follow, with a 340 ms foreground settle and a short ink reveal on the lobby choices. No first-load
+  animation, navigation interception, router delay, scroll manipulation or
+  experimental React/Next flag.
+- Same-origin document navigation opts into native CSS View Transitions on
+  supporting browsers, with a short root dissolve and named brand image.
+  On SPA link navigation, a bounded FLIP transition can preserve the brand
+  when its position changes, without cloning DOM or taking screenshots.
+- Lobby to active table: title settles over 240 ms, table opacity resolves over
+  260 ms; no geometry change to the interactive board. Returning to lobby uses
+  the page entrance. Dialog panels settle over 220 ms on mount; they close
+  immediately to preserve focus restoration and gameplay.
+- Existing round, card, BURN, DUMP, SNAP and result animations are deliberately
+  unchanged. The controller does not observe card state, moves, clocks or
+  network events. The arena/home design PRs can merge independently.
+- OS reduced motion always wins. The existing local motion preference also
+  applies; full effects extend durations by 20%. In-flight scene animations
+  cancel on reduced motion and route cleanup. Unsupported APIs or denied
+  storage degrade without blocking functionality.
+- No new dependencies, network requests or hosting costs.
+
+## Validation
+
+Build the integrated web app and start its server, or use an accessible PR
+preview. With the existing Playwright Chromium tooling installed:
+
+```sh
+PILEHEADS_MOTION_BASE_URL=http://127.0.0.1:3000 npm run test:scene-motion
+```
+
+The focused browser scenario covers desktop, mobile, normal/full motion, OS
+reduced motion, local reduced motion, route and lobby transitions, dialog
+opening/closing, starting a round, overflow and uncaught errors. The same scenarios run in the existing integrated browser acceptance and may also
+be selected using `STACK_ACCEPTANCE_SCENARIO=sceneMotion npm run test:web`.
+The test supports both the existing controls and the new arena menu and captures
+settled desktop/mobile screenshots in the existing CI artifacts. Manually review the brand transition on both a plain-anchor
+document navigation and an App Router link, on Chromium and Safari/Firefox
+(where unsupported features should fall back cleanly).
+
+Native same-document snapshots are intentionally not wrapped around asynchronous
+Next router.push calls; those APIs cannot safely promise a committed React
+tree, and snapshot overlays must not interfere with live gameplay. This
+implementation is an enhancement to the existing motion system, not a
+replacement for card choreography or the separate visual redesign.

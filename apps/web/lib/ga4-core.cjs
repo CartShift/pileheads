@@ -4,7 +4,11 @@ const PAGES=Object.freeze({"/":"Home","/deck":"Deck","/how-to-play":"How to play
 function pageFor(pathname,search=""){
   const path=pathname.replace(/\/+$/,"")||"/";
   if(!Object.prototype.hasOwnProperty.call(PAGES,path))return null;
-  const a=attributionFromSearch(search),params=new URLSearchParams();
+  // Deck-update email CTA uses a fixed campaign tuple, never a recipient ID.
+  // The existing first-party session funnel retains its own original taxonomy.
+  const input=new URLSearchParams(search);
+  const deckEmail=path==="/deck"&&input.getAll("utm_source").length===1&&input.getAll("utm_medium").length===1&&input.getAll("utm_campaign").length===1&&input.get("utm_source")==="deck_updates"&&input.get("utm_medium")==="email"&&input.get("utm_campaign")==="deck_update";
+  const a=deckEmail?{source:"deck_updates",medium:"email",campaign:"deck_update"}:attributionFromSearch(search),params=new URLSearchParams();
   if(a.source)params.set("utm_source",a.source);
   if(a.medium)params.set("utm_medium",a.medium);
   if(a.campaign)params.set("utm_campaign",a.campaign);

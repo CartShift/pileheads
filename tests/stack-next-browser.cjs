@@ -707,7 +707,7 @@ async function onlineScenarios(browser, server) {
     await host.getByRole("button", {name:"Copy invitation for room " + code}).click();
     await host.getByText("Copied",{exact:true}).waitFor();
     const invite = await host.evaluate(() => navigator.clipboard.readText());
-    assert.equal(invite, WEB + "/play?room=" + code, "invite URL is shareable");
+    assert.equal(invite, WEB + "/play?room=" + code + "&utm_source=player_share&utm_medium=referral&utm_campaign=playtest", "invite URL is shareable and categorized");
     await guest.goto(WEB + "/play?room=" + code);
     await guest.getByRole("textbox", { name: "Your name" }).fill("Guest");
     await guest.getByRole("button", { name: "Join" }).click();
@@ -1814,7 +1814,7 @@ async function privateTournament(browser,server){
   const code=new URL(page.url()).searchParams.get("room");
   await page.getByRole("button",{name:"Share room invitation"}).click();
   const invite=await page.evaluate(()=>window.__testInvite);
-  assert.equal(invite.url,WEB+"/play?room="+code);
+  assert.equal(invite.url,WEB+"/play?room="+code+"&utm_source=player_share&utm_medium=referral&utm_campaign=playtest");
   assert.deepEqual(Object.keys(invite).sort(),["text","title","url"]);
   await guest.goto(invite.url);
   await guest.getByRole("textbox",{name:"Your name"}).fill("Tournament guest");
@@ -1941,11 +1941,11 @@ async function unifiedNavigationScenario(browser) {
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
     try {
       const page=await context.newPage();
-      for (const route of ["/","/how-to-play","/deck","/play","/profile","/quick-play"]) {
+      for (const route of ["/","/how-to-play","/deck","/play","/profile","/quick-play","/shop"]) {
         await page.goto(WEB+route);
         const nav=page.getByRole("navigation",{name:"Main navigation"});
         assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","Quick Play","How to play","The deck","Profile"]);
+        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","Quick Play","How to play","The deck","Shop","Profile"]);
         assert.equal(await nav.locator('[aria-current="page"]').count(),1);
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
@@ -2097,6 +2097,7 @@ async function main() {
       const scenarios={
         launch:()=>publicLaunch(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
+        sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
         motion:()=>sharedMoveAnimationScenarios(browser),
@@ -2128,6 +2129,7 @@ async function main() {
     await unifiedNavigationScenario(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
+    await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
     await endgameSettingsAndBridge(browser);
     await localScenarios(browser);
     await seatLayoutScenarios(browser);
