@@ -220,3 +220,15 @@
 }
 @media(max-width:380px){.arena-v2 .seat-heading .avatar{background-image:none;color:#28231b}.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button{min-width:86px}}
 @media(forced-colors:active){.arena-v2.game-table-shell.game-shell::before,.arena-v2 .arena-engraving{display:none}.arena-v2 .seat-heading .avatar{background:Canvas;color:CanvasText}.arena-v2 .seat-heading>div{background:Canvas}.arena-v2 .seat-active .seat-heading :is(strong,small){color:CanvasText}.arena-v2 .pile-rule-marker{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
+
+/* Event ink: one short, noninteractive comic impression per committed cue.
+   No changes to authoritative event duration, transfer vectors or input. */
+.move-story-stable .arena-move-ink{position:absolute;z-index:90;pointer-events:none;width:clamp(110px,22vw,174px);height:auto;translate:-50% -50%;color:var(--story-accent);filter:drop-shadow(1px 2px #30231b);animation:arena-ink-impression var(--story-ms) ease-out both}
+.move-story-stable .arena-ink-ring{opacity:.52}
+.move-story-stable[data-kind="ghost"] .arena-move-ink{filter:none;opacity:.65}
+.move-story-stable[data-kind="dump"] .arena-move-ink{color:#f3cd89}
+.move-story-stable .move-story-caption{padding:7px 17px;border-radius:4px;box-shadow:0 3px #28231b,inset 0 0 0 2px var(--story-accent);background:var(--brand-grain),#f9e9c5;background-size:180px 180px,auto}
+.move-story-stable .move-story-caption strong{font-size:clamp(19px,3vw,30px);letter-spacing:.035em;text-shadow:1px 1px #e3c28a}
+@keyframes arena-ink-impression{0%,12%{opacity:0;transform:scale(.62)}30%{opacity:.9;transform:scale(1)}70%{opacity:.55;transform:scale(1.09)}100%{opacity:0;transform:scale(1.16)}}
+.move-story-overlay[data-motion="reduced"] .arena-move-ink{display:none!important}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.move-story-stable .arena-move-ink{display:none!important}}
