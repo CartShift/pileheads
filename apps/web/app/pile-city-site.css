@@ -292,3 +292,18 @@
  .game-table-shell .pile-title,.game-table-shell .pile-counter,.game-table-shell .zone-heading strong,.game-table-shell .zone-heading span,.game-table-shell .opponent-seat .seat-heading strong,.game-table-shell .opponent-seat .seat-heading small{color:CanvasText;text-shadow:none}
  .game-table-shell .opponent-seat.seat-active{outline:2px solid Highlight}
 }
+
+/* Editorial continuity: calmer public and lobby surfaces. Game-state geometry,
+   state colors, control hit areas and account flows are intentionally untouched. */
+.stack-lobby .pileheads-masthead{background-color:#f6e8c9;border-bottom:1px solid #28231b}
+.stack-lobby .pileheads-masthead .stack-site-links a:not(.stack-nav-primary){font-family:system-ui,sans-serif;font-style:normal;text-transform:none;font-weight:750;letter-spacing:0}
+.stack-lobby.game-shell:not(.player-hq){background:var(--brand-grain),#124f4c;background-size:180px 180px,auto}
+.stack-lobby .launch-entry .entry-intro{background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto;border:1px solid #a68c5e;border-radius:3px;box-shadow:none}
+.stack-lobby .launch-entry .entry-intro::before{display:none}
+.stack-lobby .launch-entry .entry-intro h1,.stack-lobby .launch-entry .lobby-choice-heading{letter-spacing:-.02em;text-shadow:none}
+.stack-lobby .launch-entry .mode-card{border:1px solid #a68c5e;border-radius:3px;box-shadow:none;background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto}
+.stack-lobby .launch-entry .mode-card p{line-height:1.5}
+.player-hq .hq-title{text-shadow:none}
+.player-hq .hq-hero{border:1px solid #a68c5e;border-radius:3px;box-shadow:none}
+.player-hq .hq-hero::before{display:none}
+.player-hq .hq-panel{border-radius:3px;box-shadow:none}

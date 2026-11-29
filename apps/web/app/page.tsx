@@ -49,11 +49,12 @@ export default function HomePage() {
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
         <div className={scene.copy}>
-
+          <p className={scene.eyebrow}>The wonderfully unfair card game</p>
           <img className={scene.logo} src="/stack-media/stack-home-logo-web.webp" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
-          <p className={scene.description}>A little strategy. A lot of chaos.</p>
+          <p className={scene.description}>Outsmart your friends, turn the tables and be the first to empty your hand.</p>
           <div className={scene.actions}><Button href="/play">Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
+          <p className={scene.heroFacts}>2–5 players <span aria-hidden="true">·</span> Free online <span aria-hidden="true">·</span> No account needed</p>
 
         </div>
         <label className={scene.motionControl} title="Pause or resume scene motion">
@@ -69,7 +70,7 @@ export default function HomePage() {
       </div>
     </section>
     <section className={styles.benefits + " " + polish.paperEdge + " " + scene.benefitChapter} aria-labelledby="why-stack">
-      <p className={scene.originalTagline}>ONE PILE. ONE LOSER. <span>2–5 players · Free online · No account</span></p><h2 id="why-stack">Why PILEHEADS?</h2><div className={scene.comicStrip} data-testid="illustrated-benefits">
+      <p className={scene.originalTagline}>ONE PILE. ONE LOSER.</p><h2 id="why-stack">Learn fast. Play dirty.</h2><div className={scene.comicStrip} data-testid="illustrated-benefits">
         {benefits.map(b=><article key={b.mascot} className={scene.comicPanel}>
           <div className={scene.panelArt} aria-hidden="true"><span>{b.number}</span><img src={"/stack-media/pile-city/mascot-"+b.mascot+".webp"} alt="" width={b.width} height={b.height} loading="lazy" decoding="async" draggable={false}/></div>
           <div className={scene.panelCopy}><h3>{b.title}</h3><p>{b.copy}</p></div>
