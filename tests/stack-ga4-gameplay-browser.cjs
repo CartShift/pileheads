@@ -10,11 +10,17 @@ const ID="G-CITEST0001";
 (async()=>{
  const browser=await chromium.launch();
  const context=await browser.newContext({serviceWorkers:"block"});
- const google=[];let bridgeLoads=0;
+ const google=[];let bridgeLoads=0,signedIn=false;
  await context.route("**/*",async route=>{
    const url=new URL(route.request().url());
    if(url.hostname==="www.googletagmanager.com"){google.push(url.href);return route.fulfill({contentType:"application/javascript",body:"/* mock tag */"});}
+   if(url.origin==="https://accounts.google.com")return route.fulfill({contentType:"text/html",body:"<html><body>Simulated identity provider</body></html>"});
    if(url.origin!==ORIGIN)return route.abort();
+   if(url.pathname==="/api/account"){
+     const action=route.request().method()==="POST"?route.request().postDataJSON().action:null;
+     const data=action==="login"?{url:"https://accounts.google.com/o/oauth2/v2/auth?state=synthetic"}:{enabled:true,profile:signedIn?{kind:"account",name:"Synthetic player",deck:"refined",expiresAt:"2030-01-01T00:00:00Z"}:null};
+     return route.fulfill({contentType:"application/json",body:JSON.stringify(data)});
+   }
    if(url.pathname.startsWith("/api/"))return route.fulfill({status:404,contentType:"application/json",body:"{}"});
    const clean=url.pathname.replace(/^\/+|\/+$/g,""),file=path.resolve(root,clean||"index.html");
    if(!file.startsWith(root+path.sep))return route.abort();
@@ -70,9 +76,35 @@ const ID="G-CITEST0001";
    assert.equal(await frame().evaluate(()=>document.referrer),"");
    assert.ok(!JSON.stringify(await events()).includes("ZZZZZZZZ"));
    assert.equal(await page.evaluate(()=>!!window.gtag),false);
+   await page.goto(ORIGIN+"/play");
+   await waitEvent("game_open");
+   await page.getByText("Practice a special move",{exact:true}).click();
+   await button("Practice special move").click();
+   await waitEvent("tutorial_begin");
+   assert.equal((await events()).filter(e=>e[1]==="tutorial_begin").length,1);
+   await page.goto(ORIGIN+"/profile");
+   await button("Continue with Google").waitFor();
+   await page.waitForFunction(()=>!!document.querySelector('iframe[title="Optional gameplay measurement"]'));
+   await button("Continue with Google").click();
+   await page.waitForURL("https://accounts.google.com/o/oauth2/v2/auth?state=synthetic");
+   signedIn=true;
+   await page.goto(ORIGIN+"/profile?login=registered");
+   await waitEvent("sign_up");
+   const signup=(await events()).find(e=>e[1]==="sign_up");
+   assert.equal(signup[2].method,"google");assert.equal(signup[2].page_location,ORIGIN+"/profile");
+   assert.ok(!JSON.stringify(signup).includes("Synthetic player"));
+   await page.waitForURL(ORIGIN+"/profile");
+   await page.reload();
+   await page.frameLocator('iframe[title="Optional gameplay measurement"]').locator("body").waitFor({state:"attached"});
+   assert.ok(!(await events()||[]).some(e=>e[1]==="sign_up"));
+   signedIn=false;await page.reload();await button("Continue with Google").click();
+   await page.waitForURL("https://accounts.google.com/o/oauth2/v2/auth?state=synthetic");
+   signedIn=true;await page.goto(ORIGIN+"/profile?login=success");await waitEvent("login");
+   assert.equal((await events()).filter(e=>e[1]==="login").length,1);
+   assert.ok(!(await events()).some(e=>e[1]==="sign_up"));
    await page.goto(ORIGIN+"/analytics/bridge");
    assert.equal(await page.evaluate(()=>!!window.gtag),false,"direct frame visit cannot initialize GA");
    assert.ok(google.every(u=>new URL(u).searchParams.get("id")===ID));
-   console.log("PASS GA4 gameplay browser: separate opt-in/rejection, real quick start, fixed payloads, withdrawal, invite URL isolation and direct frame exclusion");
+   console.log("PASS GA4 gameplay browser: separate opt-in/rejection, real quick start, fixed payloads, withdrawal, invite URL isolation, tutorial start, verified account outcomes and direct frame exclusion");
  }finally{await context.close();await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

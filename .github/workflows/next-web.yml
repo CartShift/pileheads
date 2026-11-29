@@ -75,6 +75,9 @@ jobs:
       - name: Run shared browser acceptance
         if: steps.scope.outputs.run_full == 'true'
         run: npm run ci:browser-test
+      - name: Inspect real Google tag serialization (no collection delivery)
+        if: steps.scope.outputs.run_full == 'true' && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'ga4-real-tag-acceptance'))
+        run: node tests/stack-ga4-real-tag.cjs
       - name: Save React tabletop screenshots
         if: always() && steps.scope.outputs.run_full == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
