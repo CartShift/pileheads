@@ -53,3 +53,9 @@ No production merge until automated checks, browser screenshots and visual revie
 - Refine mascot spacing and constrain table cards closer to the illustrated felt; maintain seven independently animated mascots and the official card backs.
 - Extend the existing red, cream and new gold illustrated button frames to the lower landing-page chapters, including the interactive move demonstration. Preserve links, labels, consent, rules, physical-deck status and gameplay behavior. Add a subtle print/poster chapter treatment rather than repeating the hero art.
 - Verify the updated rendering and full acceptance before production merge. No claim of visual approval from code changes alone.
+
+## V7 illustrated editorial pass
+- V6 full CI passed and real captures were reviewed. Replace generic benefit icons with three original-character comic panels, elevate the existing hero lighting and typography, and add chapter-level poster composition to the lower landing page.
+- Carry cream navigation, illustrated CTA frames, original mascot artwork, bold poster headers and paper textures into the public deck, strategy and rule guide shell. Do not modify the active game or rules content.
+- Derive responsive 600px portrait and 1120px landscape environment assets from approved sources; retain full-resolution source options for high-DPR or large screens. No new paid assets or runtime dependencies.
+- Review actual V7 captures and lab performance after full acceptance; do not merge on intent alone.
