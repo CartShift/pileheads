@@ -207,7 +207,7 @@ async function main(){
     await page.reload();await page.getByRole('button',{name:'Find opponent'}).waitFor();
     assert.deepEqual(queueActions,[]);
     await page.getByRole('button',{name:'Find opponent'}).click();
-    await page.getByRole('alert').getByText('Could not confirm your request.',{exact:false}).waitFor();
+    await page.getByRole('alert').filter({hasText:'Could not confirm your request.'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).isDisabled(),true,'unknown outcome must not permit a second mutation');
     await page.getByRole('button',{name:'Retry connection'}).click();
     await page.getByRole('button',{name:'Cancel search'}).waitFor();
