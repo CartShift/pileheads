@@ -230,7 +230,7 @@ async function brandCaptureScenarios(browser) {
       await page.getByRole("button",{name:"Learn with a bot"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor();
-      await page.getByRole("combobox",{name:"Deck style"}).selectOption("refined");
+      assert.equal(await page.getByRole("combobox",{name:"Deck style"}).count(),0);
       await page.waitForFunction(()=>document.querySelectorAll(".player-hand .playing-card.theme-refined").length===3);
       await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))});
       assert.match(await page.title(),/PILEHEADS/);
@@ -355,13 +355,14 @@ async function localScenarios(browser) {
       await page.getByRole("dialog", { name: "PILEHEADS quick rules" }).waitFor();
       assert.ok(await page.getByText("Final Duel:", { exact: false }).count(), "rules explain duel");
       await page.getByRole("button", { name: "Back to table" }).click();
-      await page.getByRole("combobox", { name: "Deck style" }).selectOption("original");
-      assert.equal(await page.locator(".player-hand .playing-card.theme-original").count(), 3);
-      assert.equal(await page.evaluate(() => localStorage.getItem("stack-next-deck-theme-v1")), "original");
+      assert.equal(await page.getByRole("combobox", { name: "Deck style" }).count(),0);
+      await page.evaluate(()=>localStorage.setItem("stack-next-deck-theme-v1","original"));
+      assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
       await page.reload({ waitUntil: "domcontentloaded" });
       await page.getByRole("button", { name: "Resume game" }).click();
       assert.equal((await readGame(page)).moves, 0, "resume recovers saved state");
-      assert.equal(await page.locator(".player-hand .playing-card.theme-original").count(), 3);
+      assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
+      assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-deck-theme-v1")),"refined");
       const geometry = await page.evaluate(() => {
         // Atomic snapshot, not two async measurements while Motion is still
         // settling a restored hand.
@@ -377,7 +378,7 @@ async function localScenarios(browser) {
         "action dock must never obstruct hand cards: " + JSON.stringify(geometry));
       const drawBack = await page.locator(".pile-zone .playing-card.is-back .card-art").first()
         .evaluate(el => getComputedStyle(el).backgroundImage);
-      assert.match(drawBack, /stack-back\.webp/, "draw pile uses a real card back, not the face sprite");
+      assert.match(drawBack, /stack-back-v2\.webp/, "draw pile uses a real card back, not the face sprite");
       const viewport = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         page: document.documentElement.scrollWidth
@@ -948,10 +949,9 @@ async function onlineMixedSeatScenarios(browser) {
         document.querySelectorAll(".opponent-seat").length===expected,
         seats-1,{timeout:13000})));
 
-      await guest.getByRole("combobox",{name:"Deck style"}).selectOption("original");
-      assert.ok(await guest.locator(".player-hand .playing-card.theme-original").count()>0);
-      assert.ok(await host.locator(".player-hand .playing-card.theme-refined").count()>0,
-        "one player choosing a deck theme cannot rewrite the other's deck");
+      assert.equal(await guest.getByRole("combobox",{name:"Deck style"}).count(),0);
+      assert.ok(await guest.locator(".player-hand .playing-card.theme-refined").count()>0);
+      assert.ok(await host.locator(".player-hand .playing-card.theme-refined").count()>0,"all live players use the official deck");
 
       for(const [page,label,expectedSeat] of [
         [host,"host",0],[guest,"guest",1]]) {

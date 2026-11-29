@@ -146,7 +146,7 @@ export default function GameTable() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resumeGame, setResumeGame] = useState<Game | null>(null);
-  const [deckTheme, setDeckTheme] = useState<DeckTheme>("refined");
+  const deckTheme: DeckTheme = "refined";
   const [handSort, setHandSort] = useState<HandSort>("dealt");
   const handStageRef = useRef<HTMLDivElement | null>(null);
   const [handArea, setHandArea] = useState({ width: 0, cardWidth: 0 });
@@ -296,8 +296,7 @@ export default function GameTable() {
     const code = params.get("room")?.trim().toUpperCase();
     const savedName = readPreference("stack-next-display-name");
     if (savedName) setName(savedName);
-    const savedTheme = readPreference(THEME_KEY);
-    if (savedTheme === "refined" || savedTheme === "characters" || savedTheme === "original") setDeckTheme(savedTheme);
+    writePreference(THEME_KEY, "refined");
     setResumeGame(loadSavedGame());
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
@@ -391,9 +390,6 @@ export default function GameTable() {
       setResumeGame(local);
     } catch { /* private browsing/quota: current match remains playable */ }
   }, [mode, local, drill]);
-  useEffect(() => {
-    try { localStorage.setItem(THEME_KEY, deckTheme); } catch {}
-  }, [deckTheme]);
   useEffect(() => {
     if (mode !== "local" || !local || drill) return;
     try { localStorage.setItem(PRACTICE_KEY, String(practiceMode)); } catch {}
@@ -1050,12 +1046,6 @@ export default function GameTable() {
             role="status">{connected ? "Live" : "Reconnecting"}</span>}
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
-          <label className="theme-control">Deck
-            <select aria-label="Deck style" value={deckTheme}
-              onChange={e => setDeckTheme(e.target.value as DeckTheme)}>
-              <option value="refined">Official illustrated deck</option><option value="characters">Classic illustrated deck</option><option value="original">Original prototype</option>
-            </select>
-          </label>
           <button className="exit-button" onClick={leaveTable}>Leave table</button>
         </div>
       </header>
