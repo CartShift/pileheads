@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const path=require('node:path');
+const fs=require('node:fs');
 const {fork}=require('node:child_process');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),port=44295,base='http://127.0.0.1:'+port;
@@ -18,8 +19,9 @@ async function main(){
   const inactiveAccount=await fetch(base+'/api/account');assert.equal(inactiveAccount.status,200);assert.equal((await inactiveAccount.json()).enabled,false);
   const inactiveCallback=await fetch(base+'/api/account/callback',{redirect:'manual'});assert.equal(inactiveCallback.status,303);assert.equal(inactiveCallback.headers.get('location'),'/profile?login=unavailable');
   browser=await chromium.launch({headless:true});
-  for(const width of [360,1280]){
-   const context=await browser.newContext({viewport:{width,height:844},isMobile:width===360,hasTouch:width===360});
+  const shots=path.join(root,'artifacts/next');fs.mkdirSync(shots,{recursive:true});
+  for(const width of [320,360,390,768,1280]){
+   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
    try{
     const page=await context.newPage();
     await page.goto(base+'/play');
@@ -45,17 +47,17 @@ async function main(){
     assert.equal(actions.length,0,'opening profile must not create data');
     await page.getByRole('button',{name:'Create guest profile'}).click();
     await page.getByLabel('Nickname').fill('Card Shark');
-    await page.getByLabel('Favorite deck').selectOption('original');
+    assert.equal(await page.getByLabel('Favorite deck').count(),0);
     await page.getByRole('button',{name:'Save profile'}).click();
     await page.getByText('Profile saved.',{exact:true}).waitFor();
-    assert.deepEqual(actions[1],{action:'preferences',name:'Card Shark',deck:'original'});
-    await page.reload();await page.getByLabel('Nickname').waitFor();
+    assert.deepEqual(actions[1],{action:'preferences',name:'Card Shark',deck:'refined'});
+    await page.reload();await page.getByRole('button',{name:'Edit guest profile'}).click();
     assert.equal(await page.getByLabel('Nickname').inputValue(),'Card Shark');
-    assert.equal(await page.getByLabel('Favorite deck').inputValue(),'original');
+    await page.getByRole('region',{name:'Guest profile'}).getByRole('button',{name:'Cancel editing'}).click();
     await page.getByRole('button',{name:'Play with saved preferences'}).click();
     await page.waitForURL('**/play');
     await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Card Shark');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'original');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'refined');
     await page.getByRole('link',{name:'Your profile',exact:true}).click();
     await page.getByRole('button',{name:'Delete profile',exact:true}).click();
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -88,13 +90,15 @@ async function main(){
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
     const section=page.getByRole('region',{name:'Persistent account'});
+    await section.getByRole('button',{name:'Continue with Google'}).waitFor();
+    if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-out-'+width+'.png'),fullPage:true,animations:'disabled'});
     await section.getByRole('button',{name:'Continue with Google'}).click();
     await page.waitForURL('https://accounts.google.com/o/oauth2/v2/auth?state=synthetic');
     account={kind:'account',name:'Player',deck:'refined',expiresAt:'2026-12-27T00:00:00Z'};
     await page.goto(base+'/profile');
     await section.getByRole('button',{name:'Edit profile'}).click();
     await section.getByLabel('Account nickname').fill('Pile Master');
-    await section.getByLabel('Account deck').selectOption('original');
+    assert.equal(await section.getByLabel('Account deck').count(),0);
     await section.getByRole('button',{name:'Save account preferences'}).click();
     await section.getByText('Account preferences saved.',{exact:true}).waitFor();
     await page.reload();
@@ -111,13 +115,18 @@ async function main(){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'history fits profile viewport');
     assert.equal(await section.getByLabel('Account nickname').inputValue(),'Pile Master');
     await section.getByRole('button',{name:'Cancel editing'}).click();
+    await savedHistory.getByRole('button',{name:'First out'}).click();
+    assert.equal(await savedHistory.locator('ol li').count(),1);
+    await savedHistory.getByRole('button',{name:'All rounds'}).click();
+    assert.equal(await savedHistory.locator('ol li').count(),2);
+    if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-in-'+width+'.png'),fullPage:true,animations:'disabled'});
     await section.getByText('More profile options',{exact:true}).click();
     await section.getByRole('button',{name:'Copy guest preferences to account'}).click();
     await section.getByRole('heading',{name:'Hey, Guest Copy.'}).waitFor();
     await section.getByRole('button',{name:'Play with account preferences'}).click();
     await page.waitForURL('**/play');
     await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Guest Copy');
-    assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'characters');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'refined');
     await page.getByRole('link',{name:'Your profile',exact:true}).click();
     await section.getByRole('button',{name:'Sign out'}).click();
     await section.getByRole('button',{name:'Continue with Google'}).waitFor();
@@ -131,6 +140,7 @@ async function main(){
     await section.getByRole('button',{name:'Continue with Google'}).waitFor();
     assert.deepEqual(accountActions,['login','preferences','import_guest','logout','delete']);
     console.log('PASS account browser UI: '+width+'px, simulated provider, reload, import, apply, logout and delete');
+    if(width!==360&&width!==1280)continue;
     // Real mocked room server with the opt-in endpoint intercepted as a UI contract.
     // Server authorization and transaction semantics are covered by PostgreSQL CI.
     let linked=false,signedIn=true,progressionSelected=false;const consentActions=[];
