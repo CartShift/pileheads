@@ -1020,3 +1020,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 .drag-ghost .drag-group-card{position:absolute;inset:0;background:#f4e3c3;border:2px solid #fff0ca;border-radius:9px;overflow:hidden;box-shadow:0 6px 16px #001710a8}
 .game-table-shell:has(.playing-card.is-selected.is-dragging[data-drag-count]:not([data-drag-count="1"])) .playing-card.is-selected{opacity:.3}
 @media(prefers-reduced-motion:reduce){.drag-ghost{transform:translate(-50%,-50%)}.drag-ghost.is-touch{transform:translate(-50%,-112%)}}
+
+/* Horizontal touch sweep is a preview until release; never move hitboxes. */
+.playing-card[data-sweep-preview="true"] .card-art{outline:3px solid #f6c32c;outline-offset:-3px;filter:brightness(1.13)}
