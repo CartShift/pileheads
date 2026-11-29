@@ -38,24 +38,18 @@ export default function HomePage() {
     <SiteHeader current="/" />
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
       <div className={scene.stage} data-testid="pile-city-stage">
-        <div className={scene.clouds} aria-hidden="true" data-scene-layer="sky"><span className={scene.cloud}/><span className={scene.cloud}/></div>
-        <div className={scene.skyline} aria-hidden="true" data-scene-layer="skyline"/>
-        <div className={scene.scenery} aria-hidden="true" data-scene-layer="city">
-          <img className={scene.west} src="/stack-media/pile-city/west.webp" width={569} height={622} alt="" draggable={false}/>
-          <img className={scene.east} src="/stack-media/pile-city/east.webp" width={536} height={580} alt="" draggable={false}/>
+        <div className={scene.scenery} aria-hidden="true" data-scene-layer="environment">
+          <picture><source media="(max-width: 600px)" srcSet="/stack-media/pile-city/environment-mobile.webp"/><img src="/stack-media/pile-city/environment.webp" width={1600} height={900} alt="" fetchPriority="high" draggable={false}/></picture>
         </div>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
-          <div className={scene.table} data-scene-layer="table"><span/></div>
-          <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
-          <img className={scene.dj} src="/stack-media/pile-city/dj.webp" width={410} height={427} alt="" data-scene-character="dj" draggable={false}/>
+          <img className={scene.explorer} src="/stack-media/stack-home-explorer-web-desktop.webp" width={600} height={753} alt="" data-scene-character="explorer" draggable={false}/>
           <img className={scene.chef} src="/stack-media/universe/character-three-chef.webp" width={508} height={520} alt="" data-scene-character="chef" draggable={false}/>
-          <img className={scene.skater} src="/stack-media/pile-city/skater.webp" width={327} height={323} alt="" data-scene-character="skater" draggable={false}/>
-          <img className={scene.burn} src="/stack-media/pile-city/burn.webp" width={337} height={235} alt="" data-scene-character="burn" draggable={false}/>
-          <img className={scene.foliage} src="/stack-media/pile-city/foliage-left.webp" width={218} height={103} alt="" draggable={false}/>
+          <img className={scene.royals} src="/stack-media/universe/character-ten-victory.webp" width={360} height={325} alt="" data-scene-character="royals" draggable={false}/>
+          <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
         <div className={scene.copy}>
-          <div className={scene.logoBurst} aria-hidden="true"/>
+
           <img className={scene.logo} src="/stack-media/stack-home-logo-web.webp" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
           <p className={scene.description}>A little strategy. A lot of chaos.</p>
