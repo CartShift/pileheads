@@ -29,3 +29,9 @@ No production merge until automated checks, browser screenshots and visual revie
 - The user-supplied illustrated homepage is the visual target. Use independent extracted scenic and character fragments from the approved composition, not the entire screenshot. Real navigation, official logo, headline, CTA, rules and official card faces remain HTML/CSS and canonical assets.
 - Build extracts optimized WebP layers from a versioned artwork atlas. The current extracted DJ, Skater, Burn and static background cameos are **concept fragments**, not new RC3 card masters. Hand-traced edges and fictional props need an art cleanup pass; no changes to the playable deck.
 - The design restores the cream navigation, big centered brand mark, illustrated city, red tabletop, and deck ribbon. Existing CTA routing and funnel instrumentation are preserved. Final visual QA and real-device acceptance are required before merge.
+
+## V3 art-first rebuild
+- V2 screenshot cutout composition was rejected in visual review. Its atlas is no longer built or referenced by the page.
+- V3 uses a purpose-made continuous, character-free Pile City illustration with the tabletop painted into the scene. The cards, existing transparent Explorer/Chef/Royals, effects, navigation and CTA remain independently rendered.
+- The new background source has a desktop and optimized mobile derivative; no generated interface pixels are used. Existing character artwork is a temporary choice while matching standalone DJ, Skater, Burn, Ghost and Hero assets are created and verified.
+- The prior CI failure was a stale CTA locator in the GA4 browser suite; updated to match the real Play now link. Visual acceptance, screenshots and animation checks must pass before any production merge.
