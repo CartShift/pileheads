@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const E=require('../packages/game-engine').createEngine({now:()=>0});
-const {localBotOpportunity,asLocalRoom}=require('../apps/web/lib/local-table-core.cjs');
+const {localBotOpportunity,localBotSchedule,asLocalRoom}=require('../apps/web/lib/local-table-core.cjs');
+let snapWindows=0,normalWindows=0;
 for(const players of [2,3,4,5])for(let seed=1;seed<=12;seed++){
  const g=E.create({players,seed});
  for(let i=0;i<players;i++)E.autoSetup(g,i);
@@ -23,7 +24,15 @@ for(const players of [2,3,4,5])for(let seed=1;seed<=12;seed++){
    assert.equal(p.handCount,g.people[p.seat].hand.length);
    assert.deepEqual(p.blindSlots,Array.from({length:p.downCount},(_,i)=>i));
   }
-  if(bot)assert.ok(bot.seat>0&&!g.people[bot.seat].out);
+  const schedule=localBotSchedule(E,g);
+  if(bot){
+   assert.ok(bot.seat>0&&!g.people[bot.seat].out);
+   const humanCanSnap=E.followUpOptions(g,0).length>0;
+   assert.equal(schedule.delayMs,humanCanSnap?2200:680);
+   assert.deepEqual(localBotSchedule(E,structuredClone(g)),schedule,'unchanged state keeps its timer');
+   if(humanCanSnap)snapWindows++;else normalWindows++;
+  }else assert.equal(schedule,null);
+  assert.equal(JSON.stringify(g),before,'scheduler must not mutate engine state');
   if(g.pendingDump)E.resolveDump(g,g.pendingDump.seat,E.botDumpTarget(g,g.pendingDump.seat));
   else if(bot?.kind==='snap')E.move(g,bot.seat,E.followUpOptions(g,bot.seat)[0]);
   else if(bot?.kind==='slam')E.move(g,bot.seat,E.slamOptions(g,bot.seat)[0]);
@@ -34,4 +43,16 @@ for(const players of [2,3,4,5])for(let seed=1;seed<=12;seed++){
 const fixture={phase:'play',pendingDump:{seat:0},people:[],turn:0};
 assert.equal(localBotOpportunity(E,fixture),null);
 assert.deepEqual(localBotOpportunity(E,{...fixture,pendingDump:{seat:2}}),{seat:2,kind:'dump',ids:''});
-console.log('PASS local table projection and bot selector parity across seeded games');
+assert.ok(snapWindows>0,'seeded games exercise human SNAP windows');
+assert.ok(normalWindows>0,'seeded games exercise normal fast bot turns');
+// Explicit timing transitions, independent of random deals.
+const state={phase:'play',seed:42,turn:1,moves:3,events:[{type:'play',move:3}],people:[{seat:0},{seat:1}]};
+const fake={followUpOptions:(g,seat)=>seat===0&&g.canSnap?[{ids:[1]}]:[],slamOptions:()=>[]};
+const normal=localBotSchedule(fake,state);
+const snap=localBotSchedule(fake,{...state,canSnap:true});
+assert.equal(normal.delayMs,680);
+assert.equal(snap.delayMs,2200);
+assert.notEqual(snap.key,normal.key);
+assert.notEqual(localBotSchedule(fake,{...state,canSnap:true,moves:4}).key,snap.key);
+assert.equal(localBotSchedule(fake,{...state,turn:0,canSnap:true}),null);
+console.log('PASS local table projection, bot selector parity and SNAP reaction timing across seeded games');
