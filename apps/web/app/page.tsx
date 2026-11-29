@@ -23,7 +23,7 @@ function Brand() {
   return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
 }
 function Button({href, children, kind = "red"}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow"}) {
-  const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[`${kind}Frame`];
+  const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[kind==="yellow"?"goldFrame":`${kind}Frame`];
   return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href}>{children}</CampaignPlayLink> : <a className={cls} href={href}>{children}</a>;
 }
 function BenefitIcon({kind}: {kind: "bolt"|"friends"|"repeat"}) {
