@@ -9,10 +9,16 @@ Editorial game-publishing art direction: official art is the hero, cream printed
 - Canonical responsive art sources, seven mascot layers, pause/reduced-motion, semantic headings, tracking, links, consent and game preview remain.
 - No dependencies, network requests, commerce changes, rules changes, new animation library or paid services.
 
+## Second implementation pass
+- Public guides and deck gallery use open editorial layouts, consistent navigation, paper/teal surfaces and red play actions.
+- Physical product spread gives authentic cards more room without suggesting the deck is available for sale.
+- Arena material and results polish retains the existing burgundy table, hand solver, control dimensions, turn cues and animation timing. No rule changes.
+- Browser contracts updated for shared cream masthead and separate title/art zones. Previous commit passed fast CI and security; this commit requires fresh checks.
+
 ## Remaining work in the coordinated overhaul
 - Capture and review actual desktop, tablet and mobile previews; refine mascot composition and text hierarchy using real screenshots rather than mockups.
-- Review full public rules, deck, shop, profile and lobby journeys for typographic/spacing consistency; replace inherited style debt instead of accumulating overrides.
-- Tabletop, turn feedback, waiting/reconnect and results: maintain game geometry and accessible state signals while introducing restrained materials and motion; validate SNAP, DUMP, bot and multiplayer rounds.
+- Visually review public rules, deck, shop, profile and lobby journeys and finish any remaining style debt after acceptance.
+- Visually review tabletop materials, result screens, turn feedback and waiting/reconnect; validate SNAP, DUMP, bot and multiplayer rounds.
 - Review the independent scene-motion PR #265 before integration; keep its motion semantics.
 - Reconcile competing stylesheet rules and establish a single owner for each surface once the visual direction is accepted.
 

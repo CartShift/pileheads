@@ -235,30 +235,30 @@
 .public-matchmaking-card .learn-button {padding:8px 14px;min-height:44px}
 @media(max-width:360px){.pileheads-masthead .stack-site-nav .stack-site-links {grid-template-columns:repeat(6,minmax(0,1fr))}.pileheads-masthead .stack-site-nav .stack-site-links a {grid-column:span 2}.pileheads-masthead .stack-site-nav .stack-site-links a:nth-child(-n+2){grid-column:span 3}}
 
-/* V7: the illustrated Pile City brand continues into public guides.
+/* Editorial public pages: official artwork and a restrained printed hierarchy.
    Scope all poster changes to the public reading shell, never the active game. */
-.launch-public .pileheads-masthead{background:var(--brand-grain),#f5e1b4;background-size:180px 180px,auto;color:#28261c;border-bottom:3px solid #29221a}
+.launch-public .pileheads-masthead{background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto;color:#28261c;border-bottom:1px solid #28231b}
 .launch-public .pileheads-masthead .stack-site-nav{background:transparent;color:#28261c}
 .launch-public .pileheads-masthead .stack-site-links a{color:#28261c!important}
 .launch-public .pileheads-masthead .stack-site-links a[aria-current="page"]{color:#a82d22!important;text-decoration-thickness:2px}
 .launch-public .pileheads-masthead .stack-site-links .stack-nav-primary{background:transparent url("/stack-media/pile-city/button-red.svg") center/100% 100% no-repeat!important;border:0;border-radius:0;color:#fff4d5!important;box-shadow:none;padding:9px 23px 12px}
 .launch-public .public-main{max-width:1280px;padding-top:clamp(20px,4vw,52px)}
-.launch-public .public-hero{position:relative;isolation:isolate;overflow:hidden;border:3px solid #29221a;border-radius:8px;box-shadow:5px 5px #29221a,inset 0 0 0 3px #e8c78b;background:var(--brand-grain),radial-gradient(ellipse at 73% 45%,#168079,#064b51 85%);background-size:180px 180px,auto;padding:clamp(28px,5vw,65px);margin-bottom:40px}
-.launch-public .public-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 5deg at 85% 50%,#f7d17425 0deg 7deg,transparent 7deg 22deg);mask-image:radial-gradient(ellipse at 85% 50%,#000,transparent 72%);pointer-events:none}
-.launch-public .public-hero h1{font-size:clamp(46px,6.7vw,92px);line-height:.96;text-shadow:3px 4px #18312d;max-width:100%;letter-spacing:-.02em}
+.launch-public .public-hero{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:3px;box-shadow:none;background:var(--brand-grain),#124f4c;background-size:180px 180px,auto;padding:clamp(28px,5vw,65px);margin-bottom:40px}
+.launch-public .public-hero::before{content:none}
+.launch-public .public-hero h1{font-size:clamp(46px,6.7vw,92px);line-height:.96;text-shadow:none;max-width:100%;letter-spacing:-.02em}
 .launch-public .public-hero>p:first-child,.launch-public .public-hero>div>p:first-child{font-weight:850;font-size:13px;letter-spacing:.11em;color:#ffe098;text-transform:uppercase}
 .launch-public .public-hero>p:not(:first-child),.launch-public .public-hero>div>p:not(:first-child){max-width:52ch}
 .launch-public[data-public-page="/deck"] .public-hero,.launch-public[data-public-page="/strategy"] .public-hero,.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero{padding-right:36%}
-.launch-public[data-public-page="/deck"] .public-hero::after,.launch-public[data-public-page="/strategy"] .public-hero::after,.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero::after{content:"";position:absolute;right:2%;bottom:-1%;width:31%;height:93%;pointer-events:none;background:url("/stack-media/pile-city/mascot-dj.webp") center bottom/contain no-repeat;filter:drop-shadow(5px 5px 0 #172c28a0)}
+.launch-public[data-public-page="/deck"] .public-hero::after,.launch-public[data-public-page="/strategy"] .public-hero::after,.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero::after{content:"";position:absolute;right:2%;bottom:-1%;width:31%;height:93%;pointer-events:none;background:url("/stack-media/pile-city/mascot-dj.webp") center bottom/contain no-repeat;filter:drop-shadow(3px 7px 5px #172c2850)}
 .launch-public[data-public-page="/strategy"] .public-hero::after{background-image:url("/stack-media/pile-city/mascot-zen.webp")}
 .launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero::after{background-image:url("/stack-media/pile-city/mascot-hero.webp")}
 .launch-public .public-cta{min-height:54px;padding:12px 29px 16px;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent url("/stack-media/pile-city/button-gold.svg") center/100% 100% no-repeat;color:#28231b;font:italic 900 clamp(18px,2vw,23px)/1.08 var(--brand-display,Impact,sans-serif);max-width:100%;white-space:normal;text-align:center;text-transform:uppercase}
 .launch-public .public-cta:hover{filter:brightness(1.08)}
 .launch-public .public-main>h2{display:table;position:relative;padding-bottom:8px;letter-spacing:-.02em}
-.launch-public .public-main>h2::after{content:"";position:absolute;left:0;bottom:0;width:64%;height:5px;background:#b82e25;clip-path:polygon(0 60%,100% 0,90% 80%,0 100%)}
-.launch-public :is(.public-steps,.public-deck) article{border:2px solid #29221a;border-radius:7px;box-shadow:3px 4px #29221a;background:var(--brand-grain),#fff1d2;background-size:180px 180px,auto}
+.launch-public .public-main>h2::after{content:"";position:absolute;left:0;bottom:0;width:48%;height:3px;background:#b82e25}
+.launch-public :is(.public-steps,.public-deck) article{border:0;border-top:1px solid #b6a27a;border-radius:0;box-shadow:none;background:transparent}
 .launch-public .public-deck .public-card{box-shadow:1px 3px #bc9a65,2px 6px 7px #3a2a192b}
-.launch-public .public-footer{background:var(--brand-grain),#133e3c;background-size:180px 180px,auto;border-top:3px solid #b99255}
+.launch-public .public-footer{background:var(--brand-grain),#133e3c;background-size:180px 180px,auto;border-top:1px solid #b99255}
 @media(max-width:600px){
  .launch-public .pileheads-masthead .stack-site-links .stack-nav-primary{padding:6px 8px 9px}
  .launch-public .public-hero{padding:23px 20px;margin-bottom:30px}
@@ -266,4 +266,24 @@
  .launch-public[data-public-page="/deck"] .public-hero,.launch-public[data-public-page="/strategy"] .public-hero,.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero{padding-right:20px;padding-bottom:clamp(116px,38vw,180px)}
  .launch-public[data-public-page="/deck"] .public-hero::after,.launch-public[data-public-page="/strategy"] .public-hero::after,.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero::after{width:39%;height:clamp(114px,38vw,174px);right:6%;bottom:-3px}
  .launch-public .public-cta{min-height:48px;font-size:20px;padding:9px 22px 12px}
+}
+
+.launch-public{background:var(--brand-grain),#f6e8c9;background-size:180px 180px,auto}
+.launch-public .pileheads-masthead .stack-site-links a:not(.stack-nav-primary){font-family:system-ui,sans-serif;font-style:normal;text-transform:none;font-weight:750;letter-spacing:0}
+.launch-public .public-main>h2{margin-top:clamp(38px,6vw,78px)}
+.launch-public .public-steps{gap:clamp(16px,3vw,34px)}
+.launch-public .public-steps article{padding:20px 0 8px;min-width:0}
+.launch-public .public-steps article p{line-height:1.6;font-weight:450}
+.launch-public .public-deck{gap:clamp(12px,2.4vw,30px)}
+.launch-public .public-deck article{padding:16px 6px 12px;min-width:0}
+.launch-public .public-deck article h3{margin:8px 0 6px}
+.launch-public .public-deck article p{line-height:1.45}
+.launch-public .public-deck .public-card{box-shadow:0 6px 12px #3a2a192b}
+.launch-public .public-cta[href="/play"]{background-image:url("/stack-media/pile-city/button-red.svg");color:#fff4d5}
+.launch-public .public-footer{padding-block:30px}
+@media(max-width:600px){.launch-public .public-steps article{padding-top:15px}.launch-public .public-main>h2{margin-top:40px}}
+@media(forced-colors:active){
+ .launch-public .public-hero{background:Canvas;color:CanvasText;border:1px solid CanvasText}
+ .launch-public .public-hero :is(h1,p){color:CanvasText}
+ .launch-public .public-cta,.launch-public .public-cta[href="/play"]{background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}
 }

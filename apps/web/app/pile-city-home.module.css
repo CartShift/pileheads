@@ -336,11 +336,11 @@ section.hero.hero.hero[id="main-content"]>.stage{display:grid;grid-template-colu
 .burn{width:25%;left:39%;bottom:5%}
 .cards span{width:8%}
 .effects{opacity:.55}
-.copy{grid-column:1;align-items:flex-start;text-align:left;width:100%;max-width:580px;padding:0 clamp(12px,3vw,48px) 0 0;pointer-events:auto}
+.copy{grid-column:1;min-width:0;align-items:flex-start;text-align:left;width:100%;max-width:580px;padding:0 clamp(12px,3vw,48px) 0 0;pointer-events:auto}
 .eyebrow,.heroFacts{font:750 11px/1.5 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#7e3026}
 .eyebrow{margin-bottom:14px!important}
 .logo{width:clamp(160px,24vw,310px);max-height:150px;object-fit:contain;object-position:left center;margin:0 0 20px;filter:none}
-section.hero.hero.hero h1{font:italic 900 clamp(44px,6.1vw,106px)/.87 var(--brand-display,Impact,sans-serif);letter-spacing:-.025em;transform:none;text-shadow:none;-webkit-text-stroke:0;max-width:100%;margin:0 0 20px;text-align:left}
+section.hero.hero.hero h1{font:italic 900 clamp(44px,5.3vw,96px)/.87 var(--brand-display,Impact,sans-serif);letter-spacing:-.025em;transform:none;text-shadow:none;-webkit-text-stroke:0;max-width:100%;margin:0 0 20px;text-align:left}
 section.hero.hero.hero h1::after{width:33%;height:5px;margin:17px 0 0;transform:skewX(-20deg);filter:none;clip-path:none;background:#a93428}
 .description{font:500 clamp(15px,1.45vw,20px)/1.55 system-ui,sans-serif;max-width:34ch;color:#423a2e;-webkit-text-stroke:0;text-shadow:none}
 .actions{align-items:flex-start;width:100%;max-width:340px;margin:25px 0 0;gap:7px}
@@ -385,7 +385,7 @@ section.hero.hero.hero .ribbon>a{max-width:270px;justify-self:end}
  section.hero.hero.hero[id="main-content"]>.stage{grid-template-columns: minmax(0,49%) minmax(0,51%);min-height:600px;padding-inline:28px}
  .scenery,.foreground,.effects{inset-inline-start:49%}
  .spotlight{width:60%}
- section.hero.hero.hero h1{font-size:clamp(40px,6.4vw,58px)}
+ section.hero.hero.hero h1{font-size:clamp(39px,5.8vw,56px)}
  .logo{width:200px}
  .chef{width:25%}.dj,.skater{width:35%}
 }

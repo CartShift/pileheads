@@ -35,6 +35,8 @@ async function check(browser,width,height){
     const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
+    const composition=await page.getByTestId("pile-city-stage").evaluate(el=>{const title=el.querySelector("h1"),art=el.querySelector('[data-scene-layer="environment"]');const a=title.getBoundingClientRect(),b=art.getBoundingClientRect();return {titleRight:a.right,titleBottom:a.bottom,artLeft:b.left,artTop:b.top}});
+    assert.ok(width<=600?composition.titleBottom<=composition.artTop+1:composition.titleRight<=composition.artLeft+16,"title and scenery must have separate composition zones: "+JSON.stringify(composition));
     const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
     const stage=page.getByTestId("pile-city-stage");

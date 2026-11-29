@@ -1,7 +1,10 @@
-.product{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px);align-items:center;background:#fffaf0;border:2px solid #172421;border-radius:16px;box-shadow:4px 4px 0 #172421;padding:clamp(18px,4vw,42px)}
-.art{display:flex;align-items:center;justify-content:center;isolation:isolate;min-height:220px;background:#193e37;border:2px solid #172421;border-radius:12px;padding:24px 12px;overflow:hidden}
-.art img{width:34%;max-width:160px;height:auto;margin:0!important;transform:rotate(-9deg)}
-.art img:nth-child(2){z-index:1;transform:translateY(-8px)}
-.art img:nth-child(3){transform:rotate(9deg)}
-.status{font-size:12px!important;font-weight:900;letter-spacing:.08em}
-@media(max-width:720px){.product{grid-template-columns:1fr}.art{min-height:180px}}
+/* Physical edition editorial product spread; keep real commerce status and card assets. */
+.product{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,6vw,80px);align-items:start;background:none;border:0;border-radius:0;box-shadow:none;padding:clamp(10px,2vw,24px) 0}
+.art{display:flex;align-items:center;justify-content:center;isolation:isolate;position:relative;min-height:clamp(260px,34vw,440px);background:var(--brand-grain),#124f4c;background-size:180px 180px,auto;border:0;border-radius:3px;padding:32px 16px;overflow:hidden}
+.art::before{content:"";position:absolute;inset:auto 10% 12%;height:18%;background:#102b2b70;filter:blur(16px);border-radius:50%;z-index:-1}
+.art img{width:34%;max-width:175px;height:auto;margin:0!important;transform:rotate(-10deg);filter:drop-shadow(3px 9px 6px #0f2c2b60)}
+.art img:nth-child(2){z-index:1;transform:translateY(-13px)}
+.art img:nth-child(3){transform:rotate(10deg)}
+.product h2{margin:12px 0 18px}
+.status{font-size:12px!important;font-weight:800;letter-spacing:.08em;color:#8e3023}
+@media(max-width:720px){.product{grid-template-columns:1fr}.art{min-height:clamp(230px,70vw,340px)}}
