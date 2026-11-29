@@ -10,7 +10,13 @@ const RoundHistory=require('../scripts/round-receipts.cjs');
 const PrivateHistory=require('../scripts/private-history.cjs');
 const Progression=require('../scripts/player-progression.cjs');let client;
 function db(){if(!process.env.PILEHEAD_DATABASE_URL)throw error(503,'online_not_configured');return client||(client=require('@neondatabase/serverless').neon(process.env.PILEHEAD_DATABASE_URL))}
-function query(s,args=[]){return db().query(s,args)}
+const {metrics}=require('../scripts/runtime-metrics.cjs');
+const {performance}=require('node:perf_hooks');
+function query(s,args=[]){
+ if(!metrics.enabled)return db().query(s,args);
+ const started=performance.now();
+ return Promise.resolve().then(()=>db().query(s,args)).then(result=>{metrics.record('db_query',1,performance.now()-started);return result},e=>{metrics.record('db_query',1,performance.now()-started);metrics.record('db_error');throw e});
+}
 function error(status,code){return Object.assign(Error(code),{status,code})}
 function fail(status,code){throw error(status,code)}
 const h=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -274,7 +280,7 @@ async function realtimeReact(room,seat,kind){
  if(!rows.length)fail(410,'room_expired');
  return reaction;
 }
-module.exports=async function handler(req,res){const send=(status,data)=>{res.status(status);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');return res.json(data)};
+module.exports=async function handler(req,res){const started=metrics.enabled?performance.now():0;const send=(status,data)=>{if(metrics.enabled){metrics.record('http_response',1,performance.now()-started);if(status>=500)metrics.record('http_error');if(status===429)metrics.record('rate_limited');if(data?.game)metrics.record('snapshot_bytes',Buffer.byteLength(JSON.stringify(data)));}res.status(status);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');return res.json(data)};
  try{if(req.method==='GET'&&req.query?.health==='1'){
   const rows=await query('SELECT 1 AS ready');return send(200,{ok:rows[0]?.ready===1,service:'pilehead-rooms'});
  }

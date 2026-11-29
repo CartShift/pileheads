@@ -3,6 +3,8 @@
 // room invalidations and bounded, seat-authenticated ephemeral reactions only.
 const {WebSocketServer,WebSocket}=require('ws');
 const Poll=require('./realtime-poll-policy.cjs');
+const {metrics}=require('./runtime-metrics.cjs');
+const {performance}=require('node:perf_hooks');
 
 function attachRealtime(server,api){
  const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
@@ -14,7 +16,7 @@ function attachRealtime(server,api){
  }
  function send(ws,message){
   if(ws.readyState!==WebSocket.OPEN)return;
-  if(ws.bufferedAmount>65536){ws.terminate();return}
+  if(ws.bufferedAmount>65536){metrics.record('socket_backpressure');ws.terminate();return}
   try{ws.send(JSON.stringify(message))}catch{ws.terminate()}
  }
  function pushReaction(code,reaction){
@@ -24,7 +26,7 @@ function attachRealtime(server,api){
    if(peer.seen.has(reaction.id))continue;
    peer.seen.add(reaction.id);
    if(peer.seen.size>90)peer.seen=new Set([...peer.seen].slice(-50));
-   send(peer.ws,{type:'reaction',reaction});delivered=true;
+   send(peer.ws,{type:'reaction',reaction});metrics.record('reaction_delivery');delivered=true;
   }
   if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
@@ -34,12 +36,13 @@ function attachRealtime(server,api){
   for(const peer of peers){
    if(!force&&revision<=peer.revision)continue;
    peer.revision=Math.max(peer.revision,revision);
-   send(peer.ws,{type:'invalidate',revision,force});delivered=true;
+   send(peer.ws,{type:'invalidate',revision,force});metrics.record('revision_delivery');delivered=true;
   }
   if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
  function rejectUpgrade(socket,status){
   if(socket.destroyed)return;
+  metrics.record('socket_rejected');
   socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\n\r\n');
  }
  server.on('upgrade',(req,socket,head)=>{
@@ -63,7 +66,7 @@ function attachRealtime(server,api){
   ws.isAlive=true;
   const timeout=setTimeout(()=>{if(!peer)ws.close(1008,'Authentication required')},6000);
   timeout.unref?.();
-  allPeers.add(ws);
+  allPeers.add(ws);metrics.record('socket_open');
   ws.on('pong',()=>{ws.isAlive=true});
   ws.on('message',async bytes=>{
    const now=Date.now();
@@ -108,7 +111,7 @@ function attachRealtime(server,api){
    finally{pending=false}
   });
   ws.on('close',()=>{
-   clearTimeout(timeout);allPeers.delete(ws);
+   clearTimeout(timeout);allPeers.delete(ws);metrics.record('socket_close');
    if(peer){
     const peers=rooms.get(peer.room);peers?.delete(peer);
     if(!peers?.size){rooms.delete(peer.room);polls.delete(peer.room)}
@@ -117,7 +120,7 @@ function attachRealtime(server,api){
   ws.on('error',()=>{});
  });
  // Cross-instance convergence using public room revisions, not private state.
- let checking=false;
+ let checking=false,lastFailureLog=-Infinity;
  const reconcile=setInterval(async()=>{
   if(checking||!rooms.size)return;
   checking=true;
@@ -127,10 +130,13 @@ function attachRealtime(server,api){
    for(let i=0;i<codes.length;i+=100)batches.push(codes.slice(i,i+100));
    await Promise.all(batches.map(async batch=>{
     try{
+     const started=performance.now();
      const snapshots=await api.realtimeSnapshots(batch);
+     metrics.record('reconcile_query',1,performance.now()-started);metrics.record('reconcile_rooms',batch.length);
      const byCode=new Map(snapshots.map(s=>[s.code,s]));
      for(const code of batch){
-      const snapshot=byCode.get(code);
+      const currentPoll=polls.get(code);if(currentPoll)Poll.succeeded(currentPoll);
+     const snapshot=byCode.get(code);
       if(!snapshot||snapshot.expired){
        for(const peer of rooms.get(code)||[])peer.ws.close(1008,'Room unavailable');
        continue;
@@ -141,7 +147,8 @@ function attachRealtime(server,api){
     }catch{
      // Keep sockets connected through transient Neon interruptions.
      for(const code of batch){const poll=polls.get(code);if(poll)Poll.failed(poll,Date.now())}
-     console.warn(JSON.stringify({event:'stack_ws_reconcile_failed',rooms:batch.length}));
+     metrics.record('reconcile_error');
+     const now=Date.now();if(now-lastFailureLog>=60000){lastFailureLog=now;console.warn(JSON.stringify({event:'stack_ws_reconcile_failed',rooms:batch.length}));}
     }
    }));
   }finally{checking=false}
