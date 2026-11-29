@@ -437,7 +437,8 @@ export default function GameTable() {
     let ws: WebSocket;
     try { ws = new WebSocket(wsUrl.toString()); } catch {
       const backoff = Math.min(20000, 1000 * 2 ** Math.min(reconnectAttempts.current++, 5));
-      retryTimer = setTimeout(() => setConnectionRetry(n => n + 1), backoff);
+      retryTimer = setTimeout(() => setConnectionRetry(n => n + 1),
+        Math.floor(backoff * (0.75 + Math.random() * 0.25)));
       return () => { cancelled = true; if (retryTimer) clearTimeout(retryTimer); };
     }
     wsRef.current = ws;
@@ -469,7 +470,7 @@ export default function GameTable() {
       }
       const backoff = Math.min(20000, 1000 * 2 ** Math.min(reconnectAttempts.current++, 5));
       retryTimer = setTimeout(() => setConnectionRetry(n => n + 1),
-        backoff + Math.floor(Math.random() * 250));
+        Math.floor(backoff * (0.75 + Math.random() * 0.25)));
     };
     ws.onerror = () => { if (!cancelled && wsRef.current === ws) setConnected(false); };
     return () => {

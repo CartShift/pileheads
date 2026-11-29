@@ -102,7 +102,8 @@ function connect({code,session,onInvalidate,revision}={}){
 }
 function retry(){
  if(retryTimer||stopped||document.visibilityState==='hidden'||!room||!token)return;
- const delay=Math.min(20000,750*Math.pow(2,Math.min(retries++,5)))+Math.floor(Math.random()*250);
+ const backoff=Math.min(20000,750*Math.pow(2,Math.min(retries++,5)));
+ const delay=Math.floor(backoff*(.75+Math.random()*.25));
  retryTimer=setTimeout(()=>{
   retryTimer=null;
   connect({code:room,session:token,onInvalidate:refresh,revision:getRevision});
