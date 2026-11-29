@@ -173,3 +173,44 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:46px 46px 17px 1
  .ribbon h2{padding-left:0}.ribbon h2::after{height:4px;margin-top:5px}
  .ribbonCards>span{width:32%}
 }
+
+/* V6: preserve V5's visual center; finesse the physical stage and carry
+   the same inked, printed language down the entire landing page. */
+.dj{width:20.8%;left:5%;bottom:7.7%}
+.chef{width:12.9%;left:26.3%;bottom:23.1%}
+.ghost{width:8.8%;right:25.5%;top:29.5%}
+.cards span{width:4.7%;box-shadow:1px 2px 2px #381b16b0}
+.cards span:nth-child(1){left:30%;top:77%;transform:rotate(-25deg) scaleY(.42)}
+.cards span:nth-child(2){left:36%;top:80%;transform:rotate(12deg) scaleY(.42)}
+.cards span:nth-child(3){left:47%;top:81%;transform:rotate(-8deg) scaleY(.42)}
+.cards span:nth-child(4){left:61%;top:80%;transform:rotate(18deg) scaleY(.42)}
+.cards span:nth-child(5){left:67%;top:77%;transform:rotate(-19deg) scaleY(.42)}
+/* One coherent CTA family; existing links, accessible names and routing are retained. */
+.home section:not([id="main-content"]) a.comicButton{--frame:url("/stack-media/pile-city/button-red.svg");display:inline-flex;align-items:center;justify-content:center;min-height:53px;max-width:100%;padding:11px 26px 15px;background:transparent var(--frame) center/100% 100% no-repeat!important;border:0!important;border-radius:0!important;box-shadow:none!important;font:italic 900 clamp(18px,1.7vw,23px)/1.08 var(--brand-display,Impact,sans-serif);text-transform:uppercase;white-space:normal;letter-spacing:0;text-align:center;transition:filter .15s,transform .15s;color:#fff4d5;text-shadow:1px 2px #6f2018}
+.home section:not([id="main-content"]) a.creamFrame{--frame:url("/stack-media/pile-city/button-cream.svg");color:#28231b;text-shadow:none}
+.home section:not([id="main-content"]) a.goldFrame{--frame:url("/stack-media/pile-city/button-gold.svg");color:#28231b;text-shadow:none}
+.home section:not([id="main-content"]) a.comicButton:hover{filter:brightness(1.09);transform:translateY(-2px)}
+.home section:not([id="main-content"]) a.comicButton:active{transform:translateY(2px)}
+.home section:not([id="main-content"]) a.comicButton:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.redFrame{--frame:url("/stack-media/pile-city/button-red.svg")}
+/* Chapter headings and edges feel like printed pages, not generic sections. */
+.home .benefitChapter{border-top:4px solid #cfa35f;padding-top:23px}
+.home .moveChapter{position:relative;background:var(--brand-grain),radial-gradient(ellipse at 50% 35%,#fff0ce,#ecd4a4);background-size:180px 180px,auto;border-block:3px solid #27231d}
+.home .moveChapter h2{transform:rotate(-2deg);text-shadow:1px 2px #dbbd83}
+.home .deckChapter{border-block:3px solid #1d2925;background-color:#08585d;background-image:var(--brand-grain),radial-gradient(ellipse at 72% 45%,#1d827a,#064a50 83%);background-size:180px 180px,auto}
+.home .onlineChapter{background:var(--brand-grain),radial-gradient(ellipse at 26% 52%,#fff2d1,#ecd5a7);background-size:180px 180px,auto}
+.home .physicalChapter{background:var(--brand-grain),radial-gradient(ellipse at 26% 48%,#dd4d32,#a92727 90%);background-size:180px 180px,auto;border-bottom:3px solid #64251e}
+.home .closingChapter{background:var(--brand-grain),radial-gradient(ellipse at 28% 42%,#de773e,#b63d30 82%);background-size:180px 180px,auto;isolation:isolate;border-top:2px solid #e8ad61}
+.home .closingChapter::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-conic-gradient(from 4deg at 27% 55%,#f0a74c3d 0deg 7deg,transparent 7deg 22deg);mask-image:radial-gradient(ellipse at 27% 55%,#000,transparent 62%)}
+@media(min-width:601px) and (max-width:1050px){
+ .dj{width:22.5%;left:1.5%;bottom:7%}.chef{width:14%;left:24%;bottom:22%}.ghost{width:8.5%;right:21%;top:29%}
+ .cards span{width:4.7%}.cards span:nth-child(1){left:30%;top:78%}.cards span:nth-child(2){left:37%;top:81%}.cards span:nth-child(3){left:47%;top:83%}.cards span:nth-child(4){left:61%;top:81%}.cards span:nth-child(5){left:67%;top:78%}
+}
+@media(max-width:600px){
+ .dj{width:31%;left:0;bottom:6.5%}.chef{width:18.5%;left:28%;bottom:20.5%}.skater{width:31%;right:0;bottom:13.8%}
+ .heroMascot{top:52%;right:4%;width:13%}.ghost{top:42%;right:3.5%;width:10%}
+ .cards span{width:8%}.cards span:nth-child(1){left:24%;top:84%}.cards span:nth-child(2){left:33%;top:87%}.cards span:nth-child(3){left:48%;top:88%}.cards span:nth-child(4){left:62%;top:87%}.cards span:nth-child(5){left:71%;top:83%}
+ .home section:not([id="main-content"]) a.comicButton{min-height:50px;padding:10px 24px 14px;font-size:19px}
+ .home .benefitChapter{padding-top:18px}
+}
+@media(prefers-reduced-motion:reduce){.home section:not([id="main-content"]) a.comicButton{transition:none}}
