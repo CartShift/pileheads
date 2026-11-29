@@ -74,3 +74,7 @@ No production merge until automated checks, browser screenshots and visual revie
 ## V10 — Active table visual pass
 - User-provided V9 mobile screenshot showed a largely monochromatic, dashboard-like arena. Preserve existing layout and interaction semantics, but differentiate the felt, warm wood-tone rim, red center mat, paper coach strip and enabled action controls. Add inline decorative crown/flame emblems (no additional network requests).
 - Preserve all controls, card geometry, active and DUMP-target states, rules, motion, and offline behavior. No game-engine change. The existing viewport tests remain unchanged except for verifying the new arena and decorative emblem. Full acceptance and actual mobile/desktop captures are required before approving visual quality.
+
+## V11 — Table finish and event identity
+- V10 full acceptance, fast and security checks passed. Reviewed real mobile/desktop game, BURN/DUMP, online results and lobby captures. The central red ellipse looked detached and the results and event cues still felt generic.
+- Refine the inner wood rim, fitted red mat, opponent plaques, enabled controls, printed results poster and comic-style committed-event captions. No change to move authority, timing, layout measurements, input targets or event text. No external runtime assets. Keep reduced-motion and forced-colors behavior. V11 needs fresh visual and browser acceptance before release.
