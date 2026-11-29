@@ -143,3 +143,80 @@
  .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones{grid-template-columns:1fr}
  .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones>*{grid-area:auto}
 }
+
+/* Arena milestone B. Artwork is a separate engraved physical surface.
+   The board and action lip are part of the same scene, not website cards. */
+.arena-v2.game-table-shell.game-shell{isolation:isolate;--arena-v2-composed:1}
+.arena-v2.game-table-shell.game-shell::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0f302ee8 0%,#123a37ee 65%,#102b2bfa),url("/stack-media/pile-city/environment-1120.webp") center/cover no-repeat;opacity:.76}
+.arena-v2.game-table-shell.game-shell .arena-surface{display:grid;grid-template-columns:minmax(0,1fr);padding:17px clamp(13px,3vw,35px) 15px;box-shadow:0 6px #30251d,0 13px 30px #071b1c9a,inset 0 0 0 8px #9f6b42}
+.arena-v2 .arena-engraving{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none;z-index:-1;overflow:hidden}
+.arena-v2 .arena-board{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;min-width:0}
+.arena-v2.game-table-shell .arena-board .opponents-row{grid-area:1/1;min-width:0;position:relative;z-index:1}
+.arena-v2.game-table-shell .arena-board .table-center{grid-area:2/1;min-width:0;position:relative;z-index:2}
+.arena-v2.game-table-shell .table-center::before{border:0;box-shadow:none;background:none}
+.arena-v2.game-table-shell .arena-board .opponent-seat{max-width:180px;translate:none}
+.arena-v2 .seat-heading .avatar{background:#efd198 url("/stack-media/pile-city/mascot-dj.webp") center 35%/95% auto no-repeat;color:transparent;overflow:hidden;border:2px solid #392a20;box-shadow:0 2px #40271e}
+.arena-v2 .opponent-seat:nth-child(2) .avatar{background-image:url("/stack-media/pile-city/mascot-chef.webp")}
+.arena-v2 .opponent-seat:nth-child(3) .avatar{background-image:url("/stack-media/pile-city/mascot-skater.webp")}
+.arena-v2 .opponent-seat:nth-child(4) .avatar{background-image:url("/stack-media/pile-city/mascot-zen.webp")}
+.arena-v2 .seat-heading>div{background:#4b251f66;border-radius:4px;padding:3px 6px}
+.arena-v2 .seat-active .seat-heading>div{background:#f1d390}
+.arena-v2 .seat-active .seat-heading :is(strong,small){color:#35281e;text-shadow:none}
+.arena-v2 .pile-title{text-transform:uppercase;letter-spacing:.08em}
+.arena-v2 .pile-rule-marker{position:relative;min-width:63px;color:#31271e;background:#f3d9a1;border:1px solid #5f3b26;border-radius:5px;font-weight:900;box-shadow:0 2px #542a22}
+.arena-v2 .pile-rule-marker[data-rule="min"]{color:#31271e;border-color:#5f3b26}
+.arena-v2 .pile-rule-marker[data-rule="under"]{color:#183e39;background:#cbe1be}
+.arena-v2.game-table-shell .react-pile-inspect:not(:disabled){min-height:44px;background:transparent;color:#ffe7bd;border:0;box-shadow:none;text-decoration:underline;text-underline-offset:2px}
+.arena-v2.game-table-shell .react-pile-inspect:disabled{min-height:44px}
+.arena-v2.game-table-shell.game-shell .player-zones{grid-column:1/-1}
+.arena-v2 .player-zones[data-active-zone="up"] .zone-heading:first-child strong,.arena-v2 .player-zones[data-active-zone="down"] .zone-heading:first-child strong{color:#ffdc76;text-shadow:0 1px #35201a}
+.arena-v2 .player-zones[data-active-zone="hand"] .zone-heading:first-child{opacity:.82}
+.arena-v2.game-table-shell .hand-tool{min-height:44px;background:transparent;border-color:#f0d19a77;box-shadow:none}
+.arena-v2 .arena-action-lip{grid-column:1/-1;min-width:0;width:100%;align-self:end;position:relative;z-index:5}
+.arena-v2.game-table-shell .arena-action-lip .control-panel{margin:0 auto;padding:2px 6px 4px;max-width:780px;background:none;border:0;box-shadow:none;backdrop-filter:none}
+.arena-v2.game-table-shell .arena-action-lip .play-controls{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}
+.arena-v2 .arena-action-lip .selection-note{min-height:0;color:#ffebc5}
+.arena-v2 .arena-action-lip .selection-note span{color:#ffebc5}
+.arena-v2 .arena-action-lip .selection-note strong{color:#ffdc76}
+.arena-v2 .arena-action-lip .play-controls[data-action-state="waiting"] .selection-note{display:none}
+.arena-v2.game-table-shell .arena-action-lip .button-group{width:100%;justify-content:center}
+.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button{min-width:132px}
+.arena-v2.game-table-shell .arena-action-lip .button-group .secondary-button:not(:disabled){background:#512a25;border-color:#e4c08a;color:#fff0d0;box-shadow:none}
+.arena-v2.game-table-shell .arena-action-lip .button-group .secondary-button:disabled{color:#f6dfb4;border-color:#e4c08a33}
+.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button:disabled{color:#ffe5bd;background:#562b26aa;border-color:#d6b77c55}
+.arena-v2 .arena-action-lip .setup-controls p{color:#ffe4ba}
+.arena-v2.game-table-shell .results-overlay{background:var(--brand-grain),radial-gradient(ellipse at 50% 12%,#fff5d5,#e8c994);background-size:180px 180px,auto;border:3px solid #33251b;border-radius:13px;box-shadow:0 6px #2c2019,inset 0 0 0 3px #f8e6bc,inset 0 0 0 5px #a87a46,0 18px 45px #2a17197a;color:#28231b}
+.arena-v2 .arena-result-kicker{display:flex;align-items:center;justify-content:center;gap:10px;color:#9b3429}
+.arena-v2 .arena-result-kicker .eyebrow{color:#9b3429}
+.arena-v2.game-table-shell .results-overlay h2{color:#114d49;font-size:clamp(34px,5vw,56px);line-height:.98;transform:rotate(-2deg);text-shadow:1px 2px #d3b17a}
+.arena-v2.game-table-shell .results-overlay[data-outcome="loss"] h2{color:#9b3429}
+.arena-v2.game-table-shell .results-overlay p{color:#45372b}
+.arena-v2 .results-overlay .results-stats{color:#45372b}
+.arena-v2 .results-overlay .results-standings li:not(.results-loser){background:#f9edce;color:#2c271d;border-color:#a98c5b}
+.arena-v2 .results-overlay .results-standings li:not(.results-loser) :is(strong,small){color:#2c271d}
+@media(min-width:1050px){
+ .arena-v2.game-table-shell.game-shell .arena-surface{grid-template-columns:1fr;padding:20px 34px 15px}
+ .arena-v2 .arena-board{grid-template-columns:minmax(120px,1fr) minmax(390px,3fr) minmax(120px,1fr);grid-template-rows:auto auto}
+ .arena-v2.game-table-shell .arena-board .opponents-row{grid-area:1/1/2/4}
+ .arena-v2.game-table-shell .arena-board .table-center{grid-area:2/2}
+ .arena-v2.game-table-shell .arena-board:has(.opponents-row:is([data-seat-count="3"],[data-seat-count="4"])) .opponents-row{grid-area:1/1/3/4;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid;pointer-events:none;padding:0;align-items:center}
+ .arena-v2.game-table-shell .arena-board .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .opponent-seat{pointer-events:auto;justify-self:center;align-self:center;width:100%;max-width:160px;translate:none}
+ .arena-v2.game-table-shell .arena-board .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .opponent-seat:first-child{grid-area:2/1}
+ .arena-v2.game-table-shell .arena-board .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .opponent-seat:last-child{grid-area:2/3}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="3"] .opponent-seat:nth-child(2){grid-area:1/2;width:160px}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="4"] .opponent-seat:nth-child(2){grid-area:1/2;justify-self:start;margin-left:10%}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="4"] .opponent-seat:nth-child(3){grid-area:1/2;justify-self:end;margin-right:10%}
+ .arena-v2.game-table-shell.game-shell .player-zones{grid-column:1/-1}
+}
+@media(max-width:720px){
+ .arena-v2.game-table-shell.game-shell::before{background:linear-gradient(180deg,#0f302eed,#123a37ee 65%,#102b2bfa),url("/stack-media/pile-city/environment-mobile-600.webp") center/cover no-repeat}
+ .arena-v2.game-table-shell.game-shell .arena-surface{padding:10px 8px 12px;border-radius:38px;box-shadow:0 5px #30251d,inset 0 0 0 5px #a77246}
+ .arena-v2 .arena-engraving{opacity:.85}
+ .arena-v2 .seat-heading>div{padding:2px 3px}
+ .arena-v2 .arena-action-lip .control-panel{padding-inline:1px}
+ .arena-v2.game-table-shell .arena-action-lip .button-group .primary-button{min-width:98px}
+ .arena-v2.game-table-shell .arena-action-lip .button-group > button{min-height:44px;padding-inline:8px}
+ .arena-v2 .arena-action-lip .selection-note span{font-size:11px}
+}
+@media(max-width:380px){.arena-v2 .seat-heading .avatar{background-image:none;color:#28231b}.arena-v2.game-table-shell .arena-action-lip .button-group .primary-button{min-width:86px}}
+@media(forced-colors:active){.arena-v2.game-table-shell.game-shell::before,.arena-v2 .arena-engraving{display:none}.arena-v2 .seat-heading .avatar{background:Canvas;color:CanvasText}.arena-v2 .seat-heading>div{background:Canvas}.arena-v2 .seat-active .seat-heading :is(strong,small){color:CanvasText}.arena-v2 .pile-rule-marker{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}}
