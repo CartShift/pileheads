@@ -1,12 +1,8 @@
 name: Vercel live multiplayer acceptance
 on:
-  workflow_dispatch:
-    inputs:
-      move_samples:
-        description: 'Number of sequential moves in one disposable room'
-        type: choice
-        options: ['1', '20']
-        default: '1'
+  push:
+    branches: ['qa/live-smoke-20261129-56c810f']
+# Temporary QA branch only; not intended for merge. No secrets or deployment.
 # This writes a disposable room on the live site. Dispatch after verifying
 # the intended Vercel release; do not test unrelated PRs against production.
 permissions:
@@ -21,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: '56c810f28b1b4d725189d8c4e51ae50beac4d2c8'
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -28,5 +25,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Verify canonical domain with two authenticated players
         env:
-          SMOKE_MOVE_SAMPLES: ${{ inputs.move_samples || '1' }}
+          SMOKE_MOVE_SAMPLES: '20'
         run: node scripts/smoke-live.cjs https://pileheads.com
