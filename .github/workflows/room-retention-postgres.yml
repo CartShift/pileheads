@@ -396,7 +396,17 @@ jobs:
             psql(fs.readFileSync('db/player-profiles-v1.sql','utf8'));
             psql("CREATE ROLE pileheads_player_runtime_access NOLOGIN; GRANT USAGE ON SCHEMA public TO pileheads_player_runtime_access;");
             psql(fs.readFileSync('db/product-runtime-settings.sql','utf8'));
+            psql(fs.readFileSync('db/room-matchmaking-safety-controls.sql','utf8'));
             const playerRole='pileheads_player_runtime_access';
+            const zero='00000000-0000-0000-0000-000000000000';
+            const blockRow=qrun(M.SQL.listBlocks,[keys[0],zero]).split('\t');
+            assert.match(blockRow[0],/^[a-f0-9-]{36}$/);
+            assert.equal(qrun(M.SQL.listBlocks,[keys[2],zero]),'','cannot see rival block list');
+            assert.equal(qrun(M.SQL.unblock,[keys[2],blockRow[0]]),'','cannot remove another account block');
+            assert.equal(qrun(M.SQL.unblock,[keys[0],blockRow[0]]),blockRow[0]);
+            assert.equal(qrun(M.SQL.listBlocks,[keys[0],zero]),'');
+            assert.throws(()=>psql("UPDATE pileheads_match_blocks SET created_at=now();",runtime),/permission denied/i);
+            assert.throws(()=>psql("DELETE FROM pileheads_match_reports;",runtime),/permission denied/i);
             const readConfig=role=>JSON.parse(psql("SELECT row_to_json(t) FROM ("+C.SQL+") t;",role));
             let roomConfig=readConfig(runtime),playerConfig=readConfig(playerRole);
             assert.equal(roomConfig.database_id,playerConfig.database_id);
@@ -416,6 +426,10 @@ jobs:
             roomConfig=readConfig(runtime);playerConfig=readConfig(playerRole);
             const managed={VERCEL_ENV:'production',PILEHEAD_DATABASE_URL:'room',PILEHEAD_PLAYER_DATABASE_URL:'player',PILEHEAD_GOOGLE_CLIENT_ID:'test',PILEHEAD_GOOGLE_CLIENT_SECRET:'test',PILEHEAD_ACCOUNT_FLOW_SECRET:'x'.repeat(43)};
             assert.equal(C.effective(managed,roomConfig,playerConfig).PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED,'1');
+            assert.equal(roomConfig.moderation_ready,true);assert.equal(roomConfig.moderation,false);
+            assert.equal(C.effective(managed,roomConfig,playerConfig).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,undefined);
+            psql("UPDATE pileheads_product_settings SET moderation=true;");
+            assert.equal(C.effective(managed,readConfig(runtime),readConfig(playerRole)).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,'1');
             psql('DELETE FROM pileheads_pilot_invites;');
             assert.equal(C.effective(managed,readConfig(runtime),readConfig(playerRole)).PILEHEAD_ACCOUNT_OPEN_REGISTRATION,'1');
             psql("UPDATE pileheads_product_settings SET quick_play=false;");

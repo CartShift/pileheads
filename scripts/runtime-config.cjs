@@ -3,6 +3,8 @@ const crypto=require('node:crypto');
 const ORIGIN='https://pileheads.com',PRIVACY=ORIGIN+'/privacy',VERSION='v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_history,private_history,progression,quick_play,pilot_accounts,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'moderation'='true',false) AS moderation,
+ (to_regclass('public.pileheads_match_reports') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='block_id' AND NOT attisdropped) AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='created_at' AND NOT attisdropped)) AS moderation_ready,
  (to_regclass('public.pileheads_guest_profiles') IS NOT NULL AND to_regclass('public.pileheads_profile_quota') IS NOT NULL) AS player_ready,
  (to_regclass('public.pileheads_accounts') IS NOT NULL AND to_regclass('public.pileheads_account_sessions') IS NOT NULL) AS account_ready,
  (to_regclass('public.pileheads_round_receipts') IS NOT NULL) AS receipts_ready,
@@ -40,6 +42,8 @@ function effective(e,room,player){
  flag('PILEHEAD_MATCHMAKING_SCHEMA_READY',ready('matchmaking_ready'));
  if(accountOn&&ready('matchmaking_ready')&&on('quick_play')&&allow.length){
   out.PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED='1';
+  flag('PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY',ready('moderation_ready'));
+  flag('PILEHEAD_MATCHMAKING_MODERATION_ENABLED',ready('moderation_ready')&&on('moderation'));
   out.PILEHEAD_MATCHMAKING_PREVIEW_ORIGIN=ORIGIN;out.PILEHEAD_MATCHMAKING_PREVIEW_ACCOUNTS=allow.join(',');
   out.PILEHEAD_MATCHMAKING_SEAT_KEYS=JSON.stringify({[VERSION]:deriveSeatKey(out.PILEHEAD_ACCOUNT_FLOW_SECRET)});out.PILEHEAD_MATCHMAKING_SEAT_KEY_VERSION=VERSION;
  }
