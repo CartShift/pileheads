@@ -297,3 +297,6 @@
 .arena-v2 .arena-round-actions .button-group button{min-height:44px}
 .arena-v2 .arena-round-actions .button-group .primary-button{font-weight:900}
 .arena-v2 .arena-action-lip .selection-note span{overflow-wrap:anywhere}
+
+/* A lifted selection travels as a single visual packet; keep its seats in place. */
+.player-zones:has(.playing-card[data-group-lift="true"]) .playing-card.is-selected{opacity:.24}
