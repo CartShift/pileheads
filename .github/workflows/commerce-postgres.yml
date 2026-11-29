@@ -8,6 +8,9 @@ on:
       - 'scripts/commerce-admin.cjs'
       - 'tests/pilehead-commerce-admin.cjs'
       - '.github/workflows/commerce-postgres.yml'
+      - 'db/marketing-*.sql'
+      - 'scripts/marketing-*.cjs'
+      - 'tests/marketing-postgres.cjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,3 +47,7 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/commerce-operations-postgres.cjs
+      - name: Run exact marketing SQL against same disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/marketing-postgres.cjs

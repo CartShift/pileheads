@@ -664,7 +664,7 @@ async function onlineScenarios(browser, server) {
     await host.getByRole("button", {name:"Copy invitation for room " + code}).click();
     await host.getByText("Copied",{exact:true}).waitFor();
     const invite = await host.evaluate(() => navigator.clipboard.readText());
-    assert.equal(invite, WEB + "/play?room=" + code, "invite URL is shareable");
+    assert.equal(invite, WEB + "/play?room=" + code + "&utm_source=player_share&utm_medium=referral&utm_campaign=playtest", "invite URL is shareable and categorized");
     await guest.goto(WEB + "/play?room=" + code);
     await guest.getByRole("textbox", { name: "Your name" }).fill("Guest");
     await guest.getByRole("button", { name: "Join" }).click();
@@ -1753,7 +1753,7 @@ async function privateTournament(browser,server){
   const code=new URL(page.url()).searchParams.get("room");
   await page.getByRole("button",{name:"Share room invitation"}).click();
   const invite=await page.evaluate(()=>window.__testInvite);
-  assert.equal(invite.url,WEB+"/play?room="+code);
+  assert.equal(invite.url,WEB+"/play?room="+code+"&utm_source=player_share&utm_medium=referral&utm_campaign=playtest");
   assert.deepEqual(Object.keys(invite).sort(),["text","title","url"]);
   await guest.goto(invite.url);
   await guest.getByRole("textbox",{name:"Your name"}).fill("Tournament guest");

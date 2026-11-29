@@ -1,0 +1,37 @@
+"use strict";
+const assert=require("node:assert/strict"),crypto=require("node:crypto");
+const {planningAction,compare}=require("../scripts/marketing-planning.cjs");
+const {acquisitionReport,summarize}=require("../scripts/marketing-acquisition.cjs");
+const {invitationHref}=require("../apps/web/lib/marketing-referral.cjs");
+const env={PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_PLANNING_SCHEMA_READY:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",PILEHEAD_FUNNEL_SCHEMA_READY:"1"};
+const date=ms=>new Date(ms).toISOString().slice(0,10);
+const id=crypto.randomUUID(),now=Date.now();
+const plan={action:"marketing_experiment_create",id,title:"Compare sources",hypothesis:"Community may complete more games",metric:"completion_rate",sourceA:"community",sourceB:"instagram",startsOn:date(now),endsOn:date(now+7*86400000)};
+const row={source:"player_share",medium:"referral",campaign:"playtest",sessions:10,opened:9,started:8,completed:6,rematches:2,invite_actions:1,invite_entries:7,invite_joins:5,result_shares:2};
+let calls=[];
+const db=async(sql,params)=>{calls.push({sql,params});return [{id}];};
+async function main(){
+ assert.equal(invitationHref("https://pileheads.com/path?token=secret","ABCD1234"),"https://pileheads.com/play?room=ABCD1234&utm_source=player_share&utm_medium=referral&utm_campaign=playtest");
+ assert.throws(()=>invitationHref("https://pileheads.com","secret&x"));
+ assert.equal((await planningAction(db,{},plan)).status,503);assert.equal(calls.length,0);
+ for(const change of [{sourceB:"community"},{metric:"invalid"},{startsOn:"2000-01-01"},{endsOn:date(now+31*86400000)},{hypothesis:""},{secret:"no"}])assert.equal((await planningAction(db,env,{...plan,...change})).status,400);
+ assert.equal(calls.length,0);
+ assert.equal((await planningAction(db,env,plan)).status,201);
+ assert.equal(calls.at(-1).params[0],id);
+ assert.equal((await planningAction(db,env,{action:"marketing_experiment_state",id,from:"planned",to:"closed"})).status,400);
+ assert.equal((await planningAction(db,env,{action:"marketing_experiment_state",id,from:"__proto__",to:"running"})).status,400);
+ assert.equal((await planningAction(db,env,{action:"marketing_experiment_state",id,from:"planned",to:"running"})).status,200);
+ const partner={action:"marketing_partner_create",id,brand:"Example studio",channel:"community",nextAction:"Review public work"};
+ for(const change of [{brand:"a@example.invalid"},{nextAction:"https://example.invalid"},{channel:"unknown"}])assert.equal((await planningAction(db,env,{...partner,...change})).status,400);
+ assert.equal((await planningAction(db,env,partner)).status,201);
+ assert.equal((await planningAction(async()=>[],env,{action:"marketing_partner_update",id,from:"research",to:"reviewed",nextAction:"Review"})).status,409);
+ const comparison=compare({metric:"completion_rate",source_a:"community",source_b:"instagram"},[{source:"community",started:25,completed:20},{source:"instagram",started:10,completed:8}]);
+ assert.equal(comparison.enoughObservations,false);assert.equal(comparison.causal,false);assert.equal(comparison.arms[0].rate,.8);
+ assert.equal(compare({metric:"start_rate",source_a:"community",source_b:"instagram"},[]).arms[0].rate,null);
+ assert.throws(()=>summarize([{...row,completed:9}]));
+ const summary=summarize([row]);assert.equal(summary.referral.inviteJoinRate,5/7);assert.equal(summary.referral.completionRate,.75);assert.equal(summary.referral.sessions,10);
+ assert.equal((await acquisitionReport(async()=>{throw Error("no query");},{...env,PILEHEAD_FUNNEL_SCHEMA_READY:"0"})).body.available,false);
+ assert.equal((await acquisitionReport(async()=>[row],env)).body.groups[0].source,"player_share");
+ console.log("Marketing planning: private invite attribution, aggregate referrals, source comparisons and organization pipeline passed");
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});
