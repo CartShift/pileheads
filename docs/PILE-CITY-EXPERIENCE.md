@@ -3,14 +3,15 @@ Status: first implementation, visual acceptance pending. The approved visual dir
 
 ## Phase 1 — Homepage
 - [x] Independent CSS sky/cloud, city, character, table, card, effect and semantic UI layers.
-- [x] Reuse the canonical logo, card backs, Explorer and curated game-night artwork.
+- [x] Reuse the canonical logo, card backs, Explorer, Chef and Royals as separate character assets; keep the curated crew artwork in the closing scene.
+- [x] Split skyline and city plaza into aligned independent SVG environment files.
 - [x] Original lightweight SVG environment inspired by Pile City; it deliberately avoids unapproved character redesigns, invented suits and card artwork.
 - [x] Centered real play CTA, rules link, responsive re-composition, native pause control and reduced-motion behavior.
 - [x] Keep existing campaign tracking, SEO, waitlist, actual gameplay screenshots, legal/footer routes and remaining content.
 - [x] Add integrated browser acceptance assertions.
 - [ ] Verify desktop/mobile screenshots (320, 390, 768, 1280, 1440 widths; zoom 200%), keyboard focus, contrast and motion pause.
 - [ ] Measure LCP, CLS and downloaded image bytes on a throttled mobile device.
-- [ ] Art-direction pass: replace the simplified SVG with a professionally illustrated environment layer, split individual mascot poses from their original references, and verify against RC3. Do not copy the full concept image into production. Preserve the editable SVG as fallback.
+- [ ] Art-direction pass: replace the simplified SVG with a professionally illustrated environment layer, expand individual mascot poses beyond the existing curated assets and verify against RC3. Do not copy the full concept image into production. Preserve the editable SVG as fallback.
 
 ## Phase 2 — Shared game UI
 Define scoped visual tokens from existing brand values, reusable game buttons, comic labels, action bursts, focus and disabled states. Keep semantic HTML and existing game navigation. Test every component at touch and keyboard sizes; don't introduce a runtime animation library or paid dependency.
