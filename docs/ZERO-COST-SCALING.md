@@ -80,3 +80,19 @@ Re-executed all five exact Git-blob test suites together in local Node 22.16.0: 
 
 ## Android Docker loopback acceptance — 2026-11-29
 Owner reconnected the ARM64 Docker sandbox. Fresh isolated checkout c6030502882b25d65abfc3ec577f1ff7cd6d4c7c; Node 24.22.0, npm 11.19.1, ~3552 MiB available RAM, fd limit 1048576. Installed existing locked root packages with npm ci --ignore-scripts --no-audit --no-fund. All 5 offline suites and both real loopback WebSocket integration suites passed. Baseline 100 clients/25 rooms/1 hub/5 revisions: 500/500 notifications, 0 errors, 15 synthetic query batches/125 room checks, p50 702.1ms/p95 801.4ms/p99 810ms/max 812ms, sampled RSS 55–65 MiB, event-loop p95 66.2ms, CPU 3667ms, elapsed 4945ms. This is the default polling path, shared-process synthetic API, not actual PostgreSQL, Vercel, end-user latency or a validated production capacity. It misses the proposed 350ms opponent-update target; the event experiment is not activated. No production traffic or paid services used.
+
+### Completed staged loopback benchmark
+Same isolated checkout and ARM64 Node 24 runtime. Five synthetic revisions per room; all hubs and simulated clients share one process, not 50 provider instances. Each larger tier ran only after the prior tier passed. Counts include staggered connection and measurement timing; latency is simulated commit to invalidation receipt, not full snapshot/render.
+
+| Clients | Rooms | Hubs | Expected / delivered invalidations | Errors | p50 ms | p95 ms | p99 ms | max ms | sampled peak RSS MiB | elapsed ms | event-loop p95 ms | CPU ms | synthetic query batches | room checks |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|100|25|1|500/500|0|702.1|801.4|810|812|65|4945|66.2|3667|15|125|
+|500|125|3|2500/2500|0|635.1|983.1|1012.4|1023.3|88|8755|134.5|10144|43|682|
+|1000|250|5|5000/5000|0|365.2|863.2|1032.6|1039.9|106|11830|136.1|14757|66|1278|
+|5000|1250|25|25000/25000|0|1779.9|2267.4|2404.2|2449.3|223|41423|148.9|47648|212|10550|
+|10000|2500|50|50000/50000|0|2984.8|3582|3665.2|3718.7|295|75586|142.2|82374|413|19693|
+
+83,000 expected notifications delivered over separate runs, zero reported errors. PASS transport correctness in this bounded synthetic workload; FAIL proposed 350ms latency target in every tier. The benchmark commits all rooms at once, uses in-memory queries, and measures both client and hub RSS/CPU together. No inference of actual concurrent gameplay capacity, server costs or PostgreSQL throughput. No soak/spike, full HTTP commands under load or actual network conditions. Next: use distinct host processes and realistic staggered moves, compare healthy event feed vs default polling, run real local PostgreSQL acceptance and measure end-to-end commands, snapshots, deadlines and reconnection. Do not activate production experiments based on these results.
+
+### Targeted API regression on Node 24
+All eight suites passed on the same checkout with stripped application credentials: online authoritative API (84 assertions including overlapping bot SLAM/human turn, SNAP/next turn and duplicate SNAP CAS; mock database), matchmaking preview, assignment, queue, settlement, realtime contract, room reconciliation and runtime config. Two expected backend failure log lines occurred during the passing online regression. No local psql/postgres executable found; actual transactional PostgreSQL tests remain blocked, not counted as passed. No cloud load or plan changes.
