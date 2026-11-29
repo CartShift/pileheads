@@ -206,6 +206,8 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".game-table-shell").evaluate(el =>
     getComputedStyle(el).getPropertyValue("--tabletop-skin-ready").trim()), "1",
     "comic tabletop skin must be loaded");
+  assert.equal(await page.locator(".game-table-shell").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-arena-ready").trim()),"1","Pile City arena skin must be loaded");
+  assert.equal(await page.locator(".burn-mark svg").count(),1,"printed burn emblem remains decorative");
   assert.ok(geometry.scrollY <= 2, label+" must start at scroll zero");
   assert.ok(geometry.pageWidth <= geometry.width+2,label+" horizontal overflow");
   for(const key of ["pile","hand","actions","turn"]){
