@@ -1,0 +1,129 @@
+/* Simulator Experience 2.0 — separate structural scene from the legacy skin.
+   Native card elements, action callbacks and measured adaptive hand stay intact.
+   All decoration is noninteractive. */
+.arena-v2.game-table-shell.game-shell{
+ --arena-v2-ready:1;
+ --arena-ink:#261e19;--arena-cream:#f7e5bb;--arena-gold:#e5b75e;
+ min-height:100dvh;
+ background:var(--brand-grain),radial-gradient(ellipse at 50% 30%,#245e55 0%,#153d39 48%,#112b2b 82%);
+ background-size:180px 180px,auto;
+ padding-inline:clamp(7px,2vw,24px);
+}
+.arena-v2.game-table-shell .game-header{
+ position:relative;z-index:30;min-height:48px;display:flex;align-items:center;justify-content:space-between;
+ border:0;padding:4px 5px;max-width:1120px;gap:8px;
+}
+.arena-v2.game-table-shell .game-header .stack-site-brand img{height:36px;width:auto;max-width:98px}
+.arena-v2.game-table-shell .game-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;width:auto}
+.arena-v2 .arena-menu{position:relative;flex:none}
+.arena-v2 .arena-menu summary{list-style:none;display:grid;place-items:center;cursor:pointer;width:44px;height:44px;border:2px solid #d6b77c;border-radius:50%;background:#193b35;color:var(--arena-cream);box-shadow:0 2px #122520}
+.arena-v2 .arena-menu summary::-webkit-details-marker{display:none}
+.arena-v2 .arena-menu summary svg{width:24px;height:24px}
+.arena-v2 .arena-menu summary:focus-visible{outline:3px solid #ffe3a2;outline-offset:3px}
+.arena-v2 .arena-menu-sheet{position:absolute;right:0;top:calc(100% + 6px);z-index:50;display:grid;gap:6px;width:185px;padding:8px;border:2px solid var(--arena-ink);border-radius:8px;background:var(--brand-grain),var(--arena-cream);box-shadow:3px 4px var(--arena-ink)}
+.arena-v2 .arena-menu:not([open]) .arena-menu-sheet{display:none}
+.arena-v2.game-table-shell .arena-menu-sheet .exit-button{min-height:44px;color:#2c271d;background:#fff0d0;border:1px solid #9a794b;box-shadow:none;text-align:left;padding:9px 12px;font-size:14px}
+.arena-v2.game-table-shell .arena-menu-sheet .exit-button:hover{background:#e8c98c}
+.arena-v2.game-table-shell .game-meta{align-items:center;max-width:1120px;margin:0 auto 5px;padding:0 6px}
+.arena-v2 .game-meta .eyebrow:not(.arena-essential){display:none}
+.arena-v2.game-table-shell .game-meta h1{font-size:clamp(22px,3vw,34px);line-height:1;margin:2px 0}
+.arena-v2 .meta-right .arena-stat{font-size:11px;opacity:.8}
+.arena-v2.game-table-shell .coach-tip{max-width:850px;margin:0 auto 6px;padding:5px 8px;gap:6px;border-radius:8px;box-shadow:none;border:1px solid #b78a4f;background:var(--arena-cream)}
+.arena-v2 .coach-tip strong{display:none}
+.arena-v2 .coach-tip span{font-size:12px;line-height:1.3}
+.arena-v2 .coach-tip button{min-height:36px;white-space:nowrap}
+.arena-v2.game-table-shell.game-shell .arena-surface{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;
+ max-width:1120px;min-height:0;overflow:visible;
+ border:0;border-radius:clamp(45px,9vw,100px);
+ background:var(--brand-grain),radial-gradient(ellipse at 50% 44%,#a54335,#85342b 65%,#592c25);
+ background-size:180px 180px,auto;
+ box-shadow:inset 0 0 0 3px #2b2119,inset 0 0 0 7px #b07a47,inset 0 0 0 10px #e4bb79,inset 0 0 0 14px #835034,0 8px 0 #30251d,0 15px 34px #071b1c80;
+ padding:15px clamp(10px,2.4vw,25px) 7px;
+}
+.arena-v2 .arena-wood{position:absolute;inset:2px;border-radius:inherit;pointer-events:none;z-index:-1;border:2px solid #e0b374;opacity:.8}
+.arena-v2 .table-texture{border-radius:inherit}
+.arena-v2.game-table-shell .opponents-row{min-height:0;padding:0 9px 6px;gap:6px;align-items:end;justify-content:center}
+.arena-v2.game-table-shell .opponent-seat{padding:4px 5px;min-width:0;max-width:190px}
+.arena-v2.game-table-shell .opponent-seat:not(.seat-active):not(.is-dump-target){background:none;border-color:transparent;box-shadow:none}
+.arena-v2 .seat-heading{gap:4px;justify-content:center}
+.arena-v2 .seat-heading .avatar{width:25px;height:25px;border:1px solid #3b2b20;border-radius:50%;transform:none;background:var(--arena-cream);color:#32261e}
+.arena-v2 .seat-heading strong{font-size:12px}
+.arena-v2 .seat-heading small{font-size:10px}
+.arena-v2 .opponent-seat.seat-active:not(.is-dump-target){background:#6d302966;border-color:#f1ce7b;box-shadow:0 0 0 1px #f1ce7b}
+.arena-v2.game-table-shell .table-center{position:relative;padding:5px 3px;gap:clamp(8px,4vw,55px);min-height:0;align-items:start}
+.arena-v2.game-table-shell .table-center::before{inset:2px 5%;border:1px solid #eac98b80;border-radius:50%;background:none;box-shadow:none}
+.arena-v2.game-table-shell .table-center::after{content:none}
+.arena-v2 .pile-title{font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.04em}
+.arena-v2 .pile-zone{gap:3px}
+.arena-v2 .pile-slot.played:not(.is-drop-ready){background:none;box-shadow:none}
+.arena-v2 .slot-empty,.arena-v2 .burn-mark{background:none;border:1px dashed #e6bf8690}
+.arena-v2 .pile-counter{font-size:11px;text-shadow:none}
+.arena-v2 .react-pile-inspect{min-height:28px}
+.arena-v2 .react-pile-inspect:disabled{visibility:hidden}
+.arena-v2.game-table-shell .player-zones{width:min(900px,100%);padding:0 6px 2px;display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.arena-v2.game-table-shell .zone-heading{border:0;justify-content:center;margin:2px 0;padding:2px 0;gap:7px}
+.arena-v2.game-table-shell .zone-heading strong{font-size:11px;letter-spacing:.04em}
+.arena-v2 .zone-heading span{font-size:10px}
+.arena-v2 .faceup-row{gap:5px}
+.arena-v2.game-table-shell .hand-heading{justify-content:space-between;margin-top:3px}
+.arena-v2.game-table-shell .hand-tool{min-height:32px;padding:5px 9px;background:#572b25;border-color:#d6b77c;color:#fff0d0}
+.arena-v2.game-table-shell .hand-stage{padding:13px 8px 9px}
+.arena-v2 .hand-stage::before{background:none}
+.arena-v2[data-turn="self"] .hand-stage[data-card-stage="hand"]::before{background:radial-gradient(ellipse at 50% 65%,#f9d99b30,transparent 70%)}
+.arena-v2 .player-hand[data-fan="true"] .playing-card{rotate:var(--arena-fan-angle,0deg);translate:0 var(--arena-fan-offset,0px);transform-origin:center 85%}
+.arena-v2 .player-hand[data-fan="true"] .playing-card.is-selected{rotate:0deg;translate:0 -4px}
+.arena-v2 .player-hand[data-fan="true"] .playing-card.is-dragging{rotate:0deg;translate:0 0}
+.arena-v2.game-table-shell .control-panel{position:relative;bottom:auto;max-width:850px;margin:7px auto 0;padding:5px 4px 3px;background:none;border:0;box-shadow:none}
+.arena-v2.game-table-shell .play-controls{justify-content:center;gap:5px}
+.arena-v2 .selection-note{min-width:0;flex:0 1 auto;text-align:center}
+.arena-v2 .selection-note strong{font-size:16px}
+.arena-v2 .selection-note span{font-size:11px}
+.arena-v2 .play-controls[data-action-state="idle"] .selection-note strong,.arena-v2 .play-controls[data-action-state="waiting"] .selection-note strong{display:none}
+.arena-v2 .play-controls[data-action-state="waiting"] .selection-note span{display:none}
+.arena-v2.game-table-shell .control-panel .button-group{justify-content:center;gap:6px}
+.arena-v2.game-table-shell .control-panel .primary-button:not(:disabled){background:transparent url("/stack-media/pile-city/button-gold.svg") center/100% 100% no-repeat;border:0;box-shadow:none;padding:9px 22px 13px;color:#28231b}
+.arena-v2.game-table-shell .control-panel .secondary-button:not(:disabled){background:#1b4841;border:1px solid #b89a65;box-shadow:0 2px #0f2925}
+.arena-v2.game-table-shell .control-panel .primary-button:disabled{background:#927b4550;border:1px solid #c1a56b55;color:#f3e1bd}
+.arena-v2.game-table-shell .control-panel .secondary-button:disabled{background:transparent;border-color:#b89a6540;color:#e5d6b6}
+.arena-v2 .table-footer{display:none}
+@media(min-width:1050px){
+ .arena-v2.game-table-shell .arena-surface{grid-template-columns:minmax(130px,1fr) minmax(420px,3fr) minmax(130px,1fr);border-radius:110px;padding:20px 28px 8px}
+ .arena-v2 .opponents-row{grid-column:1/-1}
+ .arena-v2 .table-center{grid-column:2;grid-row:2}
+ .arena-v2 .player-zones{grid-column:1/-1}
+ .arena-v2 .duel-banner{grid-column:1/-1}
+ .arena-v2 .opponents-row[data-seat-count="3"],.arena-v2 .opponents-row[data-seat-count="4"]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:7px}
+ .arena-v2 .opponents-row[data-seat-count="3"] .opponent-seat:nth-child(2){grid-column:2/4;justify-self:center;width:180px}
+ .arena-v2 .opponents-row[data-seat-count="3"] .opponent-seat:last-child{grid-column:4}
+ .arena-v2 .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .opponent-seat:is(:first-child,:last-child){translate:0 52px}
+ .arena-v2.game-table-shell .player-zones{grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:20px}
+ .arena-v2 .player-zones>.zone-heading:first-child{grid-area:1/1}
+ .arena-v2 .faceup-row{grid-area:2/1}
+ .arena-v2 .hand-heading{grid-area:1/2}
+ .arena-v2 .hand-stage{grid-area:2/2}
+ .arena-v2:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones{grid-template-columns:1fr}
+ .arena-v2:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones>*{grid-area:auto}
+}
+@media(max-width:720px){
+ .arena-v2.game-table-shell .game-header{min-height:48px}
+ .arena-v2.game-table-shell .game-header .stack-site-brand img{height:30px;max-width:72px}
+ .arena-v2 .meta-right .arena-stat{display:none}
+ .arena-v2.game-table-shell.game-shell .arena-surface{border-radius:42px;padding:12px 8px 4px;box-shadow:inset 0 0 0 2px #2b2119,inset 0 0 0 4px #b07a47,inset 0 0 0 6px #e4bb79,inset 0 0 0 8px #835034,0 5px #30251d}
+ .arena-v2.game-table-shell .opponents-row{padding:0 4px 4px;gap:2px}
+ .arena-v2.game-table-shell .opponent-seat{padding:3px 2px}
+ .arena-v2 .opponent-seat .seat-heading .avatar{width:20px;height:20px}
+ .arena-v2 .seat-heading strong{font-size:11px}
+ .arena-v2 .seat-heading small{font-size:9px}
+ .arena-v2 .pile-title,.arena-v2 .pile-counter{font-size:10px}
+ .arena-v2.game-table-shell .table-center{gap:clamp(5px,3vw,15px)}
+ .arena-v2.game-table-shell .hand-stage{padding:10px 4px 7px}
+ .arena-v2.game-table-shell .control-panel .button-group{width:100%;flex-wrap:wrap}
+ .arena-v2.game-table-shell .control-panel .primary-button{flex:1 1 43%}
+ .arena-v2 .selection-note{width:100%}
+}
+@media(forced-colors:active){
+ .arena-v2.game-table-shell.game-shell .arena-surface,.arena-v2.game-table-shell .arena-menu-sheet{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+ .arena-v2 .arena-wood{display:none}
+ .arena-v2.game-table-shell .control-panel .primary-button:not(:disabled){background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
+}
