@@ -62,3 +62,8 @@ P0 -> P1 -> P2 -> P3 -> P4 -> P5. P2 and P3 are the core structural redesign, no
 - Retain all authoritative mechanics and private-card boundaries, existing room transport and hosting.
 - Actual art target and exact seat geometry need prototype/visual review; no new target image or production implementation is supplied by this planning document.
 - The previous V12 PR remains open at plan time. This document does not approve or merge it.
+
+## Implementation milestone A — structural scene (in progress)
+- Work is isolated in `design/simulator-experience-2` from the documented baseline. The parent design PR remains unchanged; rollback is branch selection.
+- Introduce ArenaSurface and ArenaMenu presentation components, scoped arena stylesheet, reduced header, native menu disclosure with Escape, responsive seat composition, small-hand fan and contextual action tray. Preserve game authority, room invitation controls and stable test/animation anchors.
+- Adapt existing browser selectors to open the game menu before accessing rules/settings/leave. Keep existing gameplay assertions and viewport checks. Fresh visual QA and CI are outstanding. No claim that final artwork, expanded move theater or result scenes have been completed.
