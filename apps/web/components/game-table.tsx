@@ -34,6 +34,7 @@ import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomG
 
 const LocalTable = require("../lib/local-table-core.cjs") as {
   localBotOpportunity:(engine:typeof Engine,game:Game)=>{seat:number;kind:"dump"|"snap"|"slam"|"turn";ids:string}|null;
+  localBotSchedule:(engine:typeof Engine,game:Game)=>{key:string;delayMs:number}|null;
   asLocalRoom:(engine:typeof Engine,game:Game)=>RoomGame;
 };
 const RoomReconciliation = require("../lib/room-reconciliation.cjs") as {
@@ -548,20 +549,16 @@ export default function GameTable() {
 
   // SNAP/SLAM are interrupts: the bot can act even while it is a human's turn.
   // This is the same priority contract used by Classic and the online server.
-  const localBotKey = (() => {
-    if (mode !== "local" || !local || local.phase !== "play") return null;
-    // A labelled teaching fixture holds only the initial bot action until the learner acts.
-    if (drill && local.moves === drill.startMove) return null;
-    const opportunity = LocalTable.localBotOpportunity(Engine,local);
-    if (!opportunity) return null;
-    // Human SNAP must not restart an already scheduled rival turn.
-    const lastOrdinary = [...local.events].reverse().find(e => e.type !== "followup");
-    return [local.seed, opportunity.seat, opportunity.kind, opportunity.ids,
-      lastOrdinary?.move ?? 0].join(":");
-  })();
+  const localBotSchedule = mode === "local" && local && local.phase === "play" &&
+    !(drill && local.moves === drill.startMove) ? LocalTable.localBotSchedule(Engine,local) : null;
+  const localBotKey = localBotSchedule?.key;
+  const localBotDelay = localBotSchedule?.delayMs;
   useEffect(() => {
-    if (!localBotKey) return;
+    if (!localBotKey || localBotDelay === undefined) return;
     const timer = window.setTimeout(() => {
+      // Never let an expired timer advance a newly opened reaction window.
+      const current = localRef.current;
+      if (!current || LocalTable.localBotSchedule(Engine,current)?.key !== localBotKey) return;
       commitLocal(game => {
         const opportunity = LocalTable.localBotOpportunity(Engine,game);
         if (!opportunity) return;
@@ -571,9 +568,9 @@ export default function GameTable() {
         else if (kind === "slam") Engine.move(game, seat, Engine.slamOptions(game, seat)[0]);
         else Engine.move(game, seat, Engine.choose(game, seat));
       });
-    }, 680);
+    }, localBotDelay);
     return () => clearTimeout(timer);
-  }, [localBotKey, commitLocal]);
+  }, [localBotKey, localBotDelay, commitLocal]);
 
   // Human-triggered bot advance remains server-authoritative in online rooms.
   useEffect(() => {
