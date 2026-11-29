@@ -47,3 +47,9 @@ No production merge until automated checks, browser screenshots and visual revie
 - Add a soft independent cream spotlight behind the title, headline and CTA but below the character layer. No opaque content panel and no fade on characters.
 - Refine title dimensions, action frame rhythm, comic emphasis, table card scale, mascot composition and crew ribbon. Add decorative signage on desktop only; mobile keeps its bespoke portrait environment.
 - Preserve the canonical assets and gameplay routes. Fix exact hero CTA selection in full browser acceptance and verify lighting z-order. Visual quality must be assessed from actual captures; not a new generated mockup.
+
+## V6 final homepage cohesion pass
+- V5 actual desktop, tablet and phone captures were reviewed, and all three CI workflows passed. Retain the successful composition and soft cream lighting.
+- Refine mascot spacing and constrain table cards closer to the illustrated felt; maintain seven independently animated mascots and the official card backs.
+- Extend the existing red, cream and new gold illustrated button frames to the lower landing-page chapters, including the interactive move demonstration. Preserve links, labels, consent, rules, physical-deck status and gameplay behavior. Add a subtle print/poster chapter treatment rather than repeating the hero art.
+- Verify the updated rendering and full acceptance before production merge. No claim of visual approval from code changes alone.
