@@ -7,6 +7,7 @@ import "./product-shell.css";
 import "./pwa.css";
 import "./universe.css";
 import "./ga4.css";
+import "./pile-city-site.css";
 import GoogleAnalytics from "../components/google-analytics";
 import FunnelProvider from "../components/funnel-provider";
 import { PwaProvider } from "../components/pwa-install";
