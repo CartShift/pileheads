@@ -5,9 +5,8 @@ const COOKIE='__Host-pileheads_admin',TTL=8*3600;
 const hash=email=>crypto.createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
 function hashes(env){
  if(env.VERCEL_ENV!=='production'||env.PILEHEAD_PLAYER_ORIGIN!=='https://pileheads.com')return [];
- const emails=[...new Set((env.PILEHEAD_ADMIN_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean))];
- // Only Gmail addresses, for which Google is authoritative. Never match aliases implicitly.
- return emails.length<=20&&emails.every(x=>/^[a-z0-9.]+@gmail\.com$/.test(x))?emails.map(hash):[];
+ const hashes=env.PILEHEAD_ADMIN_EMAIL_HASHES;
+ return Array.isArray(hashes)&&hashes.length<=20&&hashes.every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x))?hashes:[];
 }
 function cookie(header,name){
  if(typeof header!=='string'||header.length>8192)return null;

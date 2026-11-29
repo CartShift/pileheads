@@ -1,9 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict'),A=require('../scripts/admin-auth.cjs');
 const h=A.hash('staff@example.test'),session='a'.repeat(43),now=1795920000000,config={enabled:true,flowSecret:'s'.repeat(43),adminEmailHashes:[h]};
-assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAILS:' staff@gmail.com '}),[A.hash('staff@gmail.com')]);
-assert.deepEqual(A.hashes({VERCEL_ENV:'preview',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAILS:'staff@gmail.com'}),[]);
-assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAILS:'staff@example.test'}),[]);
+assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:[h]}),[h]);
+assert.deepEqual(A.hashes({VERCEL_ENV:'preview',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:[h]}),[]);
+assert.deepEqual(A.hashes({VERCEL_ENV:'production',PILEHEAD_PLAYER_ORIGIN:'https://pileheads.com',PILEHEAD_ADMIN_EMAIL_HASHES:['invalid']}),[]);
 const proof=A.issue(config,{adminEmailHash:h},session,now),header=A.COOKIE+'='+proof;
 assert.ok(A.valid(config,header,session,now));
 assert.equal(A.issue(config,{adminEmailHash:'b'.repeat(64)},session,now),null);

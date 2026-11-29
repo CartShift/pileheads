@@ -3,6 +3,7 @@ const crypto=require('node:crypto');
 const ORIGIN='https://pileheads.com',PRIVACY=ORIGIN+'/privacy',VERSION='v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_history,private_history,progression,quick_play,pilot_accounts,
+ COALESCE(to_jsonb(pileheads_product_settings)->'admin_email_hashes','[]'::jsonb) AS admin_email_hashes,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
  (to_regclass('public.pileheads_friendships') IS NOT NULL AND to_regclass('public.pileheads_friend_invites') IS NOT NULL) AS friends_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'moderation'='true',false) AS moderation,
@@ -19,7 +20,7 @@ function emailHash(email){return typeof email==='string'?crypto.createHash('sha2
 function deriveSeatKey(secret){if(typeof secret!=='string'||secret.length<32)return null;return Buffer.from(crypto.hkdfSync('sha256',Buffer.from(secret),Buffer.from('pileheads-runtime-v1'),Buffer.from('quick-play-seat-signing-v1'),32)).toString('base64url')}
 function disabledEnv(e){
  // Deliberately reconstruct, never inherit stale operational flags in production.
- return {VERCEL_ENV:e.VERCEL_ENV,PILEHEAD_DATABASE_URL:e.PILEHEAD_DATABASE_URL,PILEHEAD_PLAYER_DATABASE_URL:e.PILEHEAD_PLAYER_DATABASE_URL,PILEHEAD_GOOGLE_CLIENT_ID:e.PILEHEAD_GOOGLE_CLIENT_ID,PILEHEAD_GOOGLE_CLIENT_SECRET:e.PILEHEAD_GOOGLE_CLIENT_SECRET,PILEHEAD_ACCOUNT_FLOW_SECRET:e.PILEHEAD_ACCOUNT_FLOW_SECRET,PILEHEAD_ADMIN_EMAILS:e.PILEHEAD_ADMIN_EMAILS,PILEHEAD_PLAYER_ORIGIN:ORIGIN};
+ return {VERCEL_ENV:e.VERCEL_ENV,PILEHEAD_DATABASE_URL:e.PILEHEAD_DATABASE_URL,PILEHEAD_PLAYER_DATABASE_URL:e.PILEHEAD_PLAYER_DATABASE_URL,PILEHEAD_GOOGLE_CLIENT_ID:e.PILEHEAD_GOOGLE_CLIENT_ID,PILEHEAD_GOOGLE_CLIENT_SECRET:e.PILEHEAD_GOOGLE_CLIENT_SECRET,PILEHEAD_ACCOUNT_FLOW_SECRET:e.PILEHEAD_ACCOUNT_FLOW_SECRET,PILEHEAD_PLAYER_ORIGIN:ORIGIN};
 }
 function effective(e,room,player){
  const out=disabledEnv(e),flag=(k,on)=>{if(on)out[k]='1'};
@@ -34,6 +35,8 @@ function effective(e,room,player){
  const allow=Array.isArray(room.pilot_accounts)&&Array.isArray(player.pilot_accounts)&&room.pilot_accounts.length<=50&&room.pilot_accounts.every(x=>typeof x==='string'&&UUID.test(x))&&JSON.stringify(room.pilot_accounts)===JSON.stringify(player.pilot_accounts)?room.pilot_accounts:[];
  const oauth=Boolean(out.PILEHEAD_GOOGLE_CLIENT_ID&&out.PILEHEAD_GOOGLE_CLIENT_SECRET&&deriveSeatKey(out.PILEHEAD_ACCOUNT_FLOW_SECRET));
  const accountOn=account&&privacy&&on('accounts')&&oauth;
+ const hashes=room.admin_email_hashes;
+ if(accountOn&&Array.isArray(hashes)&&hashes.length<=20&&hashes.every(h=>typeof h==='string'&&/^[a-f0-9]{64}$/.test(h))&&JSON.stringify(hashes)===JSON.stringify(player.admin_email_hashes))out.PILEHEAD_ADMIN_EMAIL_HASHES=hashes;
  flag('PILEHEAD_PLAYER_SCHEMA_READY',profile);flag('PILEHEAD_ACCOUNT_SCHEMA_READY',account);
  flag('PILEHEAD_HISTORY_SHARED_DATABASE_READY',history||ready('matchmaking_ready'));
  flag('PILEHEAD_ROUND_HISTORY_SCHEMA_READY',receipts);flag('PILEHEAD_PRIVATE_HISTORY_SCHEMA_READY',history);flag('PILEHEAD_PROGRESSION_SCHEMA_READY',progress);
