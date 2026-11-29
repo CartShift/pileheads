@@ -7,6 +7,8 @@ on:
       - 'scripts/runtime-config.cjs'
       - 'tests/pilehead-runtime-config.cjs'
       - 'scripts/room-retention.cjs'
+      - 'scripts/player-retention.cjs'
+      - 'tests/pilehead-player-retention.cjs'
       - 'scripts/room-lifecycle.cjs'
       - 'scripts/round-receipts.cjs'
       - 'scripts/private-history.cjs'
@@ -421,6 +423,28 @@ jobs:
             psql("UPDATE pileheads_product_settings SET quick_play=false;");
             assert.equal(C.effective(managed,readConfig(runtime),readConfig(playerRole)).PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED,undefined);
             console.log('PASS exact product settings SQL: default-off, schema readiness, shared DB marker, dependency constraints, operator-only writes, invitation isolation and feature kill switch');
+            // Exercise the actual operator command with a separate scoped role.
+            psql(fs.readFileSync('db/room-moderation-operator-access.sql','utf8'));
+            const review='pileheads_moderation_review_access';
+            const runReports=require('./scripts/player-retention.cjs').runPlayerRetention;
+            psql("INSERT INTO pileheads_match_reports(offer_id,reporter_id,reported_id,reason,created_at,expires_at) SELECT gen_random_uuid(),'"+ids[0]+"','"+ids[2]+"','other',now()-interval '31 days',now()-interval '1 day' FROM generate_series(1,501); INSERT INTO pileheads_match_reports(offer_id,reporter_id,reported_id,reason) VALUES(gen_random_uuid(),'"+ids[0]+"','"+ids[2]+"','harassment');");
+            const reportLogs=[];
+            const runReportCleanup=apply=>runReports({args:['reports',...(apply?['--apply']:[])],query:async(sql,args)=>{
+             assert.deepEqual(args,[]);const value=psql(sql+';',maintenance);return [sql.startsWith('SELECT')?{expired:value}:{deleted:value}];
+            },log:x=>reportLogs.push(JSON.parse(x))});
+            assert.equal(psql("SELECT count(*) FROM pileheads_match_reports WHERE reason='harassment';",review),'1');
+            assert.throws(()=>psql("SELECT reason FROM pileheads_match_reports;",maintenance),/permission denied/i);
+            assert.throws(()=>psql("SELECT reported_id FROM pileheads_match_reports;",maintenance),/permission denied/i);
+            assert.throws(()=>psql("DELETE FROM pileheads_match_reports;",review),/permission denied/i);
+            assert.throws(()=>psql("SELECT provider_subject FROM pileheads_accounts;",review),/permission denied/i);
+            assert.throws(()=>psql("SELECT token_hash FROM pileheads_account_sessions;",review),/permission denied/i);
+            await runReportCleanup(false);assert.equal(count('pileheads_match_reports'),502);
+            assert.deepEqual(reportLogs[0],{scope:'reports',mode:'dry-run',expired:{matchReports:'501'}});
+            await runReportCleanup(true);assert.equal(count('pileheads_match_reports'),2);
+            await runReportCleanup(true);assert.equal(count('pileheads_match_reports'),1);
+            await runReportCleanup(true);assert.equal(count('pileheads_match_reports'),1);
+            assert.equal(count('pileheads_match_reports','expires_at>now()'),1);
+            console.log('PASS exact moderation retention: private review, column-scoped cleanup, dry run, 500-row batches and no active deletion');
             console.log('PASS isolated PostgreSQL: role grants, valid expiry index, dry run, 500-row batches, cascades, active records and idempotent cleanup');
           }
           main().catch(e=>{console.error(e.message);process.exitCode=1});

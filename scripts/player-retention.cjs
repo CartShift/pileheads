@@ -8,10 +8,13 @@ const plans=Object.freeze({
  ],
  receipts:[
   {name:'roundReceipts',table:'public.pileheads_round_receipts',key:['room_instance_id','round_no'],expired:'expires_at<=now()',order:'expires_at,room_instance_id,round_no'}
+ ],
+ reports:[
+  {name:'matchReports',table:'public.pileheads_match_reports',key:['offer_id','reporter_id'],expired:'expires_at<=now()',order:'expires_at,offer_id,reporter_id'}
  ]
 });
 function parse(args){
- if(!Object.hasOwn(plans,args[0])||args.length>2||(args.length===2&&args[1]!=='--apply'))throw Error('Usage: node scripts/player-retention.cjs profiles|receipts [--apply]');
+ if(!Object.hasOwn(plans,args[0])||args.length>2||(args.length===2&&args[1]!=='--apply'))throw Error('Usage: node scripts/player-retention.cjs profiles|receipts|reports [--apply]');
  return {scope:args[0],apply:args.length===2};
 }
 function statements(plan){
