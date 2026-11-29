@@ -59,3 +59,262 @@ html[data-pileheads-motion="reduced"]::view-transition-old(*),
 html[data-pileheads-motion="reduced"]::view-transition-new(*) {
   animation: none !important;
 }
+
+/* Scene cuts: illustrated comic panels slide over one another, with the
+   existing logo treated as an independent printed piece. No synthetic loader. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-pileheads-motion="reduced"]) main[data-testid="official-home"] .pileheads-masthead .stack-site-brand img {
+    view-transition-name: none;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-logo] {
+    view-transition-name: pileheads-brand;
+  }
+
+  html[data-scene-cut]::view-transition-group(root) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(.22,.75,.22,1);
+  }
+  html[data-scene-cut]::view-transition-old(root) {
+    animation: pileheads-comic-out 350ms cubic-bezier(.3,.02,.2,1) both;
+  }
+  html[data-scene-cut]::view-transition-new(root) {
+    animation: pileheads-comic-in 380ms cubic-bezier(.22,.75,.22,1) both;
+  }
+  html[data-scene-cut="return"]::view-transition-old(root) {
+    animation-name: pileheads-comic-out-back;
+  }
+  html[data-scene-cut="return"]::view-transition-new(root) {
+    animation-name: pileheads-comic-in-back;
+  }
+  html[data-scene-cut="table"]::view-transition-new(root) {
+    animation-name: pileheads-table-cut;
+  }
+  html[data-scene-cut]::view-transition-group(pileheads-brand) {
+    z-index: 2;
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-scene-cut]::view-transition-old(pileheads-brand),
+  html[data-scene-cut]::view-transition-new(pileheads-brand) {
+    animation-duration: 250ms;
+  }
+  @media (max-width: 600px) {
+    html[data-scene-cut]::view-transition-group(root),
+    html[data-scene-cut]::view-transition-old(root),
+    html[data-scene-cut]::view-transition-new(root) { animation-duration: 300ms; }
+    html[data-scene-cut]::view-transition-group(pileheads-brand) { animation-duration: 340ms; }
+  }
+}
+
+@keyframes pileheads-comic-out {
+  from { transform: none; }
+  to { transform: translateX(-3%) scale(1.015); }
+}
+@keyframes pileheads-comic-out-back {
+  from { transform: none; }
+  to { transform: translateX(3%) scale(1.015); }
+}
+@keyframes pileheads-comic-in {
+  from { clip-path: polygon(108% 0,100% 0,100% 100%,100% 100%); }
+  to { clip-path: polygon(-8% 0,100% 0,100% 100%,-8% 100%); }
+}
+@keyframes pileheads-comic-in-back {
+  from { clip-path: polygon(0 0,0 0,-8% 100%,0 100%); }
+  to { clip-path: polygon(0 0,108% 0,108% 100%,0 100%); }
+}
+@keyframes pileheads-table-cut {
+  from { clip-path: polygon(0 105%,100% 92%,100% 100%,0 100%); }
+  to { clip-path: polygon(0 -5%,100% -5%,100% 100%,0 100%); }
+}
+
+/* The existing persisted game preference must also stop ambient title-screen
+   animations, rather than only the route controller. */
+html[data-pileheads-motion="reduced"] [data-scene-character],
+html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-scene-cut]::view-transition-group(root),
+  html[data-scene-cut]::view-transition-old(root),
+  html[data-scene-cut]::view-transition-new(root),
+  html[data-scene-cut]::view-transition-group(pileheads-brand) {
+    animation: none !important;
+  }
+}
+
+
+/* Performance-conscious character direction. Each pose has a distinct rhythm;
+   animate only the existing illustrated layers, not the environment image.
+   Static art remains the source of truth for layout and all hit targets. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="zen"] {
+    animation: pileheads-zen-breath 8.4s ease-in-out -2.3s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="hero"] {
+    animation: pileheads-hero-ready 6.7s ease-in-out -1.6s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="ghost"] {
+    animation: pileheads-ghost-drift 6.2s ease-in-out -3.1s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="chef"] {
+    animation: pileheads-chef-toss 5.9s ease-in-out -2.7s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="skater"] {
+    animation: pileheads-skate-roll 7.6s ease-in-out -1.4s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="dj"] {
+    animation: pileheads-dj-groove 4.8s ease-in-out -3.2s infinite;
+  }
+  html:not([data-pileheads-motion="reduced"]) [data-scene-character="burn"] {
+    animation: pileheads-burn-flicker 5.3s ease-in-out -1.9s infinite;
+  }
+
+  /* Keep the native disclosure semantics; animate only the incoming sheet. */
+  html:not([data-pileheads-motion="reduced"]) .arena-menu[open] .arena-menu-sheet {
+    animation: pileheads-paper-unfold 190ms cubic-bezier(.16,1,.3,1) both;
+  }
+  /* Outcomes express different emotions. Never animate the actual result
+     controls or the layout-bearing table/hand geometry. */
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .arena-result-kicker {
+    animation: pileheads-result-ink 280ms ease-out both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay[data-outcome="first"]:not([data-motion="reduced"]) h2 {
+    animation: pileheads-victory-stamp 440ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay[data-outcome="loss"]:not([data-motion="reduced"]) h2 {
+    animation: pileheads-defeat-settle 420ms ease-out both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay[data-outcome="escaped"]:not([data-motion="reduced"]) h2 {
+    animation: pileheads-escaped-settle 320ms ease-out both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay[data-outcome="first"]:not([data-motion="reduced"]) .universe-round-result {
+    animation: pileheads-victory-character 460ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay[data-outcome="loss"]:not([data-motion="reduced"]) .universe-round-result {
+    animation: pileheads-defeat-character 420ms ease-out both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li {
+    animation: pileheads-result-ink 250ms ease-out both;
+  }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(2) { animation-delay: 24ms; }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(3) { animation-delay: 48ms; }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(4) { animation-delay: 72ms; }
+  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(5) { animation-delay: 96ms; }
+
+  /* Existing committed-move cue lifecycle owns cancellation and timing.
+     Distinct ink shapes now also have distinct rhythms, not new game events. */
+  .move-story-stable:not([data-motion="reduced"]) .arena-move-ink:is([data-kind="burn"],[data-kind="slam"]) {
+    animation-name: pileheads-ink-burst;
+  }
+  .move-story-stable:not([data-motion="reduced"]) .arena-move-ink[data-kind="ghost"] {
+    animation-name: pileheads-ink-ghost;
+  }
+  .move-story-stable:not([data-motion="reduced"]) .arena-move-ink:is([data-kind="snap"],[data-kind="combo"]) {
+    animation-name: pileheads-ink-snap;
+  }
+  .move-story-stable:not([data-motion="reduced"]) .arena-move-ink:is([data-kind="dump"],[data-kind="pickup"]) {
+    animation-name: pileheads-ink-sweep;
+  }
+}
+
+[data-scene-ambient="paused"] [data-scene-character],
+[data-scene-ambient="paused"] [data-scene-layer="effects"] *,
+[data-testid="pile-city-stage"]:has([aria-label="Pause scene motion"]:checked) [data-scene-character],
+[data-testid="pile-city-stage"]:has([aria-label="Pause scene motion"]:checked) [data-scene-layer="effects"] * {
+  animation-play-state: paused !important;
+}
+
+@keyframes pileheads-zen-breath {
+  0%,100% { scale:1; translate:0 0; }
+  50% { scale:1.012 1.025; translate:0 -1px; }
+}
+@keyframes pileheads-hero-ready {
+  0%,100% { translate:0 0; rotate:0deg; }
+  28% { translate:0 -5px; rotate:-1.6deg; }
+  45% { translate:0 0; rotate:.8deg; }
+  62% { translate:0 -2px; rotate:0deg; }
+}
+@keyframes pileheads-ghost-drift {
+  0%,100% { translate:0 0; rotate:0deg; }
+  25% { translate:4px -7px; rotate:1.8deg; }
+  55% { translate:8px -11px; rotate:-1.2deg; }
+  80% { translate:-2px -4px; rotate:-.8deg; }
+}
+@keyframes pileheads-chef-toss {
+  0%,42%,100% { rotate:0deg; translate:0 0; }
+  53% { rotate:-2deg; translate:0 -3px; }
+  64% { rotate:1.2deg; translate:0 -7px; }
+  75% { rotate:0deg; translate:0 0; }
+}
+@keyframes pileheads-skate-roll {
+  0%,100% { translate:0 0; rotate:0deg; }
+  24% { translate:7px -2px; rotate:-2deg; }
+  52% { translate:12px -5px; rotate:-1deg; }
+  76% { translate:3px 0; rotate:1deg; }
+}
+@keyframes pileheads-dj-groove {
+  0%,100% { rotate:0deg; translate:0 0; }
+  16%,50% { rotate:-1.8deg; translate:0 -3px; }
+  32%,70% { rotate:1.2deg; translate:0 0; }
+  85% { rotate:-.5deg; translate:0 -2px; }
+}
+@keyframes pileheads-burn-flicker {
+  0%,100% { translate:0 0; scale:1; }
+  25% { translate:0 -2px; scale:1.012 .994; }
+  46% { translate:0 -5px; scale:.995 1.027; }
+  62% { translate:0 -1px; scale:1.008 1; }
+}
+@keyframes pileheads-paper-unfold {
+  from { opacity:.78; translate:0 -5px; }
+  to { opacity:1; translate:0 0; }
+}
+@keyframes pileheads-result-ink {
+  from { opacity:.72; }
+  to { opacity:1; }
+}
+@keyframes pileheads-victory-stamp {
+  0% { scale:1.14; opacity:.72; }
+  55% { scale:.98; opacity:1; }
+  78% { scale:1.025; }
+  100% { scale:1; }
+}
+@keyframes pileheads-defeat-settle {
+  from { translate:0 -7px; rotate:2deg; opacity:.76; }
+  to { translate:0 0; rotate:0deg; opacity:1; }
+}
+@keyframes pileheads-escaped-settle {
+  from { translate:0 5px; opacity:.78; }
+  to { translate:0 0; opacity:1; }
+}
+@keyframes pileheads-victory-character {
+  0% { translate:0 7px; scale:.92; opacity:.8; }
+  65% { translate:0 -3px; scale:1.025; opacity:1; }
+  100% { translate:0 0; scale:1; }
+}
+@keyframes pileheads-defeat-character {
+  from { translate:0 -4px; rotate:-2deg; opacity:.8; }
+  to { translate:0 0; rotate:0deg; opacity:1; }
+}
+@keyframes pileheads-ink-burst {
+  0%,8% { opacity:0; transform:scale(.48) rotate(-6deg); }
+  28% { opacity:1; transform:scale(1.13) rotate(0deg); }
+  50% { opacity:.72; transform:scale(1.04); }
+  100% { opacity:0; transform:scale(1.28); }
+}
+@keyframes pileheads-ink-ghost {
+  0% { opacity:0; transform:translateX(-8px) scale(.8); }
+  35% { opacity:.84; transform:translateX(0) scale(1); }
+  100% { opacity:0; transform:translateX(12px) scale(1.12); }
+}
+@keyframes pileheads-ink-snap {
+  0%,8% { opacity:0; transform:scale(.55); }
+  21% { opacity:1; transform:scale(1.12); }
+  38% { opacity:.85; transform:scale(1); }
+  100% { opacity:0; transform:scale(1.08); }
+}
+@keyframes pileheads-ink-sweep {
+  0% { opacity:0; transform:scaleX(.76) scaleY(.88); }
+  30% { opacity:.9; transform:scaleX(1.15) scaleY(.95); }
+  100% { opacity:0; transform:scaleX(1.25) scaleY(1.08); }
+}
