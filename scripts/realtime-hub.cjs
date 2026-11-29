@@ -6,10 +6,11 @@ const Poll=require('./realtime-poll-policy.cjs');
 const {metrics}=require('./runtime-metrics.cjs');
 const {performance}=require('node:perf_hooks');
 
-function attachRealtime(server,api){
+function attachRealtime(server,api,{eventFeed}={}){
  const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
  const rooms=new Map(),allPeers=new Set(),polls=new Map();
  const MAX_CONNECTIONS=200,MAX_ROOM_PEERS=20;
+ let eventHealthy=false;
  function roomSet(code){
   if(!rooms.has(code)){rooms.set(code,new Set());polls.set(code,Poll.createPoll(Date.now()))}
   return rooms.get(code);
@@ -28,7 +29,7 @@ function attachRealtime(server,api){
    if(peer.seen.size>90)peer.seen=new Set([...peer.seen].slice(-50));
    send(peer.ws,{type:'reaction',reaction});metrics.record('reaction_delivery');delivered=true;
   }
-  if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
+  if(delivered&&!eventHealthy&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
  function pushRevision(code,revision,force=false){
   const peers=rooms.get(code);if(!peers||!Number.isInteger(revision))return;
@@ -38,7 +39,7 @@ function attachRealtime(server,api){
    peer.revision=Math.max(peer.revision,revision);
    send(peer.ws,{type:'invalidate',revision,force});metrics.record('revision_delivery');delivered=true;
   }
-  if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
+  if(delivered&&!eventHealthy&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
  function rejectUpgrade(socket,status){
   if(socket.destroyed)return;
@@ -99,7 +100,7 @@ function attachRealtime(server,api){
    // A client may hint that a committed HTTP command needs reconciliation.
    // Never trust a client-supplied revision or publish state from the hint.
    // A per-room budget applies even with several authenticated connections.
-   if(msg.type==='sync-hint'){const poll=polls.get(peer.room);if(poll)Poll.hint(poll,Date.now());return}
+   if(msg.type==='sync-hint'){const poll=polls.get(peer.room);if(poll&&!eventHealthy)Poll.hint(poll,Date.now());return}
    if(msg.type!=='react')return;
    if(Date.now()-peer.lastReactionAt<800){send(ws,{type:'reaction-error',reason:'slow_down'});return}
    peer.lastReactionAt=Date.now();
@@ -119,6 +120,11 @@ function attachRealtime(server,api){
   });
   ws.on('error',()=>{});
  });
+ // Optional trusted feed only schedules authoritative reads; never publishes state.
+ const unsubscribe=eventFeed?.subscribe({
+  onRoom(code){const p=polls.get(code);if(eventHealthy&&p)Poll.event(p,Date.now())},
+  onHealth(healthy){eventHealthy=healthy===true;const now=Date.now();for(const p of polls.values())Poll.feedChanged(p,now,eventHealthy)}
+ });
  // Cross-instance convergence using public room revisions, not private state.
  let checking=false,lastFailureLog=-Infinity;
  const reconcile=setInterval(async()=>{
@@ -126,7 +132,7 @@ function attachRealtime(server,api){
   checking=true;
   try{
    const now=Date.now();
-   const codes=[...polls].filter(([,p])=>Poll.takeDue(p,now)).map(([code])=>code),batches=[];
+   const codes=[...polls].filter(([,p])=>Poll.takeDue(p,now,eventHealthy)).map(([code])=>code),batches=[];
    for(let i=0;i<codes.length;i+=100)batches.push(codes.slice(i,i+100));
    await Promise.all(batches.map(async batch=>{
     try{
@@ -168,7 +174,7 @@ function attachRealtime(server,api){
  },heartbeatMs);
  keepalive.unref?.();
  function shutdown(){
-  clearInterval(reconcile);clearInterval(keepalive);
+  unsubscribe?.();clearInterval(reconcile);clearInterval(keepalive);
   for(const ws of allPeers)if(ws.readyState===WebSocket.OPEN)ws.close(1001,'Service restarting');
   wss.close();
  }

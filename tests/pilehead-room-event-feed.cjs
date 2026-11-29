@@ -1,0 +1,33 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {EventEmitter}=require('node:events');
+const {CHANNEL,createRoomEventFeed,attachPostgresListener}=require('../scripts/room-event-feed.cjs');
+const Poll=require('../scripts/realtime-poll-policy.cjs');
+async function run(){
+ const feed=createRoomEventFeed(),events=[],health=[];
+ const unsubscribe=feed.subscribe({onRoom:x=>events.push(x),onHealth:x=>health.push(x)});
+ feed.subscribe({onRoom:()=>{throw Error('subscriber failure')}});
+ assert.equal(feed.receive('ABCDEFGH'),false);
+ const client=new EventEmitter(),queries=[];
+ client.query=async sql=>{queries.push(sql)};
+ const detach=await attachPostgresListener(client,feed);
+ assert.deepEqual(health,[false,true]);assert.deepEqual(queries,['LISTEN '+CHANNEL]);
+ for(const msg of [{channel:'other',payload:'ABCDEFGH'},{channel:CHANNEL,payload:'{"code":"ABCDEFGH","hand":[]}'},{channel:CHANNEL,payload:'ABCDEFGH'},{channel:CHANNEL,payload:'ABCDEFGH'}])client.emit('notification',msg);
+ assert.deepEqual(events,['ABCDEFGH','ABCDEFGH']);
+ const p=Poll.createPoll(0);assert.ok(Poll.takeDue(p,0,true));
+ assert.equal(p.nextAt,15000);assert.equal(Poll.takeDue(p,749,true),false);
+ Poll.event(p,100);Poll.event(p,101);assert.equal(Poll.takeDue(p,749,true),false);
+ assert.ok(Poll.takeDue(p,750,true));assert.equal(p.nextAt,15750);
+ assert.equal(Poll.takeDue(p,15749,true),false);assert.ok(Poll.takeDue(p,15750,true),'lost event recovers');
+ client.emit('error',Error('lost'));assert.deepEqual(health,[false,true,false]);
+ assert.equal(feed.receive('ABCDEFGH'),false);
+ Poll.feedChanged(p,16000,false);assert.equal(Poll.takeDue(p,16499,false),false);assert.ok(Poll.takeDue(p,16500,false));assert.equal(p.nextAt,17250);
+ Poll.failed(p,16500,()=>0);Poll.event(p,17000);assert.equal(Poll.takeDue(p,18999,true),false);assert.ok(Poll.takeDue(p,19000,true));
+ await detach();assert.deepEqual(queries,['LISTEN '+CHANNEL]);assert.equal(client.listenerCount('notification'),0);
+ unsubscribe();feed.setHealthy(true);feed.receive('ABCDEFGH');assert.equal(events.length,2);
+ const failed=new EventEmitter();failed.query=async()=>{throw Error('listen rejected')};
+ await assert.rejects(attachPostgresListener(failed,feed),/listen rejected/);assert.equal(feed.receive('ABCDEFGH'),false);assert.equal(failed.listenerCount('notification'),0);
+ const ok=new EventEmitter(),q=[];ok.query=async sql=>q.push(sql);const stop=await attachPostgresListener(ok,feed);await stop();assert.deepEqual(q,['LISTEN '+CHANNEL,'UNLISTEN '+CHANNEL]);assert.equal(feed.receive('ABCDEFGH'),false);
+ console.log('PASS trusted room event adapter, malformed payloads, coalescing, missed event recovery and listener failure fallback');
+}
+run().catch(e=>{console.error(e);process.exitCode=1});
