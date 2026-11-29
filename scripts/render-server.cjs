@@ -8,8 +8,7 @@ const fs = require('node:fs');
 const { stat } = require('node:fs/promises');
 const roomHandler = require('../api/pilehead.js');
 const growthHandler = require('../api/growth.js');
-const marketingUnsubscribe = require('../api/marketing-unsubscribe.js');
-const marketingWebhook = require('../api/marketing-webhook.js');
+const marketingHandler = require('../api/marketing.js');
 const playerHandler = require('../api/player.js');
 const accountHandler = require('../api/account.js');
 const accountCallback = require('../api/account/callback.js');
@@ -149,8 +148,7 @@ const server = http.createServer(async (req, res) => {
     }
     else if (url.pathname === '/api/pilehead') await serveApi(req, res, url);
     else if (url.pathname === '/api/growth') await serveApi(req, res, url, growthHandler);
-    else if (url.pathname === '/api/marketing-unsubscribe') await serveRawMarketing(req,res,marketingUnsubscribe);
-    else if (url.pathname === '/api/marketing-webhook') await serveRawMarketing(req,res,marketingWebhook);
+    else if (url.pathname === '/api/marketing') await serveRawMarketing(req,res,marketingHandler);
     else if (url.pathname === '/api/player') await serveApi(req, res, url, playerHandler);
     else if (url.pathname === '/api/account') await serveApi(req, res, url, accountHandler);
     else if (url.pathname === '/api/account/callback') await serveApi(req, res, url, accountCallback);

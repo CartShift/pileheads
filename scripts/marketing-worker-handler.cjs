@@ -1,8 +1,8 @@
 "use strict";
 const crypto=require("node:crypto");
-const P=require("../scripts/marketing-provider.cjs");
-const H=require("../scripts/marketing-http.cjs");
-const {dispatchOne}=require("../scripts/marketing-dispatch.cjs");
+const P=require("./marketing-provider.cjs");
+const H=require("./marketing-http.cjs");
+const {dispatchOne}=require("./marketing-dispatch.cjs");
 function authorized(header,secret){
  if(typeof header!=="string"||typeof secret!=="string"||secret.length<32)return false;
  return crypto.timingSafeEqual(Buffer.from(P.hash(header)),Buffer.from(P.hash("Bearer "+secret)));
