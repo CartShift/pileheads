@@ -16,13 +16,17 @@ function validStatus(s:Status|undefined):s is Status{
 export default function QuickPlayPreview(){
  const [result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[clock,setClock]=useState(0);
  const lock=useRef(false),mounted=useRef(false),controller=useRef<AbortController|null>(null);
+ const failures=useRef(0),retryAt=useRef(0);
  async function request(action?:Action){
   if(lock.current||backendOrigin)return;
   lock.current=true;setBusy(true);
   const c=new AbortController();controller.current=c;
   try{
    const res=await fetch("/api/matchmaking",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",headers:action?{"Content-Type":"application/json"}:{},body:action?JSON.stringify(action):undefined,signal:AbortSignal.any([c.signal,AbortSignal.timeout(10000)])});
-   if(!res.ok)throw Error(res.status===429?"Too many requests. Try again shortly.":"Could not confirm your request. Refresh status before retrying.");
+   if(!res.ok){
+    if(res.status===429)retryAt.current=Date.now()+30000;
+    throw Error(res.status===429?"Too many requests. Try again shortly.":"Could not confirm your request. Refresh status before retrying.");
+   }
    const data:Result=await res.json();
    if(typeof data.available!=="boolean")throw Error("Invalid queue response.");
    if(action?.action==="recover"){
@@ -33,30 +37,40 @@ export default function QuickPlayPreview(){
     window.location.assign("/play?room="+encodeURIComponent(seat.code));return;
    }
    if(data.available&&data.authorized&&!validStatus(data.status))throw Error("Invalid queue state.");
+   failures.current=0;retryAt.current=0;
    if(mounted.current){setResult(data);setClock(Date.now());setError("")}
-  }catch(e){if(mounted.current&&!c.signal.aborted)setError(e instanceof Error?e.message:"Connection unavailable.")}
+  }catch(e){if(mounted.current&&!c.signal.aborted){
+   failures.current=Math.min(failures.current+1,5);
+   retryAt.current=Math.max(retryAt.current,Date.now()+Math.min(30000,3000*2**(failures.current-1)));
+   setError(e instanceof Error?e.message:"Connection unavailable.");
+  }}
   finally{lock.current=false;if(mounted.current)setBusy(false)}
  }
  useEffect(()=>{mounted.current=true;void request();return()=>{mounted.current=false;controller.current?.abort()}},[]);
  const state=result?.status?.state;
  useEffect(()=>{
   if(!result?.authorized||(!["waiting","offered","ready"].includes(state||"")&&!(state==="assigned"&&!result.status?.canRelease)))return;
-  const t=setInterval(()=>{if(document.visibilityState==="visible")void request({action:"status"})},3000);
-  const onVisible=()=>{if(document.visibilityState==="visible")void request({action:"status"})};
+  // Waiting has a short ready-check window; assigned tables need far less polling.
+  // Network failures back off without preventing an explicit status refresh.
+  const onVisible=()=>{if(document.visibilityState==="visible"&&Date.now()>=retryAt.current)void request({action:"status"})};
+  const t=setInterval(onVisible,state==="assigned"?12000:state==="waiting"?4000:3000);
   document.addEventListener("visibilitychange",onVisible);
   return()=>{clearInterval(t);document.removeEventListener("visibilitychange",onVisible)}
  },[state,result?.authorized,result?.status?.canRelease]);
  useEffect(()=>{if(state!=="waiting"&&state!=="offered"&&state!=="ready")return;const t=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(t)},[state]);
  const s=result?.status,seconds=s?.expiresAt?Math.max(0,Math.ceil((Date.parse(s.expiresAt)-clock)/1000)):null;
+ // A failed mutation may already have committed. Do not send another mutation
+ // from a stale UI until an authoritative GET or status POST succeeds.
+ const mutationDisabled=busy||Boolean(error);
  return <section className="mode-card" aria-label="Quick Play preview">
   <div className="eyebrow">INVITE-ONLY PREVIEW</div><h2>Find a real opponent.</h2>
   <p>Two human players, three rounds. No ranking or substitute bots.</p>
-  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">Checking availability…</p>:!result.authorized?<p>This preview is limited to invited accounts. <Link href="/profile">Go to your profile</Link>.</p>:<>
-   {s?.state==="idle"&&<><p>Join only when you are ready to play.</p><button className="cta" disabled={busy} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
-   {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again.</p><button className="cta" disabled={busy} onClick={()=>void request({action:"join"})}>Find another opponent</button></>}
-   {s?.state==="waiting"&&<><p role="status">Looking for another player… {seconds!==null&&`(${seconds}s remaining)`}</p><button className="learn-button" disabled={busy} onClick={()=>void request({action:"cancel",ticket:s.ticket!})}>Cancel search</button></>}
-   {(s?.state==="offered"||s?.state==="ready")&&<><h3>Match found</h3><p role="status">{s.ownReady?"You are ready":"Confirm that you are ready"} · {s.rivalReady?"Opponent ready":"Waiting for opponent"}</p><p>{seconds!==null&&`${seconds}s remaining`}</p>{!s.ownReady&&<button className="cta" disabled={busy||seconds===0} onClick={()=>void request({action:"accept",offer:s.offer!})}>Accept match</button>}<button className="learn-button" disabled={busy} onClick={()=>void request({action:"cancel",offer:s.offer!})}>Decline match</button></>}
-   {s?.state==="assigned"&&<><h3>{s.canRelease?"Your match has ended":"Your table is ready"}</h3><p>{s.canRelease?"Review the table or leave the assignment to play again.":"Your account can recover the same seat on another device."}</p>{s.canRecover!==false&&<button className="cta" disabled={busy} onClick={()=>void request({action:"recover"})}>Enter table</button>}{s.canRecover===false&&<p>This room has expired. Leave the assignment to search again.</p>}{s.canRelease&&<button className="learn-button" disabled={busy} onClick={()=>void request({action:"release",offer:s.offer!})}>Leave completed match</button>}</>}
+  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>This preview is limited to invited accounts. <Link href="/profile">Go to your profile</Link>.</p>:<>
+   {s?.state==="idle"&&<><p>Join only when you are ready to play.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
+   {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button></>}
+   {s?.state==="waiting"&&<><p role="status">Looking for another player… {seconds!==null&&`(${seconds}s remaining)`}</p><button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",ticket:s.ticket!})}>Cancel search</button></>}
+   {(s?.state==="offered"||s?.state==="ready")&&<><h3>Match found</h3><p role="status">{s.ownReady?"You are ready":"Confirm that you are ready"} · {s.rivalReady?"Opponent ready":"Waiting for opponent"}</p><p>{seconds!==null&&`${seconds}s remaining`}</p>{!s.ownReady&&<button className="cta" disabled={mutationDisabled||seconds===0} onClick={()=>void request({action:"accept",offer:s.offer!})}>Accept match</button>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",offer:s.offer!})}>Decline match</button></>}
+   {s?.state==="assigned"&&<><h3>{s.canRelease?"Your match has ended":"Your table is ready"}</h3><p>{s.canRelease?"Review the table or leave the assignment to play again.":"Your account can recover the same seat on another device."}</p>{s.canRecover!==false&&<button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"recover"})}>Enter table</button>}{s.canRecover===false&&<p>This room has expired. Leave the assignment to search again.</p>}{s.canRelease&&<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"release",offer:s.offer!})}>Leave completed match</button>}</>}
    <button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
