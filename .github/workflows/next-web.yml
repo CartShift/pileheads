@@ -36,13 +36,18 @@ jobs:
             exit 0
           fi
           # Actions checks out refs/pull/<id>/merge: first parent is base main.
-          changed=$(git diff --name-only HEAD^1 HEAD) || exit 1
-          if printf '%s\n' "$changed" | grep -Eq '^(\.github/workflows/|\.circleci/|bitrise\.yml$|api/|packages/|apps/web/|dist/|scripts/|tests/|package(-lock)?\.json$|render\.yaml$|vercel\.json$)'; then
-            echo 'run_full=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'run_full=false' >> "$GITHUB_OUTPUT"
-            echo 'Docs-only PR: full browsers are unnecessary; fast checks still run.'
-          fi
+          # Fail closed: only explicitly known prose files may skip browsers.
+          # NUL-delimited paths handle unusual filenames and deletions safely.
+          changed="$RUNNER_TEMP/pileheads-changed-paths"
+          git diff --no-renames --name-only -z HEAD^1 HEAD > "$changed"
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              docs/*.md|README.md|SECURITY.md) ;;
+              *) echo 'run_full=true' >> "$GITHUB_OUTPUT"; exit 0 ;;
+            esac
+          done < "$changed"
+          echo 'run_full=false' >> "$GITHUB_OUTPUT"
+          echo 'Prose-only PR: full browsers are unnecessary; fast checks still run.'
       - name: Use Node 24 and cache both npm lockfiles
         if: steps.scope.outputs.run_full == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -60,7 +65,7 @@ jobs:
         run: npm run ci:full-core
       - name: Cache pinned Chromium headless shell
         if: steps.scope.outputs.run_full == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: stack-playwright-1.56.1-headless-${{ runner.os }}
