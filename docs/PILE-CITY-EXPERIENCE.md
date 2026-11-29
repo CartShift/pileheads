@@ -59,3 +59,8 @@ No production merge until automated checks, browser screenshots and visual revie
 - Carry cream navigation, illustrated CTA frames, original mascot artwork, bold poster headers and paper textures into the public deck, strategy and rule guide shell. Do not modify the active game or rules content.
 - Derive responsive 600px portrait and 1120px landscape environment assets from approved sources; retain full-resolution source options for high-DPR or large screens. No new paid assets or runtime dependencies.
 - Review actual V7 captures and lab performance after full acceptance; do not merge on intent alone.
+
+## V8 actual phone feedback
+- User-supplied V7 mobile screenshots show dark-on-dark Turn the tables title, a visually intrusive motion checkbox, and adjacent red product/closing sections. The title regression was caused by a legacy broad header selector; restrict it to top-level headers and explicitly style the editorial heading.
+- Replace visible checkbox label with a compact native checkbox-driven pause/play icon (44px hit area, accessible name, focus, reduced-motion behavior preserved). Add original Burn artwork to the move title and switch closing chapter to deep teal for a more deliberate visual rhythm. Preserve exact links, gameplay demo and product/availability information.
+- The floating translation/accessibility overlay visible in the phone screenshots is not established as part of the website; do not remove unrelated controls on speculation. Review actual V8 desktop/mobile before release.
