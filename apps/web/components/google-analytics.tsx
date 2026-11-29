@@ -38,6 +38,8 @@ function enable(page:Page,referrer:string){
   }
 }
 function clearAnalyticsCookies(){
+  // The independent gameplay choice may still authorize shared GA cookies.
+  try{if(localStorage.getItem("pileheads-game-analytics-v1")==="granted")return;}catch{}
   for(const entry of document.cookie.split(";")){
     const name=entry.trim().split("=")[0];
     if(!/^_ga(?:_[A-Z0-9]+)?$/i.test(name))continue;
