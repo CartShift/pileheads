@@ -66,6 +66,9 @@ async function main(){
   assert.deepEqual((await req(disabled,{method:"GET",query:{status:"1"}})).value,{ok:true,reports:false,waitlist:false,funnel:false,privacyUrl:null,noticeVersion:null});
   assert.equal((await req(disabled)).status,503);
   assert.equal(calls.length,0);
+  assert.equal((await req(disabled,{method:"GET",query:{analytics_policy:"1"}})).value.ga4,"opt-in");
+  assert.equal((await req(disabled,{body:{action:"aggregate_event",metric:"home_view"}})).status,503);
+  assert.equal(calls.length,0);
   const noNotice=createHandler({env:{...env,PILEHEAD_GROWTH_PRIVACY_URL:"https://evil.example/privacy"},db,mail});
   assert.equal((await req(noNotice)).status,503);
   assert.equal(calls.length,0);
