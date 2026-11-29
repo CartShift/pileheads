@@ -41,6 +41,8 @@ export default function HomePage() {
         <div className={scene.scenery} aria-hidden="true" data-scene-layer="environment">
           <picture><source media="(max-width: 600px)" srcSet="/stack-media/pile-city/environment-mobile.webp"/><img src="/stack-media/pile-city/environment.webp" width={1600} height={900} alt="" fetchPriority="high" draggable={false}/></picture>
         </div>
+        <div className={scene.spotlight} aria-hidden="true" data-scene-layer="lighting"/>
+        <div className={scene.signage} aria-hidden="true"><span className={scene.records}>RECORDS</span><span className={scene.townHall}>PILE CITY<br/>TOWN HALL</span></div>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
           {([["zen",349,359],["hero",327,365],["ghost",296,192],["chef",289,412],["skater",350,418],["dj",307,399],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name==="hero"?"heroMascot":name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" draggable={false}/>)}
           <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
