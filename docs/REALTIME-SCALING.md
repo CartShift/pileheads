@@ -44,4 +44,8 @@ Apply `db/room-realtime-notify.sql` only to a disposable/staging database first,
 
 The pilot does not lower ordinary polling cadence and is not expected to reduce database cost yet. It adds a 250 ms minimum query interval for DB-triggered wakes; measure before relaxing fallback cadence. A persistent session can affect compute autosuspend and charges. Roll back by unsetting the direct URL and restarting the server, then optionally dropping the trigger/function. No production schema or settings were changed by this PR.
 
-Full-core CI now runs 1,000 loopback connections across five local hubs for five synthetic revisions. The harness asserts complete delivery, not a production latency SLA.
+Full acceptance CI runs 1,000 loopback connections across five local hubs for five synthetic revisions, after fixed-port browser tests, in both polling and simulated server-side wakeup modes. The harness asserts complete delivery, not a production latency SLA. The wakeup mode does not measure actual PostgreSQL notification transit.
+
+### Recorded baseline (2026-11-30)
+
+CI run 46329173098, commit `cddebbdba9167117595d112d52f11c8d39a957ed`, Node 24.22.1: 1,000 loopback sockets, 200 rooms, 5 hubs, 5 rounds, 5,000/5,000 invalidations. Direct p50/p95/p99 1.99/3.35/3.54 ms; polling cross-hub 739.15/745.21/989.57 ms. Mock database, same process, no client state fetch; not evidence of production capacity. Full-core passed; subsequent homepage test could not bind fixed port 44292. Benchmark moved after browser tests to avoid potential ephemeral port reuse. Exact collision cause not proven. Isolated PostgreSQL transactional trigger acceptance passed in run 46329173151.
