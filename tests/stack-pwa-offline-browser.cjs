@@ -72,8 +72,11 @@ async function completeOfflineRound(page){
       if(m.type==="target")await dock.getByRole("button",{name:"Bot 1",exact:true}).click();
       else if(m.type==="counter-dump")await dock.getByRole("button",{name:"Counter DUMP",exact:true}).click();
       else if(m.type==="counter-pass")await dock.getByRole("button",{name:"Keep cards",exact:true}).click();
-      else if(m.type==="followup")await dock.locator('[data-hotkey="snap"]').click();
-      else if(m.type==="slam")await dock.locator('[data-hotkey="slam"]').click();
+      else if(m.type==="followup"||m.type==="slam"){
+        const kind=m.type==="followup"?"snap":"slam";
+        const control=page.locator('.player-zones .playing-card[data-card-id="'+m.ids[0]+'"] [data-interrupt="'+kind+'"]');
+        await control.press("Enter");
+      }
       else if(m.type==="take")await dock.locator('[data-hotkey="take"]').click();
       else if(m.source==="down")await page.locator(".blind-under .card-hit").first().press("Enter");
       else{
