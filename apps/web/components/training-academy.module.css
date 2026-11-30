@@ -1,0 +1,16 @@
+.academy{display:grid;gap:8px;margin-top:8px;color:inherit}
+.heading{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
+.heading strong{font:italic 900 22px/1.1 var(--brand-display,sans-serif)}
+.heading span{font-size:12px;font-weight:750}
+.track{height:7px;background:#d7c8a9;border-radius:20px;overflow:hidden}
+.track span{height:100%;display:block;background:#17716b}
+.academy p{margin:0;font-size:13px}
+.lessons{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.lessons li button{width:100%;display:flex;align-items:center;text-align:left;gap:8px;min-height:44px;background:#f9edce;color:#33251b;border:1px solid #aa9366;border-radius:6px;padding:6px;font:inherit;cursor:pointer}
+.lessons li button[aria-pressed=true]{border:2px solid #175a50;padding:5px}
+.lessons li button:focus-visible{outline:2px solid #175a50;outline-offset:2px}
+.lessons li[data-mastered=true] button{background:#f6d884}
+.stamp{display:grid;place-items:center;flex:0 0 32px;height:32px;border:1px solid #a68b56;border-radius:50%;font-weight:900}
+.lessons strong,.lessons small{display:block;color:#33251b}
+.lessons strong{font-size:12px}
+.lessons small{font-size:11px}

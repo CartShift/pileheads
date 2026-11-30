@@ -1153,12 +1153,19 @@ async function specialMoveDrillsScenario(browser) {
       await page.waitForTimeout(900);
       assert.equal(await button.isEnabled(),true,"initial drill action waits for learner");
       await button.click();
+       await page.getByRole("complementary",{name:"Drill mastery"}).waitFor();
+       await page.waitForFunction(id=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes(id),id);
       await page.waitForFunction(()=>document.querySelector(".move-story-overlay")!==null);
       await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
       assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original,
         "practice drills never overwrite saved games");
     }
+    await page.getByText("Practice a special move",{exact:true}).click();
+    await page.getByText("3 / 3 mastered",{exact:true}).waitFor();
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByText("Practice a special move",{exact:true}).click();
+    await page.getByText("3 / 3 mastered",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-drill"),null);
     assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original);
