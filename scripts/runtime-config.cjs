@@ -6,6 +6,7 @@ const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_his
  COALESCE(to_jsonb(pileheads_product_settings)->'admin_email_hashes','[]'::jsonb) AS admin_email_hashes,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
  (to_regclass('public.pileheads_friendships') IS NOT NULL AND to_regclass('public.pileheads_friend_invites') IS NOT NULL) AS friends_ready,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'public_quick_play'='true',false) AS public_quick_play,
  COALESCE(to_jsonb(pileheads_product_settings)->>'moderation'='true',false) AS moderation,
  (to_regclass('public.pileheads_match_reports') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='block_id' AND NOT attisdropped) AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_match_blocks') AND attname='created_at' AND NOT attisdropped)) AS moderation_ready,
  (to_regclass('public.pileheads_guest_profiles') IS NOT NULL AND to_regclass('public.pileheads_profile_quota') IS NOT NULL) AS player_ready,
@@ -47,7 +48,10 @@ function effective(e,room,player){
  const receiptOn=receipts&&privacy&&on('round_history'),historyOn=history&&accountOn&&receiptOn&&on('private_history');
  flag('PILEHEAD_ROUND_HISTORY_ENABLED',receiptOn);flag('PILEHEAD_PRIVATE_HISTORY_ENABLED',historyOn);flag('PILEHEAD_PROGRESSION_ENABLED',progress&&historyOn&&on('progression'));
  flag('PILEHEAD_MATCHMAKING_SCHEMA_READY',ready('matchmaking_ready'));
- if(accountOn&&ready('matchmaking_ready')&&on('quick_play')&&allow.length){
+ const publicQueue=on('public_quick_play')&&ready('moderation_ready')&&on('moderation');
+ const pilotQueue=on('quick_play')&&allow.length>0;
+ if(accountOn&&ready('matchmaking_ready')&&(publicQueue||pilotQueue)){
+  flag('PILEHEAD_MATCHMAKING_PUBLIC_ENABLED',publicQueue);
   out.PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED='1';
   flag('PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY',ready('moderation_ready'));
   flag('PILEHEAD_MATCHMAKING_MODERATION_ENABLED',ready('moderation_ready')&&on('moderation'));

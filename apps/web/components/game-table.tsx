@@ -1042,7 +1042,7 @@ export default function GameTable() {
             <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
 
-          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · LIMITED PREVIEW</div><h2>Quick Play</h2><p>Human matchmaking is currently a limited preview for invited, verified accounts.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>

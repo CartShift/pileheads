@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {usePathname} from "next/navigation";
+import {analyticsPolicy,analyticsRejected,ANALYTICS_PREFERENCE,pageMetric,recordAggregate} from "../lib/aggregate-client";
 
 type Page={page_title:string;page_location:string};
 const Core=require("../lib/ga4-core.cjs") as {
@@ -10,7 +11,7 @@ const Core=require("../lib/ga4-core.cjs") as {
   analyticsConfig:(override?:string,switchValue?:string)=>{id:string;privacy:string;enabled:boolean};
 };
 const {id:ID,privacy:PRIVACY,enabled:ENABLED}=Core.analyticsConfig(process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,process.env.NEXT_PUBLIC_GA4_ENABLED);
-const KEY="pileheads-ga4-consent-v1";
+const KEY=ANALYTICS_PREFERENCE;
 type Choice="granted"|"denied";
 type TagWindow=Window&{dataLayer?:unknown[];gtag?:(...args:unknown[])=>void;[key:`ga-disable-${string}`]:boolean|undefined};
 const tag=()=>window as unknown as TagWindow;
@@ -52,14 +53,18 @@ export default function GoogleAnalytics(){
   const [ready,setReady]=useState(false);
   const [choice,setChoice]=useState<Choice|null>(null);
   const [settings,setSettings]=useState(false);
+  const [banner,setBanner]=useState<"prompt"|"quiet">("prompt");
+  const [aggregate,setAggregate]=useState(false);
+  const aggregateLast=useRef("");
   const previous=useRef("");
   const last=useRef("");
   const publicPage=Core.pageFor(path)!==null;
   useEffect(()=>{
-    if(!ENABLED||!Core.isProductionHost(location.hostname))return;
+    if(!Core.isProductionHost(location.hostname))return;
     disable();
+    let live=true;
     try{const stored=localStorage.getItem(KEY);if(stored==="granted"||stored==="denied")setChoice(stored);}catch{}
-    setReady(true);
+    void analyticsPolicy().then(policy=>{if(live){setBanner(policy.banner);setAggregate(policy.aggregate);setReady(true);}});
     function sync(e:StorageEvent){
       if(e.key!==KEY&&e.key!==null)return;
       const next=e.newValue==="granted"?"granted":e.newValue==="denied"?"denied":null;
@@ -67,12 +72,12 @@ export default function GoogleAnalytics(){
       setChoice(next);
     }
     window.addEventListener("storage",sync);
-    return()=>{window.removeEventListener("storage",sync);disable();};
+    return()=>{live=false;window.removeEventListener("storage",sync);disable();};
   },[]);
   useEffect(()=>{
-    if(!ready)return;
+    if(!ready||!ENABLED)return;
     const page=Core.pageFor(path,location.search);
-    if(choice!=="granted"||!page){disable();last.current="";previous.current="";return;}
+    if(choice!=="granted"||analyticsRejected()||!page){disable();last.current="";previous.current="";return;}
     if(last.current===page.page_location){tag()[`ga-disable-${ID}`]=false;return;}
     const referrer=previous.current||Core.safeReferrer(document.referrer);
     enable(page,referrer);
@@ -83,7 +88,7 @@ export default function GoogleAnalytics(){
     return()=>{disable();};
   },[ready,choice,path]);
   useEffect(()=>{
-    if(!ready||choice!=="granted"||!publicPage)return;
+    if(!ready||!ENABLED||choice!=="granted"||!publicPage||analyticsRejected())return;
     function click(event:MouseEvent){
       const target=event.target;
       const a=target instanceof Element?target.closest("a[href]"):null;
@@ -96,6 +101,11 @@ export default function GoogleAnalytics(){
     document.addEventListener("click",click,true);
     return()=>document.removeEventListener("click",click,true);
   },[ready,choice,publicPage]);
+  useEffect(()=>{
+    if(!ready||aggregateLast.current===path)return;
+    aggregateLast.current=path;
+    const metric=pageMetric(path);if(metric)void recordAggregate(metric);
+  },[ready,path]);
   function choose(next:Choice){
     if(next==="denied"){
       disable();
@@ -105,15 +115,16 @@ export default function GoogleAnalytics(){
     try{localStorage.setItem(KEY,next);}catch{}
     setChoice(next);setSettings(false);
   }
-  if(!ready)return null;
+  if(!ready||(!ENABLED&&!aggregate))return null;
   return <aside aria-label="Analytics privacy" className="ga4-privacy">
-    {publicPage&&(choice===null||settings)?<section className="ga4-panel">
+    {publicPage&&((ENABLED&&choice===null&&banner==="prompt"&&!analyticsRejected())||settings)?<section className="ga4-panel">
       <strong>Optional website analytics</strong>
-      <p>Allow Google Analytics cookies to measure visits and which pages lead to play. Google receives usage and device information. Playing does not require consent. Advertising tracking is off.</p>
+      {ENABLED&&<p>Allow Google Analytics cookies to measure visits and play links. Google receives usage and device information. Playing does not require consent. Advertising tracking is off.</p>}
+      {aggregate&&<p>We also count selected page visits and game events without storing individual events or tracking IDs. Reject analytics to stop these counts on this browser.</p>}
       <a href={PRIVACY} target="_blank" rel="noreferrer">Privacy notice</a>
       <div className="ga4-actions">
         <button type="button" onClick={()=>choose("denied")}>Reject analytics</button>
-        <button type="button" onClick={()=>choose("granted")}>Allow analytics</button>
+        {ENABLED&&!((navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true)&&<button type="button" onClick={()=>choose("granted")}>Allow analytics</button>}
       </div>
     </section>:<button type="button" className="ga4-settings" onClick={()=>setSettings(v=>!v)} aria-expanded={settings}>Analytics preferences</button>}
     {!publicPage&&settings?<section className="ga4-panel"><p>Analytics is paused on this page.</p><a href={PRIVACY} target="_blank" rel="noreferrer">Privacy notice</a><div className="ga4-actions"><button type="button" onClick={()=>choose("denied")}>Reject analytics</button><button type="button" onClick={()=>setSettings(false)}>Close</button></div></section>:null}

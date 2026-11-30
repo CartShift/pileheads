@@ -5,7 +5,7 @@ import {sessionKey,backendOrigin} from "../lib/room";
 import QuickPlaySafety from "./quick-play-safety";
 type Status={state:"idle"|"waiting"|"offered"|"ready"|"assigned"|"expired";ticket?:string;offer?:string;expiresAt?:string;ownReady?:boolean;rivalReady?:boolean;canRelease?:boolean;canRecover?:boolean};
 type Action={action:"status"|"join"|"recover"}|{action:"accept"|"release";offer:string}|{action:"cancel";ticket:string}|{action:"cancel";offer:string};
-type Result={available:boolean;authorized?:boolean;status?:Status;serverNow?:number;moderationAvailable?:boolean;seat?:{code:string;seat:number;session:string}};
+type Result={available:boolean;publicAccess?:boolean;authorized?:boolean;status?:Status;serverNow?:number;moderationAvailable?:boolean;seat?:{code:string;seat:number;session:string}};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function validStatus(s:Status|undefined):s is Status{
  if(!s||!["idle","waiting","offered","ready","assigned","expired"].includes(s.state))return false;
@@ -70,10 +70,10 @@ export default function QuickPlayPreview(){
  // A failed mutation may already have committed. Do not send another mutation
  // from a stale UI until an authoritative GET or status POST succeeds.
  const mutationDisabled=busy||Boolean(error);
- return <section className="mode-card" aria-label="Quick Play preview">
-  <div className="eyebrow">INVITE-ONLY PREVIEW</div><h2>Find a real opponent.</h2>
+ return <section className="mode-card" aria-label={result?.publicAccess?"Quick Play":"Quick Play preview"}>
+  <div className="eyebrow">{result?.publicAccess?"ONLINE MATCHMAKING":"INVITE-ONLY PREVIEW"}</div><h2>Find a real opponent.</h2>
   <p>Two human players, three rounds. No ranking or substitute bots.</p>
-  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>This preview is limited to invited accounts. <Link href="/profile">Go to your profile</Link>.</p>:<>
+  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link href="/profile">Go to your profile</Link>.</p>:<>
    {s?.state==="idle"&&<><p>Join only when you are ready to play.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
    {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button></>}
    {s?.state==="waiting"&&<><p role="status">Looking for another player…</p>{seconds!==null&&<p role="timer" aria-label="Search time remaining">{seconds}s remaining</p>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",ticket:s.ticket!})}>Cancel search</button></>}
