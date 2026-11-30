@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),C=require('../scripts/player-clubs.cjs'),A=require('../scripts/account-api.cjs'),R=require('../scripts/runtime-config.cjs');
+const raw='a'.repeat(43),id='4c0c6815-e56b-4e6f-a6e3-000000000001';
+(async()=>{
+ let calls=[];const service=C.createClubs(async(sql,args)=>{calls.push({sql,args});return [{result:{ok:true}}]});
+ assert.equal(A.validAction({action:'club-create',name:'Sunday Pile'}),true);
+ assert.equal(A.validAction({action:'club-create',name:'<bad>'}),false);
+ assert.equal(A.validAction({action:'club-list',accountId:id}),false);
+ assert.equal(A.validAction({action:'club-delete',id}),false);
+ assert.equal(A.validAction({action:'club-remove',id,member:'bad'}),false);
+ const invite=await service(raw,{action:'club-invite',id});
+ assert.match(invite.code,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal(calls[0].args[3].length,64);assert.ok(!calls[0].args.includes(invite.code));
+ await service(raw,{action:'club-join',code:invite.code});assert.equal(calls[1].args[3],calls[0].args[3]);
+ assert.equal((await service('invalid',{action:'club-list'})).ok,false);
+ assert.equal(calls.length,2);
+ const env={VERCEL_ENV:'production',PILEHEAD_GOOGLE_CLIENT_ID:'id',PILEHEAD_GOOGLE_CLIENT_SECRET:'secret',PILEHEAD_ACCOUNT_FLOW_SECRET:'x'.repeat(32)};
+ const state={database_id:id,privacy_reviewed:true,player_ready:true,account_ready:true,accounts:true,clubs:true,clubs_ready:true};
+ assert.equal(R.effective(env,state,state).PILEHEAD_CLUBS_ENABLED,'1');
+ assert.equal(R.effective(env,state,{...state,clubs:false}).PILEHEAD_CLUBS_ENABLED,undefined);
+ assert.equal(R.effective(env,state,{...state,clubs_ready:false}).PILEHEAD_CLUBS_ENABLED,undefined);
+ console.log('PASS private club actions, hashed codes, default-off dual readiness');
+})().catch(e=>{console.error(e);process.exitCode=1});

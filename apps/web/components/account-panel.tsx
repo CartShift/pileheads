@@ -7,8 +7,9 @@ import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
 import PlayerProgression from "./player-progression";
 import PlayerFriends from "./player-friends";
+import PlayerClubs from "./player-clubs";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
-type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
+type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;clubsAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
 async function request(action?:Action){
@@ -80,11 +81,12 @@ export default function AccountPanel(){
     <PlayerProgression/>
     <SavedRoundHistory/>
     {data.friendsAvailable===true&&<PlayerFriends/>}
+     {data.clubsAvailable===true&&<PlayerClubs/>}
    </div>
    <section className="hq-panel hq-settings" aria-label="Account settings">
     <div><div className="hq-label">ACCOUNT / CONTROL</div><h3>Your account, your rules.</h3><p>Manage your session or permanently remove your account data.</p></div>
     <div className="hq-actions"><button className="hq-secondary" disabled={busy} onClick={()=>void update({action:"logout"})}>Sign out</button>
-    {confirm?<div className="hq-confirm"><p>Delete your account, saved personal history, progression and every signed-in session? Your local games and guest profile are separate.</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>
+    {confirm?<div className="hq-confirm"><p>Delete your account, saved personal history, progression and every signed-in session? Any private clubs you own will also be deleted. Your local games and guest profile are separate.</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>
    </section>
   </>}
   {data?.privacyUrl&&<p className="hq-privacy"><a href={data.privacyUrl}>Privacy notice</a> · Your information stays under your control.</p>}

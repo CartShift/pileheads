@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'api/player.js'
+      - 'db/player-clubs-v1.sql'
+      - 'scripts/player-clubs.cjs'
+      - 'tests/player-clubs-postgres.cjs'
       - 'scripts/player-retention.cjs'
       - 'db/player-retention-access.sql'
       - 'db/room-receipt-retention-access.sql'
@@ -46,6 +49,10 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-profile-postgres.cjs
+      - name: Run private club SQL in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/player-clubs-postgres.cjs
       - name: Verify expiry-only player data maintenance in isolated database
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
