@@ -71,8 +71,9 @@ export default function AccountPanel(){
   {data&&!data.enabled&&!data.profile&&<p role="status">Sign-in is not available yet. Account preferences, saved rounds and optional XP will be available when enabled. You can still play for free.</p>}
   </div>
   {data?.profile&&<>
+   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a><a href="#hq-account-settings">Settings</a></nav>
    <div className="hq-dashboard">
-    <section className="hq-panel hq-identity" aria-label="Account preferences">
+    <section className="hq-panel hq-identity" id="hq-identity" tabIndex={-1} aria-label="Account preferences">
      <div className="hq-panel-top"><div><div className="hq-label">01 / IDENTITY</div><h3>Your player card</h3></div><span className="hq-status">Account</span></div>
      <div className="hq-identity-name"><span className="hq-monogram" aria-hidden="true">{Array.from(data.profile.name.trim()||"P")[0].toUpperCase()}</span><div><strong>{data.profile.name||"Player"}</strong><small>Synced across devices</small></div></div>
      {!editing?<button type="button" className="hq-secondary" disabled={busy||!data.enabled} onClick={()=>setEditing(true)}>Edit profile</button>:<ProfileEditor label="Account nickname" name={name} onName={value=>{setName(value);setSaved(false)}} busy={busy} enabled={data.enabled} saveLabel="Save account preferences" onSave={()=>void update({action:"preferences",name,deck:"refined"})} onCancel={()=>{setName(data.profile!.name);setEditing(false)}}/>}
@@ -84,7 +85,7 @@ export default function AccountPanel(){
     {data.friendsAvailable===true&&<PlayerFriends/>}
      {data.clubsAvailable===true&&<PlayerClubs/>}
    </div>
-   <section className="hq-panel hq-settings" aria-label="Account settings">
+   <section className="hq-panel hq-settings" id="hq-account-settings" tabIndex={-1} aria-label="Account settings">
     <div><div className="hq-label">ACCOUNT / CONTROL</div><h3>Your account, your rules.</h3><p>Manage your session or permanently remove your account data.</p></div>
     <div className="hq-actions"><button className="hq-secondary" disabled={busy} onClick={()=>void update({action:"logout"})}>Sign out</button>
     {confirm?<div className="hq-confirm"><p>Delete your account, saved personal history, progression and every signed-in session? Any private clubs you own will also be deleted. Your local games and guest profile are separate.</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>

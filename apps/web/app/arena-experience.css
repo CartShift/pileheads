@@ -453,3 +453,15 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .arena-v2 .card-special-action:focus-visible{outline:3px solid #fff4d5;outline-offset:2px}
 @media(max-width:380px){.arena-v2 .card-special-sigil{display:none}}
 @media(forced-colors:active){.arena-v2 .playing-card[data-special-group]{outline-color:Highlight}.arena-v2 .card-special-action{background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText}}
+
+/* Learn by seeing the next relevant action, without an extra tour or layout shift. */
+.arena-v2[data-learning-step="first"] .player-hand .playing-card[data-availability="playable"] .card-art,
+.arena-v2[data-learning-step="face-up"] .faceup-row .playing-card[data-availability="playable"] .card-art{outline:2px solid #ffdc76;outline-offset:-2px}
+.arena-v2[data-learning-step="setup"] .faceup-row{outline:1px dashed #e6bc76;outline-offset:3px;border-radius:8px}
+.arena-v2[data-learning-step="confirm"] [data-hotkey="play"]:not(:disabled),
+.arena-v2[data-learning-step="take"] [data-hotkey="take"]:not(:disabled),
+.arena-v2[data-learning-step="blind"] .blind-under .playing-card.is-interactive{outline:2px solid #ffdc76;outline-offset:2px}
+.arena-v2 .result-next-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:6px 0}
+.arena-v2 .result-next-steps button{min-height:44px;background:transparent;color:#18554d;border:0;text-decoration:underline;text-underline-offset:3px;font-size:12px;font-weight:800;padding:4px 8px;cursor:pointer}
+.arena-v2 .result-next-steps button:focus-visible{outline:2px solid #18554d;outline-offset:2px}
+@media(forced-colors:active){.arena-v2[data-learning-step] .card-art{outline-color:Highlight}.arena-v2 .result-next-steps button{color:LinkText}}

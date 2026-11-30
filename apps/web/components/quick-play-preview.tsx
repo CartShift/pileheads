@@ -70,9 +70,13 @@ export default function QuickPlayPreview(){
  // A failed mutation may already have committed. Do not send another mutation
  // from a stale UI until an authoritative GET or status POST succeeds.
  const mutationDisabled=busy||Boolean(error);
+ const queueStep=state==="assigned"?3:state==="offered"||state==="ready"?2:1;
  return <section className="mode-card" aria-label={result?.publicAccess?"Quick Play":"Quick Play preview"}>
   <div className="eyebrow">{result?.publicAccess?"ONLINE MATCHMAKING":"INVITE-ONLY PREVIEW"}</div><h2>Find a real opponent.</h2>
   <p>Two human players, three rounds. No ranking or substitute bots.</p>
+  {result?.available&&result.authorized&&<ol className="quick-play-steps" aria-label="Matchmaking progress">
+    {["Find rival","Ready check","Enter table"].map((label,i)=><li key={label} aria-current={queueStep===i+1?"step":undefined} data-done={queueStep>i+1}><span aria-hidden="true">{queueStep>i+1?"✓":i+1}</span>{label}</li>)}
+  </ol>}
   {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link href="/profile">Go to your profile</Link>.</p>:<>
    {s?.state==="idle"&&<><p>Join only when you are ready to play.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
    {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button></>}

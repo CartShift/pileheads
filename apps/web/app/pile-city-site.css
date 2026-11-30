@@ -334,3 +334,12 @@
 .stack-lobby :is(#solo-table,#private-table,#online-table):target{outline:3px solid #f6c32c;outline-offset:3px}
 .stack-lobby .mode-card .lobby-table-summary{font-size:13px;font-weight:750;margin:4px 0 12px;color:#3b4b40}
 @media(max-width:360px){.stack-lobby .lobby-mode-switch a{padding:7px 3px}}
+
+.stack-lobby .mode-card .lobby-start-note{display:block;text-align:center;font-size:12px;color:#514536;margin:5px 0 0;line-height:1.35}
+.stack-lobby #practice-drills{scroll-margin-top:16px}
+.stack-lobby #practice-drills:focus-visible{outline:3px solid #12645c;outline-offset:3px}
+.stack-lobby .quick-play-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;list-style:none;padding:0;margin:12px 0 16px}
+.stack-lobby .quick-play-steps li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;text-align:center;font-size:11px;font-weight:800;color:#4f4638;border:1px solid #ac946d;border-radius:6px;background:#f7ecd4}
+.stack-lobby .quick-play-steps li>span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid currentColor}
+.stack-lobby .quick-play-steps li[aria-current="step"]{background:#ffcf53;color:#30251d;border:2px solid #6f563b;padding:7px 2px}
+.stack-lobby .quick-play-steps li[data-done="true"]{background:#e2ebcc;color:#255743}

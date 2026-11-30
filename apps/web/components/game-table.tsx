@@ -162,6 +162,15 @@ export default function GameTable() {
   const [drill, setDrill] = useState<{id:DrillId;startMove:number}|null>(null);
   const [drillChoice, setDrillChoice] = useState<DrillId>("snap");
   const [coachDismissed, setCoachDismissed] = useState(false);
+  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|null>(null);
+  useEffect(()=>{
+    if(mode!=="home"||!lobbyDestination)return;
+    const target=document.getElementById(lobbyDestination);
+    if(target instanceof HTMLDetailsElement)target.open=true;
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"start"});
+    setLobbyDestination(null);
+  },[mode,lobbyDestination]);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
   const resultCursor = useRef({key:"",phase:"home"});
   const [showRules, setShowRules] = useState(false);
@@ -844,6 +853,11 @@ export default function GameTable() {
     history.replaceState(null, "", "/play");
   }
 
+  function returnToLobby(destination:"private-table"|"practice-drills") {
+    leaveTable();
+    setLobbyDestination(destination);
+  }
+
   function leaveTable() {
     roomEpoch.current++;
     reconnectAttempts.current = 0;
@@ -1002,7 +1016,7 @@ export default function GameTable() {
           </nav>}
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
-              <strong>Pick up where you left off</strong>
+              <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
               <p>{resumeGame.phase === "over" ? "Last round finished" : `${resumeGame.moves} moves · ${resumeGame.people.length} players`}</p>
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
@@ -1012,6 +1026,7 @@ export default function GameTable() {
             <p>Empty your hand, then your table cards. Don't be the last one holding the pile.</p>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
+            <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
             <div className="lobby-guided-table">
               <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
               <small>New here? Choose your opening cards and learn each move as you play.</small>
@@ -1023,11 +1038,12 @@ export default function GameTable() {
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
-            <details className="drill-picker"><summary>Practice a special move</summary>
+            <details className="drill-picker" id="practice-drills" tabIndex={-1}><summary>Practice a special move</summary>
               <label>Special move drill <select value={drillChoice} onChange={e=>setDrillChoice(e.target.value as DrillId)}>
                 {Drills.DRILLS.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}
               </select></label>
-              <small>Isolated practice. The bot waits for your first action; saved matches stay untouched.</small>
+              <small>{Drills.DRILLS.find(d=>d.id===drillChoice)?.description}</small>
+              <small>No pressure: the bot waits for your first action. Your saved game stays untouched.</small>
               <button className="learn-button" onClick={()=>startDrill(drillChoice)}>Practice special move</button>
             </details>
           </div>
@@ -1115,7 +1131,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <main className="game-shell game-table-shell arena-v2" data-phase={g.phase} data-drill={drill?.id} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <main className="game-shell game-table-shell arena-v2" data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1181,6 +1197,10 @@ export default function GameTable() {
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
             {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
           </section>
+          {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
+            {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
+            <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
+          </nav>}
           <ol className="results-standings">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>

@@ -2,7 +2,7 @@
 /** Contextual copy consumes the same redacted move groups as the game UI.
  * No hidden cards, speculative rules, timers or forced actions. */
 function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedAction}) {
-  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Swap a hand card with a face-up card. Auto arrange can help."};
+  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up. Tap a hand card, then a table card."};
   if (game.phase !== "play") return null;
   if (game.pendingCounter) return game.pendingCounter.seat === me ?
     {id:"counter",text:"Counter DUMP returns the received cards to the attacker. Or choose Keep cards to accept them."} :
@@ -12,18 +12,18 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
     {id:"dump-target",text:"Choose an opponent to receive the pile. They may have a DUMP to return it."};
   if (game.followup.length) return {id:"snap",text:"SNAP! Tap SNAP on your matching card before another move commits."};
   if (game.slam.length) return {id:"slam",text:"SLAM! Tap SLAM on the matching cards to burn the pile."};
-  if (!active) return {id:"wait",text:"Watch the bot's move. SNAP and SLAM opportunities can interrupt a turn."};
+  if (!active) return {id:"wait",text:"Watch the pile. A matching card can unlock SNAP or SLAM."};
   if (selection.length) {
     if (!canPlay) return {id:"blocked",text:"That selection cannot be played now. Choose a legal group, or take the pile if available."};
     if (selectedAction === "dump") return {id:"dump",text:"DUMP sends the pile to an opponent. They may return it with their own DUMP."};
     if (selectedAction === "burn") return {id:"burn",text:"BURN clears the pile and gives you another turn."};
-    return {id:"confirm",text:"This group is legal. Play cards to commit your move, or choose another group."};
+    return {id:"confirm",text:"Tap Play cards or drag your selection to the pile."};
   }
   if (stage === "down") return {id:"blind",text:"Flip a blind card without looking. An invalid flip means you collect the pile."};
   if (!game.legal.some(m=>m.type==="play") && game.legal.some(m=>m.type==="take"))
-    return {id:"take",text:"No legal card is available. Take the pile to continue."};
+    return {id:"take",text:"No legal card? Take the pile and try again."};
   if (stage === "up") return {id:"face-up",text:"Play your visible face-up cards before touching the blind cards."};
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card. Swipe matching cards or drag them to the pile."};
+  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card, then Play cards."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards."};
   if (game.limit?.type === "under") return {id:"under",text:"Play a number from 1–4 or a special card. Matching numbers can be played together."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play "+game.limit.value+" or higher, or a special card."};
