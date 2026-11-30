@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
-const {marketingOperation,validDraft,campaignUrl,RUN_SQL}=require("../scripts/marketing-operations.cjs");
+const {marketingOperation,validDraft,campaignUrl,RUN_SQL}=require("../server/marketing-operations.cjs");
 const env={PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_PREVIEW_ENABLED:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_NOTICE_VERSION:"v1"};
 const id=crypto.randomUUID();
 const draft={action:"marketing_create",id,workflow:"deck_update",title:"Deck news",content:"Our prototype is in testing.",source:"deck_updates",medium:"email",campaign:"deck_update",scheduledFor:new Date(Date.now()+3600000).toISOString()};

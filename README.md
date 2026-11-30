@@ -81,7 +81,8 @@ scripts/render-server.cjs  Single-origin Node server
 scripts/realtime-hub.cjs   WebSocket room updates
 api/pilehead/live.mjs      Vercel WebSocket entry point
 scripts/smoke-live.cjs     Deployed multiplayer acceptance
-scripts/                   Build, production probes and simulations
+server/                    Commerce and marketing runtime modules
+scripts/                   Build, operations and remaining runtime modules
 tests/                     Engine, privacy, UX and integration regressions
 docs/                      Rules, architecture, experiments and release notes
 render.yaml                Render service blueprint

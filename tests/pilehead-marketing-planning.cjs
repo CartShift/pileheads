@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),crypto=require("node:crypto");
-const {planningAction,compare}=require("../scripts/marketing-planning.cjs");
-const {acquisitionReport,summarize}=require("../scripts/marketing-acquisition.cjs");
+const {planningAction,compare}=require("../server/marketing-planning.cjs");
+const {acquisitionReport,summarize}=require("../server/marketing-acquisition.cjs");
 const {invitationHref}=require("../apps/web/lib/marketing-referral.cjs");
 const env={PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_PLANNING_SCHEMA_READY:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",PILEHEAD_FUNNEL_SCHEMA_READY:"1"};
 const date=ms=>new Date(ms).toISOString().slice(0,10);

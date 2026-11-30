@@ -1,6 +1,6 @@
 # Scripts map
 
-This directory contains both runtime modules and development tools. The groups below describe primary responsibility, not separate deployables. Do not relocate runtime modules without tracing API and server imports.
+This directory contains development tools and remaining runtime modules. Commerce and marketing runtime modules now live in [server/](../server/README.md). The groups below describe primary responsibility, not separate deployables. Do not relocate runtime modules without tracing API and server imports.
 
 ## Runtime / API modules
 
@@ -8,29 +8,11 @@ This directory contains both runtime modules and development tools. The groups b
 - [account-store.cjs](account-store.cjs)
 - [admin-auth.cjs](admin-auth.cjs)
 - [analytics-policy.cjs](analytics-policy.cjs)
-- [commerce-admin.cjs](commerce-admin.cjs)
-- [commerce-core.cjs](commerce-core.cjs)
-- [commerce-test-store.cjs](commerce-test-store.cjs)
-- [commerce-test.cjs](commerce-test.cjs)
 - [funnel-core.cjs](funnel-core.cjs)
 - [funnel-server.cjs](funnel-server.cjs)
 - [google-oidc.cjs](google-oidc.cjs)
 - [growth-core.cjs](growth-core.cjs)
-- [marketing-acquisition.cjs](marketing-acquisition.cjs)
-- [marketing-admin.cjs](marketing-admin.cjs)
-- [marketing-attribution.cjs](marketing-attribution.cjs)
 - [marketing-creative-handoff.cjs](marketing-creative-handoff.cjs)
-- [marketing-dispatch.cjs](marketing-dispatch.cjs)
-- [marketing-http.cjs](marketing-http.cjs)
-- [marketing-operations.cjs](marketing-operations.cjs)
-- [marketing-planning.cjs](marketing-planning.cjs)
-- [marketing-policy.cjs](marketing-policy.cjs)
-- [marketing-provider.cjs](marketing-provider.cjs)
-- [marketing-report.cjs](marketing-report.cjs)
-- [marketing-unsubscribe-handler.cjs](marketing-unsubscribe-handler.cjs)
-- [marketing-webhook-handler.cjs](marketing-webhook-handler.cjs)
-- [marketing-webhook.cjs](marketing-webhook.cjs)
-- [marketing-worker-handler.cjs](marketing-worker-handler.cjs)
 - [matchmaking-api.cjs](matchmaking-api.cjs)
 - [matchmaking-assignment.cjs](matchmaking-assignment.cjs)
 - [matchmaking-moderation.cjs](matchmaking-moderation.cjs)

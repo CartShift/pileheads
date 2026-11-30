@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
-const core=require('../scripts/commerce-test.cjs');
+const core=require('../server/commerce-test.cjs');
 const {createHandler}=require('../api/commerce-test.js');
 const {createHandler:makeWebhook,rawBody}=require('../api/commerce-test-webhook.js');
 const {Readable}=require('node:stream');

@@ -1,6 +1,6 @@
 "use strict";
 const crypto=require("node:crypto");
-const {emailAddress}=require("./growth-core.cjs");
+const {emailAddress}=require("../scripts/growth-core.cjs");
 const {DECK_URL}=require("./marketing-attribution.cjs");
 const ORIGIN="https://pileheads.com";
 const uuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);

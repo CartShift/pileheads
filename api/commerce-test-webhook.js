@@ -1,6 +1,6 @@
 'use strict';
-const core=require('../scripts/commerce-test.cjs');
-const {createStore}=require('../scripts/commerce-test-store.cjs');
+const core=require('../server/commerce-test.cjs');
+const {createStore}=require('../server/commerce-test-store.cjs');
 async function rawBody(req){
  // Read the original IncomingMessage stream without invoking Vercel's lazy req.body parser.
  if(req.readableEnded||typeof req[Symbol.asyncIterator]!=='function')throw Error('raw_stream_unavailable');

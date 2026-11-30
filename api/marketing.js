@@ -1,10 +1,10 @@
 "use strict";
 // A single Vercel function keeps the project within the Hobby function cap.
 // Preserve raw request bodies for signature verification and RFC 8058.
-const H=require("../scripts/marketing-http.cjs");
-const webhook=require("../scripts/marketing-webhook-handler.cjs");
-const unsubscribe=require("../scripts/marketing-unsubscribe-handler.cjs");
-const worker=require("../scripts/marketing-worker-handler.cjs");
+const H=require("../server/marketing-http.cjs");
+const webhook=require("../server/marketing-webhook-handler.cjs");
+const unsubscribe=require("../server/marketing-unsubscribe-handler.cjs");
+const worker=require("../server/marketing-worker-handler.cjs");
 function createHandler(handlers={webhook,unsubscribe,worker}){
  return async function(req,res){
   H.headers(res);

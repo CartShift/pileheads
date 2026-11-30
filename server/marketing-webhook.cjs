@@ -1,6 +1,6 @@
 "use strict";
 const P=require("./marketing-provider.cjs");
-const {emailAddress}=require("./growth-core.cjs");
+const {emailAddress}=require("../scripts/growth-core.cjs");
 const EVENTS=["email.delivered","email.bounced","email.complained","email.suppressed"];
 function senderAddress(value){
  if(typeof value!=="string"||value.length>320)return null;

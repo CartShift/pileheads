@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
+const {marketingAdminAction}=require("../server/marketing-admin.cjs");
 const {createHandler}=require("../api/growth.js");
 const env={PILEHEAD_MARKETING_PREVIEW_ENABLED:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",VERCEL_ENV:"production"};
 let calls=0;
