@@ -29,6 +29,7 @@ function readGame(page) {
 async function tapUndo(page, mobile) {
   // A successful Undo removes its own button during a click. Send the
   // physical pointer event, then assert the committed game state instead.
+  await page.locator(".arena-menu summary").click();
   const button=page.getByRole("button",{name:"Undo",exact:true});
   await button.scrollIntoViewIfNeeded();
   const rect=await button.boundingBox();
@@ -213,7 +214,8 @@ async function assertOrdinaryViewport(page, label) {
     return {height:window.innerHeight,width:window.innerWidth,
       scrollY:window.scrollY, pageWidth:document.documentElement.scrollWidth,
       pile:rect(".pile-slot.played"), hand:rect(".hand-stage"),
-      actions:rect(".control-panel"), turn:rect(".game-meta"),
+      actions:rect(".arena-action-lip .control-panel"), turn:rect(".game-meta"),
+      pileAction:rect(".pile-direct-action"), phase:document.querySelector(".game-table-shell").dataset.phase,
       header:rect(".game-header"), coach:rect(".coach-tip"), opponents:rect(".opponents-row"),
       faceup:rect(".faceup-row"), headingFont:getComputedStyle(document.querySelector(".game-meta h1")).fontSize,
       buttons:[...document.querySelectorAll(".control-panel .button-group > button")].map(el=>{
@@ -228,21 +230,25 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-continuous-felt").trim()),"1","continuous physical felt is applied");
   assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--arena-v2-ready").trim()),"1","structural arena scene active");
   assert.equal(await page.locator(".arena-surface").count(),1,"single physical scene");
-  assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"active controls are inside the physical scene");
+  if(geometry.phase==="setup")assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"setup controls stay inside the scene");
+  else assert.equal(await page.locator(".arena-action-lip").count(),0,"ordinary play has no action dock");
   assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
   assert.equal(await page.locator(".arena-menu summary").count(),1,"minimal HUD");
   assert.equal(await page.locator(".table-center").evaluate(el=>getComputedStyle(el,"::before").backgroundImage),"none","center ring must be ink on the table, not a second panel");
   assert.equal(await page.locator(".burn-mark svg").count(),1,"printed burn emblem remains decorative");
   assert.ok(geometry.scrollY <= 2, label+" must start at scroll zero");
   assert.ok(geometry.pageWidth <= geometry.width+2,label+" horizontal overflow");
-  for(const key of ["pile","hand","actions","turn"]){
+  for(const key of ["pile","hand","turn",...(geometry.actions?["actions"]:[]),...(geometry.pileAction?["pileAction"]:[])]){
     const r=geometry[key];
     assert.ok(r && r.top>=-2 && r.bottom<=geometry.height+2,
       label+" "+key+" must fit the initial viewport: "+JSON.stringify(geometry));
   }
-  assert.ok(geometry.actions.top>=geometry.hand.bottom-2,label+" dock must not cover hand");
-  assert.ok(geometry.buttons.length && geometry.buttons.every(b=>b.height>=44 && b.bottom<=geometry.height+2),
-    label+" action buttons should have a 44px target and fit: "+JSON.stringify(geometry));
+  if(geometry.actions){
+    assert.ok(geometry.actions.top>=geometry.hand.bottom-2,label+" setup dock must not cover hand");
+    assert.ok(geometry.buttons.length && geometry.buttons.every(b=>b.height>=44 && b.bottom<=geometry.height+2),
+      label+" setup buttons should have a 44px target and fit: "+JSON.stringify(geometry));
+  }
+  if(geometry.pileAction)assert.ok(geometry.pileAction.bottom-geometry.pileAction.top>=44&&geometry.pileAction.bottom<=geometry.hand.top+2,label+" pile action must fit above the hand");
   console.log("PASS initial viewport: "+label+" "+JSON.stringify(geometry));
 }
 
@@ -348,7 +354,7 @@ async function localScenarios(browser) {
       );
       assert.equal((await readGame(page)).moves, 0, "Undo restores previous turn");
       // Drag directly from a real card onto the center pile, without a Play click.
-      const target = page.getByRole("button", { name: "Play selected cards onto the pile" });
+      const target = page.locator('[data-drop-target="pile"]');
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().dragTo(target, { timeout: 10000 });
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves >= 1
@@ -407,15 +413,14 @@ async function localScenarios(browser) {
         // Atomic snapshot, not two async measurements while Motion is still
         // settling a restored hand.
         const hand = document.querySelector(".player-hand")?.getBoundingClientRect();
-        const dock = document.querySelector(".control-panel")?.getBoundingClientRect();
         const tabletop = document.querySelector(".tabletop")?.getBoundingClientRect();
-        return hand && dock && tabletop ? {
-          handBottom: hand.bottom, dockTop: dock.top, tableBottom: tabletop.bottom,
-          handHeight: hand.height, dockPosition: getComputedStyle(document.querySelector(".control-panel")).position
+        return hand && tabletop ? {
+          handBottom: hand.bottom, tableBottom: tabletop.bottom,
+          dockCount:document.querySelectorAll(".arena-action-lip").length
         } : null;
       });
-      assert.ok(geometry && geometry.dockTop >= geometry.handBottom - 2,
-        "action dock must never obstruct hand cards: " + JSON.stringify(geometry));
+      assert.ok(geometry && geometry.dockCount===0&&geometry.handBottom<=geometry.tableBottom+2,
+        "ordinary play leaves the hand unobstructed: " + JSON.stringify(geometry));
       const drawBack = await page.locator(".pile-zone .playing-card.is-back .card-art").first()
         .evaluate(el => getComputedStyle(el).backgroundImage);
       assert.match(drawBack, /stack-back-v2\.webp/, "draw pile uses a real card back, not the face sprite");
@@ -492,11 +497,11 @@ async function adaptiveHandFitScenarios(browser) {
           return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,
             accessible:probe===card.querySelector(".card-hit")||card.contains(probe)};
         });
-        const dock=document.querySelector(".control-panel").getBoundingClientRect();
+        const table=document.querySelector(".tabletop").getBoundingClientRect();
         return {outer:{left:outer.left,right:outer.right,bottom:outer.bottom},
           hand:{width:hand.getBoundingClientRect().width,
             columns:Number(hand.dataset.handColumns),rows:Number(hand.dataset.handRows)},
-          cards,dockTop:dock.top,
+          cards,tableBottom:table.bottom,dockCount:document.querySelectorAll(".arena-action-lip").length,
           viewport:document.documentElement.clientWidth,
           pageWidth:document.documentElement.scrollWidth};
       });
@@ -509,7 +514,7 @@ async function adaptiveHandFitScenarios(browser) {
         "every overlapped card must retain a visible tap target: "+JSON.stringify({width,count}));
       assert.ok(dimensions.pageWidth<=dimensions.viewport+2,
         "no page horizontal overflow: "+JSON.stringify({width,count,dimensions}));
-      assert.ok(dimensions.dockTop>=dimensions.outer.bottom-2,
+      assert.ok(dimensions.dockCount===0&&dimensions.tableBottom>=dimensions.outer.bottom-2,
         "the action panel may not cover an expanded hand");
       if(width<=390 && count>=16)
         assert.ok(dimensions.hand.rows>=2,"large hands must use compact overlapping rows");
@@ -546,11 +551,11 @@ async function adaptiveHandFitScenarios(browser) {
             Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
             Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
           return {overlaps,scroll:el.scrollHeight,client:el.clientHeight,
-            dock:document.querySelector(".control-panel").getBoundingClientRect().top,
+            tableBottom:document.querySelector(".tabletop").getBoundingClientRect().bottom,
             stage:el.closest(".hand-stage").getBoundingClientRect().bottom};
         });
         assert.equal(geometry.overlaps,false,"spread cards never overlap");
-        assert.ok(geometry.scroll>geometry.client && geometry.dock>=geometry.stage-2,
+        assert.ok(geometry.scroll>geometry.client && geometry.tableBottom>=geometry.stage-2,
           "spread is bounded and does not cover the action dock");
         await last.click();
         assert.equal(await last.getAttribute("aria-pressed"),"false","last card remains reachable");
@@ -689,11 +694,11 @@ async function viewportResilienceScenarios(browser) {
       assert.equal(await card.getAttribute("aria-pressed"),"true","physical pointer input selects a real card");
       const geometry=await page.evaluate(()=>{
         const hand=document.querySelector(".hand-stage").getBoundingClientRect();
-        const dock=document.querySelector(".control-panel").getBoundingClientRect();
-        return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,hand:hand.bottom,dock:dock.top};
+        const table=document.querySelector(".tabletop").getBoundingClientRect();
+        return {width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,hand:hand.bottom,tableBottom:table.bottom,dockCount:document.querySelectorAll(".arena-action-lip").length};
       });
       assert.ok(geometry.scrollWidth<=geometry.width+2,"no horizontal overflow "+JSON.stringify({device,geometry}));
-      assert.ok(geometry.dock>=geometry.hand-2,"dock never covers hand");
+      assert.ok(geometry.dockCount===0&&geometry.tableBottom>=geometry.hand-2,"ordinary play has no dock over the hand");
       await page.getByRole("button",{name:/Play cards/}).click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/resilience-"+device.width+"x"+device.height+".png"),fullPage:true});
@@ -904,7 +909,7 @@ async function onlineScenarios(browser, server) {
     assert.ok(Array.isArray(guestView.data.game.players[1].hand));
     assert.ok(!host.url().includes(guestView.token), "no bearer token in room link");
 
-    await guest.getByRole("button", { name: "Send a reaction" }).click();
+    await guest.locator(".arena-menu summary").click();
     await guest.getByRole("button", { name: "React fire" }).click();
     await host.locator(".opponent-seat .seat-reaction").first().waitFor({ timeout: 12000 });
     // Incoming reactions can be muted immediately, without a room mutation.
@@ -948,6 +953,7 @@ async function onlineScenarios(browser, server) {
     // Capture transient pickup effects on both clients before committing.
     // The remote cue can disappear while Playwright awaits the other client.
     await Promise.all([armMotionCapture(host),armMotionCapture(guest)]);
+    assert.equal(await guest.locator('[data-drop-target="pile"] [data-hotkey="take"]').count(),1,"collect is on the pile");
     await guest.getByRole("button", { name: "Take pile" }).click();
     await Promise.all([host,guest].map(page=>page.waitForFunction(()=>
       window.__stackMotionSamples?.some(scene=>scene.kind==="pickup"),
@@ -1818,7 +1824,7 @@ async function localInterruptParityScenarios(browser) {
     assert.equal(await blocked.getAttribute("data-availability"),"blocked");
     assert.match(await blocked.locator(".card-hit").getAttribute("aria-description"),/Not currently/);
     await blocked.locator(".card-hit").click();
-    assert.equal(await page.getByRole("button",{name:/Play cards/}).isDisabled(),true,
+    assert.equal(await page.getByRole("button",{name:/Play cards/}).count(),0,
       "a blocked selection never becomes a legal committed move");
     assert.equal((await readGame(page)).moves,limited.moves);
   });

@@ -1,22 +1,17 @@
 "use client";
 import type { ReactNode } from "react";
 import type { Card, Move } from "../lib/engine";
-import type { Room, RoomGame, Reaction } from "../lib/room";
-import { ACTION_DESCRIPTIONS, cardLabel } from "./card-view";
-const {actionHint} = require("../lib/coach-core.cjs") as {actionHint:(g:RoomGame,context:{active:boolean;stage:"hand"|"up"|"down"|"out";selectedCount:number;canPlay:boolean;busy:boolean})=>string};
+import type { Room, RoomGame } from "../lib/room";
 
-export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, selectedAction, active, stage, reactionsOpen, onToggleReactions, reactionSymbols, sendReaction, canTake, canPlay, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
+export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, active, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
   g: RoomGame; mode: "home" | "local" | "online"; room: Room | null; ready: boolean; allReady: boolean;
   joined: boolean; busy: boolean; undoAvailable: boolean; undo: () => void; onRematch: () => void; onCancelRematch:()=>void; resultShare?: ReactNode;
   me: number; nameForSeat: (seat: number) => string; playMove: (move: Move) => void;
   liveSeats: number[]; chooseDumpSeat: (seat: number) => void; needsTarget: boolean;
   playSelected: (target?: number) => void; onCancelTarget: () => void; selectedCards: Card[];
-  selectedAction?: string; active: boolean; stage: "hand" | "up" | "down" | "out"; reactionsOpen: boolean; onToggleReactions: () => void;
-  reactionSymbols: Record<Reaction["kind"], string>; sendReaction: (kind: Reaction["kind"]) => void | Promise<void>;
-  canTake: boolean; canPlay: boolean; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
+  active: boolean; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
   onInvite?:()=>void; inviteCopied?:boolean;
 }) {
-  const hint = actionHint(g,{active,stage,selectedCount:selectedCards.length,canPlay,busy});
   const requiredHumans=g.players.length-g.botSeats.length;
   const joinedHumans=room?.members.length??0;
   const readyHumans=room?.members.filter(member=>g.setupReady[member.seat]).length??0;
@@ -27,6 +22,10 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
     g.pendingDump ? (g.pendingDump.seat === me ? "Choose who takes the pile." : `Waiting for ${nameForSeat(g.pendingDump.seat)} to choose a DUMP target.`) :
     needsTarget ? "Choose an opponent to receive the pile." :
     `${active ? "Your turn." : `${nameForSeat(g.turn)} is playing.`}${g.followup.length ? " SNAP available." : ""}${g.slam.length ? " SLAM available." : ""}${active ? (g.limit?.type === "under" ? " Next number 1 to 4." : g.limit?.type === "min" ? ` Next number ${g.limit.value} or higher.` : " Any number can follow.") : ""}`;
+  // Ordinary turns need no visible dock. Keep the live announcement mounted
+  // for assistive technology without consuming a grid row.
+  if(g.phase==="play"&&!g.pendingDump&&!g.pendingCounter&&!needsTarget)
+    return <span className="tabletop-announcement" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>;
   return <div className="control-panel" aria-label="Game actions" data-action-phase={g.phase} data-action-context={g.pendingCounter?"counter":g.pendingDump||needsTarget?"target":selectedCards.length?"selected":active?"turn":"waiting"}>
         <span className="tabletop-announcement" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
         {g.phase === "setup" ? (
@@ -76,29 +75,6 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
               onClick={() => playSelected(seat)}>{nameForSeat(seat)}</button>)}
             <button className="secondary-button" disabled={busy} onClick={onCancelTarget}>Cancel</button>
           </div>
-        </div> : (
-          <div className="play-controls" data-action-state={selectedCards.length?"selected":active?"idle":"waiting"}>
-            <div className="selection-note">{selectedCards.length ?
-              <><strong>{selectedCards.length} selected</strong><span>{busy || !canPlay ? hint : selectedAction ? ACTION_DESCRIPTIONS[selectedAction] : cardLabel(selectedCards[0])}</span></> :
-              <>{active ? <strong>{hint||"Your turn"}</strong> : <strong>{g.followup.length?"SNAP available":g.slam.length?"SLAM available":`Waiting for ${nameForSeat(g.turn)}`}</strong>}</>}</div>
-            <div className="button-group">
-              {mode === "online" && <div className="reaction-menu">
-                <button className="secondary-button reaction-trigger"
-                  aria-expanded={reactionsOpen} aria-label="Send a reaction"
-                  onClick={onToggleReactions}>React</button>
-                {reactionsOpen && <div className="reaction-picker" role="group" aria-label="Choose a reaction">
-                  {(Object.keys(reactionSymbols) as Reaction["kind"][]).map(kind =>
-                    <button key={kind} title={kind} aria-label={"React " + kind}
-                      onClick={() => void sendReaction(kind)}>{reactionSymbols[kind]}</button>)}
-                </div>}
-              </div>}
-              {mode === "local" && undoAvailable && <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo</button>}
-              <button className="secondary-button" data-hotkey="take" disabled={busy || !canTake}
-                onClick={() => playMove({ type: "take" })}>Take pile</button>
-              <button className="primary-button" data-hotkey="play" disabled={busy || !active || !canPlay}
-                onClick={() => playSelected()}>Play cards{selectedCards.length ? ` (${selectedCards.length})` : ""} <span aria-hidden>→</span></button>
-            </div>
-          </div>
-        )}
+        </div> : null}
       </div>;
 }

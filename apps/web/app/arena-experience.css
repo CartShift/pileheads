@@ -465,3 +465,17 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .arena-v2 .result-next-steps button{min-height:44px;background:transparent;color:#18554d;border:0;text-decoration:underline;text-underline-offset:3px;font-size:12px;font-weight:800;padding:4px 8px;cursor:pointer}
 .arena-v2 .result-next-steps button:focus-visible{outline:2px solid #18554d;outline-offset:2px}
 @media(forced-colors:active){.arena-v2[data-learning-step] .card-art{outline-color:Highlight}.arena-v2 .result-next-steps button{color:LinkText}}
+
+/* Table-native controls: no permanent action dock during ordinary play.
+   The pile remains a drop target even with no selected cards. */
+.arena-v2 .pile-slot.played .pile-direct-action{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;min-height:44px;background:transparent;border:0;padding:0;color:#28231b;cursor:pointer;touch-action:manipulation}
+.arena-v2 .pile-direct-action>span{display:flex;justify-content:center;align-items:center;width:100%;min-height:44px;padding:4px 3px;border:2px solid #39281d;border-radius:6px;box-shadow:0 3px #39281d;font:900 clamp(12px,1.7vw,17px)/1.1 system-ui,sans-serif;text-align:center;background:#ffcf53;color:#30251d}
+.arena-v2 .pile-take-action>span{background:#f9e9c5}
+.arena-v2 .pile-direct-action:disabled{cursor:default;opacity:.65}
+.arena-v2 .pile-direct-action:focus-visible{outline:3px solid #fff4d5;outline-offset:3px;border-radius:6px}
+.arena-v2 .pile-direct-action:not(:disabled):active>span{box-shadow:0 1px #39281d;transform:translateY(2px)}
+.arena-v2 .arena-menu-reactions{display:grid;gap:4px;padding:5px 2px;color:#33251b;font-size:12px;font-weight:800}
+.arena-v2 .arena-menu-reactions>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.arena-v2 .arena-menu-reactions button{min-width:44px;min-height:44px;background:#fff0d0;border:1px solid #9a794b;border-radius:6px;font-size:20px}
+.arena-v2 .arena-menu-reactions button:focus-visible{outline:2px solid #12645c;outline-offset:2px}
+@media(forced-colors:active){.arena-v2 .pile-direct-action>span,.arena-v2 .arena-menu-reactions button{background:ButtonFace;color:ButtonText;border-color:ButtonText}}
