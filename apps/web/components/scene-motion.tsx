@@ -67,7 +67,9 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
   if (motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
       document.querySelector(".game-table-shell") ||
       document.querySelector('[aria-label="Pause scene motion"]:checked')) return false;
-  const from = routeKey(location.pathname);
+  const current = new URL(location.href);
+  if (current.searchParams.has("room") || current.searchParams.has("match") || document.querySelector(".invite-mode")) return false;
+  const from = routeKey(current.pathname);
   const target = new URL(href, location.href);
   const destination = routeKey(target.pathname);
   if (target.origin !== location.origin || target.hash || from === destination ||
@@ -117,6 +119,10 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
 function completeSceneNavigation(pathname: string): boolean {
   const cut = activeCut;
   if (!cut || cut.destination !== pathname) return false;
+  if (document.querySelector(".game-table-shell, .invite-mode")) {
+    clearCut(cut, true);
+    return false;
+  }
   cut.committed = true;
   clearTimeout(cut.timer);
   cut.release();
@@ -299,7 +305,7 @@ export default function SceneMotion() {
       const wood = main.querySelector(".arena-wood");
       // Preserve the acceptance contract without dimming the interactive board.
       reveal(felt ?? engraving ?? wood, "table-reveal", .55, 300);
-      depth(felt, "table-felt", 0, 1.045, 420);
+      depth(felt, "table-felt", 0, .98, 420);
       reveal(engraving, "table-ink", .2, 360, 20);
       reveal(wood, "table-rim", .55, 300);
     }
@@ -394,7 +400,7 @@ export default function SceneMotion() {
     syncPreference();
     if (routeChanged) {
       const native = completeSceneNavigation(pathname);
-      if (!native) {
+      if (!native && publicScenes.has(pathname)) {
         entrance();
         if (origin && origin.destination === pathname && performance.now() - origin.capturedAt < 2000) {
           animateLogo(origin.rect);
