@@ -795,6 +795,7 @@ async function onlineScenarios(browser, server) {
   for (const page of [host, guest]) page.on("pageerror", e => errors.push(e.message));
   try {
     await host.goto(WEB + "/play");
+    await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox", { name: "Your name" }).fill("Host");
     await host.getByRole("button", { name: /Create a room/ }).click();
     await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/, { timeout: 14000 });
@@ -1064,6 +1065,7 @@ async function onlineMixedSeatScenarios(browser) {
     for(const page of [host,guest])page.on("pageerror",e=>errors.push(e.message));
     try {
       await host.goto(WEB+"/play");
+      await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
       await host.getByRole("textbox",{name:"Your name"}).fill("Host "+seats);
       await host.getByRole("combobox",{name:"Humans"}).selectOption("2");
       await host.getByRole("combobox",{name:"Bots"}).selectOption(String(seats-2));
@@ -1400,6 +1402,7 @@ async function mixedBotScenarios(browser) {
   page.on("pageerror", err=>errors.push(err.message));
   try {
     await page.goto(WEB + "/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", {name:"Your name"}).fill("Solo with bot");
     await page.getByRole("combobox", {name:"Humans"}).selectOption("1");
     await page.getByRole("combobox", {name:"Bots"}).selectOption("1");
@@ -1710,6 +1713,7 @@ async function abandonedRoomScenario(browser) {
   const moveHeld = new Promise(resolve => { notifyHeld = resolve; });
   try {
     await page.goto(WEB + "/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", { name: "Your name" }).fill("Network race");
     await page.getByRole("combobox", { name: "Humans" }).selectOption("1");
     await page.getByRole("combobox", { name: "Bots" }).selectOption("1");
@@ -1935,6 +1939,7 @@ async function privateTournament(browser,server){
  await page.addInitScript(()=>{Object.defineProperty(navigator,"share",{configurable:true,value:async payload=>{window.__testInvite=payload;}});});
  try{
   await page.goto(WEB+"/play");
+  await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
   await page.getByRole("textbox",{name:"Your name"}).fill("Tournament host");
   await page.getByRole("combobox",{name:"Humans"}).selectOption("2");
   await page.getByRole("combobox",{name:"Table format"}).selectOption("3");
@@ -2054,6 +2059,13 @@ async function publicLaunch(browser){
     assert.match(await guided.innerText(),/Choose your opening cards/,"guided setup describes manual opening choices");
     const custom=page.getByRole("group",{name:"Custom bot table"});
     assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
+    const modes=page.getByRole("navigation",{name:"Choose a play mode"});
+    assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"solo");
+    assert.equal(await page.locator("#private-table").isVisible(),false,"only the active mode is visible");
+    await modes.locator('[data-mode="friends"]').click();
+    assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"friends");
+    assert.equal(await page.locator("#solo-table").isVisible(),false);
+    assert.equal(await page.locator("#online-table").isVisible(),false);
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
     assert.equal(await joinForm.getByRole("button",{name:"Join",exact:true}).isEnabled(),false,"incomplete code cannot submit");
@@ -2064,6 +2076,7 @@ async function publicLaunch(browser){
     await humans.selectOption("1");
     assert.deepEqual(await bots.locator("option").allTextContents(),["1","2","3","4"]);
     assert.equal(await bots.inputValue(),"1");
+    await modes.locator('[data-mode="solo"]').click();
     await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-turn"),"self");
@@ -2096,6 +2109,7 @@ async function unifiedNavigationScenario(browser) {
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
       await page.goto(WEB+"/play");
+      await page.locator('.lobby-mode-switch [data-mode="online"]').click();
       const preview=page.getByRole("region",{name:"Find an online opponent"});
       await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
@@ -2140,6 +2154,7 @@ async function deniedTabletopStorageScenario(browser) {
     await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await page.goto(WEB+"/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox",{name:"Your name"}).fill("Storage-limited host");
     await page.getByRole("button",{name:/Create a room/}).click();
     await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
@@ -2160,6 +2175,7 @@ async function unknownResultRecoveryScenario(browser) {
     });
     const host=await hostCtx.newPage(),guest=await guestCtx.newPage();
     await host.goto(WEB+"/play");
+    await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox",{name:"Your name"}).fill("Recovery host");
     await host.getByRole("button",{name:/Create a room/}).click();
     await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);

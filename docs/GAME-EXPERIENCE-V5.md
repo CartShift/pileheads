@@ -27,12 +27,12 @@ The product goal is an authored commercial game experience in a browser.
 | ID | Priority | Scope | Status |
 | --- | --- | --- | --- |
 | GE5-01 | P0 | Current visual baseline: title, modes, table, special moves, results; review 390px and desktop; compare to canonical Pile City | Source inventory done; current screenshots pending |
-| GE5-02 | P0 | Presentation ownership: scene, stage layers, committed event theater, card interactions, audio | Existing systems identified; stage light added |
+| GE5-02 | P0 | Presentation ownership: scene, stage layers, committed event theater, card interactions, audio | Existing systems identified; stage light and entry cue added |
 | GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | First pile/card-control material slice |
-| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Pending |
-| GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | First arena composition and pile-depth slice |
-| GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing interaction kept; remaining choreography pending |
-| GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Pending |
+| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Lobby mode selector implemented; remaining scenes pending |
+| GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | Arena composition and pile-depth slice |
+| GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing gestures kept; frame-coalesced drag preview implemented; remaining choreography pending |
+| GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Decorative entry lighting integrated; further cuts pending |
 | GE5-08 | P1 | Existing audio inventory, mix and contextual effects; optional supported haptics | Pending |
 | GE5-09 | P0 | Device, visual, usability and performance acceptance | Pending |
 
@@ -69,3 +69,21 @@ Deployment remains a separate gate; no production change from an unreviewed
 feature branch. Reconcile this plan with current Vercel deployment and the
 existing GE09 physical checklist instead of relying on historical Render
 deployment evidence.
+
+## Second implementation slice
+
+- Replace the stacked lobby mode forms with one selected scene. Native links
+  retain fragment destinations, current mode indication and normal modified
+  clicks; no forced navigation or false queue availability. Invite mode and
+  offline solo mode retain their own paths. Saved games remain visible in all
+  modes and game-state changes are not coupled to selection.
+- Reuse the city environment with a dark foreground and distinct printed
+  mode emblems. All form values remain controlled and mounted when switching.
+- Coalesce drag preview updates to one requestAnimationFrame; cancellation,
+  pointerup and unmount clear pending frames. Commit remains synchronous
+  against the actual pointerup position. No delayed game moves.
+- Animate only the decorative stage-light plane through existing SceneMotion,
+  respecting cancellation and reduced motion.
+- Update existing browser scenarios to select the relevant mode explicitly
+  and check visible/current mode state. No extra CI workflow.
+- Source-level changes only; visual/device/build acceptance still outstanding.

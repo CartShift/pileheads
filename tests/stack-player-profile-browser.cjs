@@ -318,6 +318,7 @@ async function main(){
      await route.fulfill({response,json:value});
     });
     await page.goto(base+'/play');
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole('textbox',{name:'Your name'}).fill('History player');
     await page.getByRole('button',{name:/Create a room/}).click();
     await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
