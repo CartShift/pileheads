@@ -21,8 +21,8 @@ export default function PlayerProgression(){
   }catch{if(active)setError(true)}finally{clearTimeout(timer)}})();
   return()=>{active=false;clearTimeout(timer);controller.abort()};
  },[retry]);
- if(available===false)return <section className="player-progression hq-panel hq-progress" aria-label="Player progression"><div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3><p role="status">Private progression is not available yet.</p></section>;
- return <section className="player-progression hq-panel hq-progress" aria-label="Player progression">
+ if(available===false)return <section className="player-progression hq-panel hq-progress" id="hq-progress" tabIndex={-1} aria-label="Player progression"><div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3><p role="status">Private progression is not available yet.</p></section>;
+ return <section className="player-progression hq-panel hq-progress" id="hq-progress" tabIndex={-1} aria-label="Player progression">
   <div className="hq-label">02 / PROGRESSION</div><h3>Make your mark.</h3>
   {error?<p role="alert">Could not load progression. <button className="learn-button" onClick={()=>setRetry(x=>x+1)}>Retry progress</button></p>:!data?<ProfileLoading label="Loading progression…"/>:<>
    <div className="progress-level"><div className="hq-level"><small>LEVEL</small><strong>{data.level}</strong></div><div><strong>{data.xp.toLocaleString()} XP</strong><small>YOUR TOTAL</small></div></div>
