@@ -14,8 +14,8 @@ The separate owner page calls existing same-origin account API. 128 random bits,
 Owner migration is explicit, off by default. Test on an isolated database: apply db/owner-redemption-v1.sql after account/settings schemas; grant scoped player role as described; verify same-code concurrent claims, deletion, revocation, unauthorized attempts and provider failure. Configure readiness via existing runtime settings; set owner_redemption=true only after tests, manufacturing and privacy/retention approval. Preview uses explicit OWNER_REDEMPTION flags following the existing runtime pattern. No production migration or issuance in this PR.
 Generate a dry-run batch with node scripts/generate-owner-batch.cjs PROTOTYPE 5 /absolute/private/new-directory. Only the private CSV reaches the approved printer securely; import the JSON hashes using parameterized operator SQL in a transaction. Never commit or log either file; verify uniqueness, spoilage handling, batch counts and revoke destroyed inventory. Production batch import and operator UI not yet automated. Choose entitlement/reward economics and refund/replacement policy before retail printing. Do not distribute real codes yet.
 ## Remaining gates
-- Verify live URLs, responsive pages, QR scan acceptance, opt-in and rejected analytics, and real isolated PostgreSQL concurrency.
-- Activate and verify the channel-specific funnel migration; add partner/creator campaign registry and commerce conversion events with no raw identifiers in analytics; commerce remains gated.
+- Verify live URLs, responsive pages, real printed QR scan acceptance, and the final integrated browser run. Exact owner-code PostgreSQL concurrency, idempotency, expiry, revocation and account deletion passed in isolated CI.
+- Activate and verify the channel-specific and partner funnel migrations, scoped role grants and consent notice. The registry is implemented; commerce conversion events remain deferred.
 - Approve benefit economics (badge or Premium duration), payment integration, customer support/replacement and physical print files. No real Premium or checkout in this PR.
 
 ## Control Center
@@ -25,3 +25,5 @@ The QR workspace generates downloadable SVGs locally in the browser with the pin
 
 ## Physical collector achievement
 Verified non-revoked ownership unlocks the private Original Deck Owner badge in Player HQ, independent of gameplay progression and any purchase subscription. The existing authenticated status endpoint is read-only and remains available to account holders while new claims are paused. Revocation or deletion removes the badge; consumed codes are never reactivated automatically. No public identity exposure, added XP, paid matchmaking advantages or client-generated rewards. Redemption success links to the collection. No additional schema beyond the owner-code migration.
+
+Privacy notice now describes the intended ownership data lifecycle and public partner campaign reference. Operator review and actual retention/permissions verification remain required before activation; no legal compliance claim is made by this documentation change.
