@@ -436,3 +436,45 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 @media(forced-colors:active){body:has(.drag-ghost[data-pile-hover="legal"]) .arena-v2 .pile-slot.played{outline-color:Highlight}body:has(.drag-ghost[data-pile-hover="blocked"]) .arena-v2 .pile-slot.played{outline-color:GrayText}}
 /* Snap and Slam are authoritative opportunities, never simulated countdowns. */
 .arena-v2 .control-panel :is(.snap-button,.slam-button):not(:disabled){font-weight:900;box-shadow:0 3px #30251d,0 0 0 2px #f9d99b88}
+
+/* Card-native reactions: no layout shift, no animation-dependent timing.
+   The transparent hit area is larger than the printed comic-style sticker. */
+.arena-v2 .playing-card[data-card-interrupt]{
+  outline:2px solid #ffe49a;outline-offset:1px;
+  box-shadow:0 0 0 4px #f4ba4e35,0 4px 12px #100e0b90;
+}
+.arena-v2 .playing-card[data-card-interrupt~="slam"]{
+  outline-color:#ff9b72;box-shadow:0 0 0 4px #f17b493b,0 4px 12px #100e0b90;
+}
+.arena-v2 .card-interrupts{
+  position:absolute;z-index:4;inset:auto 0 1px;display:grid;gap:0;pointer-events:none;
+}
+.arena-v2 .card-interrupt-button{
+  display:flex;align-items:flex-end;justify-content:center;min-height:44px;width:100%;
+  border:0;background:transparent;padding:0 0 3px;pointer-events:auto;
+  touch-action:manipulation;cursor:pointer;color:#271a11;box-shadow:none;
+}
+.arena-v2 .card-interrupt-label{
+  display:flex;align-items:center;justify-content:center;gap:2px;
+  width:calc(100% - 2px);max-width:92px;min-height:24px;
+  padding:2px 0;border:1.5px solid #38271b;border-radius:6px;
+  background:linear-gradient(165deg,#fff1ad,#f5b64b);color:#322014;
+  font:900 clamp(10px,2.4vw,14px)/1 system-ui,sans-serif;letter-spacing:-.04em;
+  box-shadow:0 2px #38271b,0 3px 6px #160c0790;
+  white-space:nowrap;transform:rotate(-3deg);pointer-events:none;
+}
+.arena-v2 .card-interrupt-button[data-interrupt="slam"] .card-interrupt-label{
+  background:linear-gradient(165deg,#ffd0a5,#f67951);transform:rotate(3deg);
+}
+.arena-v2 .card-interrupt-button:active:not(:disabled) .card-interrupt-label{transform:translateY(2px);box-shadow:none}
+.arena-v2 .card-interrupt-button:focus-visible{outline:2px solid #fff4ca;outline-offset:1px;border-radius:5px}
+.arena-v2 .card-interrupts[data-count="2"]{inset:0;grid-template-rows:1fr 1fr}
+.arena-v2 .card-interrupts[data-count="2"] .card-interrupt-button{min-height:0;align-items:flex-end}
+.arena-v2 .card-interrupts[data-count="2"] .card-interrupt-button:first-child{align-items:flex-start;padding:3px 0 0}
+@media (hover:hover) {
+  .arena-v2 .card-interrupt-button:hover:not(:disabled) .card-interrupt-label{filter:brightness(1.13)}
+}
+@media (forced-colors:active){
+  .arena-v2 .playing-card[data-card-interrupt]{outline-color:Highlight}
+  .arena-v2 .card-interrupt-label{background:ButtonFace;color:ButtonText;border-color:ButtonText}
+}

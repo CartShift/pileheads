@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
-import type { Card } from "../lib/engine";
+import type { Card, Move } from "../lib/engine";
 import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 import { canExtendSelection, getCardAvailability } from "../lib/card-availability";
 export type HandSort = "dealt" | "asc" | "desc";
-export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, canDragToPile, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
+export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, canDragToPile, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand, busy, needsTarget, playMove}: {
   g: RoomGame; current: RoomGame["players"][number]; theme: DeckTheme; ready: boolean;
   active: boolean; stage: "hand" | "up" | "down" | "out"; canBridge: (card: Card) => boolean;
   clickBlind: (index: number) => void; selection: number[];
@@ -16,7 +16,17 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   handSort: HandSort; handStageRef: RefObject<HTMLDivElement | null>; handCount: number;
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null;
+  busy: boolean; needsTarget: boolean; playMove: (move: Move) => void;
 }) {
+  // Only server/engine-provided moves may become card actions. A SLAM
+  // can contain multiple cards; tapping any member submits the whole group.
+  function interruptsFor(card: Card) {
+    if(g.phase !== "play" || g.pendingDump || g.pendingCounter || needsTarget) return [];
+    return (["snap","slam"] as const).flatMap(kind => {
+      const move = (kind === "snap" ? g.followup : g.slam).find(m => m.ids?.includes(card.id));
+      return move ? [{kind, count: move.ids?.length ?? 1, disabled: busy, run: () => {if(!busy)playMove(move);}}] : [];
+    });
+  }
   const [spread,setSpread]=useState(false);
   const expanded=spread && handCount>=9;
   useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
@@ -35,6 +45,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 </div>}
                 {upCard && <div className="visible-up">
                   <PlayingCard card={upCard} theme={deckTheme} selected={selection.includes(upCard.id)}
+                    interrupts={interruptsFor(upCard)}
                     availability={upAvailability === "blocked" && !canUp ? "neutral" : upAvailability}
                     extendsSelection={canExtendSelection(g,active,selection,upCard.id)}
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
@@ -71,6 +82,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 <PlayingCard key={card.id} card={card}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}
                   theme={deckTheme} selected={selection.includes(card.id) || swapHand === card.id}
+                  interrupts={interruptsFor(card)}
                   availability={getCardAvailability(g, active, card.id)}
                   extendsSelection={canExtendSelection(g,active,selection,card.id)}
                   onClick={g.phase === "setup" ? (!ready ? () => swap(card, "hand") : undefined) :

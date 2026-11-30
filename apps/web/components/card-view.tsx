@@ -14,10 +14,12 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
 export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card.rank}` :
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
+type CardInterrupt = {kind: "snap" | "slam"; count: number; disabled: boolean; run: () => void};
+
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true }: {
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, interrupts=[] }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
+  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean; interrupts?: CardInterrupt[];
 }) {
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
@@ -123,6 +125,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   return (
     <div
       className={`playing-card theme-${theme} ${hidden ? "is-back" : ""} ${selected ? "is-selected" : ""} ${floating ? "is-dragging" : ""} ${small ? "is-small" : ""} ${onClick && !disabled ? "is-interactive" : ""}`}
+      data-card-interrupt={!hidden && interrupts.length ? interrupts.map(action=>action.kind).join(" ") : undefined}
       data-card-id={card?.id}
       data-card-face={card&&!hidden?(card.kind==="number"?`n:${card.rank}`:`a:${card.action}`):undefined}
       data-drag-count={floating ? group?.length ?? 1 : undefined}
@@ -130,7 +133,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       data-extends-selection={!hidden && extendsSelection ? "true" : undefined}
       style={offsetX ? {left: offsetX} : undefined}>
       <div aria-hidden="true" className="card-art" style={faceStyle} />
-      {!hidden && availability !== "neutral" && <span className="card-availability-mark" aria-hidden="true">
+      {!hidden && availability !== "neutral" && (!interrupts.length || availability === "playable") && <span className="card-availability-mark" aria-hidden="true">
         {availability === "playable" ? extendsSelection ? "+" : "✓" : availability === "blocked" ? "×" : availability === "snap" ? "SNAP" : availability === "slam" ? "SLAM" : "S/S"}
       </span>}
       {onClick && !disabled ? (
@@ -152,6 +155,16 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
             onClick();
           }} />
       ) : null}
+      {!hidden && !!interrupts.length && <div className="card-interrupts" data-count={interrupts.length}>
+        {interrupts.map(action => <button key={action.kind} type="button"
+          className="card-interrupt-button" data-interrupt={action.kind} data-hotkey={action.kind}
+          aria-label={action.kind.toUpperCase()}
+          aria-description={card ? cardLabel(card) + (action.count > 1 ? ` · plays all ${action.count} matching cards` : "") : undefined}
+          disabled={action.disabled}
+          onClick={e => {e.stopPropagation(); if(!action.disabled)action.run();}}>
+          <span className="card-interrupt-label"><span aria-hidden="true">{action.kind === "snap" ? "ϟ" : "✦"}</span>{action.kind.toUpperCase()}</span>
+        </button>)}
+      </div>}
       {floating && createPortal(
         <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "") + (group ? " is-group" : "")}
           style={{left:floating.x,top:floating.y,width:floating.width,"--drag-tilt":floating.tilt+"deg"} as CSSProperties}

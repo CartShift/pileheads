@@ -1163,6 +1163,7 @@ export default function GameTable() {
           <strong>FINAL DUEL</strong><span>Every pickup burns the visible top card first.</span>
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
+          busy={busy} needsTarget={needsTarget} playMove={playMove}
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}

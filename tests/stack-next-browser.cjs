@@ -943,7 +943,8 @@ async function onlineScenarios(browser, server) {
     assert.ok(views.every(view=>view.ghosts===0 && view.obsolete===0),
       "ordinary cards must not spawn duplicate or delayed animations");
     console.log("PASS Next multiplayer: synchronized real played pile without ghosts");
-    await host.getByRole("button", { name: "SNAP" }).waitFor({ timeout: 10000 });
+    await host.locator('.playing-card .card-interrupt-button[data-interrupt="snap"]').first().waitFor({ timeout: 10000 });
+    assert.equal(await host.locator(".control-panel").getByRole("button",{name:"SNAP",exact:true}).count(),0);
     await guest.getByRole("button", { name: "Take pile" }).waitFor({ timeout: 12000 });
     // Capture transient pickup effects on both clients before committing.
     // The remote cue can disappear while Playwright awaits the other client.
@@ -957,7 +958,8 @@ async function onlineScenarios(browser, server) {
     assert.ok(remotePickup.hasTransfer && remotePickup.transferBackCount===1,
       "remote player sees an opaque pile transfer to the recipient's hand");
     console.log("PASS Next multiplayer motion: pickup is visible on both screens");
-    await host.getByRole("button", { name: "SNAP" }).waitFor({ state: "hidden", timeout: 13000 });
+    await host.locator('.card-interrupt-button[data-interrupt="snap"]').first().waitFor({ state: "hidden", timeout: 13000 });
+    assert.equal(await host.locator('.card-interrupt-button[data-interrupt="snap"]').count(),0);
     await guest.reload({ waitUntil: "domcontentloaded" });
     await guest.locator(".tabletop").waitFor({ timeout: 14000 });
     assert.ok(await guest.locator(".player-hand .playing-card").count() > 0,
@@ -1142,8 +1144,15 @@ async function specialMoveDrillsScenario(browser) {
       await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);
       await page.getByRole("button",{name:"Practice special move"}).click();
       assert.equal(await page.locator(".game-table-shell").getAttribute("data-drill"),id);
-      const button=page.getByRole("button",{name:action,exact:true});
+      const buttons=page.getByRole("button",{name:action,exact:true});
+      const button=buttons.first();
       await button.waitFor();
+      if(id!=="counter"){
+        assert.equal(await page.locator(".control-panel").getByRole("button",{name:action,exact:true}).count(),0);
+        assert.equal(await page.locator(`.playing-card[data-card-interrupt~="${id}"] .card-interrupt-button[data-interrupt="${id}"]`).count(),await buttons.count(),
+          "interrupt controls belong to eligible cards");
+        assert.ok(await buttons.count()>0);
+      }
       // Unlike the live race, this explicitly labelled exercise waits.
       await page.waitForTimeout(900);
       assert.equal(await button.isEnabled(),true,"initial drill action waits for learner");
@@ -1847,7 +1856,7 @@ async function localInterruptParityScenarios(browser) {
   await runSaved(snap,async page=>{
     const hint=page.locator('.player-hand .playing-card[data-card-id="'+cards[3].id+'"]');
     assert.match(await hint.getAttribute("data-availability"),/^snap(?:-slam)?$/);
-    await page.getByRole("button",{name:"SNAP"}).click();
+    await hint.getByRole("button",{name:"SNAP",exact:true}).click();
     const theater=page.locator('.move-story-overlay[data-kind="burn"]');
     await theater.waitFor({timeout:3000});
     assert.match(await theater.innerText(),/SNAP \+ BURN/);

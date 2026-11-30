@@ -20,9 +20,9 @@ export function getCardAvailability(game: RoomGame, active: boolean, id: number)
 export const availabilityDescription: Record<CardAvailability, string> = {
   playable: "Available as part of a legal play.",
   blocked: "Not currently part of a legal play.",
-  snap: "Available for SNAP. Use the SNAP action.",
-  slam: "Available for SLAM. Use the SLAM action.",
-  "snap-slam": "Available for SNAP or SLAM. Use the corresponding action.",
+  snap: "Available for SNAP. Tap SNAP on this card.",
+  slam: "Available for SLAM. Tap SLAM on this card to play the matching group.",
+  "snap-slam": "Available for SNAP or SLAM. Choose SNAP or SLAM on this card.",
   neutral: ""
 };
 
