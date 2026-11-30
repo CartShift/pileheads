@@ -6,13 +6,13 @@ import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 import { canExtendSelection, getCardAvailability } from "../lib/card-availability";
 export type HandSort = "dealt" | "asc" | "desc";
-export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
+export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, canDragToPile, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand}: {
   g: RoomGame; current: RoomGame["players"][number]; theme: DeckTheme; ready: boolean;
   active: boolean; stage: "hand" | "up" | "down" | "out"; canBridge: (card: Card) => boolean;
   clickBlind: (index: number) => void; selection: number[];
   swap: (card: Card, zone: "hand" | "up") => void; chooseCard: (card: Card) => void;
   chooseSweptCards: (anchor:Card,ids:number[])=>void;
-  playCardDirect: (card: Card) => void; dragCardsFor: (card: Card) => Card[]; onClear: () => void; onSort: () => void;
+  playCardDirect: (card: Card) => void; dragCardsFor: (card: Card) => Card[]; canDragToPile:(card:Card)=>boolean; onClear: () => void; onSort: () => void;
   handSort: HandSort; handStageRef: RefObject<HTMLDivElement | null>; handCount: number;
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null;
@@ -40,6 +40,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
                     gestureKey={gestureKey}
                     onSwipeSelect={canUp&&g.phase==="play"?ids=>chooseSweptCards(upCard,ids):undefined}
+                    canDrop={canDragToPile(upCard)}
                     dragCards={canUp && g.phase === "play" ? dragCardsFor(upCard) : undefined}
                     onDrop={canUp && g.phase === "play" ? () => playCardDirect(upCard) : undefined} />
                 </div>}
@@ -76,6 +77,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                     (active || g.followup.length > 0) && stage === "hand" ? () => chooseCard(card) : undefined}
                   gestureKey={gestureKey}
                   onSwipeSelect={g.phase==="play"&&(active||g.followup.length>0)&&stage==="hand"?ids=>chooseSweptCards(card,ids):undefined}
+                  canDrop={canDragToPile(card)}
                   dragCards={!expanded && active && stage === "hand" ? dragCardsFor(card) : undefined}
                   onDrop={!expanded && active && stage === "hand" ? () => playCardDirect(card) : undefined} />)}
               {!current.handCount && <span className="hand-placeholder">No cards in hand</span>}

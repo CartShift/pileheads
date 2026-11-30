@@ -79,6 +79,9 @@ export function useGameFeedback({gameKey, moveNo, phase, event, me, loser, roomC
     // Remote ordinary moves must not vibrate the user's device continuously.
     if(haptics&&supported&&(event.seat===me||phase==="over")){
       const pattern=Policy.HAPTICS[effect]; if(pattern) vibrate(pattern);
+    }else if(haptics&&supported&&lifecycle.cue==="handoff"&&turn===me){
+      // One discreet cue when another player's committed move hands us the turn.
+      vibrate(9);
     }
   },[gameKey,moveNo,phase,event,me,loser,soundEnabled,haptics,supported,roomCode,turn,freshDeal]);
   function changeSound(enabled:boolean){

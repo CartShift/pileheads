@@ -49,10 +49,17 @@ export function useRoundChoreography({gameKey, roomCode, phase, moveNo, turn, fr
       if(stock&&stock.width>0){
         // Move only existing art/back layers, never the interactive card frame.
         // Batch geometry reads first; no per-frame layout reads or duplicate faces.
-        const candidates=[
-          ...Array.from(node.querySelectorAll<HTMLElement>(".player-zones .playing-card .card-art")),
-          ...Array.from(node.querySelectorAll<HTMLElement>(".opponent-up .mini-back, .opponent-card-stack .hand-back"))
-        ].slice(0,motionLevel==="full"?18:12).map(art=>({art,rect:art.getBoundingClientRect()}));
+        // Round-robin presentation across occupied seats, not a row-by-row
+        // wipe. This is purely visual: all cards are dealt by the engine already.
+        const groups=[
+          Array.from(node.querySelectorAll<HTMLElement>(".player-zones .playing-card .card-art")),
+          ...Array.from(node.querySelectorAll<HTMLElement>('.opponent-seat:not([data-setup-state="empty"])')).map(seat=>
+            Array.from(seat.querySelectorAll<HTMLElement>(".opponent-up .mini-back, .opponent-card-stack .hand-back")))
+        ];
+        const interleaved:HTMLElement[]=[];
+        for(let i=0;i<Math.max(0,...groups.map(group=>group.length));i++)
+          for(const group of groups)if(group[i])interleaved.push(group[i]);
+        const candidates=interleaved.slice(0,motionLevel==="full"?18:12).map(art=>({art,rect:art.getBoundingClientRect()}));
         for(const [i,{art,rect}] of candidates.entries()){
           if(!rect.width||!rect.height||typeof art.animate!=="function")continue;
           const dx=stock.left+stock.width/2-rect.left-rect.width/2;
@@ -61,9 +68,10 @@ export function useRoundChoreography({gameKey, roomCode, phase, moveNo, turn, fr
           // Use independent translate/scale properties to preserve that transform.
           art.dataset.dealMotion=String(i);
           const animation=art.animate([
-            {translate:dx+"px "+dy+"px",scale:".65",opacity:.25},
-            {translate:"0px 0px",scale:"1",opacity:1}
-          ],{duration:motionLevel==="full"?320:260,delay:i*14,
+            {translate:dx+"px "+dy+"px",scale:".72",opacity:.2,offset:0},
+            {translate:"0px -2px",scale:"1.025",opacity:1,offset:.82},
+            {translate:"0px 0px",scale:"1",opacity:1,offset:1}
+          ],{duration:motionLevel==="full"?300:220,delay:i*16,
             easing:"cubic-bezier(.18,.75,.25,1)",fill:"both"});
           arts.push({node:art,animation});
         }

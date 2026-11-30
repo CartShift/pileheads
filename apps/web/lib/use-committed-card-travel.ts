@@ -68,6 +68,10 @@ export function useCommittedCardTravel({
 }) {
   const previous = useRef<Snapshot | null>(null);
   const running = useRef<Animation[]>([]);
+  function settle() {
+    for(const animation of running.current) animation.cancel();
+    running.current=[];
+  }
 
   // Deliberately capture after *every* React render. Sorting, selecting and
   // responsive layout changes can change source positions without a move.
@@ -84,8 +88,7 @@ export function useCommittedCardTravel({
     // A single newer authoritative move wins. Never animate room hydration,
     // snapshots that skip moves, replay, setup swaps, or post-game screens.
     if (!before || (before.gameKey === gameKey && before.move === moveNo)) return;
-    for (const animation of running.current) animation.cancel();
-    running.current = [];
+    settle();
     if (before.gameKey !== gameKey) return;
 
     if (before.move + 1 !== moveNo || !["play", "over"].includes(phase) ||
@@ -117,17 +120,16 @@ export function useCommittedCardTravel({
       // Stable testing evidence on the real pile card, never an extra DOM face.
       if (typeof node.animate !== "function") continue;
       node.dataset.arrivalMotion = String(moveNo);
+      const bank=Math.max(-7,Math.min(7,dx/45));
       const animation = node.animate([
-        { transform: `translate3d(${dx}px,${dy}px,0) rotate(-5deg) scale(.96)`,
+        { translate: `${dx}px ${dy}px`, rotate: `${bank}deg`, scale:".96",
           opacity: .88, offset: 0 },
-        { transform: "translate3d(0,0,0) rotate(1deg) scale(1.04)",
-          opacity: 1, offset: .78 },
-        { transform: "translate3d(0,0,0) rotate(0deg) scale(1)",
-          opacity: 1, offset: 1 }
+        { translate: "0px -3px", rotate: "-1deg", scale:"1.035",opacity:1,offset:.77 },
+        { translate: "0px 0px",rotate:"0deg",scale:"1",opacity:1,offset:1 }
       ], {
-        duration: motionLevel === "full" ? 480 : 370,
-        delay: i * 38,
-        easing: "cubic-bezier(.2,.76,.22,1)",
+        duration: motionLevel === "full" ? 390 : 280,
+        delay: i * 24,
+        easing: "cubic-bezier(.19,.8,.24,1)",
         fill: "both"
       });
       animation.onfinish = () => animation.cancel();
@@ -152,19 +154,19 @@ export function useCommittedCardTravel({
         const dx = before.stock.x - to.x;
         const dy = before.stock.y - to.y;
         if (Math.hypot(dx, dy) < 12) continue;
-        if (typeof node.animate !== "function") continue;
+        // Animate only the artwork. The real button is already at its
+        // destination, including when a newly drawn card is eligible for SNAP.
+        const art=node.querySelector<HTMLElement>(".card-art");
+        if (!art || typeof art.animate !== "function") continue;
         node.dataset.drawMotion = String(moveNo);
-        const animation = node.animate([
-          { transform: `translate3d(${dx}px,${dy}px,0) rotateY(-72deg) scale(.86)`,
-            opacity: .35, offset: 0 },
-          { transform: "translate3d(0,0,0) rotateY(0deg) scale(1.025)",
-            opacity: 1, offset: .82 },
-          { transform: "translate3d(0,0,0) rotateY(0deg) scale(1)",
-            opacity: 1, offset: 1 }
+        const animation = art.animate([
+          { translate:`${dx}px ${dy}px`,rotate:"-6deg",scale:".84",opacity:.5,offset:0 },
+          { translate:"0px -2px",rotate:"1deg",scale:"1.025",opacity:1,offset:.8 },
+          { translate:"0px 0px",rotate:"0deg",scale:"1",opacity:1,offset:1 }
         ], {
-          duration: motionLevel === "full" ? 420 : 330,
-          delay: i * 42,
-          easing: "cubic-bezier(.2,.76,.22,1)",
+          duration: motionLevel === "full" ? 320 : 230,
+          delay: i * 24,
+          easing: "cubic-bezier(.19,.8,.24,1)",
           fill: "both"
         });
         animation.onfinish = () => animation.cancel();
@@ -178,8 +180,7 @@ export function useCommittedCardTravel({
     // Do not cancel on document scroll: mobile interactions can scroll the
     // page while a legitimate committed move is settling.
     const invalidate = () => {
-      running.current.forEach(animation => animation.cancel());
-      running.current = [];
+      settle();
       previous.current = null;
     };
     const backgrounded = () => {
@@ -191,7 +192,12 @@ export function useCommittedCardTravel({
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const preference = () => { if (media.matches) invalidate(); };
     media.addEventListener("change", preference);
+    // Input settles presentation, never delays the action or moves its hitbox.
+    document.addEventListener("pointerdown",settle,true);
+    document.addEventListener("keydown",settle,true);
     return () => {
+      document.removeEventListener("pointerdown",settle,true);
+      document.removeEventListener("keydown",settle,true);
       window.removeEventListener("resize", invalidate);
       window.visualViewport?.removeEventListener("resize", invalidate);
       document.removeEventListener("visibilitychange", backgrounded);
@@ -203,8 +209,7 @@ export function useCommittedCardTravel({
   useLayoutEffect(() => {
     if (motionLevel === "reduced" ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      running.current.forEach(animation => animation.cancel());
-      running.current = [];
+      settle();
     }
   }, [motionLevel]);
 }

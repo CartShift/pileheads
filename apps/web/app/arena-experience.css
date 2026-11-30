@@ -422,3 +422,17 @@
 @media(max-width:380px){.arena-cue-character{width:24px;height:24px}}
 @media(prefers-reduced-motion:reduce){.arena-cue-character{display:none}}
 html[data-pileheads-motion="reduced"] .arena-cue-character{display:none}
+
+/* Physical lift, current pointer position and authoritative drop eligibility. */
+body:has(.drag-ghost[data-pile-hover="legal"]) .arena-v2 .pile-slot.played{outline:3px solid #ffdc76;outline-offset:4px;box-shadow:0 0 22px #ffdc7666}
+body:has(.drag-ghost[data-pile-hover="blocked"]) .arena-v2 .pile-slot.played{outline:2px dashed #e89b83;outline-offset:4px}
+.drag-ghost[data-pile-hover="legal"]{filter:drop-shadow(0 0 4px #f6c32c)}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-pileheads-motion="reduced"]) .drag-ghost{transform:translate(-50%,-50%) rotate(calc(5deg + var(--drag-tilt,0deg))) scale(1.07)}
+ html:not([data-pileheads-motion="reduced"]) .drag-ghost.is-touch{transform:translate(-50%,-112%) rotate(calc(4deg + var(--drag-tilt,0deg))) scale(1.03)}
+}
+html[data-pileheads-motion="reduced"] .drag-ghost{transform:translate(-50%,-50%)}
+html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-50%,-112%)}
+@media(forced-colors:active){body:has(.drag-ghost[data-pile-hover="legal"]) .arena-v2 .pile-slot.played{outline-color:Highlight}body:has(.drag-ghost[data-pile-hover="blocked"]) .arena-v2 .pile-slot.played{outline-color:GrayText}}
+/* Snap and Slam are authoritative opportunities, never simulated countdowns. */
+.arena-v2 .control-panel :is(.snap-button,.slam-button):not(:disabled){font-weight:900;box-shadow:0 3px #30251d,0 0 0 2px #f9d99b88}
