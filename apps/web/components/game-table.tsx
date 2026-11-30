@@ -1164,7 +1164,8 @@ export default function GameTable() {
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
-          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile} onClear={() => {setSelection([]);setNeedsTarget(false);}}
+          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile}
+           busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />

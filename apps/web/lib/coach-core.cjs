@@ -10,8 +10,8 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
   if (game.pendingDump || needsTarget) return game.pendingDump && game.pendingDump.seat !== me ?
     {id:"wait-dump",text:"The other player is choosing who receives the pile."} :
     {id:"dump-target",text:"Choose an opponent to receive the pile. They may have a DUMP to return it."};
-  if (game.followup.length) return {id:"snap",text:"SNAP! Play the matching card you just drew before another move commits."};
-  if (game.slam.length) return {id:"slam",text:"SLAM! Use the matching group to complete four and burn the pile."};
+  if (game.followup.length) return {id:"snap",text:"SNAP! Tap SNAP on your matching card before another move commits."};
+  if (game.slam.length) return {id:"slam",text:"SLAM! Tap SLAM on the matching cards to burn the pile."};
   if (!active) return {id:"wait",text:"Watch the bot's move. SNAP and SLAM opportunities can interrupt a turn."};
   if (selection.length) {
     if (!canPlay) return {id:"blocked",text:"That selection cannot be played now. Choose a legal group, or take the pile if available."};

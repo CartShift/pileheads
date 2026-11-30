@@ -1847,7 +1847,10 @@ async function localInterruptParityScenarios(browser) {
   await runSaved(snap,async page=>{
     const hint=page.locator('.player-hand .playing-card[data-card-id="'+cards[3].id+'"]');
     assert.match(await hint.getAttribute("data-availability"),/^snap(?:-slam)?$/);
-    await page.getByRole("button",{name:"SNAP"}).click();
+    const snapAction=page.getByRole("button",{name:"SNAP",exact:true});
+    assert.equal(await page.locator(".control-panel [data-hotkey='snap']").count(),0);
+    assert.equal(await hint.locator(".card-special-action[data-hotkey='snap']").count(),1,"SNAP is attached to the actual drawn card");
+    await snapAction.click();
     const theater=page.locator('.move-story-overlay[data-kind="burn"]');
     await theater.waitFor({timeout:3000});
     assert.match(await theater.innerText(),/SNAP \+ BURN/);

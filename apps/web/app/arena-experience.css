@@ -436,3 +436,20 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 @media(forced-colors:active){body:has(.drag-ghost[data-pile-hover="legal"]) .arena-v2 .pile-slot.played{outline-color:Highlight}body:has(.drag-ghost[data-pile-hover="blocked"]) .arena-v2 .pile-slot.played{outline-color:GrayText}}
 /* Snap and Slam are authoritative opportunities, never simulated countdowns. */
 .arena-v2 .control-panel :is(.snap-button,.slam-button):not(:disabled){font-weight:900;box-shadow:0 3px #30251d,0 0 0 2px #f9d99b88}
+
+/* Interrupt actions are attached to the authoritative card group, not the dock.
+   Keep the button in the card footprint: no extra hand row or geometry change. */
+.arena-v2 .playing-card[data-special-group~="snap"]{outline:2px solid #ffdc76;outline-offset:1px}
+.arena-v2 .playing-card[data-special-group~="slam"]{outline:2px solid #ff926a;outline-offset:1px}
+.arena-v2 .playing-card[data-special-group~="snap"][data-special-group~="slam"]{outline-color:#ffdc76;box-shadow:0 0 0 4px #e46a3e,0 5px 12px #29171299}
+.arena-v2 .player-hand .playing-card[data-special-anchor]{z-index:24}
+.arena-v2 .playing-card[data-special-anchor] .card-special-actions{position:absolute;inset:auto 0 0;z-index:3;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.arena-v2 .card-special-action{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px 2px;line-height:1;font-family:var(--brand-display,Impact,sans-serif);font-size:clamp(12px,2.1vw,18px);font-weight:900;letter-spacing:0;border:2px solid #39281d;border-radius:6px;box-shadow:0 3px #39281d;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.arena-v2 .card-special-action.snap-button{color:#2e2419;background:linear-gradient(#fff0a2,#f4c34d)}
+.arena-v2 .card-special-action.slam-button{color:#fff4d5;background:linear-gradient(#dd693d,#a92c24)}
+.arena-v2 .card-special-action small{font:800 10px/1 system-ui,sans-serif}
+.arena-v2 .card-special-sigil{font-size:12px}
+.arena-v2 .card-special-action:disabled{opacity:.55;cursor:default}
+.arena-v2 .card-special-action:focus-visible{outline:3px solid #fff4d5;outline-offset:2px}
+@media(max-width:380px){.arena-v2 .card-special-sigil{display:none}}
+@media(forced-colors:active){.arena-v2 .playing-card[data-special-group]{outline-color:Highlight}.arena-v2 .card-special-action{background:ButtonFace!important;color:ButtonText!important;border-color:ButtonText}}

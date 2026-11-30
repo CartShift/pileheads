@@ -15,9 +15,10 @@ export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true }: {
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[] }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
   onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
+  specialGroup?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
 }) {
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
@@ -126,11 +127,13 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       data-card-id={card?.id}
       data-card-face={card&&!hidden?(card.kind==="number"?`n:${card.rank}`:`a:${card.action}`):undefined}
       data-drag-count={floating ? group?.length ?? 1 : undefined}
+      data-special-group={!hidden?specialGroup:undefined}
+      data-special-anchor={!hidden&&specialActions.length?specialActions.map(a=>a.kind).join(" "):undefined}
       data-availability={hidden ? "neutral" : availability}
       data-extends-selection={!hidden && extendsSelection ? "true" : undefined}
       style={offsetX ? {left: offsetX} : undefined}>
       <div aria-hidden="true" className="card-art" style={faceStyle} />
-      {!hidden && availability !== "neutral" && <span className="card-availability-mark" aria-hidden="true">
+      {!hidden && availability !== "neutral" && !specialGroup && <span className="card-availability-mark" aria-hidden="true">
         {availability === "playable" ? extendsSelection ? "+" : "✓" : availability === "blocked" ? "×" : availability === "snap" ? "SNAP" : availability === "slam" ? "SLAM" : "S/S"}
       </span>}
       {onClick && !disabled ? (
@@ -152,6 +155,15 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
             onClick();
           }} />
       ) : null}
+      {!hidden&&specialActions.length>0&&<div className="card-special-actions">
+        {specialActions.map(action=><button type="button" key={action.kind}
+          className={"card-special-action "+action.kind+"-button"} data-hotkey={action.kind}
+          aria-label={action.kind.toUpperCase()} aria-description={`Play ${action.count} matching ${action.count===1?"card":"cards"} using ${action.kind.toUpperCase()}.`}
+          disabled={action.disabled} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();action.activate();}}>
+          <span aria-hidden="true" className="card-special-sigil">{action.kind==="snap"?"✦":"✹"}</span>
+          {action.kind.toUpperCase()}{action.count>1&&<small aria-hidden="true">×{action.count}</small>}
+        </button>)}
+      </div>}
       {floating && createPortal(
         <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "") + (group ? " is-group" : "")}
           style={{left:floating.x,top:floating.y,width:floating.width,"--drag-tilt":floating.tilt+"deg"} as CSSProperties}

@@ -93,10 +93,6 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
                 </div>}
               </div>}
               {mode === "local" && undoAvailable && <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo</button>}
-              {!!g.followup.length && <button className="snap-button" data-hotkey="snap" disabled={busy}
-                onClick={() => playMove(g.followup[0])}>SNAP</button>}
-              {!!g.slam.length && <button className="slam-button" data-hotkey="slam" disabled={busy}
-                onClick={() => playMove(g.slam[0])}>SLAM</button>}
               <button className="secondary-button" data-hotkey="take" disabled={busy || !canTake}
                 onClick={() => playMove({ type: "take" })}>Take pile</button>
               <button className="primary-button" data-hotkey="play" disabled={busy || !active || !canPlay}
