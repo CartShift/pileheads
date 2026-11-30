@@ -1,10 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.join(__dirname,'..'),read=x=>fs.readFileSync(path.join(root,x),'utf8');
-const engine=require('../dist/pilehead/engine.js');
-const artCode=read('dist/pilehead/deck-art.js'),css=read('dist/pilehead/deck-art.css');
-const gallery=read('dist/pilehead/gallery.html'),print=read('dist/pilehead/print.html');
-const fx=read('dist/pilehead/immersive.js');
+const engine=require('../resources/pilehead/engine.js');
+const artCode=read('resources/pilehead/deck-art.js'),css=read('resources/pilehead/deck-art.css');
+const gallery=read('resources/pilehead/gallery.html'),print=read('resources/pilehead/print.html');
+const fx=read('resources/pilehead/immersive.js');
 const vercel=read('scripts/build-vercel.mjs');
 const sandbox={};new vm.Script(artCode,{filename:'deck-art.js'}).runInNewContext(sandbox);
 const A=sandbox.PileheadCardArt;

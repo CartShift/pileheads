@@ -19,8 +19,16 @@ const social={...row,friends:true,friends_ready:true};
 assert.equal(C.effective(env,social,social).PILEHEAD_FRIENDS_ENABLED,'1');
 assert.equal(C.effective(env,social,{...social,friends_ready:false}).PILEHEAD_FRIENDS_ENABLED,undefined);
 assert.equal(yes.PILEHEAD_MATCHMAKING_MODERATION_ENABLED,undefined);
+assert.equal(yes.PILEHEAD_MATCHMAKING_PUBLIC_ENABLED,undefined);
 const safety={...row,moderation:true,moderation_ready:true};
 assert.equal(C.effective(env,safety,safety).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,'1');
+const publicRow={...safety,public_quick_play:true,quick_play:false,pilot_accounts:[]};
+assert.equal(C.effective(env,publicRow,publicRow).PILEHEAD_MATCHMAKING_PUBLIC_ENABLED,'1');
+assert.equal(C.effective(env,publicRow,{...publicRow,public_quick_play:false}).PILEHEAD_MATCHMAKING_PUBLIC_ENABLED,undefined);
+for(const gate of ['accounts','privacy_reviewed','moderation','moderation_ready','matchmaking_ready']){
+ const denied={...publicRow,[gate]:false};assert.equal(C.effective(env,denied,denied).PILEHEAD_MATCHMAKING_PUBLIC_ENABLED,undefined,gate);
+}
+assert.equal(C.effective({...env,PILEHEAD_MATCHMAKING_PUBLIC_ENABLED:'1'},row,row).PILEHEAD_MATCHMAKING_PUBLIC_ENABLED,undefined);
 assert.equal(C.effective(env,safety,{...safety,moderation_ready:false}).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,undefined);
 assert.equal(C.effective(env,safety,{...safety,moderation:false}).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,undefined);
 assert.equal(C.effective(env,{...safety,quick_play:false},safety).PILEHEAD_MATCHMAKING_MODERATION_ENABLED,undefined);

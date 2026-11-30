@@ -33,7 +33,7 @@ In online rooms, the **server** validates legal actions and controls the current
 ### One canonical engine
 
 - `packages/game-engine` owns rules, bot policy, versioned local snapshots, injected clock and shared types. The Node entry is free of browser global assignment.
-- `dist/pilehead/engine.js` is a generated compatibility bundle; regenerate with `npm run sync:engine`, check with `npm run check:engine`.
+- `resources/pilehead/engine.js` is a generated compatibility bundle; regenerate with `npm run sync:engine`, check with `npm run check:engine`.
 - The Next app generates the same bundle into its browser build through `apps/web/scripts/sync-assets.mjs`, avoiding a second implementation of the rules.
 - `api/pilehead.js` validates online moves with the engine, rather than trusting commands to contain a game state.
 - Seeded simulations make unusual loops, endgames and balance changes reproducible.
@@ -50,7 +50,7 @@ This arrangement is especially important for **SNAP** and **SLAM**, where reacti
 
 ### One web presentation, one deployment
 
-- **Shared resources:** `dist/pilehead/` contains the original card sprites, print/gallery/rules pages and isolated Endgame Lab.
+- **Shared resources:** `resources/pilehead/` contains the original card sprites, print/gallery/rules pages and isolated Endgame Lab.
 - **React:** `apps/web/` uses Next.js 16 (App Router static export), React 19, TypeScript and Motion.
 - **Build:** `scripts/build-integrated.mjs` publishes shared resources and the Next export into one static output.
 - **Runtime:** `scripts/render-server.cjs` serves those assets, `/api/pilehead`, `/livez` and `/readyz`.

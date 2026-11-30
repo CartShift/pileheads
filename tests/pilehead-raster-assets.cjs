@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const base=path.join(__dirname,'..'),read=p=>fs.readFileSync(path.join(base,p),'utf8');
 let count=0;function test(name,fn){fn();count++;console.log('PASS '+name)}
-const ctx={};vm.runInNewContext(read('dist/pilehead/deck-art.js'),ctx);
+const ctx={};vm.runInNewContext(read('resources/pilehead/deck-art.js'),ctx);
 const vector=ctx.PileheadCardArt;
-vm.runInNewContext(read('dist/pilehead/deck-raster.js'),ctx);
+vm.runInNewContext(read('resources/pilehead/deck-raster.js'),ctx);
 const art=ctx.PileheadCardArt;
 test('all 16 illustrated faces map to unique source-sheet cells',()=>{
  const locations=new Set();
@@ -42,7 +42,7 @@ test('card back and tiny cards use actual image files',()=>{
 });
 test('published raster files are valid WebP images',()=>{
  for(const name of ['stack-sheet.webp','stack-back.webp']){
-  const bytes=fs.readFileSync(path.join(base,'dist/pilehead/assets',name));
+  const bytes=fs.readFileSync(path.join(base,'resources/pilehead/assets',name));
   assert.ok(bytes.length>10000);
   assert.equal(bytes.subarray(0,4).toString(),'RIFF');
   assert.equal(bytes.subarray(8,12).toString(),'WEBP');
@@ -51,7 +51,7 @@ test('published raster files are valid WebP images',()=>{
 test('approved 4×4 corner-index artwork remains the simulator source',()=>{
  // This digest intentionally identifies the approved illustrated sheet, not the
  // earlier generic STACK art. Update it when a new deck is deliberately approved.
- const approved=fs.readFileSync(path.join(base,'dist/pilehead/assets/stack-sheet.webp'));
+ const approved=fs.readFileSync(path.join(base,'resources/pilehead/assets/stack-sheet.webp'));
  const digest=crypto.createHash('sha256').update(approved).digest('hex');
  assert.equal(digest,'145d5b9fe348359a6be0b8d49749ac59991dfd0f3897b61a706c273b8ca5a8a6');
  assert.deepEqual([art.cell({kind:'number',rank:1}).col,art.cell({kind:'number',rank:1}).row],[0,0]);
@@ -60,11 +60,11 @@ test('approved 4×4 corner-index artwork remains the simulator source',()=>{
 });
 test('every display surface selects the raster art after compatibility module',()=>{
  for(const page of ['gallery.html','print.html']){
-  const html=read('dist/pilehead/'+page);
+  const html=read('resources/pilehead/'+page);
   assert.ok(html.indexOf('src="deck-art.js"')<html.indexOf('src="deck-raster.js"'));
   assert.ok(html.indexOf('href="deck-art.css"')<html.indexOf('href="deck-raster.css"'));
  }
- const css=read('dist/pilehead/deck-raster.css');
+ const css=read('resources/pilehead/deck-raster.css');
  assert.match(css,/background-size:400% 400%/);
  assert.match(css,/assets\/stack-sheet\.webp/);
  assert.match(css,/print-color-adjust:exact/);
@@ -76,13 +76,13 @@ test('Vercel includes raster scripts, styles and original binary assets',()=>{
 });
 test('RC3 card and packaging artwork matches the review release',()=>{
  const assets=[
-  ["dist/pilehead/assets/stack-characters.webp","4d739a521736a4636aeb32d0055fab7c2d417742b85da92a4bbd43a34523b1fe"],
-  ["dist/pilehead/assets/stack-characters-v2.webp","3e135d338857081ac6506fabbc49aacd0797f60979181902605cdc94a4a9616d"],
+  ["resources/pilehead/assets/stack-characters.webp","4d739a521736a4636aeb32d0055fab7c2d417742b85da92a4bbd43a34523b1fe"],
+  ["resources/pilehead/assets/stack-characters-v2.webp","3e135d338857081ac6506fabbc49aacd0797f60979181902605cdc94a4a9616d"],
   ["apps/web/public/stack-media/stack-home-faces-v2.webp","3e135d338857081ac6506fabbc49aacd0797f60979181902605cdc94a4a9616d"],
   ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","25aa986728334f33b54b741d8fd972c55a9c7083134ee9f09a4585984acaef2a"],
   ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","ca58f990836f2cbc49026436a3bf1d187ef2cd09e76c99ef83cfa8224a988044"],
-  ["dist/pilehead/assets/stack-back.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
-  ["dist/pilehead/assets/stack-back-v2.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
+  ["resources/pilehead/assets/stack-back.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
+  ["resources/pilehead/assets/stack-back-v2.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["apps/web/public/stack-media/stack-home-back-web.webp","016e9301d892b788a1308a5b5e7ae87af7b15831601b94db7ecbfb1173898157"],
   ["apps/web/public/stack-media/stack-home-back-v2.webp","6cda1999f30cc205cf7b4679b7f0e4467131cef74382ffaa53d2ee4c3dae888a"],
   ["apps/web/public/stack-media/stack-home-box-web.webp","3ffff49708bda55de5a1c1b0ada9a824f96b953b2282c83a81025b213ded93fb"],
@@ -95,7 +95,7 @@ test('RC3 card and packaging artwork matches the review release',()=>{
   assert.equal(bytes.subarray(8,12).toString(),'WEBP',name);
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha,name);
  }
- for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
+ for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','resources/pilehead/deck-raster.css'])
   assert.match(read(p),/production-rc3/,p+' cache version');
 });
 console.log('STACK raster assets: '+count+' checks passed');

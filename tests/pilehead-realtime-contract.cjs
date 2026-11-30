@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8');
 const api=read('api/pilehead.js'),server=read('scripts/render-server.cjs');
-const hub=read('scripts/realtime-hub.cjs'),live=read('dist/pilehead/live.js');
+const hub=read('scripts/realtime-hub.cjs'),live=read('resources/pilehead/live.js');
 const table=read('apps/web/components/game-table.tsx');
-const css=read('dist/pilehead/live.css'),build=read('scripts/build-vercel.mjs');
+const css=read('resources/pilehead/live.css'),build=read('scripts/build-vercel.mjs');
 for(const [path,source] of Object.entries({api,server,hub,live}))
  assert.doesNotThrow(()=>new vm.Script(source),path+' must parse');
 const pkg=JSON.parse(read('package.json'));

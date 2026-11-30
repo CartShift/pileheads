@@ -12,7 +12,7 @@ on:
       - 'api/**'
       - 'packages/**'
       - 'apps/web/**'
-      - 'dist/**'
+      - 'resources/**'
       - 'db/**'
       - '.gitleaksignore'
       - 'examples/**'

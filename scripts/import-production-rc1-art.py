@@ -20,7 +20,7 @@ ARCHIVES = {
     DIGITAL: "97b0310106f8deea481821423e9907fafdd9793e6216bf764e8de7f521454776",
     WEB: "9d9d865b7b76ae880de750b043818db95a42b02b421bf86355782d77bf0d231c",
 }
-A = "dist/pilehead/assets/"
+A = "resources/pilehead/assets/"
 W = "apps/web/public/stack-media/"
 LEGACY = "47911aba6fabeedb9e79fb41ae16e3716dfc0f1709729370fd2741414f33b0b7"
 LARGE = "f6b08009942aaae5463adc48ddee5611914f6456a075a883aa830df17c24e6d5"
@@ -48,7 +48,7 @@ OLD = {
  W+"stack-home-faces-web-mobile.webp": "b3a6213e2232f5d083d78eb145a71fd229ccb7bd767e34a09645f4db3a7c9ff3",
 }
 CACHE_FILES = ["apps/web/app/globals.css", "apps/web/app/official-home.module.css",
- W+"stack-design-system.css", "dist/pilehead/deck-raster.css", "dist/pilehead/deck-raster.js"]
+ W+"stack-design-system.css", "resources/pilehead/deck-raster.css", "resources/pilehead/deck-raster.js"]
 TEST = "tests/pilehead-raster-assets.cjs"
 OLD_CACHE = "white-border-v7.1-back-v8"
 NEW_CACHE = "production-rc1"

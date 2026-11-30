@@ -8,7 +8,7 @@ PILEHEADS is an original, 54-card shedding game for 2–5 players. It combines a
 
 > **Project status:** Active product/playtest project, not a commercial release. Hosted demo availability and real-device multiplayer acceptance must be verified separately from automated tests. The canonical playtest is hosted on Vercel; Render is retained as a fallback until real-device acceptance.
 
-![PILEHEADS illustrated card faces, arranged as a 4 × 4 deck sprite sheet](dist/pilehead/assets/stack-characters-v2.webp)
+![PILEHEADS illustrated card faces, arranged as a 4 × 4 deck sprite sheet](resources/pilehead/assets/stack-characters-v2.webp)
 
 *Illustrated card faces from the official PILEHEADS deck. These are project artwork, not a gameplay screenshot.*
 
@@ -22,7 +22,7 @@ The 54-card deck has 40 number cards (1–10, four of each) and six kinds of act
 
 - **React tabletop:** the canonical Next.js/TypeScript interface with event-driven motion and responsive presentation.
 - **Private multiplayer:** 2–5 seats, with supported human/bot combinations, private hand information, reconnect and same-room rematches.
-- **Official playtest kit:** [printable rules and facilitator materials](dist/pilehead/playtest.html), deck gallery, printable cards and local-only playtest feedback.
+- **Official playtest kit:** [printable rules and facilitator materials](resources/pilehead/playtest.html), deck gallery, printable cards and local-only playtest feedback.
 - **Game balance lab:** deterministic simulations for exploring rules and endgame behavior.
 
 ## Why it's an engineering project
@@ -75,7 +75,7 @@ See [`apps/web/README.md`](apps/web/README.md) for the local API origin setup, a
 apps/web/                  Next.js + TypeScript tabletop
 packages/game-engine/      Canonical rules, bots, local snapshots and shared types
 packages/game-protocol/    Shared seat-redacted multiplayer DTOs (types only)
-dist/pilehead/             Original cards, generated browser engine, rules and lab
+resources/pilehead/             Original cards, generated browser engine, rules and lab
 api/pilehead.js            Authoritative online room commands and state
 scripts/render-server.cjs  Single-origin Node server
 scripts/realtime-hub.cjs   WebSocket room updates
@@ -87,7 +87,7 @@ docs/                      Rules, architecture, experiments and release notes
 render.yaml                Render service blueprint
 ```
 
-The `dist/pilehead/` directory contains **maintained source code**, despite its historical name. Build output goes into the ignored `vercel-static/` folder. Existing `/pilehead/` URLs and internal `PILEHEAD` identifiers are retained for compatibility.
+The `resources/pilehead/` directory contains **maintained source resources** (formerly `dist/pilehead/`). Build output goes into the ignored `vercel-static/` folder. Existing `/pilehead/` URLs and internal `PILEHEAD` identifiers are retained for compatibility.
 
 ## Product roadmap — web experience first
 

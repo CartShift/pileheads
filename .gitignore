@@ -25,3 +25,6 @@ vercel-static/
 /.vercel/
 *.tsbuildinfo
 /artifacts/
+
+# Conventional root build-output directory (source lives in resources/)
+/dist/

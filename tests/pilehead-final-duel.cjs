@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const E=require('../dist/pilehead/engine.js');
+const E=require('../resources/pilehead/engine.js');
 const test=(name,fn)=>{fn();console.log('PASS '+name)};
 function fixture({players=3,active=players,stockEmpty=true,pileCount=3,legacy=false,endgameRule='final-duel'}={}){
  const g=E.create({players,seed:20261122,endgameRule,omitSkip:legacy?false:players===2});

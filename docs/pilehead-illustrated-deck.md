@@ -4,11 +4,11 @@ The current illustrated deck uses the 16 card faces approved on 2026-11-26. The 
 
 ## Current source of truth
 - Drive digital exports: https://drive.google.com/drive/folders/1ZA4WccE-1fJOewzw1F9nUhq9cLB7E18e
-- `dist/pilehead/assets/stack-characters-v2.webp`: default V7 illustrated artwork, 2016 × 2816 (504 × 704 per face).
-- `dist/pilehead/assets/stack-characters.webp`: compact V7, 1008 × 1420, retaining the existing compact sprite geometry.
+- `resources/pilehead/assets/stack-characters-v2.webp`: default V7 illustrated artwork, 2016 × 2816 (504 × 704 per face).
+- `resources/pilehead/assets/stack-characters.webp`: compact V7, 1008 × 1420, retaining the existing compact sprite geometry.
 - `apps/web/public/stack-media/stack-home-faces-{v2,web-desktop,web-mobile}.webp`: V7 marketing sprites, in the same slot order.
-- `dist/pilehead/assets/stack-sheet.webp`: deliberately retained legacy Original theme; Studio remains a separate vector theme.
-- `dist/pilehead/assets/stack-back*.webp`: V8 card back, exported at 504 × 704 from the approved white-border master.
+- `resources/pilehead/assets/stack-sheet.webp`: deliberately retained legacy Original theme; Studio remains a separate vector theme.
+- `resources/pilehead/assets/stack-back*.webp`: V8 card back, exported at 504 × 704 from the approved white-border master.
 - `apps/web/scripts/sync-assets.mjs`: copies the canonical simulator assets into the Next frontend.
 - `tests/pilehead-raster-assets.cjs`: pinned hashes of the five updated exports and slot mapping checks.
 

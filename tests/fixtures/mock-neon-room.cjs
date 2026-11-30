@@ -3,7 +3,7 @@
 // actual Render server, real engine, API and WebSocket hub in two browsers.
 // This fixture is never imported by production code.
 const Module=require('node:module'),crypto=require('node:crypto');
-const E=require('../../dist/pilehead/engine.js');
+const E=require('../../resources/pilehead/engine.js');
 const rooms=new Map(),members=new Map(),buckets=new Map();
 const originalRandomInt=crypto.randomInt;
 crypto.randomInt=(...args)=>args.length===1?0:originalRandomInt(...args); // deterministic opening seat only

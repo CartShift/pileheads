@@ -38,7 +38,7 @@ async function tapUndo(page, mobile) {
   else await page.mouse.click(x,y);
 }
 async function endgameSettingsAndBridge(browser) {
-  const Engine = require("../dist/pilehead/engine.js");
+  const Engine = require("../resources/pilehead/engine.js");
   // Never rely on a random deal to expose a rare final-hand + face-up bridge.
   const g = Engine.create({players:2,seed:852239,endgameRule:"classic"});
   Engine.autoSetup(g,1);
@@ -422,7 +422,7 @@ async function localScenarios(browser) {
 
 
 async function adaptiveHandFitScenarios(browser) {
-  const Engine = require("../dist/pilehead/engine.js");
+  const Engine = require("../resources/pilehead/engine.js");
   const cases = [
     {width:360,height:740,count:6},
     {width:360,height:740,count:9},
@@ -1244,7 +1244,7 @@ async function guidedPracticeScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     const coaching=await page.getByRole("complementary",{name:"Learning coach"}).innerText();
-    assert.match(coaching,/select a card/i,"coach teaches a real opening move");
+    assert.match(coaching,/select a (?:playable )?card/i,"coach teaches a real opening move");
     const coach=page.getByRole("complementary",{name:"Learning coach"});
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
@@ -1309,7 +1309,7 @@ async function mixedBotScenarios(browser) {
 
 /** Actual animated cards, not just event labels, in both client viewports. */
 async function dumpSeatTargetScenario(browser) {
- const E=require("../dist/pilehead/engine.js");
+ const E=require("../resources/pilehead/engine.js");
  const game=E.create({players:3,seed:20261124});
  E.start(game);
  const zones=[game.stock,game.pile,game.ashes,
@@ -1368,7 +1368,7 @@ async function armMotionCapture(page) {
  });
 }
 async function sharedMoveAnimationScenarios(browser) {
- const E=require("../dist/pilehead/engine.js");
+ const E=require("../resources/pilehead/engine.js");
  const actions=["burn","dump","under","reset","ghost"];
  for(const [i,action] of actions.entries()){
   if(process.env.STACK_MOTION_ACTION && process.env.STACK_MOTION_ACTION!==action) continue;
@@ -1630,7 +1630,7 @@ async function abandonedRoomScenario(browser) {
  */
 
 async function localStarterAndRematchScenario(browser) {
-  const E=require("../dist/pilehead/engine.js");
+  const E=require("../resources/pilehead/engine.js");
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const page=await context.newPage();
   try {
@@ -1699,7 +1699,7 @@ async function localStarterAndRematchScenario(browser) {
 }
 
 async function localInterruptParityScenarios(browser) {
-  const E=require("../dist/pilehead/engine.js");
+  const E=require("../resources/pilehead/engine.js");
   const rankCards=rank=>E.deck().filter(c=>c.kind==="number"&&c.rank===rank);
   const transfer=(g,id,to)=>{
     const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
@@ -1955,7 +1955,7 @@ async function unifiedNavigationScenario(browser) {
       }
       await page.goto(WEB+"/play");
       const preview=page.getByRole("region",{name:"Find an online opponent"});
-      await preview.getByText("Currently available only to invited, verified accounts.",{exact:false}).waitFor();
+      await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();

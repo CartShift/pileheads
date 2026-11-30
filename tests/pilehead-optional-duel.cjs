@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const E=require('../dist/pilehead/engine.js');
+const E=require('../resources/pilehead/engine.js');
 function setup(endgameRule){
  const g=E.create({players:2,seed:123456,...(endgameRule?{endgameRule}:{})});
  E.autoSetup(g,0);E.autoSetup(g,1);E.start(g);

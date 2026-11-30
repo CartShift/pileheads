@@ -5,8 +5,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const fx=read('dist/pilehead/immersive.js');
-const engine=require('../dist/pilehead/engine.js');
+const fx=read('resources/pilehead/immersive.js');
+const engine=require('../resources/pilehead/engine.js');
 const api=read('api/pilehead.js');
 let checks=0;
 function check(label,fn){fn();checks++;console.log('PASS '+label)}
@@ -180,7 +180,7 @@ check('motion quick/off presets apply to real pile transfers',()=>{
  assert.ok(fullAnim&&quickAnim);
  assert.ok(quickAnim.options.duration<fullAnim.options.duration);
  assert.equal(off.movements.filter(x=>x.kind==='animate').length,0);
- assert.match(read('dist/pilehead/immersive.css'),/pilehead-motion-off/);
+ assert.match(read('resources/pilehead/immersive.css'),/pilehead-motion-off/);
 });
 check('new round cancels stale flight and burn callbacks',()=>{
  const s=stage();

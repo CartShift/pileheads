@@ -6,7 +6,7 @@ engineBundle.sync({check:true});
 // Only publish assets used by the current PILEHEADS game. The /api/pilehead
 // Render serves the resulting files through scripts/render-server.cjs;
 // the historical Vercel builder name remains for compatibility.
-const root = path.resolve('dist');
+const root = path.resolve('resources');
 const output = path.resolve('vercel-static');
 const game = path.join(root, 'pilehead');
 const assets = [

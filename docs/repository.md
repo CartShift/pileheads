@@ -4,7 +4,7 @@
 
 Only PILEHEADS/PILEHEAD is built and tested. The repository is `CartShift/pileheads`. Historical `pilehead` and `stack` paths, public URLs, environment variables and persistence keys are retained where compatibility requires them. Rename separately only after verifying all consumers.
 
-The canonical frontend lives in `apps/web/`. `dist/pilehead/` retains shared rules, artwork, physical-game resources and the isolated Endgame Lab; `vercel-static/` is generated and ignored.
+The canonical frontend lives in `apps/web/`. `resources/pilehead/` retains shared rules, artwork, physical-game resources and the isolated Endgame Lab; `vercel-static/` is generated and ignored.
 
 ## Workflow
 
@@ -24,8 +24,8 @@ The raster sheet `stack-sheet.webp` and back `stack-back.webp` are active produc
 
 ## Source and generated boundaries
 
-- `packages/game-engine/` is the canonical engine. The checked-in `dist/pilehead/engine.js` is a generated compatibility bundle; keep its parity check until all consumers are migrated.
-- `dist/pilehead/` is **not disposable**: it contains maintained printable resources, lab code, sound and card art. Do not ignore or remove the entire directory.
+- `packages/game-engine/` is the canonical engine. The checked-in `resources/pilehead/engine.js` is a generated compatibility bundle; keep its parity check until all consumers are migrated.
+- `resources/pilehead/` is **not disposable**: it contains maintained printable resources, lab code, sound and card art. Only the root `dist/` build-output path is ignored; the resources directory is versioned.
 - `apps/web/out/`, `vercel-static/`, Next caches, generated public card assets, PWA icons and Pile City derivatives are local build outputs. The exact ignore rules intentionally preserve checked-in source assets and SVGs.
 - `scripts/` includes runtime modules consumed by API handlers, not just development tools. See its [map](../scripts/README.md).
 - `db/` contains SQL with deployment and access-role dependencies. Do not reorder or rename these files without checking all workflows and runbooks.
