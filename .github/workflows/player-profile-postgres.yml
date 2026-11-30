@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'api/player.js'
+      - 'api/pilehead.js'
+      - 'scripts/player-progression.cjs'
+      - 'db/room-round-rewards.sql'
+      - 'tests/round-rewards-postgres.cjs'
       - 'scripts/owner-redemption.cjs'
       - 'db/owner-redemption-v1.sql'
       - 'db/player-clubs-v1.sql'
@@ -59,3 +63,7 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-clubs-postgres.cjs
+      - name: Verify round-bound progression receipts in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/round-rewards-postgres.cjs

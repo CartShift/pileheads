@@ -4,12 +4,18 @@
 const DRILLS = Object.freeze([
   {id:"snap",label:"SNAP · complete the pile",description:"Play the matching drawn card before another player acts."},
   {id:"slam",label:"SLAM · four of a kind",description:"Use four matching cards to interrupt another turn."},
-  {id:"counter",label:"Counter DUMP · send it back",description:"Choose whether to return the received pile."}
+  {id:"counter",label:"Counter DUMP · send it back",description:"Choose whether to return the received pile."},
+  {"id":"reset","label":"RESET · start fresh","description":"Play RESET to clear the current numeric restriction."},
+  {"id":"ghost","label":"GHOST · pass through","description":"Play GHOST while keeping the current numeric restriction."},
+  {"id":"under","label":"UNDER · lower the limit","description":"Play UNDER to require the next number to be 1–4."},
+  {"id":"skip","label":"SKIP · skip a rival","description":"In a three-player table, play SKIP to pass over the next player."},
+  {"id":"burn","label":"BURN · clear the pile","description":"Play BURN to remove the pile and keep your turn."},
+  {"id":"dump","label":"DUMP · send the pile","description":"Play DUMP to send the pile to your opponent."}
 ]);
 function buildDrill(E,id){
   if(!DRILLS.some(d=>d.id===id))throw Error("Unknown practice drill");
-  const g=E.create({players:2,seed:2026112600+DRILLS.findIndex(d=>d.id===id),endgameRule:"classic"});
-  E.autoSetup(g,1);
+  const g=E.create({players:id==="skip"?3:2,seed:2026112600+DRILLS.findIndex(d=>d.id===id),endgameRule:"classic"});
+  for(let seat=1;seat<g.people.length;seat++)E.autoSetup(g,seat);
   E.start(g);
   const p=g.people[0],bot=g.people[1],deck=E.effectiveDeck(g);
   const zones=()=>[g.stock,g.pile,g.ashes,...g.people.flatMap(person=>[person.hand,person.up,person.down])];
@@ -31,7 +37,7 @@ function buildDrill(E,id){
     transfer(rank(3)[0],g.pile);
     g.turn=1;g.limit={type:"min",value:3};g.slamOpen=false;
     if(!E.slamOptions(g,0).length)throw Error("SLAM drill not legal");
-  }else{
+  }else if(id==="counter"){
     const [mine,theirs]=deck.filter(c=>c.action==="dump");
     transfer(mine,p.hand);transfer(theirs,bot.hand);
     transfer(rank(4)[0],g.pile);transfer(rank(4)[1],g.pile);
@@ -39,6 +45,15 @@ function buildDrill(E,id){
     E.move(g,1,{type:"play",source:"hand",ids:[theirs.id],target:0});
     if(g.pendingCounter?.seat!==0||!E.options(g,0).some(m=>m.type==="counter-dump"))
       throw Error("Counter DUMP drill not legal");
+  }else{
+    const card=deck.find(c=>c.kind==="action"&&c.action===id);
+    if(!card)throw Error("Missing lesson action");
+    transfer(rank(8)[0],g.pile);
+    transfer(card,p.hand);
+    g.turn=0;g.limit={type:"min",value:8};g.followUp=null;g.slamOpen=false;
+    // Keep the basic DUMP lesson separate from the Counter DUMP lesson.
+    if(id==="dump")for(const c of [...bot.hand])if(c.action==="dump")transfer(c,g.stock);
+    if(!E.options(g,0).some(m=>m.type==="play"&&m.source==="hand"&&m.ids?.includes(card.id)))throw Error("Action drill not legal");
   }
   E.invariant(g);
   return g;

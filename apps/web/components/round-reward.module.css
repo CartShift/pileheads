@@ -1,0 +1,5 @@
+.reward{margin-top:8px;padding:9px 12px;border:1px solid #946a10;border-radius:8px;background:#f6d884;color:#382806;text-align:left;display:grid;gap:4px}
+.xp{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.xp strong{font:italic 900 24px/1 var(--brand-display,sans-serif)}
+.xp span,.reward small{font-size:11px;font-weight:650}
+.unlock{font-size:13px;font-weight:750}

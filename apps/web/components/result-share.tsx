@@ -5,7 +5,7 @@ import {downloadResultCard,type ResultCardData} from "../lib/result-card";
 
 type SharePayload = { title:string; text:string; url:string };
 
-export default function ResultShare({payload,onShared,card}:{payload:SharePayload;onShared?:()=>void;card?:ResultCardData|null}) {
+export default function ResultShare({payload,onShared,card,label="Share result"}:{payload:SharePayload;onShared?:()=>void;card?:ResultCardData|null;label?:string}) {
   const [status,setStatus] = useState("");
   const [busy,setBusy] = useState(false);
   async function share() {
@@ -42,7 +42,7 @@ export default function ResultShare({payload,onShared,card}:{payload:SharePayloa
     finally{setBusy(false);}
   }
   return <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-    <button type="button" className="secondary-button" disabled={busy} onClick={() => void share()}>Share result</button>
+    <button type="button" className="secondary-button" disabled={busy} onClick={() => void share()}>{label}</button>
     {card&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void saveCard()}>Save result card</button>}
     <span role="status" aria-live="polite">{status}</span>
   </div>;

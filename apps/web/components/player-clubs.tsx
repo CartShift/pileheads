@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import CrewChallenge from "./crew-challenge";
 type Club={id:string;name:string;owner:boolean;members:number};
 type Member={id:string;name:string};
 type Action={action:"club-list"}|{action:"club-create";name:string}|{action:"club-join";code:string}|{action:"club-invite"|"club-revoke"|"club-leave"|"club-roster";id:string}|{action:"club-delete";id:string;confirm:true}|{action:"club-remove";id:string;member:string};
@@ -39,5 +40,5 @@ export default function PlayerClubs(){
  {invite?.id===club.id&&<><label>Single-use club code<input readOnly value={invite.code} onFocus={e=>e.target.select()}/></label><button type="button" className="hq-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(invite.code);setMessage("Code copied. Share privately.")}catch{setMessage("Select the code to copy it manually.")}}}>Copy club code</button></>}
  {roster?.id===club.id&&<ul>{roster.members.map(m=><li key={m.id}>{m.name} <button type="button" className="learn-button" disabled={busy} onClick={()=>void request({action:"club-remove",id:club.id,member:m.id})}>Remove {m.name}</button></li>)}</ul>}
  {confirm===club.id?<div className="hq-confirm"><p>Permanently delete this club and all its memberships?</p><button className="hq-danger" disabled={busy} onClick={()=>void request({action:"club-delete",id:club.id,confirm:true})}>Delete permanently</button><button className="hq-secondary" onClick={()=>setConfirm(null)}>Cancel</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(club.id)}>Delete club</button>}</>:<button className="hq-secondary" disabled={busy} onClick={()=>void request({action:"club-leave",id:club.id})}>Leave club</button>}</section>)}
- <p><Link href="/play">Play with your friends →</Link></p>{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}</section>;
+ <p><Link href="/play#private-table">Play with your friends →</Link></p><CrewChallenge/>{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}</section>;
 }

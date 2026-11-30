@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import CrewChallenge from "./crew-challenge";
 type Friend={id:string;name:string;connectedAt:string};
 type Action={action:"friend-list";after?:string}|{action:"friend-invite"|"friend-revoke"}|{action:"friend-accept";code:string}|{action:"friend-remove";id:string};
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
@@ -29,6 +30,6 @@ export default function PlayerFriends(){
  <button className="hq-secondary" disabled={busy} onClick={()=>void request({action:"friend-list"})}>Load friends</button>
  {friends!==null&&(friends.length?<ul>{friends.map(f=><li key={f.id}>{f.name} <button type="button" className="learn-button" disabled={busy} onClick={()=>void request({action:"friend-remove",id:f.id})}>Remove {f.name}</button></li>)}</ul>:<p>No connections on this page.</p>)}
  {next&&<button className="hq-secondary" disabled={busy} onClick={()=>void request({action:"friend-list",after:next})}>Next friends</button>}
- <p><Link href="/play">Create a private room and share its invitation →</Link></p>
+ <p><Link href="/play#private-table">Create a private room and share its invitation →</Link></p><CrewChallenge/>
  {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}</section>;
 }

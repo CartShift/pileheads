@@ -88,6 +88,7 @@ async function view(r,seat,env){const members=await query('SELECT seat,display_n
  humanCount:humanCount(r.state),botCount:botSeats(r.state).length,
  status:r.status,expiresAt:r.expires_at,me:seat,host:seat===0,
  historyAvailable:PrivateHistory.available(r.state,env),progressionAvailable:Progression.eligible(r.state,env),
+  roundRewardAvailable:Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over',
  members:members.map(m=>({seat:m.seat,name:m.display_name,
   presence:Date.now()-new Date(m.last_seen_at).getTime()>25000?'offline':m.is_away?'away':'online'})),
  game:redacted(r.state,seat)}}
@@ -237,7 +238,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
  const receipt=RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
  const args=[JSON.stringify(g),status,r.code,r.revision];
  // The terminal state and its receipt must commit together, or neither does.
- const rows=receipt?await query(Progression.eligible(g,env)?Progression.SQL.archive:PrivateHistory.available(g,env)?PrivateHistory.SQL.archive:RoundHistory.ARCHIVE_ROUND_SQL,[...args,...RoundHistory.params(receipt)]):
+ const rows=receipt?await query(Progression.eligible(g,env)?(Progression.rewardsEnabled(env)?Progression.SQL.archiveWithRewards:Progression.SQL.archive):PrivateHistory.available(g,env)?PrivateHistory.SQL.archive:RoundHistory.ARCHIVE_ROUND_SQL,[...args,...RoundHistory.params(receipt)]):
   await query(RoundHistory.UPDATE_ROOM_SQL,args);
  if(!rows.length)fail(409,'stale_revision');return view(rows[0],seat,env)}
 // Resolve overdue public rooms by server clock and revision CAS. A concurrent
@@ -320,7 +321,9 @@ module.exports=async function handler(req,res){const send=(status,data)=>{res.st
    const args=[r.code,roomToken,account,b.round];
    if(b.action==='history-status'){
     const [status]=await query(Progression.configured(env)?Progression.SQL.status:PrivateHistory.SQL.status,args);
-    return send(200,{ok:true,signedIn:status?.signed_in===true,linked:status?.linked===true,progressionSelected:status?.progression_selected===true});
+    const canReadReward=Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over'&&status?.signed_in===true&&status?.linked===true&&status?.progression_selected===true;
+     const reward=canReadReward?Progression.rewardSnapshot((await query(Progression.SQL.reward,args))[0]):null;
+     return send(200,{ok:true,signedIn:status?.signed_in===true,linked:status?.linked===true,progressionSelected:status?.progression_selected===true,...(reward?{roundReward:reward}:{})});
    }
    if(!account)fail(401,'account_required');
    if(b.confirm!==true||!Number.isInteger(b.revision))fail(400,'history_confirmation_required');

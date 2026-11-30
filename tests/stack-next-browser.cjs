@@ -979,6 +979,11 @@ async function onlineScenarios(browser, server) {
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    const recap=host.getByRole("region",{name:"Battle recap"});
+    await recap.getByText("Your place",{exact:true}).waitFor();
+    assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
+    assert.equal(await recap.getByText("Cards burned",{exact:true}).count(),1);
+    assert.equal(await recap.getByText("Private · human table",{exact:true}).count(),1);
     assert.equal(await host.locator(".results-standings li[data-self=\"true\"]").count(),1);
     assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,
       "newly finished round focuses the result without stealing focus during hydration");
@@ -1133,6 +1138,8 @@ async function onlineMixedSeatScenarios(browser) {
 }
 
 async function specialMoveDrillsScenario(browser) {
+  const Engine=require("../packages/game-engine");
+  const Drills=require("../apps/web/lib/practice-drills.cjs");
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
   const page=await context.newPage();
   try {
@@ -1141,29 +1148,48 @@ async function specialMoveDrillsScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     const original=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
-    await page.locator(".arena-menu summary").click();
-    await page.getByRole("button",{name:"Leave table",exact:true}).click();
-    for(const [id,action] of [["snap","SNAP"],["slam","SLAM"],["counter","Counter DUMP"]]){
-      await page.getByText("Practice a special move",{exact:true}).click();
-      await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);
-      await page.getByRole("button",{name:"Practice special move"}).click();
-      assert.equal(await page.locator(".game-table-shell").getAttribute("data-drill"),id);
-      const button=page.getByRole("button",{name:action,exact:true});
-      await button.waitFor();
-      // Unlike the live race, this explicitly labelled exercise waits.
-      await page.waitForTimeout(900);
-      assert.equal(await button.isEnabled(),true,"initial drill action waits for learner");
-      await button.click();
-      await page.waitForFunction(()=>document.querySelector(".move-story-overlay")!==null);
-      await page.locator(".arena-menu summary").click();
-    await page.getByRole("button",{name:"Leave table",exact:true}).click();
-      assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original,
-        "practice drills never overwrite saved games");
+    await page.evaluate(()=>localStorage.setItem("pileheads-local-trophies-v1",JSON.stringify({version:1,enabled:true,earned:[]})));
+    const leave=async()=>{await page.locator(".arena-menu summary").click();await page.getByRole("button",{name:"Leave table",exact:true}).click()};
+    const open=async()=>{const details=page.locator("#practice-drills");await details.waitFor();if(await details.getAttribute("open")===null)await details.locator("summary").click()};
+    const startLesson=async id=>{await open();await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);await page.getByRole("button",{name:"Practice special move"}).click();await page.locator('.game-table-shell[data-drill="'+id+'"]').waitFor()};
+    await leave();
+    await startLesson("counter");
+    await page.getByRole("button",{name:"Keep cards",exact:true}).click();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes("counter")??false),false,"passing a counter is not mastery");
+    await leave();
+    for(const {id} of Drills.DRILLS){
+      await startLesson(id);
+      const action=id==="snap"?"SNAP":id==="slam"?"SLAM":id==="counter"?"Counter DUMP":null;
+      if(action){
+        const button=page.getByRole("button",{name:action,exact:true});
+        await button.waitFor();
+        await page.waitForTimeout(900);
+        assert.equal(await button.isEnabled(),true,"initial drill action waits for learner");
+        await button.click();
+        await page.waitForFunction(()=>document.querySelector(".move-story-overlay")!==null);
+      }else{
+        const fixture=Drills.buildDrill(Engine,id);
+        const card=fixture.people[0].hand.find(c=>c.action===id);
+        assert.ok(card,"deterministic lesson includes the required action");
+        await page.locator('.player-hand .playing-card[data-card-id="'+card.id+'"] .card-hit').press("Enter");
+        await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
+      }
+      await page.getByRole("complementary",{name:"Drill mastery"}).waitFor();
+      await page.waitForFunction(id=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes(id),id);
+      await leave();
+      assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original,"practice drills never overwrite saved games");
     }
+    await open();
+    await page.getByText("9 / 9 mastered",{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-local-trophies-v1")).earned),[],"Academy drills never award bot-match trophies");
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/academy-mastered.png"),fullPage:true,animations:"disabled"});
+    await page.reload({waitUntil:"domcontentloaded"});
+    await open();
+    await page.getByText("9 / 9 mastered",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-drill"),null);
     assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original);
-    console.log("PASS special drills: actual SNAP, SLAM, Counter DUMP, isolated save, learner-paced first action");
+    console.log("PASS all nine Academy lessons: engine moves, pass exclusion, mastery persistence and isolated save");
   }finally{await context.close();}
 }
 async function feedbackSettingsScenario(browser) {
