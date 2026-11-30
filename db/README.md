@@ -22,6 +22,7 @@ Use isolated development/test databases. Never commit credentials or run unrevie
 - [preview-runtime-access.sql](preview-runtime-access.sql)
 - [product-admin-access.sql](product-admin-access.sql)
 - [product-runtime-settings.sql](product-runtime-settings.sql)
+- [product-public-matchmaking.sql](product-public-matchmaking.sql)
 - [room-access-roles.sql](room-access-roles.sql)
 - [room-matchmaking-assignment.sql](room-matchmaking-assignment.sql)
 - [room-matchmaking-moderation.sql](room-matchmaking-moderation.sql)

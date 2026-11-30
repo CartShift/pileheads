@@ -10,6 +10,8 @@ Start with the current architecture and repository guide. Plans, implementation 
 - [PILEHEADS REBRAND](PILEHEADS-REBRAND.md)
 - [nextjs migration](nextjs-migration.md)
 - [repository](repository.md)
+- [Repository modernization](REPOSITORY-MODERNIZATION.md)
+- [Source resources](../resources/README.md)
 
 ## Launch and operations
 
@@ -53,6 +55,7 @@ Start with the current architecture and repository guide. Plans, implementation 
 - [ATOMIC ROOM LIFECYCLE](ATOMIC-ROOM-LIFECYCLE.md)
 - [MODERATION OPERATOR](MODERATION-OPERATOR.md)
 - [MULTIPLAYER LATENCY](MULTIPLAYER-LATENCY.md)
+- [Realtime scaling](REALTIME-SCALING.md)
 - [MULTIPLAYER MASTER PLAN](MULTIPLAYER-MASTER-PLAN.md)
 - [PLAYER ACCOUNTS](PLAYER-ACCOUNTS.md)
 - [PLAYER DATA RETENTION](PLAYER-DATA-RETENTION.md)

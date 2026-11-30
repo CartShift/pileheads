@@ -68,6 +68,7 @@ This directory contains both runtime modules and development tools. The groups b
 - [audit-stack-homepage.cjs](audit-stack-homepage.cjs)
 - [bench-endgame-attrition.cjs](bench-endgame-attrition.cjs)
 - [bench-endgame-lab.cjs](bench-endgame-lab.cjs)
+- [bench-realtime.cjs](bench-realtime.cjs)
 - [bench-simulator.cjs](bench-simulator.cjs)
 - [check-render-production.mjs](check-render-production.mjs)
 - [check-seo-production.cjs](check-seo-production.cjs)
