@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {WORKFLOWS,planDelivery}=require("../scripts/marketing-policy.cjs");
+const {WORKFLOWS,planDelivery}=require("../server/marketing-policy.cjs");
 
 const facts=Object.freeze({
   enabled:true,approved:true,confirmedDeckConsent:true,suppressed:false,

@@ -1,5 +1,5 @@
 'use strict';
-const core=require('../scripts/commerce-admin.cjs');
+const core=require('../server/commerce-admin.cjs');
 function createHandler({env=process.env,store=core.createStore}={}){
  return async function(req,res){
   res.setHeader('Cache-Control','private, no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');

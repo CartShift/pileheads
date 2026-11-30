@@ -38,7 +38,7 @@ async function tapUndo(page, mobile) {
   else await page.mouse.click(x,y);
 }
 async function endgameSettingsAndBridge(browser) {
-  const Engine = require("../dist/pilehead/engine.js");
+  const Engine = require("../resources/pilehead/engine.js");
   // Never rely on a random deal to expose a rare final-hand + face-up bridge.
   const g = Engine.create({players:2,seed:852239,endgameRule:"classic"});
   Engine.autoSetup(g,1);
@@ -422,7 +422,7 @@ async function localScenarios(browser) {
 
 
 async function adaptiveHandFitScenarios(browser) {
-  const Engine = require("../dist/pilehead/engine.js");
+  const Engine = require("../resources/pilehead/engine.js");
   const cases = [
     {width:360,height:740,count:6},
     {width:360,height:740,count:9},
@@ -1309,7 +1309,7 @@ async function mixedBotScenarios(browser) {
 
 /** Actual animated cards, not just event labels, in both client viewports. */
 async function dumpSeatTargetScenario(browser) {
- const E=require("../dist/pilehead/engine.js");
+ const E=require("../resources/pilehead/engine.js");
  const game=E.create({players:3,seed:20261124});
  E.start(game);
  const zones=[game.stock,game.pile,game.ashes,
@@ -1368,7 +1368,7 @@ async function armMotionCapture(page) {
  });
 }
 async function sharedMoveAnimationScenarios(browser) {
- const E=require("../dist/pilehead/engine.js");
+ const E=require("../resources/pilehead/engine.js");
  const actions=["burn","dump","under","reset","ghost"];
  for(const [i,action] of actions.entries()){
   if(process.env.STACK_MOTION_ACTION && process.env.STACK_MOTION_ACTION!==action) continue;
@@ -1630,7 +1630,7 @@ async function abandonedRoomScenario(browser) {
  */
 
 async function localStarterAndRematchScenario(browser) {
-  const E=require("../dist/pilehead/engine.js");
+  const E=require("../resources/pilehead/engine.js");
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const page=await context.newPage();
   try {
@@ -1699,7 +1699,7 @@ async function localStarterAndRematchScenario(browser) {
 }
 
 async function localInterruptParityScenarios(browser) {
-  const E=require("../dist/pilehead/engine.js");
+  const E=require("../resources/pilehead/engine.js");
   const rankCards=rank=>E.deck().filter(c=>c.kind==="number"&&c.rank===rank);
   const transfer=(g,id,to)=>{
     const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];

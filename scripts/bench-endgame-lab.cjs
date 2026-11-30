@@ -4,8 +4,8 @@
  */
 const fs=require('node:fs');
 const path=require('node:path');
-const regular=fs.readFileSync(path.join(__dirname,'../dist/pilehead/engine.js'),'utf8');
-const lab=fs.readFileSync(path.join(__dirname,'../dist/pilehead/endgame-lab-engine.js'),'utf8');
+const regular=fs.readFileSync(path.join(__dirname,'../resources/pilehead/engine.js'),'utf8');
+const lab=fs.readFileSync(path.join(__dirname,'../resources/pilehead/endgame-lab-engine.js'),'utf8');
 function load(code,rule){
  const scope={StackEndgameLabMode:rule};
  new Function('globalThis','module',code)(scope,{exports:{}});

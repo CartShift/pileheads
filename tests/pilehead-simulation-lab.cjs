@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
-globalThis.PileheadEngine=require('../dist/pilehead/engine.js');
-const {runSimulation,one,PROFILES,DECKS}=require('../dist/pilehead-sim-core.js');
+globalThis.PileheadEngine=require('../resources/pilehead/engine.js');
+const {runSimulation,one,PROFILES,DECKS}=require('../resources/pilehead-sim-core.js');
 assert.deepEqual(PROFILES,['perfect','attentive','casual','mixed']);
 assert.deepEqual(DECKS,['current54','classic54','legacy52']);
 for(const players of [2,3,4,5]){

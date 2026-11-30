@@ -30,7 +30,8 @@
     "ci:full-core": "node scripts/ci.mjs full-core",
     "ci:browser-setup": "node scripts/ci.mjs browser-setup",
     "ci:browser-test": "node scripts/ci.mjs browser-test",
-    "ci:full": "node scripts/ci.mjs full"
+    "ci:full": "node scripts/ci.mjs full",
+    "repo:audit": "node scripts/repository-audit.mjs"
   },
   "engines": {
     "node": "24.x"

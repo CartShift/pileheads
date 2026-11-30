@@ -1,6 +1,6 @@
 'use strict';
-const core=require('../scripts/commerce-test.cjs');
-const {createStore}=require('../scripts/commerce-test-store.cjs');
+const core=require('../server/commerce-test.cjs');
+const {createStore}=require('../server/commerce-test-store.cjs');
 function createHandler({env=process.env,store=createStore,provider=core.stripe}={}){
  return async function(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');

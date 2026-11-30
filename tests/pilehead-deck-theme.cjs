@@ -5,11 +5,11 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const css=read('dist/pilehead/deck-raster.css');
-const themeCss=read('dist/pilehead/deck-theme.css');
-const selector=read('dist/pilehead/deck-theme.js');
-const raster=read('dist/pilehead/deck-raster.js');
-const vector=read('dist/pilehead/deck-art.js');
+const css=read('resources/pilehead/deck-raster.css');
+const themeCss=read('resources/pilehead/deck-theme.css');
+const selector=read('resources/pilehead/deck-theme.js');
+const raster=read('resources/pilehead/deck-raster.js');
+const vector=read('resources/pilehead/deck-art.js');
 const themes=['refined','geometry','characters','studio'];
 let tests=0;
 function check(label,fn){fn();tests++;console.log('PASS '+label)}
@@ -94,7 +94,7 @@ check('legacy themes keep their back while refined has its own artwork',()=>{
  assert.match(css,/background-size:400% 400%,400% 400%/);
 });
 check('character sprite is an exact 4×4 grid with one physical ratio per card',()=>{
- const b=fs.readFileSync(path.join(root,'dist/pilehead/assets/stack-characters.webp'));
+ const b=fs.readFileSync(path.join(root,'resources/pilehead/assets/stack-characters.webp'));
  assert.equal(b.toString('ascii',0,4),'RIFF');
  assert.equal(b.toString('ascii',8,12),'WEBP');
  const vp8=b.indexOf(Buffer.from([0x9d,0x01,0x2a]));
@@ -107,13 +107,13 @@ check('character sprite is an exact 4×4 grid with one physical ratio per card',
 });
 check('gallery and print load theme code and styling',()=>{
  for(const p of ['gallery.html','print.html']){
-  const html=read('dist/pilehead/'+p);
+  const html=read('resources/pilehead/'+p);
   assert.ok(html.indexOf('deck-raster.js')<html.indexOf('deck-theme.js'),p+' renderer order');
   assert.match(html,/deck-theme\.css/);
   assert.match(html,/deck-theme\.js/);
  }
- assert.match(read('dist/pilehead/gallery.html'),/stack-deck-theme-change/);
- assert.match(read('dist/pilehead/print.html'),/stack-deck-theme-change/);
+ assert.match(read('resources/pilehead/gallery.html'),/stack-deck-theme-change/);
+ assert.match(read('resources/pilehead/print.html'),/stack-deck-theme-change/);
 });
 check('published build includes both old and new raster artwork',()=>{
  const s=read('scripts/build-vercel.mjs');

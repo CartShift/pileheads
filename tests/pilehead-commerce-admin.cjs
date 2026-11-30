@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
-const core=require('../scripts/commerce-admin.cjs'),{createHandler}=require('../api/commerce-test-admin.js');
+const core=require('../server/commerce-admin.cjs'),{createHandler}=require('../api/commerce-test-admin.js');
 const token='a'.repeat(43),env={VERCEL_ENV:'preview',VERCEL_URL:'preview.vercel.app',PILEHEAD_COMMERCE_TEST_ENABLED:'1',PILEHEAD_COMMERCE_TEST_STRIPE_KEY:'sk_test_example',PILEHEAD_COMMERCE_TEST_WEBHOOK_SECRET:'whsec_example',PILEHEAD_COMMERCE_TEST_DATABASE_URL:'postgres://tester:fictional@test.example/pileheads_commerce_test',PILEHEAD_COMMERCE_TEST_ADMIN_TOKEN:token};
 assert.ok(core.adminConfig(env));assert.equal(core.adminConfig({...env,VERCEL_ENV:'production'}),null);assert.equal(core.adminConfig({...env,PILEHEAD_COMMERCE_TEST_ADMIN_TOKEN:'short'}),null);
 const id=crypto.randomUUID(),eventId=crypto.randomUUID();

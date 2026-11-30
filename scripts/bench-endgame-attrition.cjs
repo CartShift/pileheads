@@ -8,7 +8,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(path.join(__dirname,'../dist/pilehead/engine.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../resources/pilehead/engine.js'),'utf8');
 const anchor=' const n=g.pile.length;g.people[seat].hand.push(...g.pile.splice(0));g.people[seat].pickups++;';
 assert(source.includes(anchor),'Take implementation changed; review erosion design');
 function makeEngine(erosion){

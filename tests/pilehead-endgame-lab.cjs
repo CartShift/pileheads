@@ -2,10 +2,10 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../dist/pilehead/endgame-lab-engine.js'),'utf8');
-const original=fs.readFileSync(path.join(__dirname,'../dist/pilehead/engine.js'),'utf8');
-const html=fs.readFileSync(path.join(__dirname,'../dist/pilehead/endgame-lab.html'),'utf8');
-const app=fs.readFileSync(path.join(__dirname,'../dist/pilehead/endgame-lab-app.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../resources/pilehead/endgame-lab-engine.js'),'utf8');
+const original=fs.readFileSync(path.join(__dirname,'../resources/pilehead/engine.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'../resources/pilehead/endgame-lab.html'),'utf8');
+const app=fs.readFileSync(path.join(__dirname,'../resources/pilehead/endgame-lab-app.js'),'utf8');
 const manifest=fs.readFileSync(path.join(__dirname,'../scripts/build-vercel.mjs'),'utf8');
 function engine(rule,code=source){
  const root={StackEndgameLabMode:rule};

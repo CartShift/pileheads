@@ -5,11 +5,11 @@ on:
       - 'db/commerce-test-v1.sql'
       - 'db/commerce-test-operations-v1.sql'
       - 'tests/commerce-operations-postgres.cjs'
-      - 'scripts/commerce-admin.cjs'
+      - 'server/commerce-admin.cjs'
       - 'tests/pilehead-commerce-admin.cjs'
       - '.github/workflows/commerce-postgres.yml'
       - 'db/marketing-*.sql'
-      - 'scripts/marketing-*.cjs'
+      - 'server/marketing-*.cjs'
       - 'tests/marketing-postgres.cjs'
   workflow_dispatch:
 permissions:

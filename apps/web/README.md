@@ -41,7 +41,7 @@ The root `npm run build` publishes the Next export and shared assets only. The d
 
 Next.js App Router handles the UI at build time and in the browser. No SSR
 or standalone Next.js server is needed for these routes. The deterministic
-engine continues to come only from `dist/pilehead/engine.js`; prebuild copies
+engine continues to come only from `resources/pilehead/engine.js`; prebuild copies
 it to the app's ignored `vendor/` so it bundles under Turbopack's root.
 
 For testing locally, use Playwright via the Next web workflow, with a mock

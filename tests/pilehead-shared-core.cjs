@@ -32,7 +32,7 @@ assert.throws(()=>E.restore('{"schemaVersion":99,"state":{}}'));
 assert.throws(()=>E.restore(JSON.stringify({schemaVersion:1,state:{...a,rng:-1}})));
 assert.throws(()=>E.createEngine({now:123}));
 assert.equal(E.deck('pilehead-1.5.0').length,52);assert.equal(E.deck().length,54);
-const legacy=require('../dist/pilehead/engine.js');assert.equal(legacy.VERSION,E.VERSION);
+const legacy=require('../resources/pilehead/engine.js');assert.equal(legacy.VERSION,E.VERSION);
 console.log('PASS shared core package, Classic bundle, fake clock, save/resume, 2–5 seat seeded parity and invalid snapshots');
 
 // Exercise saves while a human decision is pending, not only between moves.

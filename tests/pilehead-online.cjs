@@ -6,7 +6,7 @@ let chosenStarter=0,shuffleCalls=0;
 // Existing API fixtures stay deterministic; a separate scenario verifies
 // that the authoritative server can pick a nonzero starting seat.
 crypto.randomInt=(...args)=>{if(args.length===1)return Math.min(chosenStarter,args[0]-1);shuffleCalls++;return originalRandomInt(...args)};
-const Engine=require('../dist/pilehead/engine.js');
+const Engine=require('../resources/pilehead/engine.js');
 const rooms=new Map(),members=new Map(),buckets=new Map(),receipts=new Map();
 let failArchiveOnce=false;
 // Test-only barrier: both requests must reach the database CAS using the same

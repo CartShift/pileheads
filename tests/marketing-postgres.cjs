@@ -1,11 +1,11 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto"),{spawn}=require("node:child_process");
-const {RUN_SQL}=require("../scripts/marketing-operations.cjs");
-const {QUEUE_SQL,CLAIM_SQL,PREPARE_SQL,SETTLE_SQL,CANCEL_SQL}=require("../scripts/marketing-dispatch.cjs");
-const {SQL:REPORT_SQL}=require("../scripts/marketing-report.cjs");
-const {SQL:ACQUISITION_SQL}=require("../scripts/marketing-acquisition.cjs");
-const {COMPARE_SQL}=require("../scripts/marketing-planning.cjs");
-const {applyWebhook}=require("../scripts/marketing-webhook.cjs");
+const {RUN_SQL}=require("../server/marketing-operations.cjs");
+const {QUEUE_SQL,CLAIM_SQL,PREPARE_SQL,SETTLE_SQL,CANCEL_SQL}=require("../server/marketing-dispatch.cjs");
+const {SQL:REPORT_SQL}=require("../server/marketing-report.cjs");
+const {SQL:ACQUISITION_SQL}=require("../server/marketing-acquisition.cjs");
+const {COMPARE_SQL}=require("../server/marketing-planning.cjs");
+const {applyWebhook}=require("../server/marketing-webhook.cjs");
 const container=process.env.PG_TEST_CONTAINER;
 assert.match(container||"",/^[a-f0-9]{12,64}$/,"disposable CI PostgreSQL required");
 const role="pileheads_marketing_test_runtime";

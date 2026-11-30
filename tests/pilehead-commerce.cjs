@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {catalog,merchandiseQuote}=require('../scripts/commerce-core.cjs');
+const {catalog,merchandiseQuote}=require('../server/commerce-core.cjs');
 const sku=catalog[0].sku;
 const offer={sku,active:true,unitMinor:1500,currency:'EUR',available:5};
 const cart=[{sku,quantity:2}];

@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const E=require('../dist/pilehead/engine.js');
+const E=require('../resources/pilehead/engine.js');
 const read=p=>fs.readFileSync(p,'utf8');
-const kit=read('dist/pilehead/playtest.html');
+const kit=read('resources/pilehead/playtest.html');
 const design=read('docs/pilehead-design.md');
 const protocol=read('docs/pilehead-playtest-kit.md');
 const home=read('apps/web/app/page.tsx');
-const print=read('dist/pilehead/print.html');
+const print=read('resources/pilehead/print.html');
 const vercel=read('scripts/build-vercel.mjs');
 const readme=read('README.md');
 

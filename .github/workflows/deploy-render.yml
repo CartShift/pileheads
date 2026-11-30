@@ -11,7 +11,7 @@ on:
       - 'packages/**'
       - 'scripts/sync-game-engine.cjs'
       - 'apps/web/**'
-      - 'dist/**'
+      - 'resources/**'
       - 'scripts/build-integrated.mjs'
       - 'scripts/build-vercel.mjs'
       - 'scripts/publish-next.mjs'

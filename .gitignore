@@ -16,3 +16,15 @@ vercel-static/
 *.pfx
 *.jks
 *.keystore
+
+# Local build, browser-test and tooling output
+/test-results/
+/playwright-report/
+/.playwright/
+/.cache/
+/.vercel/
+*.tsbuildinfo
+/artifacts/
+
+# Conventional root build-output directory (source lives in resources/)
+/dist/

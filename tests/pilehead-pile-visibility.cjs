@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const E = require('../dist/pilehead/engine.js');
+const E = require('../resources/pilehead/engine.js');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 let groups = 0;
 const check = (name, fn) => { fn(); groups++; console.log('PASS ' + name); };
@@ -67,7 +67,7 @@ check('shared animations respect reduced motion and serialize invalid flip befor
  for(const obsolete of ["react-blind-reveal","react-special-ring",
    "react-pickup-transfer","move-story-flight","move-story-refill"])
    assert.ok(!reactCss.includes(obsolete),"legacy React effect must be retired: "+obsolete);
- const fx=read('dist/pilehead/immersive.js');
+ const fx=read('resources/pilehead/immersive.js');
  assert.match(fx,/ev\.type==='blind-fail'\?1220/);
  assert.match(fx,/function specialEffect\(/);
  assert.match(fx,/specialEffect\(table,'dump'/);

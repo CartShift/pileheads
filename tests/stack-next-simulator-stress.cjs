@@ -6,7 +6,7 @@
  * non-terminating games; it does not change game rules or reshuffle loops.
  */
 const assert = require("node:assert/strict");
-const Engine = require("../dist/pilehead/engine.js");
+const Engine = require("../resources/pilehead/engine.js");
 
 const profiles = ["greedy", "saver", "random"];
 let total = 0, maxMoves = 0, sumMoves = 0, maxDuel = 0, wins = 0;

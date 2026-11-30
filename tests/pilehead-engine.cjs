@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const E=require('../dist/pilehead/engine.js');
+const E=require('../resources/pilehead/engine.js');
 let checks=0;
 function test(name,fn){fn();checks++;console.log('PASS '+name)}
 function zones(g){return[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])]}

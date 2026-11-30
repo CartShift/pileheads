@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const E=require('../dist/pilehead/engine.js');
+const E=require('../resources/pilehead/engine.js');
 let passed=0;
 function test(name,fn){fn();passed++;console.log('PASS '+name)}
 function fixture(){
@@ -85,6 +85,6 @@ test('API has the blind reveal expiry without SNAP deadline',()=>{
  const api=read('api/pilehead.js');
  assert.doesNotMatch(api,/snapUntil:g\.followUp/);
  assert.match(api,/blindReveal:g\.blindReveal\?\.expiresAt>Date\.now\(\)/);
- assert.match(read('dist/pilehead/stack-brand.css'),/stack-starter-roll/);
+ assert.match(read('resources/pilehead/stack-brand.css'),/stack-starter-roll/);
 });
 console.log('STACK turn flow: '+passed+' cases passed');

@@ -1,10 +1,10 @@
 "use strict";
 const assert=require("node:assert/strict"),crypto=require("node:crypto");
-const P=require("../scripts/marketing-provider.cjs");
-const D=require("../scripts/marketing-dispatch.cjs");
-const {applyWebhook}=require("../scripts/marketing-webhook.cjs");
-const {weeklyReport}=require("../scripts/marketing-report.cjs");
-const webhook=require("../scripts/marketing-webhook-handler.cjs"),unsubscribe=require("../scripts/marketing-unsubscribe-handler.cjs"),worker=require("../scripts/marketing-worker-handler.cjs");
+const P=require("../server/marketing-provider.cjs");
+const D=require("../server/marketing-dispatch.cjs");
+const {applyWebhook}=require("../server/marketing-webhook.cjs");
+const {weeklyReport}=require("../server/marketing-report.cjs");
+const webhook=require("../server/marketing-webhook-handler.cjs"),unsubscribe=require("../server/marketing-unsubscribe-handler.cjs"),worker=require("../server/marketing-worker-handler.cjs");
 const secret=crypto.randomBytes(32),stamp=String(Math.floor(Date.now()/1000)),eventId="msg_test_fixture";
 const sender="updates@pileheads.com",email="player@example.invalid",id=crypto.randomUUID(),providerId=crypto.randomUUID(),rawToken=crypto.randomBytes(32).toString("hex");
 const env={VERCEL_ENV:"production",PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",PILEHEAD_MARKETING_SCHEMA_READY:"1",PILEHEAD_MARKETING_WORKSPACE_ENABLED:"1",PILEHEAD_MARKETING_DELIVERY_SCHEMA_READY:"1",PILEHEAD_MARKETING_LIVE_ENABLED:"1",PILEHEAD_MARKETING_PROVIDER_APPROVED:"1",PILEHEAD_MARKETING_FROM:sender,RESEND_API_KEY:"fake-key",PILEHEAD_MARKETING_WEBHOOK_SECRET:"whsec_"+secret.toString("base64"),PILEHEAD_MARKETING_BUFFER_ENABLED:"1",PILEHEAD_MARKETING_BUFFER_APPROVED:"1",PILEHEAD_MARKETING_BUFFER_KEY:"fake-key",PILEHEAD_MARKETING_BUFFER_CHANNELS:JSON.stringify({instagram:"a".repeat(24)}),PILEHEAD_FUNNEL_SCHEMA_READY:"1",PILEHEAD_MARKETING_SCHEDULER_ENABLED:"1",CRON_SECRET:"x".repeat(40)};

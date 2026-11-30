@@ -11,7 +11,7 @@ vm.runInContext(previous,scope);
 const A=scope.PileheadEngine;
 const B=require('../packages/game-engine').createEngine({now:()=>1000});
 const browser=vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(root,'dist/pilehead/engine.js'),'utf8'),browser);
+vm.runInContext(fs.readFileSync(path.join(root,'resources/pilehead/engine.js'),'utf8'),browser);
 const C=browser.PileheadEngine.createEngine({now:()=>1000});
 const eq=(a,b,msg)=>assert.equal(JSON.stringify(a),JSON.stringify(b),msg);
 let games=0,finished=0,actions=0,saves=0,interruptions=0,dumps=0,blind=0;

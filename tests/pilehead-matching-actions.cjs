@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),E=require('../dist/pilehead/engine.js');
+const assert=require('node:assert/strict'),E=require('../resources/pilehead/engine.js');
 let checks=0;const test=(name,fn)=>{fn();checks++;console.log('PASS '+name)};
 function areas(g){return[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])]}
 function get(g,action){for(const z of areas(g)){const i=z.findIndex(c=>c.action===action);if(i>=0)return z.splice(i,1)[0]}throw Error('Missing '+action)}
