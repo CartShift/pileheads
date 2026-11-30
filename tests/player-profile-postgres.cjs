@@ -109,6 +109,7 @@ async function main(){
  assert.ok(await accountStore.find(other.token));
  assert.equal(await redemption.claim(other.token,secondCode),false,'deleted account cannot free a consumed code');
  assert.equal(await psql('SELECT claimed_by IS NULL AND claimed_at IS NOT NULL FROM pileheads_owner_codes WHERE code_hash='+quote(secondHash)+';'),'t');
+ await psql('DROP TABLE public.pileheads_product_settings;'); // disposable fixture; later club test owns its settings schema
  console.log('PASS owner-code concurrency, idempotency, expiry, revocation and deletion');
  console.log('PASS exact account SQL: verified subject reuse, multi-device restore, session rotation, explicit guest import, expiry, logout and cascading deletion');
  console.log('PASS exact profile SQL: expiry, isolation, escaped nickname, transactional quota rollback, concurrent daily ceiling, least privilege and deletion');

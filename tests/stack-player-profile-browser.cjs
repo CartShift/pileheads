@@ -140,11 +140,13 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null;const accountActions=[],friendActions=[];let friendConnected=false;const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false;const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
       const input=req.postDataJSON();
+      if(input.action==='redemption_status')return route.fulfill({status:account?200:401,json:account?{available:true,physicalOwner,redemptionEnabled:claimsEnabled}:{ok:false}});
+      if(input.action==='redeem_owner'){assert.ok(account&&claimsEnabled);assert.equal(input.code,'ABCD-EF01-2345-6789-ABCD-EF01-2345-6789');physicalOwner=true;return route.fulfill({json:{ok:true,physicalOwner:true}});}
       if(input.action==='progression')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,progression:{version:1,xp:50,level:1,levelXP:50,nextLevelXP:100,rewardedRounds:5,achievements:[{id:'first-stack',name:'First Stack',rounds:1,unlocked:true},{id:'regular',name:'Table Regular',rounds:5,unlocked:true},{id:'veteran',name:'Table Veteran',rounds:25,unlocked:false},{id:'century',name:'Century Club',rounds:100,unlocked:false}]}})});
       if(input.action==='history')return route.fulfill({status:account?200:401,contentType:'application/json',body:JSON.stringify(account?{available:true,rounds:[
        {playedAt:'2026-11-27T18:00:00Z',round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
@@ -166,7 +168,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account)})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -200,6 +202,20 @@ async function main(){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'history fits profile viewport');
     assert.equal(await section.getByLabel('Account nickname').inputValue(),'Pile Master');
     await section.getByRole('button',{name:'Cancel editing'}).click();
+    if(width===360){
+     const collection=section.getByRole('region',{name:'Physical deck collection'});
+     await collection.getByText('Not unlocked yet',{exact:true}).waitFor();
+     await collection.getByRole('link',{name:'Redeem owner code →'}).click();
+     await page.getByLabel('Owner code from inside your deck').fill('ABCD-EF01-2345-6789-ABCD-EF01-2345-6789');
+     await page.getByRole('button',{name:'Redeem code',exact:true}).click();
+     await page.getByRole('heading',{name:'Original Deck Owner',exact:true}).waitFor();
+     await page.getByRole('link',{name:'See my collection →'}).click();
+     await collection.getByText('Verified owner',{exact:true}).waitFor();
+     await progress.getByText('50 XP',{exact:true}).waitFor();
+     claimsEnabled=false;await page.reload();
+     await collection.getByText('Verified owner',{exact:true}).waitFor();
+     console.log('PASS physical owner redemption, private badge persistence, no XP change and paused claims');
+    }
     await savedHistory.getByRole('button',{name:'First out'}).click();
     assert.equal(await savedHistory.locator('ol li').count(),1);
     await savedHistory.getByRole('button',{name:'All rounds'}).click();
