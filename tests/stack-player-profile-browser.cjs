@@ -188,7 +188,7 @@ async function main(){
     await section.getByRole('button',{name:'Edit profile'}).click();
     const progress=section.getByRole('region',{name:'Player progression'});
     await progress.getByText('50 XP',{exact:true}).waitFor();assert.equal(await progress.locator('progress').getAttribute('value'),'50');
-    assert.equal(await progress.getByText('Unlocked',{exact:true}).count(),2);
+    assert.equal(await progress.locator('.achievement-list li').getByText('Unlocked',{exact:true}).count(),2);
     await progress.getByText('20 more rewarded rounds to unlock.').waitFor();
     const collection=progress.getByRole('region',{name:'Achievement collection'});
     assert.equal(await collection.locator('li').count(),4);
