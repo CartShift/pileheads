@@ -57,6 +57,9 @@ function attachRealtime(server,api){
   }
   if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
+ // Notifications are untrusted wake-up hints, never authoritative revisions.
+ function signalRoom(code){const p=polls.get(code);if(p)Poll.signal(p,Date.now());}
+ function signalAll(){for(const p of polls.values())Poll.signal(p,Date.now());}
  function rejectUpgrade(socket,status){
   if(socket.destroyed)return;
   socket.end('HTTP/1.1 '+status+'\r\nConnection: close\r\n\r\n');
@@ -196,6 +199,6 @@ function attachRealtime(server,api){
   for(const ws of allPeers)if(ws.readyState===WebSocket.OPEN)ws.close(1001,'Service restarting');
   wss.close();
  }
- return{pushRevision,pushReaction,shutdown,getStats,get connectedRooms(){return rooms.size}};
+ return{pushRevision,pushReaction,signalRoom,signalAll,shutdown,getStats,get connectedRooms(){return rooms.size}};
 }
 module.exports={attachRealtime};

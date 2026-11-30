@@ -164,9 +164,14 @@ const server = http.createServer(async (req, res) => {
   }
 });
 liveHub=attachRealtime(server,roomHandler);
+// Opt-in persistent runtime only. Never start a session in a Vercel function.
+const roomListener=require('./realtime-db-listener.cjs').startRoomListener({
+ url:process.env.PILEHEAD_REALTIME_DIRECT_URL,
+ onRoom:liveHub.signalRoom,onReady:liveHub.signalAll
+});
 server.listen(port, '0.0.0.0', () => console.log(`PILEHEADS listening on port ${port} with WebSocket rooms`));
 process.once('SIGTERM',()=>{
- liveHub.shutdown();
+ roomListener.stop();liveHub.shutdown();
  server.close(()=>process.exit(0));
  const limit=setTimeout(()=>process.exit(0),25000);
  limit.unref?.();

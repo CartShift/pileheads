@@ -28,6 +28,7 @@ const stages = {
     npm('run', 'build'),
     npm('test'),
     npm('run', 'test:integrated'),
+    node('scripts/bench-realtime.cjs','--connections=1000','--hubs=5','--rounds=5'),
     node('tests/seo-static.cjs'),
   ],
   'browser-setup': [

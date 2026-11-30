@@ -37,3 +37,11 @@ The harness uses mock persistence and real loopback sockets, never a deployed si
 4. Evaluate a persistent event-driven path if p95, disconnects, or cost fail the agreed budget. Preserve revision reconciliation and HTTP fallback even if event notification is adopted.
 5. Increase load in stages, 100 / 500 / 1,000 / 5,000 / 10,000 simulated connections; do not claim capacity until tested with realistic persistence and traffic.
 6. No hosting change, new infrastructure, or paid plan activation in this increment.
+
+## Optional PostgreSQL notification pilot
+
+Apply `db/room-realtime-notify.sql` only to a disposable/staging database first, using its schema owner. Configure `PILEHEAD_REALTIME_DIRECT_URL` only on the persistent Node server, with a direct (not transaction-pooled) URL for the **same database** as the room API. This starts one reconnecting listener per process. Leave unset for the existing behavior. It is not enabled on Vercel. PostgreSQL notifications are visible to other database users; the payload is a room routing code only, never a token, identity, hand or state. Keep database access restricted. A notification only schedules a bounded authoritative snapshot read; it cannot set a revision or publish a move. Regular reconciliation remains active even during listener failures, and the listener wakes all subscribed rooms after connecting. Notifications may be lost, so polling cannot be removed.
+
+The pilot does not lower ordinary polling cadence and is not expected to reduce database cost yet. It adds a 250 ms minimum query interval for DB-triggered wakes; measure before relaxing fallback cadence. A persistent session can affect compute autosuspend and charges. Roll back by unsetting the direct URL and restarting the server, then optionally dropping the trigger/function. No production schema or settings were changed by this PR.
+
+Full-core CI now runs 1,000 loopback connections across five local hubs for five synthetic revisions. The harness asserts complete delivery, not a production latency SLA.
