@@ -1,0 +1,6 @@
+.finale{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px;background:#f6d884;border:1px solid #946a10;border-radius:7px;color:#33251b;text-align:left}
+.finale>span{font-size:26px;color:#79540b}
+.finale strong,.finale small{display:block;color:#33251b}
+.finale strong{font:italic 900 20px/1.1 var(--brand-display,sans-serif)}
+.finale small{font-size:11px}
+.share{margin-top:8px}

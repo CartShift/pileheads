@@ -12,3 +12,10 @@ assert.equal(url.origin,"https://pileheads.com");assert.equal(url.pathname,"/pla
 assert.equal(url.searchParams.get("utm_campaign"),"round_result");
 for(const sample of [{phase:"play",kind:"first",players:2},{phase:"over",kind:"neutral",players:2},{phase:"over",kind:"loss",players:2,drill:true},{phase:"over",kind:"first",players:6}])assert.equal(resultShare(sample),null);
 console.log("Result sharing privacy and outcome contract: passed");
+
+const {tournamentShare}=require("../apps/web/lib/result-share-core.cjs");
+const final={rank:1,players:3,rounds:5,final:true,complete:true,sharedFirst:true,name:"private name",room:"PRIVATE"};
+assert.match(tournamentShare(final).text,/Shared first place/);
+assert.ok(!/PRIVATE|private name/.test(JSON.stringify(tournamentShare(final))));
+assert.match(tournamentShare({...final,rank:3}).text,/#3 of 3/);
+for(const patch of [{final:false},{complete:false},{rank:4},{rounds:4}])assert.equal(tournamentShare({...final,...patch}),null);
