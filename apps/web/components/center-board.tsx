@@ -1,10 +1,15 @@
 "use client";
 import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
-export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSelected, freshBlindMove, rule, onInspect}: {
-  g: RoomGame; theme: DeckTheme; canPlay: boolean; busy: boolean;
-  playSelected: () => void; freshBlindMove: number | null; rule: string; onInspect: () => void;
+export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
+  g: RoomGame; theme: DeckTheme; canPlay: boolean; canTake:boolean; active:boolean; selectedCount:number; busy: boolean;
+  playSelected: () => void; takePile:()=>void; freshBlindMove: number | null; rule: string; onInspect: () => void;
 }) {
+  // Selecting a legal group changes the pile to a tap-to-play target.
+  // Clear the selection to voluntarily collect instead. Dragging still uses
+  // the same drop target and engine-provided legal move groups.
+  const offerPlay=active&&canPlay&&selectedCount>0;
+  const offerTake=active&&canTake&&!offerPlay;
   return <div className="table-center">
           <div className="pile-zone">
             <span className="pile-title">Draw</span>
@@ -16,22 +21,17 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, busy, playSel
           </div>
           <div className="pile-zone is-main">
             <span className="pile-title">The pile</span>
-            <div className={"pile-slot played " + (canPlay && !busy ? "is-drop-ready" : "")}
-              data-drop-target="pile" role="button" tabIndex={0}
-              aria-label="Play selected cards onto the pile"
-              aria-disabled={!canPlay || busy}
-              onClick={() => { if (canPlay && !busy) playSelected(); }}
-              onKeyDown={e => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  if (canPlay && !busy && !e.repeat) playSelected();
-                }
-              }}>
+            <div className={"pile-slot played " + (offerPlay && !busy ? "is-drop-ready" : "")}
+              data-drop-target="pile" data-pile-action={offerPlay?"play":offerTake?"take":"none"}>
               {g.pile.slice(-5).map((card, i) => <div key={card.id}
                   className={"pile-layer" + (freshBlindMove === g.moves && g.pile.at(-1)?.id === card.id ? " is-blind-reveal" : "")} style={{ transform: `translate(${(i - 2) * 10}px, ${(i - 2) * -3}px) rotate(${(i - 2) * 3}deg)` }}>
                   <PlayingCard card={card} theme={deckTheme} />
                 </div>)}
               {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
+              {offerPlay?<button type="button" className="pile-direct-action pile-play-action" data-hotkey="play"
+                disabled={busy} onClick={playSelected}><span>Play cards ({selectedCount})</span></button>:
+                offerTake?<button type="button" className="pile-direct-action pile-take-action" data-hotkey="take"
+                  disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>
             <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? "1–4" : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
               <span className="pile-counter">{g.pile.length} cards</span>

@@ -17,13 +17,13 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
     if (!canPlay) return {id:"blocked",text:"That selection cannot be played now. Choose a legal group, or take the pile if available."};
     if (selectedAction === "dump") return {id:"dump",text:"DUMP sends the pile to an opponent. They may return it with their own DUMP."};
     if (selectedAction === "burn") return {id:"burn",text:"BURN clears the pile and gives you another turn."};
-    return {id:"confirm",text:"Tap Play cards or drag your selection to the pile."};
+    return {id:"confirm",text:"Drag your selection or tap the pile."};
   }
   if (stage === "down") return {id:"blind",text:"Flip a blind card without looking. An invalid flip means you collect the pile."};
   if (!game.legal.some(m=>m.type==="play") && game.legal.some(m=>m.type==="take"))
-    return {id:"take",text:"No legal card? Take the pile and try again."};
+    return {id:"take",text:"No legal card? Tap Take pile on the pile."};
   if (stage === "up") return {id:"face-up",text:"Play your visible face-up cards before touching the blind cards."};
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card, then Play cards."};
+  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card. Drag it or tap the pile."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards."};
   if (game.limit?.type === "under") return {id:"under",text:"Play a number from 1–4 or a special card. Matching numbers can be played together."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play "+game.limit.value+" or higher, or a special card."};

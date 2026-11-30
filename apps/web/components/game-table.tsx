@@ -186,6 +186,11 @@ export default function GameTable() {
     target?.scrollIntoView({block:"start"});
     setLobbyDestination(null);
   },[mode,lobbyDestination]);
+  useEffect(()=>{
+    if(mode!=="home"||window.location.hash!=="#practice-drills")return;
+    const target=document.getElementById("practice-drills");
+    if(target instanceof HTMLDetailsElement){target.open=true;target.scrollIntoView({block:"start"});}
+  },[mode]);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
   const resultCursor = useRef({key:"",phase:"home"});
   const [showRules, setShowRules] = useState(false);
@@ -222,7 +227,6 @@ export default function GameTable() {
   },[copiedInvite]);
   const [nativeShareAvailable,setNativeShareAvailable]=useState(false);
   useEffect(()=>setNativeShareAvailable(typeof navigator.share==="function"),[]);
-  const [reactionsOpen, setReactionsOpen] = useState(false);
   const [muteReactions,setMuteReactions]=useState(false);
   const [reactionClock, setReactionClock] = useState(0);
   // Presentation preference is local-only; never part of multiplayer game state.
@@ -449,7 +453,6 @@ export default function GameTable() {
 
   async function sendReaction(kind: Reaction["kind"]) {
     if (mode !== "online" || !roomRef.current || !tokenRef.current) return;
-    setReactionsOpen(false);
     const socket = wsRef.current;
     if (connected && socket?.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ type: "react", kind }));
@@ -1130,9 +1133,7 @@ export default function GameTable() {
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
-          selectedCards={selectedCards} selectedAction={selectedAction} active={active} stage={stage} reactionsOpen={reactionsOpen}
-          onToggleReactions={() => setReactionsOpen(open => !open)} reactionSymbols={reactionSymbols}
-          sendReaction={sendReaction} canTake={canTake} canPlay={canPlay}
+          selectedCards={selectedCards} active={active}
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
           onStart={() => { if (mode === "local") commitLocal(game => Engine.start(game));
             else if (room) void submit({action:"start",code:room.code,revision:room.revision}); }}
@@ -1154,6 +1155,11 @@ export default function GameTable() {
           <ArenaMenu>
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
+          {g.phase==="play"&&mode==="local"&&undoAvailable&&<button type="button" className="exit-button" data-hotkey="undo" onClick={undo}>Undo</button>}
+          {g.phase==="play"&&mode==="online"&&<div className="arena-menu-reactions" role="group" aria-label="Choose a reaction">
+            <span>Send a reaction</span><div>{(Object.keys(reactionSymbols) as Reaction["kind"][]).map(kind=>
+              <button type="button" key={kind} aria-label={"React "+kind} title={kind} onClick={()=>void sendReaction(kind)}>{reactionSymbols[kind]}</button>)}</div>
+          </div>}
           <AnalyticsPreferences className="exit-button"/>
           {mode === "local" && practiceMode && coachDismissed && <button className="exit-button" onClick={()=>setCoachDismissed(false)}>Show tips</button>}
           <button className="exit-button" onClick={leaveTable}>Leave table</button>
@@ -1183,8 +1189,9 @@ export default function GameTable() {
         <OpponentsStrip g={g} me={me} theme={deckTheme} room={room} nameForSeat={nameForSeat}
           choosingDumpTarget={choosingDumpTarget} chooseDumpSeat={chooseDumpSeat} onInspect={setInspectSeat}
           newestReactions={newestReactions} reactionSymbols={reactionSymbols} />
-        <CenterBoard g={g} theme={deckTheme} canPlay={canPlay} busy={busy}
-          playSelected={playSelected} freshBlindMove={freshBlindMove} rule={rule} onInspect={() => setPileOpen(true)} />
+        <CenterBoard g={g} theme={deckTheme} canPlay={canPlay} canTake={canTake} active={active&&!needsTarget}
+          selectedCount={selectedCards.length} busy={busy} playSelected={playSelected}
+          takePile={()=>playMove({type:"take"})} freshBlindMove={freshBlindMove} rule={rule} onInspect={() => setPileOpen(true)} />
         </div>
         {finalDuel && <div className="duel-banner" role="status">
           <strong>FINAL DUEL</strong><span>Every pickup burns the visible top card first.</span>
@@ -1196,7 +1203,8 @@ export default function GameTable() {
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
-        {g.phase !== "over" && <div className="arena-action-lip">{actionDock}</div>}
+        {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
+          <div className="arena-action-lip">{actionDock}</div>:actionDock)}
         {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
