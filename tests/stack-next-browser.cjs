@@ -84,7 +84,22 @@ async function endgameSettingsAndBridge(browser) {
     assert.equal(await page.locator(".player-hand .playing-card.is-selected").count(),1,
       "selecting a face-up bridge automatically selects the entire last hand");
     assert.equal(await page.locator(".faceup-row .playing-card.is-selected").count(),1);
-    await page.getByRole("button",{name:/Play cards/}).click();
+    // Drag from the selected hand card, not just the face-up card. The
+    // displayed group must exactly match the two-card legal bridge.
+    const handCard=page.locator(".player-hand .playing-card.is-selected .card-hit");
+    const pile=page.locator('[data-drop-target="pile"]');
+    await handCard.scrollIntoViewIfNeeded();
+    const from=await handCard.boundingBox(),to=await pile.boundingBox();
+    assert.ok(from&&to,"bridge drag endpoints are visible");
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();
+    await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:10});
+    const ghost=page.locator(".drag-ghost.is-group");
+    await ghost.waitFor();
+    assert.equal(await ghost.getAttribute("data-card-count"),"2","bridge drag previews both selected cards");
+    assert.equal(await ghost.locator(".drag-group-card").count(),2);
+    await page.mouse.up();
+    await ghost.waitFor({state:"detached"});
     await page.waitForFunction(() => JSON.parse(
       localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves>=1);
     assert.notEqual((await readGame(page)).people[0].hand.length,1,
@@ -363,6 +378,7 @@ async function localScenarios(browser) {
         await page.mouse.down();
         await page.mouse.move(pile.x+pile.width/2,pile.y+pile.height/2,{steps:8});
         await page.locator(".drag-ghost").waitFor();
+        assert.equal(await page.locator(".drag-ghost").getAttribute("data-card-count"),"1","unselected card drag previews one card");
         await cancellable.evaluate(el=>{if(el.hasPointerCapture(1))el.releasePointerCapture(1);});
         // Chromium dispatches lostpointercapture at the next pointer event.
         await page.mouse.move(pile.x+pile.width/2+1,pile.y+pile.height/2);
@@ -547,6 +563,69 @@ async function adaptiveHandFitScenarios(browser) {
         await page.screenshot({path:path.resolve(ROOT,"artifacts/next/spread-hand-360-36.png"),fullPage:true});
         await page.getByRole("button",{name:"Spread hand"}).click();
         assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2);
+        // Existing deterministic pair: lift vertically, then cancel without a move.
+        const lift=page.locator(".player-hand.is-adaptive .playing-card.is-selected .card-hit").last();
+        await lift.scrollIntoViewIfNeeded();
+        const liftPoint=await lift.evaluate(el=>{
+          const r=el.getBoundingClientRect();
+          for(const fy of [.5,.3,.7])for(const fx of [.5,.15,.85]){
+            const x=r.left+r.width*fx,y=r.top+r.height*fy;
+            if(document.elementFromPoint(x,y)===el)return {x,y};
+          }
+          return null;
+        });
+        assert.ok(liftPoint,"selected group has a reachable card");
+        const touch=await context.newCDPSession(page);
+        await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[liftPoint]});
+        for(let i=1;i<=5;i++)await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:liftPoint.x,y:liftPoint.y-i*9}]});
+        const ghost=page.locator(".drag-ghost.is-group");
+        await ghost.waitFor();
+        assert.equal(await ghost.getAttribute("data-card-count"),"2");
+        await touch.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});
+        await ghost.waitFor({state:"detached"});
+        assert.equal(await page.locator(".player-hand.is-adaptive .playing-card.is-selected").count(),2);
+        await page.getByRole("button",{name:"Clear 2"}).click();
+        await page.getByRole("button",{name:"Spread hand"}).click();
+        await page.getByRole("button",{name:"Sort hand"}).click();
+        // Locate two real, adjacent matching hit targets in one visible row.
+        // Scroll the containing row into view before measuring the touch path.
+        const sweepPair=await spread.evaluate(el=>{
+          const hits=[...el.querySelectorAll(".card-hit")];
+          for(let i=0;i<hits.length-1;i++){
+            const a=hits[i],b=hits[i+1],ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+            if(a.getAttribute("aria-label")===b.getAttribute("aria-label")&&Math.abs(ar.top-br.top)<2)
+              return [a.closest(".playing-card").dataset.cardId,b.closest(".playing-card").dataset.cardId];
+          }
+          return null;
+        });
+        assert.ok(sweepPair,"sorted large hand contains a same-row matching pair");
+        const sweepStart=spread.locator('.playing-card[data-card-id="'+sweepPair[0]+'"] .card-hit');
+        const sweepEnd=spread.locator('.playing-card[data-card-id="'+sweepPair[1]+'"] .card-hit');
+        await sweepStart.scrollIntoViewIfNeeded();
+        await sweepEnd.scrollIntoViewIfNeeded();
+        const points=await page.evaluate(([a,b])=>{
+          const first=document.querySelector('.playing-card[data-card-id="'+a+'"] .card-hit');
+          const second=document.querySelector('.playing-card[data-card-id="'+b+'"] .card-hit');
+          const ar=first.getBoundingClientRect(),br=second.getBoundingClientRect();
+          for(const fraction of [.5,.3,.7]){
+            const y=ar.top+ar.height*fraction,x=ar.left+ar.width/2,ex=br.left+br.width/2;
+            if(document.elementFromPoint(x,y)===first&&document.elementFromPoint(ex,y)===second)return {x,y,ex};
+          }
+          return null;
+        },sweepPair);
+        assert.ok(points,"both sweep endpoints are visible and hit-testable");
+        const {x,y,ex}=points;
+        await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+        for(let i=1;i<=8;i++)await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:x+(ex-x)*i/8,y}]});
+        await page.waitForFunction(()=>document.querySelectorAll('[data-sweep-preview="true"]').length>=2);
+        await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+        await sweepStart.waitFor();
+        assert.equal(await sweepStart.getAttribute("aria-pressed"),"true");
+        assert.equal(await sweepEnd.getAttribute("aria-pressed"),"true");
+        assert.equal(await page.locator(".player-hand.is-spread .playing-card.is-selected").count(),2);
+        assert.equal(await page.locator(".drag-ghost").count(),0);
+        assert.equal(await page.locator('[data-sweep-preview="true"]').count(),0);
+        await touch.detach();
       }
       assert.deepEqual(errors,[],"adaptive layout must not crash the client");
       console.log("PASS adaptive hand: "+count+" cards fitted at "+width+
@@ -1685,7 +1764,7 @@ async function localStarterAndRematchScenario(browser) {
     assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1350);
     fs.writeFileSync(path.resolve(ROOT,"artifacts/next/result-card.png"),png);
     await replay.getByRole("button",{name:"Play another round"}).click();
-    await replay.getByRole("button",{name:"Deal again"}).click();
+    assert.equal(await replay.getByRole("dialog",{name:"Confirm next round"}).count(),0,"finished local rounds replay in one tap");
     await replay.waitForFunction(()=>{
       const saved=JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null");
       return saved?.game?.phase==="setup"&&saved.game.starterReason==="winner";
@@ -1915,6 +1994,18 @@ async function publicLaunch(browser){
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
     await page.getByRole("button",{name:"Back to all tables"}).click();
     assert.equal(new URL(page.url()).search,"");
+    const skip=page.getByRole("link",{name:"Skip to main content"});
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),"lobby-choices","keyboard skip reaches game choices");
+    const guided=page.locator(".lobby-guided-table");
+    await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
+    assert.match(await guided.innerText(),/One opponent/);
+    const custom=page.getByRole("group",{name:"Custom bot table"});
+    assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
+    const joinForm=page.getByRole("form",{name:"Join an existing room"});
+    await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
+    assert.equal(await joinForm.getByRole("button",{name:"Join",exact:true}).isEnabled(),false,"incomplete code cannot submit");
     const humans=page.getByRole("combobox",{name:"Humans"});
     const bots=page.getByRole("combobox",{name:"Bots"});
     await humans.selectOption("5");

@@ -190,6 +190,11 @@ export default function GameTable() {
   // cards just because an identical HTTP state was polled.
   const lastSyncAt = useRef(0);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  useEffect(()=>{
+    if(!copiedInvite)return;
+    const timer=window.setTimeout(()=>setCopiedInvite(false),3000);
+    return ()=>window.clearTimeout(timer);
+  },[copiedInvite]);
   const [nativeShareAvailable,setNativeShareAvailable]=useState(false);
   useEffect(()=>setNativeShareAvailable(typeof navigator.share==="function"),[]);
   const [reactionsOpen, setReactionsOpen] = useState(false);
@@ -695,6 +700,23 @@ export default function GameTable() {
     });
   }
 
+  function chooseSweptCards(anchor:Card,ids:number[]) {
+    if(g?.phase!=="play"||busy)return;
+    const hand=current?.hand||[],up=current?.up||[];
+    const isHand=hand.some(card=>card.id===anchor.id);
+    if(isHand?stage!=="hand"||(!active&&!g.followup.length):!active||(stage!=="up"&&!canBridge(anchor)))return;
+    const matches=(isHand?hand:up).filter(card=>ids.includes(card.id)&&sameFace(card,anchor));
+    if(!matches.length)return;
+    feedback.select();setNotice("");
+    setSelection(prev=>{
+      const all=[...hand,...up];
+      const retained=prev.every(id=>sameFace(all.find(card=>card.id===id),anchor))?prev:[];
+      const next=[...new Set([...retained,...matches.map(card=>card.id)])];
+      const upSelected=next.filter(id=>up.some(card=>card.id===id));
+      return upSelected.length&&canBridge(anchor)?[...hand.map(card=>card.id),...upSelected]:next;
+    });
+  }
+
   function playMove(move: Move) {
     setNotice("");
     if (mode === "local") commitLocal(game => { Engine.move(game, me, move); }, true);
@@ -707,12 +729,25 @@ export default function GameTable() {
     setSelection([]);
   }
 
-  function playCardDirect(card: Card) {
-    const ids = canBridge(card) ? [
-      ...(current?.hand || []).map(c => c.id),
-      ...selection.filter(id => current?.up.some(c => c.id === id) && id !== card.id),
+  function dragIdsFor(card: Card): number[] {
+    if (selection.includes(card.id)) return selection;
+    if (current?.up.some(c => c.id === card.id) && canBridge(card)) return [
+      ...(current.hand || []).map(c => c.id),
+      ...selection.filter(id => current.up.some(c => c.id === id) && id !== card.id),
       card.id
-    ] : selection.includes(card.id) ? selection : [card.id];
+    ];
+    return [card.id];
+  }
+
+  function dragCardsFor(card: Card): Card[] {
+    const ids = dragIdsFor(card);
+    if (ids.length === 1 && ids[0] === card.id) return [card];
+    const cards = [...(current?.hand || []), ...(current?.up || [])];
+    return ids.map(id => cards.find(candidate => candidate.id === id)).filter((candidate): candidate is Card => !!candidate);
+  }
+
+  function playCardDirect(card: Card) {
+    const ids = dragIdsFor(card);
     const choice = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], ids));
     if (!choice) {
@@ -822,9 +857,13 @@ export default function GameTable() {
     const onKeyDown = (event: KeyboardEvent) => {
       if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
-        if (showRules || showSettings || confirmRestart || pileOpen || needsTarget || selection.length) {
+        if (inspectSeat !== null) return;
+        if (showRules || showSettings || confirmRestart || pileOpen) {
           event.preventDefault();
-          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNeedsTarget(false); setSelection([]);
+          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false);
+        } else if (needsTarget || selection.length) {
+          event.preventDefault();
+          setNeedsTarget(false); setSelection([]);
         }
         return;
       }
@@ -853,7 +892,7 @@ export default function GameTable() {
     // settings from the expected keyboard traversal order.
     const focusables = () => [...(dialog?.querySelectorAll<HTMLElement>(
       'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),' +
-      'textarea:not(:disabled),[tabindex]:not([tabindex="-1"])') || [])]
+      'textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])') || [])]
       .filter(el => el.getClientRects().length > 0 &&
         el.getAttribute("aria-hidden") !== "true");
     focusables()[0]?.focus();
@@ -942,15 +981,15 @@ export default function GameTable() {
 
   if (!g || !current) return (
     <main className="game-shell stack-lobby">
-      <SiteHeader current="/play" offline={offlineNetwork}/>
+      <SiteHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices"/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-intro"><div className="eyebrow">WELCOME TO THE TABLE</div>
           <h1>{inviteEntry ? <>You’re<br/><em>invited.</em></> : <>One pile.<br /><em>One loser.</em></>}</h1>
           <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Pick a table, get rid of your cards and leave someone else holding the pile."}</p>
           <div className="lobby-facts"><span>2–5 players</span><span>Free to play</span><span>No account required</span></div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
         </div>
-        <div className="entry-options"><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
-          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2><label>Your name <input maxLength={24} required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
+        <div className="entry-options" id="lobby-choices" tabIndex={-1}><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
+          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>Pick up where you left off</strong>
@@ -960,17 +999,19 @@ export default function GameTable() {
           </div>}
           <div className="mode-card solo-ticket">
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
-            <p>Start in seconds. Your cards are ready, and helpful tips guide your first round.</p>
+            <p>Jump into a two-player game with helpful tips and cards already arranged.</p>
+            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
-            {resumeGame&&resumeGame.phase!=="over"&&<p className="custom-table-label">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
+            <div className="lobby-guided-table">
+              <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
+              <small>One opponent. Learn to choose your opening cards with guided tips.</small>
+            </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
-            <p className="custom-table-label">Custom table</p>
+            <p className="custom-table-label">Custom table · without tips</p>
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
-            <button className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
-            <small>Choose your starting cards yourself with guided tips.</small>
             </div>
             <details className="drill-picker"><summary>Practice a special move</summary>
               <label>Special move drill <select value={drillChoice} onChange={e=>setDrillChoice(e.target.value as DrillId)}>
@@ -983,7 +1024,15 @@ export default function GameTable() {
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card">
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
-            <label>Your name <input maxLength={24} value={name} onChange={e => setName(e.target.value)} /></label>
+            {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
+            <label>Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} /></label>
+            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
+              <div className="lobby-join-label">Have a room code?</div>
+              <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
+                <button type="submit" disabled={busy || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
+            </form>
+            <div className="lobby-create-heading">Or create a new room</div>
             <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
               {[1, 2, 3, 4, 5].map(n => <option key={n}>{n}</option>)}
             </select></label><label>Bots <select value={onlineBots} onChange={e => setOnlineBots(Number(e.target.value))}>
@@ -992,14 +1041,12 @@ export default function GameTable() {
             <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
             <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
-            <div className="lobby-join-label">Already have an invite?</div><div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-letter room code"
-              value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
-              <button disabled={busy || joinCode.length !== 8 || !name.trim()} onClick={() => void joinOnlineRoom()}>Join</button></div>
+
           </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>
-      {notice && <div className="alert" role="status">{notice}</div>}
+      {notice && offlineNetwork && !inviteEntry && <div className="alert" role="status">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
           onClick={event => event.stopPropagation()}>
@@ -1044,7 +1091,7 @@ export default function GameTable() {
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
 
   const actionDock = (<ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
-          undoAvailable={undoAvailable} undo={undo} onRematch={() => setConfirmRestart(true)} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
+          undoAvailable={undoAvailable} undo={undo} onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
@@ -1063,7 +1110,7 @@ export default function GameTable() {
           {room && !g.publicMatch && <button className={"room-code " + (copiedInvite ? "is-copied" : "")}
             onClick={() => void copyInvite()}
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
-            ROOM {room.code} <span aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
+            <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
           {room&&!g.publicMatch&&nativeShareAvailable&&<button className="exit-button" onClick={()=>void shareInvite()} aria-label="Share room invitation">Share invite</button>}
           {mode === "online" && <span className={`connection-chip ${connected ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
@@ -1105,8 +1152,8 @@ export default function GameTable() {
           <strong>FINAL DUEL</strong><span>Every pickup burns the visible top card first.</span>
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
-          canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard}
-          playCardDirect={playCardDirect} onClear={() => {setSelection([]);setNeedsTarget(false);}}
+          canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
+          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />

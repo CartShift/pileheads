@@ -297,3 +297,10 @@
 .arena-v2 .arena-round-actions .button-group button{min-height:44px}
 .arena-v2 .arena-round-actions .button-group .primary-button{font-weight:900}
 .arena-v2 .arena-action-lip .selection-note span{overflow-wrap:anywhere}
+
+/* Let a player see the current action immediately after keyboard navigation. */
+.arena-v2 .hand-tool:focus-visible,.arena-v2 .control-panel button:focus-visible{outline:3px solid #f6c32c;outline-offset:2px}
+
+/* Keep invite-copy confirmation visible on narrow game headers. */
+.arena-v2 .room-code .invite-code{display:inline}
+@media(max-width:720px){.arena-v2 .room-code .invite-feedback{display:none}.arena-v2 .room-code.is-copied .invite-code{display:none}.arena-v2 .room-code.is-copied .invite-feedback{display:inline}}

@@ -26,3 +26,30 @@ Preserve the accepted Pile City stage, artwork, layout and scene motion. The rej
 
 ## Browser acceptance correction
 The full build/core passed, but run 46320989402 stopped at the homepage masthead ink assertion: the unified shell changed the inherited link color from the established title-screen ink. Restore the explicit approved ink in the shared rule and retain the exact browser assertion with diagnostics. Re-run acceptance; this is not visual sign-off.
+
+## Player journey refinement
+- Separate the intentional two-player guided setup from custom uncoached player counts. Keep instant guided play as the primary action and retain special move drills.
+- Put saved-round replacement information before the destructive new-round action; preserve the resume and drill behavior.
+- Put joining a room before room creation settings; use a named native form so keyboard Enter submits a complete room code. Keep one shared nickname and existing room mutation guards.
+- Present replay before optional result sharing; do not change tournament readiness, undo, or game rules.
+- Align limited matchmaking copy with the public navigation acceptance test. Extend the existing public launch scenario; no new workflow.
+- Remaining acceptance: integrated typecheck/build, browser scenarios at 320/390/768/1440, keyboard and touch checks, and actual player timing. This is a focused usability increment, not a visual redesign or a completed live UX audit.
+
+## Cross-journey follow-up
+- Main-content skip links for lobby, matchmaking and Player HQ. Keep the approved masthead and all route labels; no navigation redesign.
+- Direct drag previews the exact group of IDs that the existing legal-move lookup commits, including a complete final-hand bridge. The visual clone is pointer-inert, with no change to legality, matchmaking, or engine rules. Expanded hands retain their existing scroll/tap behavior. Physical multi-card gesture testing remains necessary.
+- A completed local game or practice drill replays immediately; online rematch confirmation and tournament readiness remain unchanged. Preserve winner-first and original seat count behavior.
+- Closing a dialog with Escape no longer clears card selection; focus trap includes native disclosure controls. Suppress repeated keyboard activation of pile and opponent targets.
+- Separate the matchmaking countdown from live-region announcements; promote the playable fallback only when matchmaking is unavailable or restricted. Add contextual multi-selection guidance and accessible sort-state descriptions.
+- Extend existing browser tests, including local one-tap replay, keyboard skip and single-card drag preview. Full visual audit, accessibility review, real multi-card pointer testing and production verification remain required. No runtime tests were executed in the editing session.
+
+## Edge-case and feedback pass
+- Use selected IDs unchanged for a drag, and only expand an unselected face-up bridge. Dragging a selected final-hand card no longer duplicates its ID. Preview and actual submission share the same selection logic; the engine's exact legal-group validation remains authoritative.
+- Existing deterministic final-hand bridge browser fixture now exercises actual captured-pointer dragging, the two-card preview and resulting move rather than only the Play cards button. This test is added, not yet observed passing.
+- Make copy-invite success visible in compact mobile headers, then restore the room code. Keep the existing clipboard and native-share behavior. Place room connection notices within the relevant lobby card rather than below the footer.
+- Account and guest play actions still enter the lobby if browser preference storage is blocked; nickname can be entered directly. No sign-in, progression, privacy or storage policy changes.
+
+## Touch selection consolidation
+PR #270 introduced horizontal sweep and group lift; its full acceptance failed in the spread-hand sweep scenario. Consolidate the gesture with the previously passing #273 group preview rather than adding a second competing implementation. Matching cards receive a transient visual preview without changing geometry during pointer capture; release commits the selection once and a cancelled sweep does not change it. Vertical movement in the compact layout lifts the selected group; expanded mode keeps native vertical scrolling. Gesture lifecycle is bounded to the current move/turn/phase/layout. Add CDP touch regression assertions for visible endpoints, preview, committed selection and cancelled lift. This combined candidate requires its own CI and physical touch review.
+
+- Combined acceptance run 46325953573 passed fast/security but stopped at the 360×740 first-play viewport: the longer coach copy pushed the action dock below the screen. Shorten the first-move tip, retain swipe guidance, and preserve the existing viewport assertion. The actual touch sweep scenario was not reached in this run.
