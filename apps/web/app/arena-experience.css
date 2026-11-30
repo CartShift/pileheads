@@ -304,3 +304,15 @@
 /* Keep invite-copy confirmation visible on narrow game headers. */
 .arena-v2 .room-code .invite-code{display:inline}
 @media(max-width:720px){.arena-v2 .room-code .invite-feedback{display:none}.arena-v2 .room-code.is-copied .invite-code{display:none}.arena-v2 .room-code.is-copied .invite-feedback{display:inline}}
+
+/* Human seat readiness is derived from the committed room snapshot. */
+.arena-v2 .opponent-seat[data-setup-state="empty"]{opacity:.72}
+.arena-v2 .opponent-seat[data-setup-state="empty"] .avatar{background-image:none;color:#33251b;border-style:dashed}
+.arena-v2 .opponent-seat[data-setup-state="empty"] :is(.opponent-card-stack,.opponent-up){visibility:hidden}
+.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading>div{background:#285b40}
+.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading small{color:#d8f6cd}
+.arena-v2 .lobby-invite-action{border-color:#f6c32c;color:#ffe4a0;min-height:44px}
+.arena-v2 .player-zones:has(.playing-card[data-drag-count]:not([data-drag-count="1"])) .playing-card.is-selected{opacity:.32}
+.arena-v2 .control-panel button:not(:disabled):active{filter:brightness(.93)}
+@media(prefers-reduced-motion:no-preference){.arena-v2 .control-panel button:not(:disabled):active{transform:translateY(1px)}}
+@media(forced-colors:active){.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading>div{background:Canvas}.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading small{color:CanvasText}}

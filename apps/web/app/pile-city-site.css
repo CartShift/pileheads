@@ -324,3 +324,13 @@
 @media(max-width:360px){.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row{flex-wrap:wrap}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row input{flex-basis:100%}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row button{width:100%}}
 
 .stack-lobby .mode-card .lobby-inline-notice{margin:8px 0 12px;padding:10px 12px;background:#fff2d6;color:#74291f;border:1px solid #a52e24;border-radius:8px;overflow-wrap:anywhere;line-height:1.45}
+
+/* Direct mode navigation without replacing the accepted Pile City art. */
+.stack-lobby .lobby-mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 14px}
+.stack-lobby .lobby-mode-switch a{display:flex;flex-direction:column;justify-content:center;min-height:58px;padding:8px 10px;border:2px solid #342b20;border-radius:8px;background:#f8e9c4;color:#292b20;box-shadow:0 3px #342b20;text-decoration:none;text-align:center;line-height:1.25}
+.stack-lobby .lobby-mode-switch strong{font-size:15px}.stack-lobby .lobby-mode-switch small{font-size:11px}
+.stack-lobby .lobby-mode-switch a:first-child{background:#ffcf53}.stack-lobby .lobby-mode-switch a:focus-visible{outline:3px solid #fff4d7;outline-offset:3px}
+.stack-lobby :is(#solo-table,#private-table,#online-table){scroll-margin-top:16px}
+.stack-lobby :is(#solo-table,#private-table,#online-table):target{outline:3px solid #f6c32c;outline-offset:3px}
+.stack-lobby .mode-card .lobby-table-summary{font-size:13px;font-weight:750;margin:4px 0 12px;color:#3b4b40}
+@media(max-width:360px){.stack-lobby .lobby-mode-switch a{padding:7px 3px}}

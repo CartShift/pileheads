@@ -5,7 +5,7 @@ import type { Room, RoomGame, Reaction } from "../lib/room";
 import { ACTION_DESCRIPTIONS, cardLabel } from "./card-view";
 const {actionHint} = require("../lib/coach-core.cjs") as {actionHint:(g:RoomGame,context:{active:boolean;stage:"hand"|"up"|"down"|"out";selectedCount:number;canPlay:boolean;busy:boolean})=>string};
 
-export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, selectedAction, active, stage, reactionsOpen, onToggleReactions, reactionSymbols, sendReaction, canTake, canPlay, onAutoArrange, onStart, onReady}: {
+export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, selectedAction, active, stage, reactionsOpen, onToggleReactions, reactionSymbols, sendReaction, canTake, canPlay, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
   g: RoomGame; mode: "home" | "local" | "online"; room: Room | null; ready: boolean; allReady: boolean;
   joined: boolean; busy: boolean; undoAvailable: boolean; undo: () => void; onRematch: () => void; onCancelRematch:()=>void; resultShare?: ReactNode;
   me: number; nameForSeat: (seat: number) => string; playMove: (move: Move) => void;
@@ -14,8 +14,13 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
   selectedAction?: string; active: boolean; stage: "hand" | "up" | "down" | "out"; reactionsOpen: boolean; onToggleReactions: () => void;
   reactionSymbols: Record<Reaction["kind"], string>; sendReaction: (kind: Reaction["kind"]) => void | Promise<void>;
   canTake: boolean; canPlay: boolean; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
+  onInvite?:()=>void; inviteCopied?:boolean;
 }) {
   const hint = actionHint(g,{active,stage,selectedCount:selectedCards.length,canPlay,busy});
+  const requiredHumans=g.players.length-g.botSeats.length;
+  const joinedHumans=room?.members.length??0;
+  const readyHumans=room?.members.filter(member=>g.setupReady[member.seat]).length??0;
+  const missingHumans=Math.max(0,requiredHumans-joinedHumans);
   const announcement = g.phase === "setup" ? (ready ? "Ready. Waiting for the round to start." : "Choose three face-up cards.") :
     g.phase === "over" ? `Round complete. ${nameForSeat(g.finishedOrder[0] ?? -1)} finished first.` :
     g.pendingCounter ? (g.pendingCounter.seat === me ? `Counter DUMP available. Return ${g.pendingCounter.count} cards or keep them.` : `Waiting for ${nameForSeat(g.pendingCounter.seat)} to resolve DUMP.`) :
@@ -25,15 +30,16 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
   return <div className="control-panel" aria-label="Game actions" data-action-phase={g.phase} data-action-context={g.pendingCounter?"counter":g.pendingDump||needsTarget?"target":selectedCards.length?"selected":active?"turn":"waiting"}>
         <span className="tabletop-announcement" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
         {g.phase === "setup" ? (
-          <div className="setup-controls">
-            <div><strong>{mode === "online" ? `${room?.members.length || 0} joined · ${g.players.length - g.botSeats.length} humans required` : "Set up your cards"}</strong>
-              <p>{mode === "online" && !joined ? "Invite the remaining players." : ready ?
+          <div className="setup-controls" data-setup-state={mode==="online"?!joined?"waiting":allReady?"ready":"arranging":"local"}>
+            <div><strong>{mode === "online" ? !joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready` : "Set up your cards"}</strong>
+              <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. You can arrange cards while waiting.` : ready ?
                 allReady ? room?.host ? "Everyone is ready." : "Waiting for the host." : "Waiting for other players." :
                 "Choose the three cards to leave face-up."}</p></div>
             {mode === "local" ? <div className="button-group">
               <button className="secondary-button" onClick={onAutoArrange}>Auto arrange</button>
               <button className="primary-button" onClick={onStart}>Start round</button></div> :
               <div className="button-group">
+                {!joined&&onInvite&&<button type="button" className="secondary-button lobby-invite-action" onClick={onInvite}>{inviteCopied?"Invite copied":"Invite friends"}</button>}
                 <button className="secondary-button" disabled={busy}
                   onClick={onReady}>{ready ? "Change cards" : "I'm ready"}</button>
                 {room?.host && <button className="primary-button" disabled={busy || !allReady || !joined}
