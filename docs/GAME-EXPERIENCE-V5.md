@@ -29,11 +29,11 @@ The product goal is an authored commercial game experience in a browser.
 | GE5-01 | P0 | Current visual baseline: title, modes, table, special moves, results; review 390px and desktop; compare to canonical Pile City | Source inventory done; current screenshots pending |
 | GE5-02 | P0 | Presentation ownership: scene, stage layers, committed event theater, card interactions, audio | Existing systems identified; stage light and entry cue added |
 | GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | First pile/card-control material slice |
-| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Lobby mode selector implemented; remaining scenes pending |
+| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Lobby mode selector and outcome hero implemented; remaining scenes pending |
 | GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | Arena composition and pile-depth slice |
 | GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing gestures kept; frame-coalesced drag preview implemented; remaining choreography pending |
-| GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Decorative entry lighting integrated; further cuts pending |
-| GE5-08 | P1 | Existing audio inventory, mix and contextual effects; optional supported haptics | Pending |
+| GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Decorative entry lighting and public camera panel cuts implemented |
+| GE5-08 | P1 | Existing audio inventory, mix and contextual effects; optional supported haptics | Selection/committed cue mix improved; listening acceptance pending |
 | GE5-09 | P0 | Device, visual, usability and performance acceptance | Pending |
 
 ## First implementation slice
@@ -87,3 +87,19 @@ deployment evidence.
 - Update existing browser scenarios to select the relevant mode explicitly
   and check visible/current mode state. No extra CI workflow.
 - Source-level changes only; visual/device/build acceptance still outstanding.
+
+## Third implementation slice
+
+- Compose the existing outcome illustration, headline and copy as one comic
+  outcome plate; keep replay immediately after it and make the player's actual
+  finishing position distinct. No change to outcome, scoring, rewards or replay.
+- Add a directional comic-panel reveal to native public camera/return cuts,
+  with the existing fade/scale fallback where clip-path is unavailable. No
+  change to route commit, snapshot budget or live-game exclusions.
+- Quiet card-selection sounds use their own single bounded voice instead of
+  cutting off an already-committed move or result cue. Muting, visibility
+  changes and new committed cues stop both buses. Existing branded sounds,
+  opt-in and haptic policies are preserved.
+- Existing scene-motion regression now requires the decorative table-light
+  cue. Audio listening, visual review and physical frame measurements remain
+  required; no audio/visual acceptance claim from source alone.

@@ -102,6 +102,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     await page.locator(".game-table-shell").waitFor();
     if (!reduced) {
       await expectMotion(page, "table-reveal");
+      await expectMotion(page, "table-light");
       assert.ok(await page.evaluate(() => window.__sceneTargets.every(target => !target.interactiveBoard)), "scene director must never animate the interactive tabletop or cards");
     }
     const hand = page.locator(".player-hand .card-hit");

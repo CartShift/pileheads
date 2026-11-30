@@ -1245,10 +1245,12 @@ export default function GameTable() {
           <div className="arena-action-lip">{actionDock}</div>:actionDock)}
         {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
+          <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
+          </div>
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
             {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
           </section>

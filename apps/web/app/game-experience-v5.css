@@ -131,3 +131,41 @@
   .ge5-lobby [data-mode="friends"] .ge5-mode-emblem::after{background:Canvas}
   .ge5-lobby [data-mode="friends"][aria-current="true"] .ge5-mode-emblem::after{background:Highlight}
 }
+
+/* Outcome scenes: the illustration and headline form one printed reward
+   plate, followed immediately by the real continuation controls. */
+.arena-v2 .results-overlay .ge5-result-hero{
+  position:relative;isolation:isolate;padding:4px 2px 6px;--result-ray:#e4b85c50;
+}
+.arena-v2 .results-overlay[data-outcome="loss"] .ge5-result-hero{--result-ray:#b93d312e}
+.arena-v2 .results-overlay[data-outcome="escaped"] .ge5-result-hero{--result-ray:#287c6830}
+.arena-v2 .ge5-result-hero::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 6deg at 50% 45%,var(--result-ray) 0deg 7deg,transparent 7deg 22deg);
+  mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);
+}
+.arena-v2 .ge5-result-hero .universe-round-result{
+  filter:drop-shadow(2px 3px #5b372b55);
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{
+  margin-block:8px 6px;letter-spacing:-.01em;
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero p{
+  margin:4px auto;max-width:34ch;font-size:14px;line-height:1.45;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){
+  border-color:#245e55;background:#d9e8cb;box-shadow:inset 3px 0 #24695e;
+}
+.arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{
+  background:#ebc35e;color:#36291c;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"] strong{font-weight:900}
+@media(max-width:600px){
+  .arena-v2.game-table-shell .results-overlay .ge5-result-hero p{font-size:13px}
+}
+@media(forced-colors:active){
+  .arena-v2 .ge5-result-hero::before{display:none}
+  .arena-v2 .ge5-result-hero .universe-round-result{filter:none}
+  .arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){background:Canvas;border:2px solid Highlight;box-shadow:none;color:CanvasText}
+  .arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{background:Canvas;color:CanvasText}
+}

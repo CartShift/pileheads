@@ -9,9 +9,15 @@ let volume = .7;
 let generation = 0;
 let activeAudio: HTMLAudioElement | null = null;
 let activeBus: GainNode | null = null;
+let selectionBus: GainNode | null = null;
+
+function stopSelection() {
+  if(selectionBus){selectionBus.disconnect();selectionBus=null;}
+}
 
 export function stopSound() {
   generation++;
+  stopSelection();
   if (activeAudio) { activeAudio.pause(); activeAudio = null; }
   if (activeBus) { activeBus.disconnect(); activeBus = null; }
 }
@@ -19,6 +25,7 @@ export function setSoundVolume(percent: number) {
   volume = Math.max(0, Math.min(1, percent / 100));
   if (activeAudio) activeAudio.volume = .65 * volume;
   if (activeBus) activeBus.gain.value = volume;
+  if (selectionBus) selectionBus.gain.value = .55 * volume;
   if (volume === 0) stopSound();
 }
 export function unlockSound() { context(); }
@@ -76,8 +83,24 @@ function playBranded(effect: SoundEffect, ticket: number): boolean {
     return true;
   } catch { failedCues.add(name); return false; }
 }
+function playSelection() {
+  // A quiet physical card tap must not cancel a committed BURN/SNAP/result
+  // cue. Keep at most one selection voice; new committed cues clear it.
+  stopSelection();
+  const ctx=context();
+  if(!ctx||ctx.state!=="running")return;
+  const bus=ctx.createGain();
+  bus.gain.value=.55*volume;
+  bus.connect(ctx.destination);
+  selectionBus=bus;
+  const start=ctx.currentTime+.004;
+  tone(ctx,bus,320,start,.055,.014,155,"triangle");
+  tone(ctx,bus,690,start+.006,.026,.004,330,"sine");
+  window.setTimeout(()=>{if(selectionBus===bus)stopSelection();},120);
+}
 export function playSound(effect: SoundEffect) {
   if (typeof document === "undefined" || document.visibilityState === "hidden" || volume === 0) return;
+  if(effect==="select"){playSelection();return;}
   stopSound();
   const ticket = generation;
   if (!playBranded(effect, ticket)) synthesize(effect);
