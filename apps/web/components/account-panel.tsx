@@ -48,8 +48,9 @@ export default function AccountPanel(){
  },[]);
  function play(){
   if(!data?.profile)return;
-  try{localStorage.setItem("stack-next-display-name",data.profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined");router.push("/play");}
-  catch{setError("This browser could not save your game settings.")}
+  try{localStorage.setItem("stack-next-display-name",data.profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined");}
+  catch{/* Storage is optional; the lobby accepts a nickname directly. */}
+  router.push("/play");
  }
 
  return <section className="hq-account" aria-label="Persistent account">

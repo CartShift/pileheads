@@ -49,11 +49,11 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-profile-postgres.cjs
-      - name: Run private club SQL in disposable PostgreSQL
-        env:
-          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
-        run: node tests/player-clubs-postgres.cjs
       - name: Verify expiry-only player data maintenance in isolated database
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-retention-postgres.cjs
+      - name: Run private club SQL in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/player-clubs-postgres.cjs

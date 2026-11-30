@@ -15,20 +15,25 @@ export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false }: {
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean;
+  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string;
 }) {
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
     : -1;
-  const gesture = useRef<{id:number; x:number; y:number; moved:boolean; target:HTMLButtonElement} | null>(null);
+  const gesture = useRef<{id:number; x:number; y:number; moved:boolean; target:HTMLButtonElement;
+    mode:"pending"|"sweep"|"lift"|"ignore"; lastX:number; lastY:number; visited:Map<number,HTMLElement>; cards:Card[]; zone:Element|null; key?:string} | null>(null);
   const blockClick = useRef(false);
-  const [floating, setFloating] = useState<{x: number; y: number; touch: boolean} | null>(null);
+  const [floating, setFloating] = useState<{x: number; y: number; touch: boolean; cards:Card[]} | null>(null);
+  function clearSweep(start:NonNullable<typeof gesture.current>) {
+    start.visited.forEach(el=>el.removeAttribute("data-sweep-preview"));
+  }
   function cancelGesture() {
     const start=gesture.current;
     if(!start)return;
     gesture.current=null;
+    clearSweep(start);
     setFloating(null);
     if(start.moved)blockClick.current=true;
     try {
@@ -37,10 +42,11 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   }
   useEffect(()=>{
     // A turn change, disabled card or hidden page must settle an active drag.
-    if(!onDrop||disabled)cancelGesture();
-  },[!!onDrop,disabled]);
+    if((!onDrop&&!onSwipeSelect)||disabled)cancelGesture();
+  },[!!onDrop,!!onSwipeSelect,disabled]);
+  useEffect(()=>{cancelGesture();},[gestureKey]);
   useEffect(()=>{
-    if(!onDrop||disabled)return;
+    if((!onDrop&&!onSwipeSelect)||disabled)return;
     const hidden=()=>{if(document.visibilityState==="hidden")cancelGesture();};
     window.addEventListener("blur",cancelGesture);
     document.addEventListener("visibilitychange",hidden);
@@ -48,12 +54,14 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       window.removeEventListener("blur",cancelGesture);
       document.removeEventListener("visibilitychange",hidden);
     };
-  },[!!onDrop,disabled]);
+  },[!!onDrop,!!onSwipeSelect,disabled]);
   function pointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
     if (disabled || e.button !== 0 || !e.isPrimary || gesture.current) return;
     blockClick.current = false;
-    if (!onDrop) return;
-    gesture.current = { id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,target:e.currentTarget };
+    if (!onDrop && !(onSwipeSelect&&e.pointerType==="touch")) return;
+    gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,target:e.currentTarget,
+      mode:"pending",lastX:e.clientX,lastY:e.clientY,visited:new Map(),cards:dragCards?.length?dragCards:card?[card]:[],
+      zone:e.currentTarget.closest(".player-hand, .faceup-row"),key:gestureKey};
     try { e.currentTarget.setPointerCapture(e.pointerId); }
     catch { gesture.current=null; }
   }
@@ -62,27 +70,55 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     if (!start || start.id!==e.pointerId) return;
     if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) <
         (e.pointerType === "touch" ? 12 : 8)) return;
-    start.moved = true;
-    setFloating({ x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" });
+    if(start.key!==gestureKey){cancelGesture();return;}
+    if(start.mode==="pending"){
+      const dx=e.clientX-start.x,dy=e.clientY-start.y,bounds=start.zone?.getBoundingClientRect();
+      const within=!!bounds&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom;
+      start.mode=e.pointerType==="touch"&&onSwipeSelect&&within&&Math.abs(dx)>Math.abs(dy)*1.25?"sweep":onDrop?"lift":"ignore";
+      start.moved=true;
+    }
+    if(start.mode==="sweep"){
+      // Preview matching cards without changing layout while hit-testing the
+      // captured path. Commit the group once, on release; cancellation is inert.
+      const face=card?.kind==="number"?`n:${card.rank}`:`a:${card?.action}`;
+      const visit=(el:HTMLElement|null)=>{
+        if(!el||!start.zone?.contains(el)||el.dataset.cardFace!==face)return;
+        const id=Number(el.dataset.cardId);
+        if(!Number.isInteger(id)||start.visited.has(id))return;
+        start.visited.set(id,el);el.setAttribute("data-sweep-preview","true");
+      };
+      visit(start.target.closest<HTMLElement>(".playing-card[data-card-id]"));
+      const dx=e.clientX-start.lastX,dy=e.clientY-start.lastY;
+      const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/5));
+      for(let i=1;i<=steps;i++)visit(document.elementFromPoint(start.lastX+dx*i/steps,start.lastY+dy*i/steps)?.closest<HTMLElement>(".playing-card.is-interactive[data-card-id]")??null);
+      start.lastX=e.clientX;start.lastY=e.clientY;
+      return;
+    }
+    if(start.mode==="lift")setFloating({x:e.clientX,y:e.clientY,touch:e.pointerType==="touch",cards:start.cards});
   }
   function pointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
     const start = gesture.current;
     if (!start || start.id!==e.pointerId) return;
-    gesture.current = null; setFloating(null);
+    gesture.current = null; setFloating(null);clearSweep(start);
     if (!start.moved) return;
-    // Suppress only the click generated by the captured drag.
+    // Touch-generated clicks can arrive after a timer. The next pointerdown
+    // resets suppression; keyboard activation is unaffected.
     blockClick.current = true;
-    window.setTimeout(() => { blockClick.current = false; }, 0);
-    if (document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop-target="pile"]'))
-      onDrop?.();
+    if(start.key!==gestureKey)return;
+    if(start.mode==="sweep"&&start.visited.size)onSwipeSelect?.([...start.visited.keys()]);
+    if(start.mode==="lift"&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-target="pile"]'))onDrop?.();
   }
-  const faceStyle: CSSProperties = index >= 0 ? {
-    backgroundPosition: `${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 100 / 3}%`
-  } : {};
+  function artStyle(artIndex: number): CSSProperties {
+    return artIndex >= 0 ? {backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%`} : {};
+  }
+  const faceStyle = artStyle(index);
+  const group = floating && floating.cards.length > 1 ? floating.cards : null;
   return (
     <div
       className={`playing-card theme-${theme} ${hidden ? "is-back" : ""} ${selected ? "is-selected" : ""} ${floating ? "is-dragging" : ""} ${small ? "is-small" : ""} ${onClick && !disabled ? "is-interactive" : ""}`}
       data-card-id={card?.id}
+      data-card-face={card&&!hidden?(card.kind==="number"?`n:${card.rank}`:`a:${card.action}`):undefined}
+      data-drag-count={floating ? group?.length ?? 1 : undefined}
       data-availability={hidden ? "neutral" : availability}
       data-extends-selection={!hidden && extendsSelection ? "true" : undefined}
       style={offsetX ? {left: offsetX} : undefined}>
@@ -110,9 +146,16 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
           }} />
       ) : null}
       {floating && createPortal(
-        <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "")}
-          style={{left:floating.x,top:floating.y}} aria-hidden="true">
-          <div className="card-art" style={faceStyle} />
+        <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "") + (group ? " is-group" : "")}
+          style={{left:floating.x,top:floating.y}} aria-hidden="true" data-card-count={group?.length ?? 1}>
+          {group ? group.map((member,i) => {
+            const offset = i - (group.length - 1) / 2;
+            const spacing = Math.min(20, 72 / Math.max(1,group.length - 1));
+            const artIndex = member.kind === "number" ? (member.rank || 1) - 1 : 10 + ACTIONS.indexOf(member.action || "");
+            return <div key={member.id} className="drag-group-card" style={{transform:`translateX(${offset * spacing}px) rotate(${offset * 4}deg)`}}>
+              <div className="card-art" style={artStyle(artIndex)} />
+            </div>;
+          }) : <div className="card-art" style={faceStyle} />}
         </div>, document.body)}
     </div>
   );

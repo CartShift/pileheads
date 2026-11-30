@@ -11,7 +11,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
     data-seat={seat} role={targetable ? "button" : undefined} tabIndex={targetable ? 0 : undefined}
     onClick={targetable ? onTarget : undefined}
     onKeyDown={targetable ? event => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onTarget?.(); }
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if(!event.repeat)onTarget?.(); }
     } : undefined}
     aria-label={targetable ? `Send the pile to ${name}` : `${name}: ${handCount} in hand, ${up.length} face-up, ${downCount} face-down`}>
     <div className="seat-heading">

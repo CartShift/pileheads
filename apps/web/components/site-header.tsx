@@ -19,9 +19,10 @@ export function BrandLink({current=false,compact=false,offline=false}: {current?
 }
 
 /** Shared public/lobby navigation. Active rounds retain their compact game header. */
-export default function SiteHeader({current,offline=false,titleScreen=false}: {current?: SiteRoute;offline?:boolean;titleScreen?:boolean}) {
+export default function SiteHeader({current,offline=false,titleScreen=false,skipTo}: {current?: SiteRoute;offline?:boolean;titleScreen?:boolean;skipTo?:string}) {
   return (
     <header className="pileheads-masthead" data-title-screen={titleScreen ? "" : undefined}>
+      {skipTo && <a className="stack-skip-link" href={"#"+skipTo}>Skip to main content</a>}
       <nav className="stack-site-nav" aria-label="Main navigation">
         <BrandLink current={current==="/"} offline={offline}/>
         {offline?<span>Offline table</span>:<div className="stack-site-links">

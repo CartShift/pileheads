@@ -7,8 +7,8 @@ import "./player-hq.css";
 export const metadata = routeMetadata("/profile");
 export default function ProfilePage(){
  return <main className="game-shell stack-lobby player-hq">
-  <SiteHeader current="/profile"/>
-  <div className="hq-content">
+  <SiteHeader current="/profile" skipTo="player-hq-content"/>
+  <div className="hq-content" id="player-hq-content" tabIndex={-1}>
    <div className="hq-kicker"><span>THE PLAYER CLUB / 01</span><Link href="/play">Back to the table →</Link></div>
    <h1 className="hq-title">Player <em>HQ.</em></h1>
    <AccountPanel/>

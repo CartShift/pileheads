@@ -309,3 +309,18 @@
 /* Public guides share the same semantic keyboard entry and route choreography. */
 .public-skip-link{position:absolute;left:12px;top:8px;z-index:100;padding:10px 14px;background:#fff0d0;color:#28231b;border:2px solid currentColor;transform:translateY(-200%)}
 .public-skip-link:focus{transform:none;outline:3px solid #12645c;outline-offset:2px}
+
+/* Player journey: distinguish instant play, guided setup and custom tables. */
+.stack-lobby [data-lobby-entry="choose"] .lobby-save-warning{margin:8px 0 12px;color:#74291f;border-left:3px solid #a52e24;padding:6px 10px;font-size:13px;line-height:1.45}
+.stack-lobby [data-lobby-entry="choose"] .lobby-guided-table{display:grid;gap:4px;margin-top:12px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-guided-table .learn-button{min-height:44px;margin:0}
+.stack-lobby [data-lobby-entry="choose"] .lobby-guided-table small{line-height:1.45}
+.stack-lobby [data-lobby-entry="choose"] .lobby-join-form{border-top:1px solid #bca16f;padding-top:12px;margin-top:14px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row{margin-top:8px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row input{min-width:0;min-height:44px}
+.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row button{min-height:44px;white-space:nowrap}
+.stack-lobby [data-lobby-entry="choose"] .lobby-create-heading{border-top:1px solid #bca16f;padding-top:14px;margin-top:18px;font-size:13px;font-weight:800}
+.stack-lobby [data-lobby-entry="choose"] .lobby-join-form :is(input,button):focus-visible{outline:3px solid #12645c;outline-offset:3px}
+@media(max-width:360px){.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row{flex-wrap:wrap}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row input{flex-basis:100%}.stack-lobby [data-lobby-entry="choose"] .lobby-join-form .join-row button{width:100%}}
+
+.stack-lobby .mode-card .lobby-inline-notice{margin:8px 0 12px;padding:10px 12px;background:#fff2d6;color:#74291f;border:1px solid #a52e24;border-radius:8px;overflow-wrap:anywhere;line-height:1.45}

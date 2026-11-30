@@ -11,7 +11,7 @@ function psql(sql,asRole=false){return new Promise((resolve,reject)=>{
 const q=v=>v===null?'NULL':"'"+String(v).replaceAll("'","''")+"'";
 async function main(){
  // Earlier profile acceptance creates accounts in this disposable database.
- await psql('CREATE ROLE '+role+' NOLOGIN; CREATE ROLE pileheads_runtime_access NOLOGIN; GRANT USAGE ON SCHEMA public TO '+role+';');
+ await psql('CREATE ROLE '+role+' NOLOGIN; GRANT USAGE ON SCHEMA public TO '+role+';');
  await psql(fs.readFileSync('db/product-runtime-settings.sql','utf8'));
  await psql('CREATE TABLE public.pileheads_match_blocks(account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,blocked_account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,PRIMARY KEY(account_id,blocked_account_id));');
  await psql(fs.readFileSync('db/player-clubs-v1.sql','utf8'));
