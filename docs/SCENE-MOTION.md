@@ -79,3 +79,42 @@ focus restoration and network state are unchanged.
 
 The browser acceptance also checks seven unique animation names, the existing
 pause control, offscreen suspension, resumption, and reduced preferences.
+
+
+## Camera choreography (v4)
+
+The dominant visual language is now a camera push towards the game, not a
+full-screen comic wipe. Public route intent selects camera (play/quick play),
+return (home), deck (deck/shop), paper (rules/strategy), profile, or chapter.
+The native root plate holds the outgoing shot behind the incoming shot to
+avoid a blank frame; the official brand and decorative city/lobby artwork
+have independent snapshot groups. Mobile timings are shorter. No artificial
+loading overlay or new imagery is introduced.
+
+The same direction drives a committed-route fallback: illustrated environment,
+characters, lobby card fan, public deck illustrations and rules artwork settle
+independently. The existing ambient characters keep their own animation rhythm.
+The live tabletop and card hitboxes are never translated or faded by the scene
+director. Only the decorative felt and engraved rim receive a table entrance;
+existing deal, move and result choreographers still own gameplay animation.
+Dialogs receive a short opacity-only entrance, and pointer/keyboard/wheel input
+cancels committed scene motion. The existing OS/game reduced-motion preferences
+remain authoritative.
+
+Primary public links use selective Next prefetch and ordinary Link semantics.
+Native snapshots remain bounded to a 220 ms route commit budget; private
+invites, active tables, and unsupported browsers use normal navigation. Global
+cross-document opt-in was removed because it also covered private and active
+game pages. Selected public anchors now use SceneLink, without intercepting
+hashes, downloads or external links. Browser history continues to use committed
+route fallback rather than interception.
+
+Acceptance: run the existing focused browser command; optionally set
+`PILEHEADS_MOTION_VIDEO=1` to collect videos in artifacts/next/scene-video.
+The regression test records native shot intent, verifies the fallback art
+entrance and checks that scene WAAPI never targets the interactive board.
+Review actual mobile and desktop recordings before claiming visual acceptance;
+this revision does not claim a browser performance measurement.
+
+References: https://developer.chrome.com/docs/web-platform/view-transitions/same-document
+and https://developer.apple.com/design/human-interface-guidelines/motion.
