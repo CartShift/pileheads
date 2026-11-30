@@ -1162,10 +1162,10 @@ async function specialMoveDrillsScenario(browser) {
         "practice drills never overwrite saved games");
     }
     await page.getByText("Practice a special move",{exact:true}).click();
-    await page.getByText("3 / 3 mastered",{exact:true}).waitFor();
+    await page.getByText("3 / 9 mastered",{exact:true}).waitFor();
     await page.reload({waitUntil:"domcontentloaded"});
     await page.getByText("Practice a special move",{exact:true}).click();
-    await page.getByText("3 / 3 mastered",{exact:true}).waitFor();
+    await page.getByText("3 / 9 mastered",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-drill"),null);
     assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),original);

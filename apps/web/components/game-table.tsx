@@ -57,7 +57,7 @@ const Coach = require("../lib/coach-core.cjs") as {
     canPlay:boolean;needsTarget:boolean;selectedAction?:string}) => {id:string;text:string}|null;
   roundOutcome: (game: RoomGame, me:number) => {kind:string;title:string;description:string}|null;
 };
-type DrillId = "snap" | "slam" | "counter";
+type DrillId = "snap" | "slam" | "counter" | "reset" | "ghost" | "under" | "skip" | "burn" | "dump";
 const Academy=require("../lib/academy-core.cjs") as {KEY:string;normalize:(value:unknown)=>DrillId[];decode:(raw:string|null)=>DrillId[];encode:(ids:DrillId[])=>string;achieved:(id:DrillId,startMove:number,events:Game["events"])=>boolean};
 const Drills = require("../lib/practice-drills.cjs") as {
   DRILLS: {id:DrillId;label:string;description:string}[];

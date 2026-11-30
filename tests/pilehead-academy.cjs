@@ -13,3 +13,9 @@ for(const [id,type] of [["snap","followup"],["slam","slam"],["counter","counter-
 assert.equal(A.achieved("counter",1,[{type:"counter-pass",seat:0,move:2}]),false);
 assert.equal(A.achieved("bogus",0,[{type:"slam",seat:0,move:1}]),false);
 console.log("PASS academy: versioned local mastery and verified learner actions");
+
+for(const action of ["reset","ghost","under","skip","burn","dump"]){
+ assert.equal(A.achieved(action,2,[{type:"play",action,seat:0,move:3}]),true);
+ assert.equal(A.achieved(action,2,[{type:"play",action:"number",seat:0,move:3}]),false);
+ assert.equal(A.achieved(action,2,[{type:"play",action,seat:1,move:3}]),false);
+}
