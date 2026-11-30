@@ -28,8 +28,8 @@ The product goal is an authored commercial game experience in a browser.
 | --- | --- | --- | --- |
 | GE5-01 | P0 | Current visual baseline: title, modes, table, special moves, results; review 390px and desktop; compare to canonical Pile City | Source inventory done; current screenshots pending |
 | GE5-02 | P0 | Presentation ownership: scene, stage layers, committed event theater, card interactions, audio | Existing systems identified; stage light and entry cue added |
-| GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | First pile/card-control material slice |
-| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Lobby mode selector and outcome hero implemented; remaining scenes pending |
+| GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | Pile/card controls, mode tickets and arena menu chrome implemented; visual review pending |
+| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Mode selector, outcome hero and scene continuity across the public collection, handbook, store, club and matchmaking implemented; visual review pending |
 | GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | Arena composition and pile-depth slice |
 | GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing gestures kept; frame-coalesced drag preview, distance-aware real-card flight and bounded transfer choreography implemented; runtime acceptance pending |
 | GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Decorative entry lighting and public camera panel cuts implemented |
@@ -128,3 +128,15 @@ deployment evidence.
   authoritative count (not always three); non-erosion pickup and DUMP travel
   with a short arc. Existing Final Duel and rejection ordering remain intact.
 - Visual QA and physical performance measurements are still outstanding.
+
+## Sixth implementation slice
+
+- Give Solo, Friends and Online mode tickets distinct existing Pile City
+  character art on viewports with room for it. No change to forms or labels.
+- Reuse the city environment as a restrained scenic layer across the collection,
+  handbook, store, strategy, player club and matchmaking. Preserve their reading,
+  account and purchasing surfaces and mobile geometry. No new illustration.
+- Keep the arena's settings and pile-inspection chrome visually connected
+  to the existing arena. Quick Play fallback now lands in Friends mode.
+- This is the candidate for integrated runtime verification. Art direction
+  remains provisional until screenshots and gameplay recordings are inspected.

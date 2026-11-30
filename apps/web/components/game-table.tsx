@@ -1077,7 +1077,7 @@ export default function GameTable() {
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
-          <div className="mode-card solo-ticket" id="solo-table" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
+          <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
             <p>Empty your hand, then your table cards. Don't be the last one holding the pile.</p>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
@@ -1096,7 +1096,7 @@ export default function GameTable() {
             </div>
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
           </div>
-          {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
+          {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
@@ -1118,7 +1118,7 @@ export default function GameTable() {
             <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
 
-          </div><section className="mode-card public-matchmaking-card" id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"} aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+          </div><section className="mode-card public-matchmaking-card" id="online-table" data-ge5-mode-panel="online" tabIndex={-1} hidden={visibleLobbyMode!=="online"} aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>

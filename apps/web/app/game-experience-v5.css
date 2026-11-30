@@ -183,3 +183,80 @@
   88%{opacity:.9;transform:translate3d(var(--move-x),var(--move-y),0) scale(.84) rotate(-1deg)}
   100%{opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.75)}
 }
+
+/* GE5: each play mode has a distinct illustrated ticket. Keep the form and
+   text in flow, and reserve the right edge only where art actually appears. */
+.ge5-lobby [data-ge5-mode-panel]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-hero.webp");
+  --ge5-mode-ink:#a52e24;
+}
+.ge5-lobby [data-ge5-mode-panel="friends"]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-chef.webp");
+  --ge5-mode-ink:#15635b;
+}
+.ge5-lobby [data-ge5-mode-panel="online"]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-dj.webp");
+  --ge5-mode-ink:#7b4431;
+}
+.ge5-lobby [data-ge5-mode-panel]>.eyebrow{
+  display:block;color:var(--ge5-mode-ink);
+}
+@media(min-width:420px){
+  .ge5-lobby [data-ge5-mode-panel]>.eyebrow,
+  .ge5-lobby [data-ge5-mode-panel]>h2{
+    padding-inline-end:76px;
+  }
+  .ge5-lobby [data-ge5-mode-panel]>h2{
+    position:relative;min-height:44px;
+  }
+  .ge5-lobby [data-ge5-mode-panel]>h2::after{
+    content:"";position:absolute;inset:auto 0 0 auto;width:65px;height:76px;
+    background:var(--ge5-mode-art) center bottom/contain no-repeat;
+    pointer-events:none;filter:drop-shadow(1px 2px #8b5a3940);
+  }
+}
+.ge5-lobby[data-ge5-scene="matchmaking"] .entry-intro{
+  background:var(--brand-grain),radial-gradient(ellipse at 70% 65%,#fff0d0,#efcf8e);
+  background-size:180px 180px,auto;
+}
+.ge5-lobby[data-ge5-scene="matchmaking"] .quick-play-art{
+  filter:drop-shadow(5px 7px #b58d5855);
+}
+/* A consistent scene depth treatment for the public handbook, collection
+   and store. Their real HTML content stays in normal document flow. */
+.launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero{
+  background-image:var(--brand-grain),linear-gradient(100deg,#123c3bef 4%,#0b5356e3 54%,#126b68ad),url("/stack-media/pile-city/environment-1120.webp");
+  background-size:180px 180px,auto,cover;
+  background-position:center,center,center 45%;
+}
+.player-hq[data-ge5-scene="club"] .hq-hero{
+  background-image:var(--brand-grain),linear-gradient(105deg,#09545bf5 10%,#0e6267e8 55%,#147a76b5),url("/stack-media/pile-city/environment-1120.webp");
+  background-size:180px 180px,auto,cover;
+  background-position:center,center,center;
+}
+.player-hq[data-ge5-scene="club"] .hq-hero-art{
+  filter:drop-shadow(0 8px 8px #18352e55);
+}
+/* Menu chrome uses the same ink/wood language as the arena. Preserve
+   modal semantics, form contrast and all existing focus targets. */
+.arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){
+  border-color:#c49c63;
+  box-shadow:0 6px #30241b,inset 0 0 0 2px #b48b4e50,0 18px 48px #071b1caa;
+}
+@media(max-width:600px){
+  .launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero,
+  .player-hq[data-ge5-scene="club"] .hq-hero{
+    background-image:var(--brand-grain),linear-gradient(110deg,#103c3bf5,#126365e8),url("/stack-media/pile-city/environment-mobile-600.webp");
+  }
+}
+@media(forced-colors:active){
+  .ge5-lobby [data-ge5-mode-panel]>h2::after{display:none}
+  .ge5-lobby [data-ge5-mode-panel]>.eyebrow{color:CanvasText}
+  .launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero,
+  .player-hq[data-ge5-scene="club"] .hq-hero,
+  .ge5-lobby[data-ge5-scene="matchmaking"] .entry-intro{
+    background:Canvas;color:CanvasText;box-shadow:none;
+  }
+  .player-hq[data-ge5-scene="club"] .hq-hero-art{filter:none}
+  .arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){box-shadow:none;border-color:CanvasText}
+}
