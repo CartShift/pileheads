@@ -1741,6 +1741,9 @@ async function abandonedRoomScenario(browser) {
     await moveHeld;
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
+    // Returning from an online table preserves Friends mode. Explicitly
+    // switch to Solo, just as a player would, before starting a bot game.
+    await page.locator('.lobby-mode-switch [data-mode="solo"]').click();
     await page.getByRole("button", { name: "Learn with a bot" }).click();
     await page.getByRole("heading", { name: "Choose your opening cards" }).waitFor();
     releaseMove();
