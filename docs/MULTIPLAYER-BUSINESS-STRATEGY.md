@@ -7,9 +7,9 @@ A social card game with an original personality and recurring friend rivalries. 
 
 ## Current baseline and parallel work
 Main contains private human/bot rooms, cumulative scoring, 3/5/10-round tournaments, rematch consent, result sharing, friends/progression foundations and a restricted public queue. See PUBLIC-LAUNCH-ACCEPTANCE.md, PRIVATE-TABLE-STANDINGS.md, PLAYER-FRIENDS.md and PRODUCT-RUNTIME-SETTINGS.md. Code presence is not live activation.
-- PR #274 owns public human queue rollout, safety, moderation and kill switch; do not duplicate or weaken verified-account requirement for strangers.
+- PR #274 merged on main and owns public human queue rollout, safety, moderation and kill switch; do not duplicate or weaken verified-account requirement for strangers.
 - PR #273 owns play journey, friction and fallback; #270 and #268 overlap.
-- PR #271 owns consented gameplay lifecycle; #272 owns proposed regional aggregate measurement; #257 overlaps.
+- PR #271 owns consented gameplay lifecycle; #272 merged on main and owns proposed regional aggregate measurement; #257 overlaps.
 - Existing commerce and marketing paths are separate, gated; no new payment or email integrations in this plan.
 - Existing private table history expires; a durable club is not implemented merely by retaining a room code.
 
@@ -48,3 +48,8 @@ Pricing hypotheses: EUR 3.99/month, 29.99/year (model monthly and annual separat
 
 ## Operating ownership
 Founder runs weekly cohort review and event; technical roadmap owns reliability; operator owns reports/blocks and privacy; commerce requires separate seller approval. Before each release record exact SHA, checks, live acceptance, rollback target and outstanding gates. Weekly private scorecard records date, coverage, mode, evidence and next experiment. Stop a rollout for critical reliability/security/moderation problems; use existing switches and preserve private play. No scheduled tasks, database migrations, additional paid plans, or product settings changed here.
+
+## Practical operating tools
+- [Game Night pilot playbook](MULTIPLAYER-COMMUNITY-PILOT.md): participant recruitment, facilitator checklist, opt-in measurement, experiment log, incident response and owner review. No event has been scheduled or advertised.
+- Run `node scripts/multiplayer-business-scorecard.cjs first.json second.json` for two consecutive complete UTC weeks with comparable coverage. It checks consistency only; independent release and safety decisions remain mandatory.
+- Run `node scripts/multiplayer-unit-economics.cjs examples/multiplayer-unit-economics.json` to explore hypothetical tax-inclusive subscription and cosmetic revenue, payment fees, support, infrastructure, CAC and break-even. Annual receipts are amortized for comparison, not a cash-flow forecast. The illustrative tax/fees are assumptions, not a legal or processor quote.

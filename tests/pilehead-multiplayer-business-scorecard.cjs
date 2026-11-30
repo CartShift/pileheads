@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {scorecard}=require("../scripts/multiplayer-business-scorecard.cjs");
+const {scorecard,compareWeeks}=require("../scripts/multiplayer-business-scorecard.cjs");
 const base={weekStart:"2026-11-23",coverage:"manual_observed",weeklyHumanPlayers:80,humanStarted:125,humanCompleted:100,humanResolved:125,technicalFailures:1,rematchEligible:100,rematches:40,d7Eligible:60,d7Returned:9,queueResolved:100,queueMatched:80,matchedWaitP50Seconds:30,matchedWaitP90Seconds:90,inviteEntries:20,inviteJoined:10};
 let r=scorecard(base);
 assert.equal(r.community.decision,"one_week_targets_met");
@@ -23,4 +23,10 @@ assert.throws(()=>scorecard({...base,technicalFailures:26}),/terminal/);
 assert.throws(()=>scorecard({...base,queueMatched:0}),/require matches/);
 assert.throws(()=>scorecard({...base,queueResolved:100.5}),/invalid/);
 assert.throws(()=>scorecard({...base,matchedWaitP50Seconds:100}),/exceeds/);
+const next={...base,weekStart:"2026-11-30"};
+assert.equal(compareWeeks(base,next).community,"two_week_targets_met");
+assert.equal(compareWeeks(base,{...next,d7Returned:8}).community,"hold");
+assert.equal(compareWeeks(base,{...next,coverage:"approved_measured"}).community,"insufficient_evidence");
+assert.equal(compareWeeks(base,{...next,matchedWaitP90Seconds:null}).liquidity,"insufficient_evidence");
+assert.throws(()=>compareWeeks(base,base),/consecutive/);
 console.log("Multiplayer business scorecard tests passed.");

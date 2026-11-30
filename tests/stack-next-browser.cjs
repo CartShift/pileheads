@@ -1244,7 +1244,7 @@ async function guidedPracticeScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     const coaching=await page.getByRole("complementary",{name:"Learning coach"}).innerText();
-    assert.match(coaching,/select a card/i,"coach teaches a real opening move");
+    assert.match(coaching,/select a (?:playable )?card/i,"coach teaches a real opening move");
     const coach=page.getByRole("complementary",{name:"Learning coach"});
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
@@ -1955,7 +1955,7 @@ async function unifiedNavigationScenario(browser) {
       }
       await page.goto(WEB+"/play");
       const preview=page.getByRole("region",{name:"Find an online opponent"});
-      await preview.getByText("Human matchmaking is currently a limited preview",{exact:false}).waitFor();
+      await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();

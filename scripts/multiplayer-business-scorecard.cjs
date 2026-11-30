@@ -36,10 +36,19 @@ function scorecard(input) {
   const decision=checks=>v.coverage==="unknown"?"insufficient_evidence":aggregate(checks);
   return {input:v,metrics,community:{checks:community,decision:decision(community)},liquidity:{checks:liquidity,decision:decision(liquidity)},limitations:["One observed week only; no rollout authorization.","No population or causal inference. Same-cohort definitions and completeness must be independently verified.","Peak/off-peak, two-week consistency, legal, safety, and live release gates require separate review."]};
 }
+function compareWeeks(first,second) {
+  const a=scorecard(first),b=scorecard(second);
+  const gap=Date.parse(b.input.weekStart)-Date.parse(a.input.weekStart);
+  if(gap!==7*86400000)throw Error("weeks must be consecutive and chronological");
+  const comparable=a.input.coverage===b.input.coverage&&a.input.coverage!=="unknown";
+  const gate=k=>!comparable?"insufficient_evidence":([a[k].decision,b[k].decision].includes("hold")?"hold":([a[k].decision,b[k].decision].every(d=>d==="one_week_targets_met")?"two_week_targets_met":"insufficient_evidence"));
+  return {first:a,second:b,comparable,community:gate("community"),liquidity:gate("liquidity"),limitations:["Matching coverage labels do not establish identical cohorts or collection completeness.","No automatic activation; review peak/off-peak separately and require safety and technical acceptance."]};
+}
 if(require.main===module){
   try{
-    if(process.argv.length!==3)throw Error("usage: node scripts/multiplayer-business-scorecard.cjs <aggregate-json>");
-    console.log(JSON.stringify(scorecard(JSON.parse(fs.readFileSync(process.argv[2],"utf8"))),null,2));
+    if(![3,4].includes(process.argv.length))throw Error("usage: node scripts/multiplayer-business-scorecard.cjs <aggregate-json> [next-week-json]");
+    const inputs=process.argv.slice(2).map(p=>JSON.parse(fs.readFileSync(p,"utf8")));
+    console.log(JSON.stringify(inputs.length===2?compareWeeks(...inputs):scorecard(inputs[0]),null,2));
   }catch(e){console.error(e.message);process.exitCode=1;}
 }
-module.exports={scorecard};
+module.exports={scorecard,compareWeeks};
