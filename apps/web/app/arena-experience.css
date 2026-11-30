@@ -479,3 +479,14 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .arena-v2 .arena-menu-reactions button{min-width:44px;min-height:44px;background:#fff0d0;border:1px solid #9a794b;border-radius:6px;font-size:20px}
 .arena-v2 .arena-menu-reactions button:focus-visible{outline:2px solid #12645c;outline-offset:2px}
 @media(forced-colors:active){.arena-v2 .pile-direct-action>span,.arena-v2 .arena-menu-reactions button{background:ButtonFace;color:ButtonText;border-color:ButtonText}}
+
+/* Short phone setup: keep card scale and both 44px+ action targets. The
+   empty pile has nothing to inspect, and the guided coach already explains
+   arrangement. Reclaim those two redundant rows instead of shrinking cards. */
+@media(max-width:440px) and (max-height:800px){
+ .arena-v2.game-table-shell[data-phase="setup"] .react-pile-inspect:disabled{display:none}
+ .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .arena-action-lip .setup-controls[data-setup-state="local"]>div:first-child{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .arena-v2.game-table-shell[data-phase="setup"] .arena-action-lip .setup-controls{gap:0}
+ .arena-v2.game-table-shell[data-phase="setup"] .arena-board .table-center{padding-block:2px;row-gap:0}
+ .arena-v2.game-table-shell[data-phase="setup"] .hand-stage{padding-block:6px 3px}
+}
