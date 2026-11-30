@@ -23,7 +23,7 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
   if (!game.legal.some(m=>m.type==="play") && game.legal.some(m=>m.type==="take"))
     return {id:"take",text:"No legal card is available. Take the pile to continue."};
   if (stage === "up") return {id:"face-up",text:"Play your visible face-up cards before touching the blind cards."};
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card marked playable. Swipe across matching cards to select them together, or drag your selection to the pile."};
+  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card. Swipe matching cards or drag them to the pile."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards."};
   if (game.limit?.type === "under") return {id:"under",text:"Play a number from 1–4 or a special card. Matching numbers can be played together."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play "+game.limit.value+" or higher, or a special card."};
