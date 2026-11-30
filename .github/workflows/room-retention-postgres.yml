@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'db/room-*.sql'
+      - 'scripts/realtime-db-listener.cjs'
+      - 'tests/realtime-postgres-notify.cjs'
       - 'db/product-runtime-settings.sql'
       - 'db/product-admin-access.sql'
       - 'scripts/admin-auth.cjs'
@@ -504,3 +506,8 @@ jobs:
           }
           main().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
+
+      - name: Verify transactional room notifications on isolated PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/realtime-postgres-notify.cjs

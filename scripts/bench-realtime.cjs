@@ -12,6 +12,7 @@ function option(name,defaultValue,max){
 }
 const connections=option('connections',100,10000),hubCount=option('hubs',1,50),rounds=option('rounds',10,100);
 if(connections<hubCount||Math.ceil(connections/hubCount)>200)throw Error('Use 1–200 connections per hub');
+const signal=process.argv.includes('--signal');
 const roomCount=Math.ceil(connections/5),alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code(n){let out='';for(let i=0;i<8;i++){out=alphabet[n%alphabet.length]+out;n=Math.floor(n/alphabet.length)}return out}
 const states=new Map(Array.from({length:roomCount},(_,i)=>[code(i),1]));
@@ -53,14 +54,18 @@ async function run(){
   const owners=new Map();for(const peer of peers)if(!owners.has(peer.room))owners.set(peer.room,peer.instance);
   for(let round=0;round<rounds;round++){
    const revision=round+2,started=performance.now();
-   for(const room of states.keys()){states.set(room,revision);hubs[owners.get(room)].hub.pushRevision(room,revision)}
+   for(const room of states.keys()){
+    states.set(room,revision);hubs[owners.get(room)].hub.pushRevision(room,revision);
+    // Simulates receipt of a server-side database wakeup; no real NOTIFY network.
+    if(signal)for(const instance of hubs)instance.hub.signalRoom(room);
+   }
    await until(()=>peers.every(p=>p.revision===revision));
    for(const peer of peers)(peer.instance===owners.get(peer.room)?direct:reconciled).push(peer.at-started);
   }
   const deliveries=peers.reduce((sum,p)=>sum+p.received,0);
   if(deliveries!==connections*rounds)throw Error('Unexpected duplicate or missing invalidations: '+deliveries);
   const summary=values=>({samples:values.length,p50Ms:percentile(values,.5),p95Ms:percentile(values,.95),p99Ms:percentile(values,.99)});
-  console.log(JSON.stringify({synthetic:true,connections,hubCount,roomCount,rounds,deliveries,direct:summary(direct),crossHub:summary(reconciled),hubs:hubs.map(x=>x.hub.getStats())},null,2));
+  console.log(JSON.stringify({synthetic:true,signal,connections,hubCount,roomCount,rounds,deliveries,direct:summary(direct),crossHub:summary(reconciled),hubs:hubs.map(x=>x.hub.getStats())},null,2));
  }finally{
   for(const p of peers)p.ws.terminate();
   await Promise.all(hubs.map(({server,hub})=>{hub.shutdown();return new Promise(resolve=>server.close(resolve))}));

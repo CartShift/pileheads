@@ -43,6 +43,10 @@ const stages = {
     node('tests/stack-next-browser.cjs'),
     node('tests/stack-player-profile-browser.cjs'),
     node('tests/creative-studio-browser.cjs'),
+    // High-volume ephemeral sockets run last: fixed-port browser tests must
+    // not collide with loopback connections in TIME_WAIT.
+    node('scripts/bench-realtime.cjs','--connections=1000','--hubs=5','--rounds=5'),
+    node('scripts/bench-realtime.cjs','--connections=1000','--hubs=5','--rounds=5','--signal'),
   ],
 };
 stages.full = [...stages['full-core'], ...stages['browser-setup'], ...stages['browser-test']];
