@@ -305,6 +305,77 @@
 .arena-v2 .room-code .invite-code{display:inline}
 @media(max-width:720px){.arena-v2 .room-code .invite-feedback{display:none}.arena-v2 .room-code.is-copied .invite-code{display:none}.arena-v2 .room-code.is-copied .invite-feedback{display:inline}}
 
+/* Mobile arena: spend screen width on playable cards, not the table frame.
+   The adaptive hand measures these actual card widths; no visual-only scaling. */
+@media(max-width:720px){
+ .arena-v2.game-table-shell.game-shell{
+  --arena-hand-card:clamp(68px,20vw,108px);
+  --arena-faceup-card:clamp(65px,18vw,96px);
+  --arena-stock-card:clamp(64px,18vw,92px);
+  --arena-pile-card:clamp(74px,21vw,108px);
+  padding-inline:4px;
+  padding-bottom:12px;
+ }
+ .arena-v2.game-table-shell.game-shell .arena-surface{
+  padding:8px 6px 10px;
+  border-radius:28px;
+  box-shadow:0 4px #30251d,inset 0 0 0 3px #a77246;
+ }
+ .arena-v2.game-table-shell .player-zones{padding-inline:3px}
+ .arena-v2.game-table-shell .player-hand.is-adaptive .playing-card{width:var(--arena-hand-card)}
+ .arena-v2.game-table-shell .faceup-row{gap:7px}
+ .arena-v2.game-table-shell .faceup-pair{
+  width:calc(var(--arena-faceup-card) + 8px);
+  height:calc(var(--arena-faceup-card) * 355 / 252 + 7px);
+ }
+ .arena-v2.game-table-shell .faceup-pair .playing-card{width:var(--arena-faceup-card)}
+ .arena-v2.game-table-shell .hand-stage{padding:10px 3px 5px}
+ .arena-v2.game-table-shell .zone-heading strong{font-size:13px}
+ .arena-v2.game-table-shell .zone-heading span{font-size:12px}
+ .arena-v2.game-table-shell .hand-tool{font-size:13px}
+ .arena-v2.game-table-shell .arena-board .table-center{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
+  width:100%;gap:4px;padding-inline:0;
+ }
+ .arena-v2.game-table-shell .pile-zone{min-width:0}
+ .arena-v2.game-table-shell .pile-slot{
+  width:calc(var(--arena-stock-card) + 8px);
+  height:calc(var(--arena-pile-card) * 355 / 252 + 10px);
+ }
+ .arena-v2.game-table-shell .pile-slot .playing-card,
+ .arena-v2.game-table-shell .burn-mark,
+ .arena-v2.game-table-shell .slot-empty{width:var(--arena-stock-card)}
+ .arena-v2.game-table-shell .burn-mark,.arena-v2.game-table-shell .slot-empty{
+  height:calc(var(--arena-stock-card) * 355 / 252);
+ }
+ .arena-v2.game-table-shell .pile-slot.played{width:100%;min-width:0}
+ .arena-v2.game-table-shell .pile-slot.played .playing-card,
+ .arena-v2.game-table-shell .pile-slot.played .slot-empty{width:var(--arena-pile-card)}
+ .arena-v2.game-table-shell .pile-slot.played .slot-empty{height:calc(var(--arena-pile-card) * 355 / 252)}
+ .arena-v2.game-table-shell .stack-depth{
+  width:var(--arena-stock-card);
+  height:calc(var(--arena-stock-card) * 355 / 252);
+  bottom:calc((var(--arena-pile-card) - var(--arena-stock-card)) * 355 / 504 + 4px);
+  left:4px;
+ }
+ .arena-v2.game-table-shell .pile-title,.arena-v2.game-table-shell .pile-counter{font-size:12px}
+ .arena-v2.game-table-shell .pile-rule-marker{font-size:13px}
+ .arena-v2.game-table-shell .seat-heading strong{font-size:13px}
+ .arena-v2.game-table-shell .seat-heading small{font-size:11px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-seat{flex-basis:160px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-up{height:43px;gap:4px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) :is(.mini-pair,.mini-face,.mini-back){width:29px;height:40px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-card-stack{height:31px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .hand-back{width:21px;height:30px}
+ .arena-v2.game-table-shell .arena-action-lip .button-group > button{font-size:13px;min-height:44px}
+ .arena-v2.game-table-shell .arena-action-lip .button-group .primary-button{font-size:15px;min-height:48px}
+}
+@media(max-width:380px){
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .seat-heading{gap:2px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .seat-heading strong{font-size:11px}
+ .arena-v2.game-table-shell .opponents-row:is([data-seat-count="3"],[data-seat-count="4"]) .seat-heading small{font-size:10px}
+}
+
 /* Human seat readiness is derived from the committed room snapshot. */
 .arena-v2 .opponent-seat[data-setup-state="empty"]{opacity:.72}
 .arena-v2 .opponent-seat[data-setup-state="empty"] .avatar{background-image:none;color:#33251b;border-style:dashed}
