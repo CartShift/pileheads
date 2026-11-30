@@ -1,0 +1,19 @@
+{
+  "weekStart": "2026-11-23",
+  "coverage": "unknown",
+  "weeklyHumanPlayers": null,
+  "humanStarted": null,
+  "humanCompleted": null,
+  "humanResolved": null,
+  "technicalFailures": null,
+  "rematchEligible": null,
+  "rematches": null,
+  "d7Eligible": null,
+  "d7Returned": null,
+  "queueResolved": null,
+  "queueMatched": null,
+  "matchedWaitP50Seconds": null,
+  "matchedWaitP90Seconds": null,
+  "inviteEntries": null,
+  "inviteJoined": null
+}

@@ -1,0 +1,18 @@
+{
+  "activePlayers": 10000,
+  "monthlySubscribers": 200,
+  "annualSubscribers": 100,
+  "monthlyPrice": 3.99,
+  "annualPrice": 29.99,
+  "cosmeticOrders": 200,
+  "cosmeticOrderPrice": 4.99,
+  "vatRate": 0.19,
+  "refundRate": 0.02,
+  "paymentFeeRate": 0.029,
+  "paymentFeeFixed": 0.3,
+  "fixedMonthlyCost": 150,
+  "variableCostPerActivePlayer": 0.02,
+  "supportCostPerActivePlayer": 0.02,
+  "marketingSpend": 0,
+  "newActivatedPlayers": 0
+}
