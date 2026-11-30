@@ -29,7 +29,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, acti
                 </div>)}
               {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
               {offerPlay?<button type="button" className="pile-direct-action pile-play-action" data-hotkey="play"
-                disabled={busy} onClick={playSelected}><span>Play cards ({selectedCount})</span></button>:
+                disabled={busy} onClick={()=>playSelected()}><span>Play cards ({selectedCount})</span></button>:
                 offerTake?<button type="button" className="pile-direct-action pile-take-action" data-hotkey="take"
                   disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>

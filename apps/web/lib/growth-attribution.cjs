@@ -1,8 +1,14 @@
 "use strict";
+const {QR}=require("./qr-links.cjs");
+const QR_SOURCES=Object.freeze(Object.values(QR).map(v=>v.source));
 const SOURCES=["instagram","tiktok","youtube","community","creator","player_share"];
 const MEDIUMS=["organic_social","community","creator","referral"];
 const CAMPAIGNS=["launch","playtest","round_result"];
+const MEASUREMENT_SOURCES=Object.freeze([...SOURCES,...QR_SOURCES]);
+const MEASUREMENT_MEDIUMS=Object.freeze([...MEDIUMS,"qr"]);
+const MEASUREMENT_CAMPAIGNS=Object.freeze([...CAMPAIGNS,"physical_launch"]);
 function attribution(input) {
+  if(QR_SOURCES.includes(input?.source)&&input?.medium==="qr"&&input?.campaign==="physical_launch")return {source:input.source,medium:"qr",campaign:"physical_launch"};
   const clean=(key,allowed)=>allowed.includes(input?.[key])?input[key]:null;
   return {source:clean("source",SOURCES),medium:clean("medium",MEDIUMS),campaign:clean("campaign",CAMPAIGNS)};
 }
@@ -18,4 +24,8 @@ function playHref(href,source) {
   if(a.campaign)p.set("utm_campaign",a.campaign);
   return href==="/play"&&p.size?href+"?"+p.toString():href;
 }
-module.exports={SOURCES,MEDIUMS,CAMPAIGNS,attribution,attributionFromSearch,playHref};
+function legacyAttribution(input){
+ const a=attribution(input),qr=Object.values(QR).find(v=>v.source===a.source);
+ return qr?{source:qr.legacy,medium:qr.legacy==="creator"?"creator":"community",campaign:"launch"}:a;
+}
+module.exports={SOURCES,MEDIUMS,CAMPAIGNS,MEASUREMENT_SOURCES,MEASUREMENT_MEDIUMS,MEASUREMENT_CAMPAIGNS,QR_SOURCES,attribution,legacyAttribution,attributionFromSearch,playHref};

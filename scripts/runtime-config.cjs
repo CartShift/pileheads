@@ -4,6 +4,8 @@ const ORIGIN='https://pileheads.com',PRIVACY=ORIGIN+'/privacy',VERSION='v1';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_history,private_history,progression,quick_play,pilot_accounts,
  COALESCE(to_jsonb(pileheads_product_settings)->'admin_email_hashes','[]'::jsonb) AS admin_email_hashes,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'owner_redemption'='true',false) AS owner_redemption,
+ (to_regclass('public.pileheads_owner_codes') IS NOT NULL) AS owner_redemption_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'clubs'='true',false) AS clubs,
  (to_regprocedure('public.pileheads_club_action(text,text,uuid,text)') IS NOT NULL AND to_regclass('public.pileheads_clubs') IS NOT NULL AND to_regclass('public.pileheads_club_members') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS clubs_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
@@ -44,6 +46,8 @@ function effective(e,room,player){
  flag('PILEHEAD_HISTORY_SHARED_DATABASE_READY',history||ready('matchmaking_ready'));
  flag('PILEHEAD_ROUND_HISTORY_SCHEMA_READY',receipts);flag('PILEHEAD_PRIVATE_HISTORY_SCHEMA_READY',history);flag('PILEHEAD_PROGRESSION_SCHEMA_READY',progress);
  flag('PILEHEAD_PLAYER_ENABLED',profile&&privacy&&on('guest_profiles'));
+ flag('PILEHEAD_OWNER_REDEMPTION_SCHEMA_READY',ready('owner_redemption_ready'));
+ flag('PILEHEAD_OWNER_REDEMPTION_ENABLED',accountOn&&ready('owner_redemption_ready')&&on('owner_redemption'));
  flag('PILEHEAD_CLUBS_SCHEMA_READY',ready('clubs_ready'));
  flag('PILEHEAD_CLUBS_ENABLED',accountOn&&ready('clubs_ready')&&on('clubs'));
  flag('PILEHEAD_FRIENDS_SCHEMA_READY',ready('friends_ready'));

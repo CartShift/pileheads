@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'api/player.js'
+      - 'scripts/owner-redemption.cjs'
+      - 'db/owner-redemption-v1.sql'
       - 'db/player-clubs-v1.sql'
       - 'scripts/player-clubs.cjs'
       - 'tests/player-clubs-postgres.cjs'

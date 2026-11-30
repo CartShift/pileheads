@@ -1,5 +1,6 @@
 "use strict";
 
+const {qrCampaignId}=require("../apps/web/lib/qr-links.cjs");
 const {attribution}=require("../apps/web/lib/growth-attribution.cjs");
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const TOKEN=/^[a-f0-9]{64}$/;
@@ -16,7 +17,7 @@ const exact=(b,keys)=>b&&typeof b==="object"&&!Array.isArray(b)&&Object.keys(b).
 function validate(b){
   if(typeof b?.id!=="string"||!UUID.test(b.id)||typeof b.token!=="string"||!TOKEN.test(b.token))throw Error("invalid_session");
   if(b.action==="funnel_start"){
-    if(!exact(b,["action","id","token","entry","attribution","noticeVersion"])||
+    if(!(exact(b,["action","id","token","entry","attribution","noticeVersion"])||(exact(b,["action","id","token","entry","attribution","noticeVersion","qrCampaignId"])&&qrCampaignId(b.qrCampaignId)===b.qrCampaignId&&["retail_partner","creator_qr"].includes(b.attribution?.source)))||
       !["home","play","invite"].includes(b.entry)||typeof b.noticeVersion!=="string"||
       !/^[a-zA-Z0-9._-]{1,40}$/.test(b.noticeVersion)||!exact(b.attribution,["source","medium","campaign"]))throw Error("invalid_start");
     const a=attribution(b.attribution);

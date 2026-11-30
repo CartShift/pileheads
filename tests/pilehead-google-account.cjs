@@ -43,6 +43,16 @@ async function call(handler,{method='GET',url='/api/account',input={},cookie,hea
  await assert.rejects(O.verifyIdToken(await mint(),{...opts,clientId:'other'}));
  await assert.rejects(O.verifyIdToken(await mint(),{...opts,now:now+3600000}));
  const wrong=await jose.generateKeyPair('RS256');await assert.rejects(O.verifyIdToken(await mint(),{...opts,keys:wrong.publicKey}));
+ const ownStore={status:async raw=>raw===fresh,claim:async()=>true};
+ const makeOwner=enabled=>createHandlers({config,store,ownerRedemption:ownStore,ownerRedemptionReady:true,ownerRedemptionEnabled:enabled,allowRead:()=>true,allowWrite:()=>true});
+ const ownerCookie=SESSION+'='+fresh;
+ const ownerStatus={method:'POST',cookie:ownerCookie,input:{action:'redemption_status'}};
+ assert.equal((await call(makeOwner(false).api,{cookie:ownerCookie})).body.ownerCollectionAvailable,true);
+ assert.deepEqual((await call(makeOwner(false).api,ownerStatus)).body,{available:true,redemptionEnabled:false,physicalOwner:true});
+ assert.equal((await call(makeOwner(false).api,{...ownerStatus,input:{action:'redeem_owner',code:'A'.repeat(32)}})).statusCode,503);
+ assert.equal((await call(makeOwner(true).api,{...ownerStatus,cookie:undefined})).statusCode,401);
+ assert.equal((await call(makeOwner(true).api,{...ownerStatus,input:{action:'redeem_owner',code:'A'.repeat(32)}})).body.physicalOwner,true);
+ assert.equal((await call(makeOwner(true).api,{...ownerStatus,headers:{origin:'https://other.test'}})).statusCode,403);
  const empty=await call(handlers.api);assert.equal(empty.body.profile,null);
  assert.equal((await call(handlers.api,{method:'POST',input:{action:'login'},headers:{origin:'https://other.test'}})).statusCode,403);
  assert.equal((await call(handlers.api,{method:'POST',input:{action:'login',subject:'forged'}})).statusCode,400);

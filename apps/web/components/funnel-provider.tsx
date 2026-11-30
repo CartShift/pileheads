@@ -3,11 +3,12 @@ import {createContext,useCallback,useContext,useEffect,useRef,useState} from "re
 import {usePathname} from "next/navigation";
 import {campaignFromSearch,growthPost,growthStatus,type Attribution,type GrowthStatus} from "../lib/growth-api";
 
+const {qrCampaignId}=require("../lib/qr-links.cjs") as {qrCampaignId:(value:unknown)=>string|null};
 export type FunnelEvent="play_opened"|"first_started"|"first_completed"|"rematch_started"|"invite_copied"|"room_joined"|"result_shared";
 const order:FunnelEvent[]=["play_opened","first_started","first_completed","rematch_started","invite_copied","room_joined","result_shared"];
 const STORAGE="pileheads-funnel-consent-v1";
 const DAY=86400000;
-type Session={id:string;token:string;entry:"home"|"play"|"invite";attribution:Attribution;noticeVersion:string;createdAt:number;registered:boolean;withdrawn:boolean};
+type Session={id:string;token:string;entry:"home"|"play"|"invite";attribution:Attribution;qrCampaignId?:string;noticeVersion:string;createdAt:number;registered:boolean;withdrawn:boolean};
 type Context={available:boolean;active:boolean;hasSession:boolean;canBegin:boolean;busy:boolean;message:string;privacyUrl:string|null;sessionId:string|null;begin:()=>Promise<void>;stop:()=>Promise<void>;emit:(event:FunnelEvent)=>void};
 const noop=()=>{};
 const Funnel=createContext<Context>({available:false,active:false,hasSession:false,canBegin:false,busy:false,message:"",privacyUrl:null,sessionId:null,begin:async()=>{},stop:async()=>{},emit:noop});
@@ -20,7 +21,7 @@ function load():Session|null{
     if(!s||typeof s.id!=="string"||!/^[a-f0-9-]{36}$/.test(s.id)||typeof s.token!=="string"||!/^[a-f0-9]{64}$/.test(s.token)||!Number.isFinite(s.createdAt)||!["home","play","invite"].includes(s.entry)||typeof s.noticeVersion!=="string"||typeof s.registered!=="boolean"||typeof s.withdrawn!=="boolean")return null;
     // The only stored campaign strings are the fixed-category values.
     const p=new URLSearchParams({utm_source:String(s.attribution?.source??""),utm_medium:String(s.attribution?.medium??""),utm_campaign:String(s.attribution?.campaign??"")});
-    return {id:s.id,token:s.token,entry:s.entry,createdAt:s.createdAt,noticeVersion:s.noticeVersion,registered:s.registered,withdrawn:s.withdrawn,attribution:campaignFromSearch(p.toString())};
+    return {id:s.id,token:s.token,entry:s.entry,createdAt:s.createdAt,noticeVersion:s.noticeVersion,registered:s.registered,withdrawn:s.withdrawn,attribution:campaignFromSearch(p.toString()),...(["retail_partner","creator_qr"].includes(s.attribution?.source)&&qrCampaignId(s.qrCampaignId)?{qrCampaignId:qrCampaignId(s.qrCampaignId)!}:{})};
   }catch{return null;}
 }
 function persist(s:Session|null){
@@ -87,9 +88,11 @@ export default function FunnelProvider({children}:{children:React.ReactNode}){
       if(!s){
         const search=window.location.search,p=new URLSearchParams(search);
         s={id:crypto.randomUUID(),token:token(),entry:play(pathname)?(/^[a-zA-Z0-9]{8}$/.test(p.get("room")||"")?"invite":"play"):"home",attribution:campaignFromSearch(search),noticeVersion:status.noticeVersion,createdAt:Date.now(),registered:false,withdrawn:false};
+        const campaignId=p.getAll("qr_campaign").length===1?qrCampaignId(p.get("qr_campaign")):null;
+        if(campaignId&&["retail_partner","creator_qr"].includes(s.attribution.source??""))s.qrCampaignId=campaignId;
         observed.current.clear();sent.current.clear();setRecord(s);
       }
-      await request(s,"funnel_start",{entry:s.entry,attribution:s.attribution,noticeVersion:s.noticeVersion});
+      await request(s,"funnel_start",{entry:s.entry,attribution:s.attribution,noticeVersion:s.noticeVersion,...(s.qrCampaignId?{qrCampaignId:s.qrCampaignId}:{})});
       setRecord({...s,registered:true});activate(true);
     }catch{setMessage("Could not start measurement. Retry or remove the session request.");}
     finally{busyRef.current=false;setBusy(false);}
@@ -116,7 +119,7 @@ export function FunnelConsent(){
   if(!f.available&&!f.hasSession&&!f.message)return null;
   return <section aria-label="Optional session measurement" style={{padding:12,border:"1px solid currentColor",borderRadius:8,margin:"10px 0",maxWidth:540}}>
     <strong>Optional game improvement measurement</strong>
-    <p>Allow one temporary browser session to measure game entry, completion, replay and share actions. No names, room codes or card contents. No cross-day tracking. You can play without agreeing.</p>
+    <p>Allow one temporary browser session to measure game entry, completion, replay and share actions. Includes the public campaign reference if you arrived through a partner link. No names, room codes or card contents. No cross-day tracking. You can play without agreeing.</p>
     {f.privacyUrl&&<p><a href={f.privacyUrl} target="_blank" rel="noreferrer">Privacy notice</a></p>}
     {f.active?<p>Session measurement is on.</p>:null}
     {f.canBegin&&<button type="button" className="secondary-button" disabled={f.busy} onClick={()=>void f.begin()}>{f.hasSession?"Retry measurement":"Allow session measurement"}</button>}

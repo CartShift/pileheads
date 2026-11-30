@@ -111,6 +111,36 @@
       "title": "Control Center | PILEHEADS",
       "index": false,
       "follow": false
+    },
+    "/try": {
+      "title": "Try PILEHEADS",
+      "index": false,
+      "follow": true
+    },
+    "/join": {
+      "title": "Join PILEHEADS",
+      "index": false,
+      "follow": true
+    },
+    "/qr/retail": {
+      "title": "Discover PILEHEADS",
+      "index": false,
+      "follow": true
+    },
+    "/qr/creator": {
+      "title": "Play PILEHEADS",
+      "index": false,
+      "follow": true
+    },
+    "/redeem": {
+      "title": "Redeem your PILEHEADS owner code",
+      "index": false,
+      "follow": true
+    },
+    "/qr-admin": {
+      "title": "Physical QR operations | PILEHEADS",
+      "index": false,
+      "follow": false
     }
   }
 }

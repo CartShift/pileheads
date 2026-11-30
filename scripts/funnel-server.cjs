@@ -1,5 +1,6 @@
 "use strict";
 const crypto=require("node:crypto");
+const {legacyAttribution}=require("../apps/web/lib/growth-attribution.cjs");
 const {EVENTS,validate,summarize}=require("./funnel-core.cjs");
 const hash=s=>crypto.createHash("sha256").update(s).digest("hex");
 async function funnelAction(db,flags,b) {
@@ -18,7 +19,11 @@ async function funnelAction(db,flags,b) {
     if(exists.length)return {status:200,body:{ok:true}};
     const quota=await db("INSERT INTO pileheads_funnel_quota(day,hits) VALUES(current_date,1) ON CONFLICT(day) DO UPDATE SET hits=pileheads_funnel_quota.hits+1 WHERE pileheads_funnel_quota.hits<300 RETURNING hits",[]);
     if(!quota.length)return {status:429,body:{ok:false,error:"try_later"}};
-    const inserted=await db("INSERT INTO pileheads_funnel_sessions(id,token_hash,notice_version,source,medium,campaign,entry) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING RETURNING id",[id,key,data.noticeVersion,data.attribution.source,data.attribution.medium,data.attribution.campaign,data.entry]);
+    const campaign=flags.qrFunnelSchemaReady?data.attribution:legacyAttribution(data.attribution);
+    const args=[id,key,data.noticeVersion,campaign.source,campaign.medium,campaign.campaign,data.entry];
+    const inserted=flags.qrPartnerReady&&data.qrCampaignId?
+      await db("INSERT INTO pileheads_funnel_sessions(id,token_hash,notice_version,source,medium,campaign,entry,qr_campaign_id) VALUES($1,$2,$3,$4,$5,$6,$7,(SELECT id FROM pileheads_qr_campaigns WHERE id=$8 AND source=$4 AND archived_at IS NULL)) ON CONFLICT(id) DO NOTHING RETURNING id",[...args,data.qrCampaignId]):
+      await db("INSERT INTO pileheads_funnel_sessions(id,token_hash,notice_version,source,medium,campaign,entry) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING RETURNING id",args);
     if(inserted.length)return {status:201,body:{ok:true}};
     const retry=await db("SELECT id FROM pileheads_funnel_sessions WHERE id=$1 AND token_hash=$2 AND notice_version=$3 AND expires_at>now()",[id,key,data.noticeVersion]);
     return retry.length?{status:200,body:{ok:true}}:{status:409,body:{ok:false,error:"invalid_session"}};
