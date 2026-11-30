@@ -1,16 +1,16 @@
-# Pileheads
+# PILEHEADS
 
 **A physical-first card game, brought to life in the browser.**
 
 PILEHEADS is an original, 54-card shedding game for 2–5 players. It combines a printable deck, fast tactical interruptions, bot opponents and private online multiplayer. The browser experience is built to feel like playing with real cards, while the rules engine remains the source of truth.
 
-[**Play online**](https://pileheads.com/play) · [**See the deck gallery**](https://pileheads.com/deck) · [**Read the engineering case study**](docs/CASE-STUDY.md)
+[**Play online**](https://pileheads.com/play) · [**See the deck gallery**](https://pileheads.com/deck) · [**Read the engineering case study**](docs/CASE-STUDY.md) · [**Documentation**](docs/README.md)
 
 > **Project status:** Active product/playtest project, not a commercial release. Hosted demo availability and real-device multiplayer acceptance must be verified separately from automated tests. The canonical playtest is hosted on Vercel; Render is retained as a fallback until real-device acceptance.
 
-![PILEHEADS illustrated card faces, arranged as a 4 × 4 deck sprite sheet](dist/pilehead/assets/stack-characters.webp)
+![PILEHEADS illustrated card faces, arranged as a 4 × 4 deck sprite sheet](dist/pilehead/assets/stack-characters-v2.webp)
 
-*One of PILEHEADS's selectable deck designs. These are actual project card assets, not a screenshot of the game UI.*
+*Illustrated card faces from the official PILEHEADS deck. These are project artwork, not a gameplay screenshot.*
 
 ## The game
 
@@ -69,6 +69,8 @@ See [`apps/web/README.md`](apps/web/README.md) for the local API origin setup, a
 
 ## Repository guide
 
+[Repository maintenance](docs/repository.md) · [Contributing](CONTRIBUTING.md) · [Scripts](scripts/README.md) · [Tests](tests/README.md) · [Database](db/README.md)
+
 ```text
 apps/web/                  Next.js + TypeScript tabletop
 packages/game-engine/      Canonical rules, bots, local snapshots and shared types
@@ -106,6 +108,7 @@ See [Mobile & cross-platform implementation plan](docs/MOBILE-IMPLEMENTATION-PLA
 ```bash
 npm test                            # Project regression suite
 npm run test:engine-parity          # Explicit comparison to pre-extraction Git baseline
+npm run repo:audit                  # Read-only inventory of tracked files and duplicates
 npm run build                       # Next static export and shared assets
 npm run typecheck --prefix apps/web # React TypeScript check
 npm run simulate -- 120 4 20261113  # Reproducible bot simulation

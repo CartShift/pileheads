@@ -16,3 +16,11 @@ vercel-static/
 *.pfx
 *.jks
 *.keystore
+
+# Local build, browser-test and tooling output
+/test-results/
+/playwright-report/
+/.playwright/
+/.cache/
+/.vercel/
+*.tsbuildinfo
