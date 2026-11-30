@@ -26,7 +26,26 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   const gesture = useRef<{id:number; x:number; y:number; moved:boolean; target:HTMLButtonElement;
     mode:"pending"|"sweep"|"lift"|"ignore"; lastX:number; lastY:number; visited:Map<number,HTMLElement>; cards:Card[]; zone:Element|null; key?:string; width:number; tilt:number} | null>(null);
   const blockClick = useRef(false);
-  const [floating, setFloating] = useState<{x:number;y:number;touch:boolean;cards:Card[];width:number;tilt:number;overPile:boolean}|null>(null);
+  type LiftFrame={x:number;y:number;touch:boolean;cards:Card[];width:number;tilt:number;overPile:boolean};
+  const [floating, setFloating] = useState<LiftFrame|null>(null);
+  const pendingLift=useRef<LiftFrame|null>(null);
+  const liftFrame=useRef<number|null>(null);
+  function clearLiftFrame(){
+    if(liftFrame.current!==null)cancelAnimationFrame(liftFrame.current);
+    liftFrame.current=null;pendingLift.current=null;
+  }
+  function queueLift(next:LiftFrame){
+    // Coalesce high-rate pointer events into a single display-frame update.
+    // The final drop still uses the real pointerup position, never a preview.
+    pendingLift.current=next;
+    if(liftFrame.current!==null)return;
+    liftFrame.current=requestAnimationFrame(()=>{
+      liftFrame.current=null;
+      const frame=pendingLift.current;pendingLift.current=null;
+      if(frame&&gesture.current?.mode==="lift")setFloating(frame);
+    });
+  }
+  useEffect(()=>()=>{clearLiftFrame();},[]);
   function clearSweep(start:NonNullable<typeof gesture.current>) {
     start.visited.forEach(el=>el.removeAttribute("data-sweep-preview"));
   }
@@ -34,6 +53,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     const start=gesture.current;
     if(!start)return;
     gesture.current=null;
+    clearLiftFrame();
     clearSweep(start);
     setFloating(null);
     if(start.moved)blockClick.current=true;
@@ -101,13 +121,13 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       start.tilt=start.tilt*.65+Math.max(-8,Math.min(8,delta*.22))*.35;
       start.lastX=e.clientX;start.lastY=e.clientY;
       const overPile=!!document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-target="pile"]');
-      setFloating({x:e.clientX,y:e.clientY,touch:e.pointerType==="touch",cards:start.cards,width:start.width,tilt:start.tilt,overPile});
+      queueLift({x:e.clientX,y:e.clientY,touch:e.pointerType==="touch",cards:start.cards,width:start.width,tilt:start.tilt,overPile});
     }
   }
   function pointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
     const start = gesture.current;
     if (!start || start.id!==e.pointerId) return;
-    gesture.current = null; setFloating(null);clearSweep(start);
+    gesture.current = null; clearLiftFrame();setFloating(null);clearSweep(start);
     if (!start.moved) return;
     // Touch-generated clicks can arrive after a timer. The next pointerdown
     // resets suppression; keyboard activation is unaffected.

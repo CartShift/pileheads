@@ -230,6 +230,21 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-continuous-felt").trim()),"1","continuous physical felt is applied");
   assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--arena-v2-ready").trim()),"1","structural arena scene active");
   assert.equal(await page.locator(".arena-surface").count(),1,"single physical scene");
+  assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--ge5-stage-ready").trim()),"1","GE5 composition active");
+  const stageLight=page.locator(".arena-stage-light");
+  assert.equal(await stageLight.count(),1,"one decorative lighting plane");
+  assert.equal(await stageLight.getAttribute("aria-hidden"),"true");
+  assert.equal(await stageLight.evaluate(el=>getComputedStyle(el).pointerEvents),"none","lighting never intercepts input");
+  const pilePresentation=await page.locator('[data-pile-kind="played"]').evaluate(el=>{
+    const size=Number(el.dataset.pileSize);
+    const layers=[...el.querySelectorAll(".pile-layer")];
+    const tops=layers.filter(layer=>layer.dataset.pileTop==="true");
+    const centered=tops.length===1 && new DOMMatrix(getComputedStyle(tops[0]).transform).isIdentity;
+    return {size, count:layers.length, tops:tops.length, centered};
+  });
+  assert.equal(pilePresentation.count,Math.min(pilePresentation.size,5),"only the last five public cards rendered");
+  assert.equal(pilePresentation.tops,pilePresentation.size?1:0,"exactly one top card when nonempty");
+  if(pilePresentation.size)assert.ok(pilePresentation.centered,"top pile card stays centered");
   if(geometry.phase==="setup")assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"setup controls stay inside the scene");
   else assert.equal(await page.locator(".arena-action-lip").count(),0,"ordinary play has no action dock");
   assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
@@ -780,6 +795,7 @@ async function onlineScenarios(browser, server) {
   for (const page of [host, guest]) page.on("pageerror", e => errors.push(e.message));
   try {
     await host.goto(WEB + "/play");
+    await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox", { name: "Your name" }).fill("Host");
     await host.getByRole("button", { name: /Create a room/ }).click();
     await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/, { timeout: 14000 });
@@ -1049,6 +1065,7 @@ async function onlineMixedSeatScenarios(browser) {
     for(const page of [host,guest])page.on("pageerror",e=>errors.push(e.message));
     try {
       await host.goto(WEB+"/play");
+      await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
       await host.getByRole("textbox",{name:"Your name"}).fill("Host "+seats);
       await host.getByRole("combobox",{name:"Humans"}).selectOption("2");
       await host.getByRole("combobox",{name:"Bots"}).selectOption(String(seats-2));
@@ -1385,6 +1402,7 @@ async function mixedBotScenarios(browser) {
   page.on("pageerror", err=>errors.push(err.message));
   try {
     await page.goto(WEB + "/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", {name:"Your name"}).fill("Solo with bot");
     await page.getByRole("combobox", {name:"Humans"}).selectOption("1");
     await page.getByRole("combobox", {name:"Bots"}).selectOption("1");
@@ -1470,6 +1488,8 @@ async function armMotionCapture(page) {
      caption:caption?.textContent||"",hasTransfer:!!transfer,
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
+     transferCount:Number(transfer?.dataset.transferCount||0),
+     transferLayers:transfer?.querySelectorAll(".move-story-stack-back, .playing-card.is-back").length||0,
      flightCount:el.querySelectorAll(".move-story-flight").length
     });
    }
@@ -1548,6 +1568,8 @@ async function sharedMoveAnimationScenarios(browser) {
      assert.equal(measured.transferBackCount,1,
        "public transfer is an opaque silhouette, not a duplicated played card");
      assert.match(measured.transferAnimation,/stack-stable-transfer/);
+     assert.ok(measured.transferCount>0,"committed transfer has a positive actual count");
+     assert.equal(measured.transferLayers,Math.min(3,measured.transferCount),"transfer uses only as many physical layers as the authoritative count allows");
    }else assert.equal(measured.hasTransfer,false,
      "rule-only effects never invent a pile transfer");
    if(action==="under"){
@@ -1695,6 +1717,7 @@ async function abandonedRoomScenario(browser) {
   const moveHeld = new Promise(resolve => { notifyHeld = resolve; });
   try {
     await page.goto(WEB + "/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", { name: "Your name" }).fill("Network race");
     await page.getByRole("combobox", { name: "Humans" }).selectOption("1");
     await page.getByRole("combobox", { name: "Bots" }).selectOption("1");
@@ -1718,6 +1741,9 @@ async function abandonedRoomScenario(browser) {
     await moveHeld;
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
+    // Returning from an online table preserves Friends mode. Explicitly
+    // switch to Solo, just as a player would, before starting a bot game.
+    await page.locator('.lobby-mode-switch [data-mode="solo"]').click();
     await page.getByRole("button", { name: "Learn with a bot" }).click();
     await page.getByRole("heading", { name: "Choose your opening cards" }).waitFor();
     releaseMove();
@@ -1920,6 +1946,7 @@ async function privateTournament(browser,server){
  await page.addInitScript(()=>{Object.defineProperty(navigator,"share",{configurable:true,value:async payload=>{window.__testInvite=payload;}});});
  try{
   await page.goto(WEB+"/play");
+  await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
   await page.getByRole("textbox",{name:"Your name"}).fill("Tournament host");
   await page.getByRole("combobox",{name:"Humans"}).selectOption("2");
   await page.getByRole("combobox",{name:"Table format"}).selectOption("3");
@@ -2039,6 +2066,13 @@ async function publicLaunch(browser){
     assert.match(await guided.innerText(),/Choose your opening cards/,"guided setup describes manual opening choices");
     const custom=page.getByRole("group",{name:"Custom bot table"});
     assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
+    const modes=page.getByRole("navigation",{name:"Choose a play mode"});
+    assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"solo");
+    assert.equal(await page.locator("#private-table").isVisible(),false,"only the active mode is visible");
+    await modes.locator('[data-mode="friends"]').click();
+    assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"friends");
+    assert.equal(await page.locator("#solo-table").isVisible(),false);
+    assert.equal(await page.locator("#online-table").isVisible(),false);
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
     assert.equal(await joinForm.getByRole("button",{name:"Join",exact:true}).isEnabled(),false,"incomplete code cannot submit");
@@ -2049,6 +2083,7 @@ async function publicLaunch(browser){
     await humans.selectOption("1");
     assert.deepEqual(await bots.locator("option").allTextContents(),["1","2","3","4"]);
     assert.equal(await bots.inputValue(),"1");
+    await modes.locator('[data-mode="solo"]').click();
     await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-turn"),"self");
@@ -2080,9 +2115,21 @@ async function unifiedNavigationScenario(browser) {
         if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
-      await page.goto(WEB+"/play");
+      await page.goto(WEB+"/play#private-table");
+      await page.locator('.ge5-lobby[data-play-mode="friends"]').waitFor();
+      await page.getByRole("form",{name:"Join an existing room"}).waitFor();
+      assert.equal(await page.locator("#solo-table").isVisible(),false,"mode deep link opens the requested scene");
+      if(width===390||width===1440){
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:path.resolve(ROOT,"artifacts/next/ge5-lobby-friends-"+width+".png"),fullPage:true,animations:"disabled"});
+      }
+      await page.locator('.lobby-mode-switch [data-mode="online"]').click();
       const preview=page.getByRole("region",{name:"Find an online opponent"});
       await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
+      assert.equal(await page.locator("#private-table").isVisible(),false);
+      if(width===390||width===1440){
+        await page.screenshot({path:path.resolve(ROOT,"artifacts/next/ge5-lobby-online-"+width+".png"),fullPage:true,animations:"disabled"});
+      }
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
@@ -2125,6 +2172,7 @@ async function deniedTabletopStorageScenario(browser) {
     await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await page.goto(WEB+"/play");
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox",{name:"Your name"}).fill("Storage-limited host");
     await page.getByRole("button",{name:/Create a room/}).click();
     await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
@@ -2145,6 +2193,7 @@ async function unknownResultRecoveryScenario(browser) {
     });
     const host=await hostCtx.newPage(),guest=await guestCtx.newPage();
     await host.goto(WEB+"/play");
+    await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox",{name:"Your name"}).fill("Recovery host");
     await host.getByRole("button",{name:/Create a room/}).click();
     await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);

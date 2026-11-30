@@ -1,0 +1,262 @@
+/* Game Experience 5.0 / first composition slice.
+   The original deck, arena geometry, hit targets, authoritative action state,
+   animation transforms and motion preference remain owned by existing code.
+   No new images, JS animation loops, fixed gameplay overlays or dependencies. */
+.arena-v2.game-table-shell.game-shell {
+  --ge5-ink: #271b18;
+  --ge5-paper: #fff0cf;
+  --ge5-gold: #ffda7c;
+  --ge5-light: #ffd39a;
+  --ge5-contact-shadow: #21100b8c;
+  --ge5-stage-ready: 1;
+}
+/* Reveal a little more of the existing city illustration on wide screens.
+   Keep the mobile background quiet and the text contrast strong. */
+@media (min-width: 721px) {
+  .arena-v2.game-table-shell.game-shell::before {
+    background-image: linear-gradient(180deg,#0d292bc9 0%,#133632d9 48%,#102b2bf5 100%),url("/stack-media/pile-city/environment-1120.webp");
+    opacity:.9;
+  }
+}
+.arena-v2.game-table-shell.game-shell .arena-surface {
+  background-image: var(--brand-grain), radial-gradient(ellipse at 48% 34%,#b14b37 0%,#8f372e 49%,#652a25 82%,#50231f 100%);
+}
+.arena-v2 .arena-stage-light {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background: radial-gradient(ellipse at 50% 35%,#ffd39a18,transparent 58%),
+              radial-gradient(ellipse at 50% 92%,#24130f36,transparent 55%);
+}
+/* Contact shadows anchor the three physical piles. The existing center
+   engraving stays ink-only: no nested panel, no overlay on interactive cards. */
+.arena-v2 .pile-zone .pile-slot::before {
+  content:"";
+  position:absolute;
+  inset:16% 12%;
+  border-radius:14px;
+  pointer-events:none;
+  z-index:-1;
+  background:radial-gradient(ellipse,#271b184d,transparent 73%);
+}
+.arena-v2 .pile-zone[data-pile-kind="stock"] .pile-slot .playing-card {
+  box-shadow:0 2px #c1a477,0 5px #4e3025,0 8px 10px var(--ge5-contact-shadow);
+}
+.arena-v2 .pile-zone[data-stock-depth="0"] .pile-slot::before { opacity:.3 }
+.arena-v2 .pile-zone[data-stock-depth="1"] .pile-slot .playing-card { box-shadow:0 2px #b69a70,0 5px 8px var(--ge5-contact-shadow) }
+.arena-v2 .pile-zone:is([data-stock-depth="3"],[data-stock-depth="4"],[data-stock-depth="5"]) .pile-slot .playing-card {
+  box-shadow:0 2px #d8c29a,0 4px #65473b,0 6px #b69a70,0 8px #51342a,0 12px 12px var(--ge5-contact-shadow);
+}
+.arena-v2 .pile-layer .playing-card { box-shadow:0 2px #b69a70,0 4px 8px var(--ge5-contact-shadow) }
+.arena-v2 .pile-layer[data-pile-top="true"] .playing-card { box-shadow:0 2px #d8c29a,0 5px 10px var(--ge5-contact-shadow) }
+.arena-v2 .pile-zone[data-ashes="present"] .burn-mark { color:#ffd0a1;background:radial-gradient(ellipse,#401f1b85,transparent 75%);border-color:#e1ad7970 }
+.arena-v2 .pile-zone[data-ashes="empty"] .burn-mark { color:#ead3aa;border-color:#e1ad7970 }
+/* Printed controls belong to the objects, with existing 44px target and
+   keyboard focus. Do not transform or move the clickable card wrappers. */
+.arena-v2 .pile-direct-action>span,
+.arena-v2 .card-special-action {
+  font-family:var(--brand-display,Impact,sans-serif);
+  font-weight:900;
+  font-style:italic;
+  letter-spacing:.015em;
+  text-transform:uppercase;
+  box-shadow:0 3px var(--ge5-ink),inset 0 1px #fff3cc70;
+}
+.arena-v2 .pile-play-action>span { background:linear-gradient(#ffe69a,#f2bd46) }
+.arena-v2 .pile-take-action>span { background:linear-gradient(#fff4d8,#e8c994) }
+.arena-v2 .seat-active .seat-heading>div { box-shadow:0 2px #3b251d,inset 0 1px #fff0c4 }
+.arena-v2 .seat-active .seat-heading .avatar { border-color:var(--ge5-gold) }
+.arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:var(--ge5-gold);text-shadow:1px 2px #32231e }
+.arena-v2.game-table-shell[data-turn="self"] .hand-stage::before { opacity:.9 }
+@media (forced-colors: active) {
+  .arena-v2 .arena-stage-light,.arena-v2 .pile-slot::before { display:none }
+  .arena-v2.game-table-shell.game-shell .arena-surface { background:Canvas }
+  .arena-v2 .pile-zone .playing-card,.arena-v2 .pile-layer .playing-card,.arena-v2 .seat-active .seat-heading>div { box-shadow:none }
+  .arena-v2 .pile-direct-action>span,.arena-v2 .card-special-action { background:ButtonFace!important;color:ButtonText!important;box-shadow:none }
+  .arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:CanvasText;text-shadow:none }
+}
+
+/* GE5 mode selection: one active scene, not a document of stacked forms.
+   Existing mode IDs, native controls, saved-match and invitation flow remain. */
+.ge5-lobby.game-shell {isolation:isolate;position:relative;--ge5-lobby-ready:1}
+.ge5-lobby.game-shell::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#0f3437c4,#102e31f2 78%),url("/stack-media/pile-city/environment-1120.webp") center top/auto 780px no-repeat;
+}
+.ge5-lobby .entry-options>.mode-card[hidden]{display:none!important}
+.ge5-lobby .lobby-mode-switch a {
+  position:relative;isolation:isolate;min-height:84px;gap:3px;padding:8px 5px;
+  background:#173c39;color:#fff0cf;border-color:#bb9b67;box-shadow:0 3px #162522;
+}
+.ge5-lobby .lobby-mode-switch a:first-child{background:#173c39}
+.ge5-lobby .lobby-mode-switch a[aria-current="true"]{
+  background:linear-gradient(#ffdf87,#e9b64d);color:#32251a;border-color:#3a281d;
+  box-shadow:0 3px #3a281d,inset 0 0 0 2px #fff1bd;
+}
+.ge5-lobby .lobby-mode-switch strong{font:italic 900 clamp(18px,3vw,25px)/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase}
+.ge5-lobby .lobby-mode-switch small{font-size:11px;line-height:1.2}
+.ge5-mode-emblem{
+  display:block;position:relative;width:24px;height:20px;margin:0 auto 2px;
+  border:2px solid currentColor;border-radius:4px;
+}
+.ge5-lobby [data-mode="solo"] .ge5-mode-emblem{width:15px;rotate:-9deg}
+.ge5-lobby [data-mode="solo"] .ge5-mode-emblem::after{
+  content:"";position:absolute;inset:3px;border:1px solid currentColor;border-radius:2px;
+}
+.ge5-lobby [data-mode="friends"] .ge5-mode-emblem{width:14px;rotate:-12deg;translate:-5px 0}
+.ge5-lobby [data-mode="friends"] .ge5-mode-emblem::after{
+  content:"";position:absolute;width:14px;height:20px;left:8px;top:-2px;border:2px solid currentColor;border-radius:4px;rotate:24deg;background:#173c39;
+}
+.ge5-lobby [data-mode="friends"][aria-current="true"] .ge5-mode-emblem::after{background:#f2c65f}
+.ge5-lobby [data-mode="online"] .ge5-mode-emblem{width:20px;border-radius:50%}
+.ge5-lobby [data-mode="online"] .ge5-mode-emblem::before,.ge5-lobby [data-mode="online"] .ge5-mode-emblem::after{
+  content:"";position:absolute;inset:0 4px;border:1px solid currentColor;border-radius:50%;
+}
+.ge5-lobby [data-mode="online"] .ge5-mode-emblem::after{inset:8px 0 auto;height:0;border-radius:0;border-width:1px 0 0}
+.ge5-lobby .lobby-mode-switch a:active{box-shadow:0 1px #162522}
+.ge5-lobby [data-lobby-entry="choose"] .mode-card:not([hidden]){border-color:#765333;box-shadow:0 5px #30241b,inset 0 0 0 2px #f7e6bd}
+.ge5-lobby [data-lobby-entry="choose"] .entry-intro{background-color:#f5e1b4}
+@media(min-width:721px){.ge5-lobby .lobby-mode-switch a{min-height:100px}}
+@media(max-width:600px){
+  .ge5-lobby.game-shell::before{background-image:linear-gradient(180deg,#0f3437d4,#102e31fa 78%),url("/stack-media/pile-city/environment-mobile-600.webp");background-size:auto,100% auto}
+  .ge5-lobby .entry-options{gap:12px}
+  .ge5-lobby .lobby-mode-switch{margin-bottom:3px}
+}
+@media(forced-colors:active){
+  .ge5-lobby.game-shell::before{display:none}
+  .ge5-lobby .lobby-mode-switch a,.ge5-lobby .lobby-mode-switch a:first-child{background:Canvas;color:LinkText;border-color:LinkText;box-shadow:none}
+  .ge5-lobby .lobby-mode-switch a[aria-current="true"]{background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
+  .ge5-lobby [data-mode="friends"] .ge5-mode-emblem::after{background:Canvas}
+  .ge5-lobby [data-mode="friends"][aria-current="true"] .ge5-mode-emblem::after{background:Highlight}
+}
+
+/* Outcome scenes: the illustration and headline form one printed reward
+   plate, followed immediately by the real continuation controls. */
+.arena-v2 .results-overlay .ge5-result-hero{
+  position:relative;isolation:isolate;padding:4px 2px 6px;--result-ray:#e4b85c50;
+}
+.arena-v2 .results-overlay[data-outcome="loss"] .ge5-result-hero{--result-ray:#b93d312e}
+.arena-v2 .results-overlay[data-outcome="escaped"] .ge5-result-hero{--result-ray:#287c6830}
+.arena-v2 .ge5-result-hero::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 6deg at 50% 45%,var(--result-ray) 0deg 7deg,transparent 7deg 22deg);
+  mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);
+}
+.arena-v2 .ge5-result-hero .universe-round-result{
+  filter:drop-shadow(2px 3px #5b372b55);
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{
+  margin-block:8px 6px;letter-spacing:-.01em;
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero p{
+  margin:4px auto;max-width:34ch;font-size:14px;line-height:1.45;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){
+  border-color:#245e55;background:#d9e8cb;box-shadow:inset 3px 0 #24695e;
+}
+.arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{
+  background:#ebc35e;color:#36291c;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"] strong{font-weight:900}
+@media(max-width:600px){
+  .arena-v2.game-table-shell .results-overlay .ge5-result-hero p{font-size:13px}
+}
+@media(forced-colors:active){
+  .arena-v2 .ge5-result-hero::before{display:none}
+  .arena-v2 .ge5-result-hero .universe-round-result{filter:none}
+  .arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){background:Canvas;border:2px solid Highlight;box-shadow:none;color:CanvasText}
+  .arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{background:Canvas;color:CanvasText}
+}
+
+/* Special transfers carry an actual count, not a constant three-card prop.
+   The previous cue director owns timing/cancellation. The arc is deliberately
+   small so a flight does not cover the player's hand for an extra beat. */
+.move-story-stable:is([data-kind="dump"],[data-kind="pickup"]):not([data-eroded="true"]) .move-story-transfer {
+  animation-name:stack-stable-transfer-ge5;
+}
+@keyframes stack-stable-transfer-ge5{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.94) rotate(-3deg)}
+  15%{opacity:1}
+  55%{opacity:1;transform:translate3d(calc(var(--move-x)*.65),calc(var(--move-y)*.65 - 18px),0) scale(.94) rotate(4deg)}
+  88%{opacity:.9;transform:translate3d(var(--move-x),var(--move-y),0) scale(.84) rotate(-1deg)}
+  100%{opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.75)}
+}
+
+/* GE5: each play mode has a distinct illustrated ticket. Keep the form and
+   text in flow, and reserve the right edge only where art actually appears. */
+.ge5-lobby [data-ge5-mode-panel]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-hero.webp");
+  --ge5-mode-ink:#a52e24;
+}
+.ge5-lobby [data-ge5-mode-panel="friends"]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-chef.webp");
+  --ge5-mode-ink:#15635b;
+}
+.ge5-lobby [data-ge5-mode-panel="online"]{
+  --ge5-mode-art:url("/stack-media/pile-city/mascot-dj.webp");
+  --ge5-mode-ink:#7b4431;
+}
+.ge5-lobby [data-ge5-mode-panel]>.eyebrow{
+  display:block;color:var(--ge5-mode-ink);
+}
+@media(min-width:420px){
+  .ge5-lobby [data-ge5-mode-panel]>.eyebrow,
+  .ge5-lobby [data-ge5-mode-panel]>h2{
+    padding-inline-end:76px;
+  }
+  .ge5-lobby [data-ge5-mode-panel]>h2{
+    position:relative;min-height:44px;
+  }
+  .ge5-lobby [data-ge5-mode-panel]>h2::after{
+    content:"";position:absolute;inset:auto 0 0 auto;width:65px;height:76px;
+    background:var(--ge5-mode-art) center bottom/contain no-repeat;
+    pointer-events:none;filter:drop-shadow(1px 2px #8b5a3940);
+  }
+}
+.ge5-lobby[data-ge5-scene="matchmaking"] .entry-intro{
+  background:var(--brand-grain),radial-gradient(ellipse at 70% 65%,#fff0d0,#efcf8e);
+  background-size:180px 180px,auto;
+}
+.ge5-lobby[data-ge5-scene="matchmaking"] .quick-play-art{
+  filter:drop-shadow(5px 7px #b58d5855);
+}
+/* A consistent scene depth treatment for the public handbook, collection
+   and store. Their real HTML content stays in normal document flow. */
+.launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero{
+  background-image:var(--brand-grain),linear-gradient(100deg,#123c3bef 4%,#0b5356e3 54%,#126b68ad),url("/stack-media/pile-city/environment-1120.webp");
+  background-size:180px 180px,auto,cover;
+  background-position:center,center,center 45%;
+}
+.player-hq[data-ge5-scene="club"] .hq-hero{
+  background-image:var(--brand-grain),linear-gradient(105deg,#09545bf5 10%,#0e6267e8 55%,#147a76b5),url("/stack-media/pile-city/environment-1120.webp");
+  background-size:180px 180px,auto,cover;
+  background-position:center,center,center;
+}
+.player-hq[data-ge5-scene="club"] .hq-hero-art{
+  filter:drop-shadow(0 8px 8px #18352e55);
+}
+/* Menu chrome uses the same ink/wood language as the arena. Preserve
+   modal semantics, form contrast and all existing focus targets. */
+.arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){
+  border-color:#c49c63;
+  box-shadow:0 6px #30241b,inset 0 0 0 2px #b48b4e50,0 18px 48px #071b1caa;
+}
+@media(max-width:600px){
+  .launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero,
+  .player-hq[data-ge5-scene="club"] .hq-hero{
+    background-image:var(--brand-grain),linear-gradient(110deg,#103c3bf5,#126365e8),url("/stack-media/pile-city/environment-mobile-600.webp");
+  }
+}
+@media(forced-colors:active){
+  .ge5-lobby [data-ge5-mode-panel]>h2::after{display:none}
+  .ge5-lobby [data-ge5-mode-panel]>.eyebrow{color:CanvasText}
+  .launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero,
+  .player-hq[data-ge5-scene="club"] .hq-hero,
+  .ge5-lobby[data-ge5-scene="matchmaking"] .entry-intro{
+    background:Canvas;color:CanvasText;box-shadow:none;
+  }
+  .player-hq[data-ge5-scene="club"] .hq-hero-art{filter:none}
+  .arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){box-shadow:none;border-color:CanvasText}
+}

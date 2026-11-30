@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "../../components/scene-link";
 import {routeMetadata} from "../../lib/seo";
 import {PublicShell, PublicCard, PlayButton} from "../../components/public-guide";
 

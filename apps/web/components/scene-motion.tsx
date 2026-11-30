@@ -303,11 +303,13 @@ export default function SceneMotion() {
       const felt = main.querySelector(".table-texture");
       const engraving = main.querySelector(".arena-engraving");
       const wood = main.querySelector(".arena-wood");
+      const stageLight = main.querySelector(".arena-stage-light");
       // Preserve the acceptance contract without dimming the interactive board.
       reveal(felt ?? engraving ?? wood, "table-reveal", .55, 300);
       depth(felt, "table-felt", 0, .98, 420);
       reveal(engraving, "table-ink", .2, 360, 20);
       reveal(wood, "table-rim", .55, 300);
+      reveal(stageLight, "table-light", .12, 340, 20);
     }
 
     function revealPanel(panel: Element) {

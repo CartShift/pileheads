@@ -165,6 +165,7 @@ async function waitReady(){
       console.log("PASS full offline classic round from first turn to results: seed "+finished.seed+", "+finished.moves+" moves");
       server=startServer();await waitReady();await context.setOffline(false);
       await page.goto(BASE+"/play");
+      await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
       await page.getByRole("button",{name:"Create a room"}).waitFor();
       // A second tab shares the completed snapshot. Returning to it after
       // removal must refresh its status without deleting local saves.

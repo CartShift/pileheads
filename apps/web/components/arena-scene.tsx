@@ -20,6 +20,7 @@ export function ArenaMenu({children}:{children:ReactNode}){
 export function ArenaSurface({children,theme,seatCount}:{children:ReactNode;theme:string;seatCount:number}){
  return <div className={`tabletop arena-surface theme-${theme}`} role="region" aria-label="PILEHEADS card game" data-arena-seats={seatCount}>
   <div className="table-texture" aria-hidden="true"/>
+  <div className="arena-stage-light" aria-hidden="true"/>
   <svg className="arena-engraving" viewBox="0 0 1000 760" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <defs>
       <pattern id="arena-ink-grain" width="23" height="19" patternUnits="userSpaceOnUse"><path d="M2 5l3-1m11 10 4-2M9 17l2-1" stroke="#f8d7a2" strokeWidth="1" opacity=".16"/><circle cx="18" cy="3" r=".8" fill="#2d1818" opacity=".3"/></pattern>

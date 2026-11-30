@@ -213,11 +213,11 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         <b>×{scene.erodedCount}</b>
       </div>}
       {showTransfer && scene.to && <div className="move-story-transfer"
-        data-kind={scene.kind} style={flightVector(scene.from, scene.to)}
+        data-kind={scene.kind} data-transfer-count={scene.count} style={flightVector(scene.from, scene.to)}
         aria-hidden="true">
         <div className="move-story-stack">
-          <div className="move-story-stack-back" />
-          <div className="move-story-stack-back" />
+          {scene.count>=3&&<div className="move-story-stack-back" />}
+          {scene.count>=2&&<div className="move-story-stack-back" />}
           <div className={"playing-card is-back theme-" + theme}>
             <div className="card-art" />
           </div>

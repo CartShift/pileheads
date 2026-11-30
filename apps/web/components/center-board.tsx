@@ -10,8 +10,17 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, acti
   // the same drop target and engine-provided legal move groups.
   const offerPlay=active&&canPlay&&selectedCount>0;
   const offerTake=active&&canTake&&!offerPlay;
+  const visiblePile=g.pile.slice(-5);
+  // Keep the readable top card centered. Older public cards retain a modest,
+  // deterministic offset instead of fanning the entire stack on every move.
+  const stackPose=(index:number, id:number)=>{
+    const depth=visiblePile.length-1-index;
+    if(depth===0)return "translate(0px, 0px) rotate(0deg)";
+    const direction=id%2===0?1:-1;
+    return `translate(${direction*(3+depth*2)}px, ${depth*3}px) rotate(${direction*(2+depth)}deg)`;
+  };
   return <div className="table-center">
-          <div className="pile-zone">
+          <div className="pile-zone" data-pile-kind="stock" data-stock-depth={Math.min(g.stockCount, 5)}>
             <span className="pile-title">Draw</span>
             <div className="pile-slot">
               {g.stockCount > 0 ? <PlayingCard hidden theme={deckTheme} /> : <div className="slot-empty">Empty</div>}
@@ -19,12 +28,12 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, acti
             </div>
             <span className="pile-counter">{g.stockCount} cards</span>
           </div>
-          <div className="pile-zone is-main">
+          <div className="pile-zone is-main" data-pile-kind="played" data-pile-size={g.pile.length}>
             <span className="pile-title">The pile</span>
             <div className={"pile-slot played " + (offerPlay && !busy ? "is-drop-ready" : "")}
               data-drop-target="pile" data-pile-action={offerPlay?"play":offerTake?"take":"none"}>
-              {g.pile.slice(-5).map((card, i) => <div key={card.id}
-                  className={"pile-layer" + (freshBlindMove === g.moves && g.pile.at(-1)?.id === card.id ? " is-blind-reveal" : "")} style={{ transform: `translate(${(i - 2) * 10}px, ${(i - 2) * -3}px) rotate(${(i - 2) * 3}deg)` }}>
+              {visiblePile.map((card, i) => <div key={card.id} data-pile-top={i===visiblePile.length-1?"true":undefined}
+                  className={"pile-layer" + (freshBlindMove === g.moves && g.pile.at(-1)?.id === card.id ? " is-blind-reveal" : "")} style={{ transform: stackPose(i,card.id) }}>
                   <PlayingCard card={card} theme={deckTheme} />
                 </div>)}
               {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
@@ -38,7 +47,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, acti
              <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
                onClick={() => onInspect()}>Inspect pile</button>
           </div>
-          <div className="pile-zone">
+          <div className="pile-zone" data-pile-kind="ashes" data-ashes={g.ashesCount>0?"present":"empty"}>
             <span className="pile-title">Burned</span>
             <div className="pile-slot burned"><span className="burn-mark" aria-hidden="true"><svg viewBox="0 0 48 56" focusable="false"><path d="M26 3c3 14-8 18-3 27 3-4 8-7 11-13 8 8 12 16 10 24-2 9-10 13-20 13C12 54 4 46 4 35c0-10 7-17 12-24-1 9 2 12 4 13 3-7 6-14 6-21z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/><path d="M25 35c6 7 6 12 0 15-7-2-9-8 0-15z" fill="currentColor"/></svg></span></div>
             <span className="pile-counter">{g.ashesCount} removed</span>

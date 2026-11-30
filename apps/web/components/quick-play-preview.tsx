@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import Link from "next/link";
+import Link from "./scene-link";
 import {sessionKey,backendOrigin} from "../lib/room";
 import QuickPlaySafety from "./quick-play-safety";
 type Status={state:"idle"|"waiting"|"offered"|"ready"|"assigned"|"expired";ticket?:string;offer?:string;expiresAt?:string;ownReady?:boolean;rivalReady?:boolean;canRelease?:boolean;canRecover?:boolean};
@@ -87,6 +87,6 @@ export default function QuickPlayPreview(){
    <button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
-  <Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play">Back to private play</Link>
+  <Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play#private-table">Back to private play</Link>
  </section>;
 }

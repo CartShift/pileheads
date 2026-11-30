@@ -1,6 +1,6 @@
 import {routeMetadata} from "../../lib/seo";
 import SiteHeader from "../../components/site-header";
-import Link from "next/link";
+import Link from "../../components/scene-link";
 import PlayerProfile from "../../components/player-profile";
 import AccountPanel from "../../components/account-panel";
 import DeviceIdentity from "../../components/device-identity";
@@ -8,7 +8,7 @@ import LocalTrophies from "../../components/local-trophies";
 import "./player-hq.css";
 export const metadata = routeMetadata("/profile");
 export default function ProfilePage(){
- return <main className="game-shell stack-lobby player-hq">
+ return <main className="game-shell stack-lobby player-hq" data-ge5-scene="club">
   <SiteHeader current="/profile" skipTo="player-hq-content"/>
   <div className="hq-content" id="player-hq-content" tabIndex={-1}>
    <div className="hq-kicker"><span>THE PLAYER CLUB / 01</span><Link href="/play">Back to the table →</Link></div>
