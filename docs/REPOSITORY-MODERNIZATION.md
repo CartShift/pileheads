@@ -15,3 +15,11 @@ Status: initial hygiene and navigation pass; structural changes are gated on dep
 | Public presentation | Verify authentic screenshots, repository description/topics/social preview and rights policy | Owner-approved rights; no invented product features or release claims |
 
 Coordinate structural moves with open feature PRs to avoid merge conflicts. One consolidated change set per dependency-safe phase, one appropriate acceptance run per final head. No production merge or deployment claim until its actual checks pass.
+
+## Follow-up audit (2026-11-30)
+
+- Ran the repository inventory on a Node 24 checkout of a475bcc76767ce3746ded965340dafbfc8aa9b67: 560 tracked entries, three identical-blob groups and zero tracked generated-output candidates.
+- Searched all tracked text for candidate asset basenames and family stems, inspected dynamic universe illustration references, and reviewed changed-file patches of 11 other open PRs. Retired nine unused old public captures/illustrations and one unused base64 reference atlas (758,493 bytes of checkout paths); their originals remain in Git history. Current RC3 gameplay captures, active universe images, responsive assets, production art import inputs and compatibility aliases remain unchanged. Old externally bookmarked asset URLs are not guaranteed to survive this cleanup.
+- Updated the marketing capture helper for the single official deck; no longer selects a removed deck-style control. Its syntax is checkable independently; browser execution is still required.
+- Enumerated 44 remote refs whose commits are ancestors of main, including main itself. No branch deleted: remote write/delete capability was not available, and refs need a final protected/open-PR/lease check before pruning. Squash-merged branches need independent proof.
+- Prior PR head fast checks, dependency audits, secret scanning and integrated build/core passed. Full browser acceptance failed at the existing guided-practice coach opening-move assertion (run 46327582131). This is outside the deleted artwork paths; coordinate its correction with the active player-journey PR rather than weakening the assertion. Recheck final head before merging.

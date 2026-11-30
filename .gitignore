@@ -24,3 +24,4 @@ vercel-static/
 /.cache/
 /.vercel/
 *.tsbuildinfo
+/artifacts/
