@@ -11,6 +11,17 @@ const logoSelector = "[data-scene-logo], .pileheads-masthead .stack-site-brand i
 const panelSelector = ".game-modal, .react-pile-panel";
 const settle = "cubic-bezier(.16, 1, .3, 1)";
 const animationPrefix = "pileheads-scene:";
+const cameraEase = "cubic-bezier(.22,.75,.22,1)";
+const snapshotBudget = 220;
+type SceneCut = "camera" | "return" | "deck" | "paper" | "profile" | "chapter";
+function cutFor(from: string, to: string): SceneCut {
+  if (to === "/") return "return";
+  if (to === "/play" || to === "/quick-play") return "camera";
+  if (to === "/deck" || to === "/shop") return "deck";
+  if (to === "/how-to-play" || to === "/strategy" || to.startsWith("/guides/")) return "paper";
+  if (to === "/profile") return "profile";
+  return from === "/play" ? "return" : "chapter";
+}
 let previousPath: string | null = null;
 let pendingLogo: LogoOrigin | null = null;
 let sessionPreference: MotionLevel | null = null;
@@ -73,7 +84,7 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
     navigate();
   };
   document.documentElement.dataset.sceneCut =
-    destination === "/" ? "return" : destination === "/play" ? "table" : "chapter";
+    cutFor(from, destination);
   const cut: NativeCut = {
     destination, transition: null, release, committed: false,
     timer: setTimeout(() => {
@@ -82,7 +93,7 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
       // The callback normally already ran. If the browser did not start it,
       // still complete this navigation exactly once.
       run();
-    }, 220),
+    }, snapshotBudget),
   };
   activeCut = cut;
   try {
@@ -117,7 +128,7 @@ function mainElement() {
 }
 
 function logoElement(main: HTMLElement | null) {
-  return main?.querySelector<HTMLImageElement>("[data-scene-logo]") ?? main?.querySelector<HTMLImageElement>(logoSelector) ?? null;
+  return main?.querySelector<HTMLImageElement>("[data-scene-logo]") ?? main?.querySelector<HTMLImageElement>(logoSelector) ?? document.querySelector<HTMLImageElement>(logoSelector);
 }
 
 function visibleRect(element: Element | null): DOMRect | null {
@@ -136,7 +147,9 @@ export default function SceneMotion() {
   const pathname = routeKey(usePathname() || "/");
 
   useLayoutEffect(() => {
-    const routeChanged = previousPath !== null && previousPath !== pathname;
+    const fromPath = previousPath;
+    const routeChanged = fromPath !== null && fromPath !== pathname;
+    const direction = cutFor(fromPath ?? pathname, pathname);
     previousPath = pathname;
     const origin = pendingLogo;
     pendingLogo = null;
@@ -175,6 +188,7 @@ export default function SceneMotion() {
       keyframes: Keyframe[],
       duration: number,
       delay = 0,
+      easing = settle,
     ) {
       if (!element || !element.isConnected || typeof element.animate !== "function") return;
       const level = syncPreference();
@@ -183,7 +197,7 @@ export default function SceneMotion() {
         const animation = element.animate(keyframes, {
           duration: Math.round(duration * (level === "full" ? 1.2 : 1)),
           delay,
-          easing: settle,
+          easing,
           fill: delay ? "backwards" : "none",
         });
         animation.id = animationPrefix + kind;
@@ -230,49 +244,71 @@ export default function SceneMotion() {
       ], 280);
     }
 
+    // Only decorative layers travel in depth. Controls stay in their real layout.
+    function depth(element: Element | null, kind: string, y: number, scale: number, duration: number, delay = 0, x = 0) {
+      if (!element || !visibleRect(element)) return;
+      animate(element, kind, [
+        { transform: "translate(" + x + "px," + y + "px) scale(" + scale + ")", composite: "add" },
+        { transform: "translate(0px,0px) scale(1)", composite: "add" },
+      ], duration, delay, cameraEase);
+    }
+
     function entrance() {
       if (!main || syncPreference() === "reduced") return;
       if (main.classList.contains("game-table-shell")) {
         enterTable();
         return;
       }
-      // The title and art move independently; the world/background stays put.
       const heading = main.querySelector("h1");
-      lift(heading, "route-title", 22, 380);
-      reveal(heading, "route-title-ink", .65, 280);
-      const description = heading?.parentElement?.querySelector("p");
-      if (description) lift(description, "route-description", 7, 280, 24);
-      // Leave the Pile City environment stationary; settle its foreground.
-      const artGroup = main.querySelector(
-        "[data-scene-layer='characters'], .lobby-art, [class*='heroArt'], [class*='heroComposition']",
-      );
-      if (!main.querySelector('[aria-label="Pause scene motion"]:checked')) {
-        lift(artGroup, "route-art", 21, 440, 36);
-        reveal(artGroup, "route-art-ink", .78, 340, 36);
+      lift(heading, "route-title", direction === "return" ? -12 : 14, 300);
+      reveal(heading, "route-title-ink", .7, 240);
+      const paused = main.querySelector('[aria-label="Pause scene motion"]:checked');
+      if (!paused) {
+        const environment = main.querySelector("[data-scene-layer='environment']");
+        const characters = main.querySelector("[data-scene-layer='characters'], .lobby-art, [class*='heroArt'], [class*='heroComposition']");
+        if (environment) depth(environment, "camera-environment", 0, 1.055, 440);
+        depth(characters, "route-art", direction === "return" ? -8 : 18, .965, 420, 12);
+        reveal(characters, "route-art-ink", .65, 300, 12);
+        main.querySelectorAll(".lobby-art .lobby-card").forEach((card, index) => {
+          depth(card, "lobby-card", 10 + index * 3, .92, 350, index * 25, (index - 1) * 8);
+        });
       }
       const optionTitle = main.querySelector(".entry-options > h2");
-      if (optionTitle !== heading) lift(optionTitle, "route-options", 8, 260, 25);
-      // Choice cards are already actionable: ink reveal only, no hitbox movement.
+      if (optionTitle !== heading) lift(optionTitle, "route-options", 8, 260, 20);
       main.querySelectorAll(".entry-options > .mode-card").forEach((panel, index) => {
-        if (index < 3) reveal(panel, "route-choice", .90, 240, 24 + index * 24);
+        if (index < 3) reveal(panel, "route-choice", .88, 240, 20 + index * 22);
       });
+      // These are static illustrations, not live game cards.
+      if (direction === "deck") {
+        main.querySelectorAll(".public-deck .public-card").forEach((card, index) => {
+          if (index < 8) depth(card, "deck-unfan", 16, .94, 340, Math.min(index, 5) * 24, (index % 3 - 1) * 10);
+        });
+      }
+      if (direction === "paper") {
+        depth(main.querySelector(".universe-rules-chef"), "rule-illustration", 12, .96, 330, 15, 12);
+      }
     }
 
     function enterTable() {
       if (!main) return;
-      lift(main.querySelector(".game-meta h1"), "table-title", 8, 240);
-      // Opacity only: never change table or card hit geometry during a deal.
-      reveal(main.querySelector(".tabletop"), "table-reveal", .74, 320);
-      // Printed wood and felt layers arrive independently; never move hitboxes.
-      reveal(main.querySelector(".table-texture"), "table-felt", .3, 380);
-      reveal(main.querySelector(".arena-engraving, .arena-wood"), "table-ink", .15, 440);
+      // The real table and its controls never move, fade out, or wait for motion.
+      // Only decorative layers settle towards the viewer.
+      lift(main.querySelector(".game-meta h1"), "table-title", 6, 220);
+      const felt = main.querySelector(".table-texture");
+      const engraving = main.querySelector(".arena-engraving");
+      const wood = main.querySelector(".arena-wood");
+      // Preserve the acceptance contract without dimming the interactive board.
+      reveal(felt ?? engraving ?? wood, "table-reveal", .55, 300);
+      depth(felt, "table-felt", 0, 1.045, 420);
+      reveal(engraving, "table-ink", .2, 360, 20);
+      reveal(wood, "table-rim", .55, 300);
     }
 
     function revealPanel(panel: Element) {
       if (revealedPanels.has(panel)) return;
       revealedPanels.add(panel);
-      lift(panel, "panel", 14, 260);
-      reveal(panel, "panel-ink", .76, 220);
+      // Never move the dialog hit targets under a finger.
+      reveal(panel, "panel", .86, 160);
     }
 
     function updateScene() {
@@ -325,6 +361,7 @@ export default function SceneMotion() {
       // A user interacting with the incoming scene can dismiss the snapshot
       // immediately, before any input handler changes the live view.
       if (activeCut?.committed) clearCut(activeCut, true);
+      cancelAnimations();
       if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
           event.ctrlKey || event.shiftKey || event.altKey || motionLevel() === "reduced") return;
       const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
@@ -396,8 +433,13 @@ export default function SceneMotion() {
     window.addEventListener("pageswap", skipNativeIfReduced);
     function onHistory() { if (activeCut) clearCut(activeCut, true); }
     window.addEventListener("popstate", onHistory);
-    function onKey() { if (activeCut?.committed) clearCut(activeCut, true); }
-    document.addEventListener("keydown", onKey, true);
+    function onInteraction() {
+      if (activeCut?.committed) clearCut(activeCut, true);
+      cancelAnimations();
+    }
+    document.addEventListener("keydown", onInteraction, true);
+    document.addEventListener("pointerdown", onInteraction, true);
+    document.addEventListener("wheel", onInteraction, { capture: true, passive: true });
 
     return () => {
       mainObserver?.disconnect();
@@ -411,7 +453,9 @@ export default function SceneMotion() {
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("pageswap", skipNativeIfReduced);
       window.removeEventListener("popstate", onHistory);
-      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("keydown", onInteraction, true);
+      document.removeEventListener("pointerdown", onInteraction, true);
+      document.removeEventListener("wheel", onInteraction, true);
     };
   }, [pathname]);
 
