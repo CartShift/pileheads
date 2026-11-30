@@ -169,3 +169,17 @@
   .arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){background:Canvas;border:2px solid Highlight;box-shadow:none;color:CanvasText}
   .arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{background:Canvas;color:CanvasText}
 }
+
+/* Special transfers carry an actual count, not a constant three-card prop.
+   The previous cue director owns timing/cancellation. The arc is deliberately
+   small so a flight does not cover the player's hand for an extra beat. */
+.move-story-stable:is([data-kind="dump"],[data-kind="pickup"]):not([data-eroded="true"]) .move-story-transfer {
+  animation-name:ge5-pile-flight;
+}
+@keyframes ge5-pile-flight{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.94) rotate(-3deg)}
+  15%{opacity:1}
+  55%{opacity:1;transform:translate3d(calc(var(--move-x)*.65),calc(var(--move-y)*.65 - 18px),0) scale(.94) rotate(4deg)}
+  88%{opacity:.9;transform:translate3d(var(--move-x),var(--move-y),0) scale(.84) rotate(-1deg)}
+  100%{opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.75)}
+}

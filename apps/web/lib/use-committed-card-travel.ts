@@ -20,6 +20,7 @@ type Snapshot = {
   stock: Point | null;
   sources: Map<number, Point>;
   opponents: Map<number, Point>;
+  opponentBacks: Map<number, number>;
 };
 
 function midpoint(element: Element | null): Point | null {
@@ -33,6 +34,7 @@ function capture(table: HTMLElement, gameKey: string, move: number, pile: Card[]
   const sources = new Map<number, Point>();
   const handIds = new Set<number>();
   const opponents = new Map<number, Point>();
+  const opponentBacks = new Map<number, number>();
   for (const node of table.querySelectorAll<HTMLElement>(
     ".player-hand .playing-card[data-card-id], " +
     ".faceup-row .playing-card[data-card-id], " +
@@ -48,11 +50,14 @@ function capture(table: HTMLElement, gameKey: string, move: number, pile: Card[]
   for (const seat of table.querySelectorAll<HTMLElement>(".opponent-seat[data-seat]")) {
     const id = Number(seat.dataset.seat);
     const point = midpoint(seat.querySelector(".opponent-card-stack")) || midpoint(seat);
-    if (Number.isSafeInteger(id) && point) opponents.set(id, point);
+    if (Number.isSafeInteger(id) && point) {
+      opponents.set(id, point);
+      opponentBacks.set(id, seat.querySelectorAll('.opponent-card-stack .hand-back').length);
+    }
   }
   const stock = midpoint(table.querySelector(".pile-zone:not(.is-main) .pile-slot .playing-card.is-back"));
   return { gameKey, move, pileIds: new Set(pile.map(card => card.id)),
-    handIds, stock, sources, opponents };
+    handIds, stock, sources, opponents, opponentBacks };
 }
 
 export function useCommittedCardTravel({
@@ -81,14 +86,16 @@ export function useCommittedCardTravel({
       previous.current = null;
       return;
     }
-    const next = capture(table, gameKey, moveNo, pile);
     const before = previous.current;
+    // Settle before measuring a new authoritative move, otherwise an in-flight
+    // card can leave its visual offset in the next source/destination snapshot.
+    if (before && (before.gameKey !== gameKey || before.move !== moveNo)) settle();
+    const next = capture(table, gameKey, moveNo, pile);
     previous.current = next;
 
     // A single newer authoritative move wins. Never animate room hydration,
     // snapshots that skip moves, replay, setup swaps, or post-game screens.
     if (!before || (before.gameKey === gameKey && before.move === moveNo)) return;
-    settle();
     if (before.gameKey !== gameKey) return;
 
     if (before.move + 1 !== moveNo || !["play", "over"].includes(phase) ||
@@ -108,28 +115,30 @@ export function useCommittedCardTravel({
     // Only cards actually present in the committed pile may fly. They are
     // already rendered in their final state; no second face is ever created.
     const limit = Math.min(Math.max(event.count ?? 1, 0), arrived.length, 4);
-    for (let i = 0; i < limit; i++) {
-      const node = arrived[i];
-      const id = Number(node.dataset.cardId);
-      const from = before.sources.get(id) ||
-        (event.seat !== me ? before.opponents.get(event.seat) : null);
-      const to = midpoint(node);
+    const placements=arrived.slice(0,limit).map(node=>({
+      node, from:before.sources.get(Number(node.dataset.cardId)) ||
+        (event.seat !== me ? before.opponents.get(event.seat) : null),
+      to:midpoint(node)
+    }));
+    for (const [i,{node,from,to}] of placements.entries()) {
       if (!from || !to) continue;
       const dx = from.x - to.x, dy = from.y - to.y;
       if (Math.hypot(dx, dy) < 12) continue;
       // Stable testing evidence on the real pile card, never an extra DOM face.
       if (typeof node.animate !== "function") continue;
       node.dataset.arrivalMotion = String(moveNo);
-      const bank=Math.max(-7,Math.min(7,dx/45));
+      const bank=Math.max(-8,Math.min(8,dx/45));
+      const arc=Math.min(24,Math.hypot(dx,dy)*.09);
+      const duration=Math.round(Math.max(190,Math.min(300,160+Math.hypot(dx,dy)*.26))*(motionLevel==="full"?1.2:1));
       const animation = node.animate([
         { translate: `${dx}px ${dy}px`, rotate: `${bank}deg`, scale:".96",
           opacity: .88, offset: 0 },
-        { translate: "0px -3px", rotate: "-1deg", scale:"1.035",opacity:1,offset:.77 },
+        { translate: `${dx*.35}px ${dy*.35-arc}px`,rotate:`${bank*.45}deg`,scale:"1.025",opacity:1,offset:.52 },
+        { translate: "0px 2px", rotate: "-1deg", scale:"1.02",opacity:1,offset:.84 },
         { translate: "0px 0px",rotate:"0deg",scale:"1",opacity:1,offset:1 }
       ], {
-        duration: motionLevel === "full" ? 390 : 280,
-        delay: i * 24,
-        easing: "cubic-bezier(.19,.8,.24,1)",
+        duration, delay: i * 18,
+        easing: "cubic-bezier(.2,.72,.24,1)",
         fill: "both"
       });
       animation.onfinish = () => animation.cancel();
@@ -147,9 +156,8 @@ export function useCommittedCardTravel({
         return Number.isSafeInteger(id) && !before.handIds.has(id);
       });
       const count = Math.min(event.drawnCount ?? 0, drawn.length, 3);
-      for (let i = 0; i < count; i++) {
-        const node = drawn[i];
-        const to = midpoint(node);
+      const placements=drawn.slice(0,count).map(node=>({node,to:midpoint(node)}));
+      for (const [i,{node,to}] of placements.entries()) {
         if (!to) continue;
         const dx = before.stock.x - to.x;
         const dy = before.stock.y - to.y;
@@ -171,6 +179,30 @@ export function useCommittedCardTravel({
         });
         animation.onfinish = () => animation.cancel();
         running.current.push(animation);
+      }
+    }
+    // Remote refills use only existing anonymous backs, and only when the
+    // visible stack actually grew. A capped stack may not have a new back.
+    // Never reveal a private face or manufacture extra cards.
+    if(event.seat!==me && (event.drawnCount??0)>0 && before.stock){
+      const stock=before.stock;
+      const seat=table.querySelector<HTMLElement>('.opponent-seat[data-seat="'+event.seat+'"]');
+      const backs=Array.from(seat?.querySelectorAll<HTMLElement>(".opponent-card-stack .hand-back")??[]);
+      const previousBackCount=before.opponentBacks.get(event.seat);
+      if(previousBackCount!==undefined){
+        const newBacks=backs.slice(previousBackCount,previousBackCount+Math.min(event.drawnCount??0,3));
+        const placements=newBacks.map(node=>({node,to:midpoint(node)}));
+        for(const [i,{node,to}] of placements.entries()){
+          if(!to||typeof node.animate!=="function")continue;
+          const dx=stock.x-to.x,dy=stock.y-to.y;
+          if(Math.hypot(dx,dy)<12)continue;
+          const animation=node.animate([
+            {translate:dx+"px "+dy+"px",scale:".8",opacity:.45},
+            {translate:"0px 0px",scale:"1",opacity:1}
+          ],{duration:motionLevel==="full"?300:220,delay:i*20,easing:"cubic-bezier(.19,.8,.24,1)",fill:"both"});
+          animation.onfinish=()=>animation.cancel();
+          running.current.push(animation);
+        }
       }
     }
   });

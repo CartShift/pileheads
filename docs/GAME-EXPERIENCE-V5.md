@@ -31,7 +31,7 @@ The product goal is an authored commercial game experience in a browser.
 | GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | First pile/card-control material slice |
 | GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Lobby mode selector and outcome hero implemented; remaining scenes pending |
 | GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | Arena composition and pile-depth slice |
-| GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing gestures kept; frame-coalesced drag preview implemented; remaining choreography pending |
+| GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing gestures kept; frame-coalesced drag preview, distance-aware real-card flight and bounded transfer choreography implemented; runtime acceptance pending |
 | GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Decorative entry lighting and public camera panel cuts implemented |
 | GE5-08 | P1 | Existing audio inventory, mix and contextual effects; optional supported haptics | Selection/committed cue mix improved; listening acceptance pending |
 | GE5-09 | P0 | Device, visual, usability and performance acceptance | Pending |
@@ -115,3 +115,16 @@ deployment evidence.
   scenes at 390px and 1440px alongside the existing Solo capture.
 - No new workflow or external assets. These captures must be reviewed after
   the existing browser run; they are not generated or accepted in this session.
+
+## Fifth implementation slice
+
+- Improve the existing committed real-card travel rather than introduce a
+  duplicate overlay. Settle previous flights before measuring a new move,
+  batch destination reads, and give arrivals distance-aware duration, a small
+  arc and a landing beat. Existing input cancellation remains unchanged.
+- Remote draw feedback animates only anonymous backs newly present in the
+  actual visible stack; no invented backs or private face data.
+- Special pile transfers show up to three physical layers based on the
+  authoritative count (not always three); non-erosion pickup and DUMP travel
+  with a short arc. Existing Final Duel and rejection ordering remain intact.
+- Visual QA and physical performance measurements are still outstanding.
