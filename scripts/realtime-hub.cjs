@@ -8,14 +8,30 @@ function attachRealtime(server,api){
  const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
  const rooms=new Map(),allPeers=new Set(),polls=new Map();
  const MAX_CONNECTIONS=200,MAX_ROOM_PEERS=20;
+ // Process-local, aggregate operational counters. Never include room codes,
+ // session tokens, card state, or player identities.
+ const stats={accepted:0,capacityRejected:0,authenticated:0,backpressureTerminated:0,
+  directInvalidations:0,reconciledInvalidations:0,reactionsDelivered:0,
+  reconcileQueries:0,reconcileRooms:0,reconcileFailures:0,reconcileQueryMs:0,
+  reconcileMaxQueryMs:0,skippedTicks:0};
+ function getStats(){return {...stats,connections:allPeers.size,rooms:rooms.size}}
+ const metricsEnabled=process.env.PILEHEAD_REALTIME_METRICS==='1';
+ let lastReport=null;
+ const metrics=metricsEnabled?setInterval(()=>{
+  const current=getStats();
+  if(!current.connections&&JSON.stringify(current)===lastReport)return;
+  lastReport=JSON.stringify(current);
+  console.info(JSON.stringify({event:'pilehead_realtime_metrics',...current}));
+ },60000):null;
+ metrics?.unref?.();
  function roomSet(code){
   if(!rooms.has(code)){rooms.set(code,new Set());polls.set(code,Poll.createPoll(Date.now()))}
   return rooms.get(code);
  }
  function send(ws,message){
   if(ws.readyState!==WebSocket.OPEN)return;
-  if(ws.bufferedAmount>65536){ws.terminate();return}
-  try{ws.send(JSON.stringify(message))}catch{ws.terminate()}
+  if(ws.bufferedAmount>65536){stats.backpressureTerminated++;ws.terminate();return}
+  try{ws.send(JSON.stringify(message));return true}catch{ws.terminate();return false}
  }
  function pushReaction(code,reaction){
   const peers=rooms.get(code);if(!peers)return;
@@ -24,17 +40,20 @@ function attachRealtime(server,api){
    if(peer.seen.has(reaction.id))continue;
    peer.seen.add(reaction.id);
    if(peer.seen.size>90)peer.seen=new Set([...peer.seen].slice(-50));
-   send(peer.ws,{type:'reaction',reaction});delivered=true;
+   if(send(peer.ws,{type:'reaction',reaction})){stats.reactionsDelivered++;delivered=true;}
   }
   if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
- function pushRevision(code,revision,force=false){
+ function pushRevision(code,revision,force=false,source='direct'){
   const peers=rooms.get(code);if(!peers||!Number.isInteger(revision))return;
   let delivered=false;
   for(const peer of peers){
    if(!force&&revision<=peer.revision)continue;
    peer.revision=Math.max(peer.revision,revision);
-   send(peer.ws,{type:'invalidate',revision,force});delivered=true;
+   if(send(peer.ws,{type:'invalidate',revision,force})){
+    if(source==='reconcile')stats.reconciledInvalidations++;else stats.directInvalidations++;
+    delivered=true;
+   }
   }
   if(delivered&&polls.has(code))Poll.activity(polls.get(code),Date.now());
  }
@@ -52,8 +71,9 @@ function attachRealtime(server,api){
   const trusted=String(process.env.STACK_WEB_ORIGIN||'').trim().replace(/[/]$/,'');
   if(!host||(origin.host!==host&&(!trusted||origin.origin!==trusted)))
    return rejectUpgrade(socket,'403 Forbidden');
-  if(allPeers.size>=MAX_CONNECTIONS||wss.clients.size>=MAX_CONNECTIONS+25)
-   return rejectUpgrade(socket,'429 Too Many Requests');
+  if(allPeers.size>=MAX_CONNECTIONS||wss.clients.size>=MAX_CONNECTIONS+25){
+   stats.capacityRejected++;return rejectUpgrade(socket,'429 Too Many Requests');
+  }
   wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
  });
  wss.on('connection',ws=>{
@@ -63,7 +83,7 @@ function attachRealtime(server,api){
   ws.isAlive=true;
   const timeout=setTimeout(()=>{if(!peer)ws.close(1008,'Authentication required')},6000);
   timeout.unref?.();
-  allPeers.add(ws);
+  allPeers.add(ws);stats.accepted++;
   ws.on('pong',()=>{ws.isAlive=true});
   ws.on('message',async bytes=>{
    const now=Date.now();
@@ -85,7 +105,7 @@ function attachRealtime(server,api){
      if(peers.size>=MAX_ROOM_PEERS||[...peers].filter(p=>p.seat===auth.seat).length>=4){ws.close(1013,'Room connection limit');return}
      peer={ws,room:auth.code,seat:auth.seat,revision:auth.revision,
       seen:new Set((auth.reactions||[]).map(e=>e.id)),lastReactionAt:0};
-     peers.add(peer);clearTimeout(timeout);
+     peers.add(peer);stats.authenticated++;clearTimeout(timeout);
      Poll.activity(polls.get(auth.code),Date.now());
      send(ws,{type:'ready',revision:auth.revision});
     }catch{ws.close(1008,'Invalid room session')}
@@ -119,29 +139,40 @@ function attachRealtime(server,api){
  // Cross-instance convergence using public room revisions, not private state.
  let checking=false;
  const reconcile=setInterval(async()=>{
-  if(checking||!rooms.size)return;
+  if(!rooms.size)return;
+  if(checking){stats.skippedTicks++;return;}
   checking=true;
   try{
    const now=Date.now();
    const codes=[...polls].filter(([,p])=>Poll.takeDue(p,now)).map(([code])=>code),batches=[];
    for(let i=0;i<codes.length;i+=100)batches.push(codes.slice(i,i+100));
    await Promise.all(batches.map(async batch=>{
+    // A room may lose its final peer and be recreated while the query is
+    // pending. Never apply the old query to the replacement subscription.
+    const subscriptions=new Map(batch.map(code=>[code,polls.get(code)]));
+    const started=performance.now();
+    stats.reconcileQueries++;stats.reconcileRooms+=batch.length;
     try{
      const snapshots=await api.realtimeSnapshots(batch);
      const byCode=new Map(snapshots.map(s=>[s.code,s]));
      for(const code of batch){
+      if(polls.get(code)!==subscriptions.get(code))continue;
       const snapshot=byCode.get(code);
       if(!snapshot||snapshot.expired){
        for(const peer of rooms.get(code)||[])peer.ws.close(1008,'Room unavailable');
        continue;
       }
-      pushRevision(code,snapshot.revision);
+      pushRevision(code,snapshot.revision,false,'reconcile');
       for(const reaction of snapshot.reactions)pushReaction(code,reaction);
      }
     }catch{
      // Keep sockets connected through transient Neon interruptions.
-     for(const code of batch){const poll=polls.get(code);if(poll)Poll.failed(poll,Date.now())}
+     stats.reconcileFailures++;
+     for(const code of batch){const poll=polls.get(code);if(poll&&poll===subscriptions.get(code))Poll.failed(poll,Date.now())}
      console.warn(JSON.stringify({event:'stack_ws_reconcile_failed',rooms:batch.length}));
+    }finally{
+     const elapsed=performance.now()-started;
+     stats.reconcileQueryMs+=elapsed;stats.reconcileMaxQueryMs=Math.max(stats.reconcileMaxQueryMs,elapsed);
     }
    }));
   }finally{checking=false}
@@ -161,10 +192,10 @@ function attachRealtime(server,api){
  },heartbeatMs);
  keepalive.unref?.();
  function shutdown(){
-  clearInterval(reconcile);clearInterval(keepalive);
+  clearInterval(reconcile);clearInterval(keepalive);if(metrics)clearInterval(metrics);
   for(const ws of allPeers)if(ws.readyState===WebSocket.OPEN)ws.close(1001,'Service restarting');
   wss.close();
  }
- return{pushRevision,pushReaction,shutdown,get connectedRooms(){return rooms.size}};
+ return{pushRevision,pushReaction,shutdown,getStats,get connectedRooms(){return rooms.size}};
 }
 module.exports={attachRealtime};

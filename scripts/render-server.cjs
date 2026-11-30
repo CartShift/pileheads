@@ -56,8 +56,11 @@ async function serveApi(req, res, url, handler = roomHandler) {
     if(handler===roomHandler&&value?.ok&&value.code&&liveHub){
       const action=typeof req.body==='string'?(()=>{try{return JSON.parse(req.body)?.action}catch{return null}})():null;
       if(value.reaction)liveHub.pushReaction(value.code,value.reaction);
-      else if(['move','swap','ready','start','rematch','rematch-ready','withdraw-tournament','advance','dump-target','decline','join','settings'].includes(action))
-       liveHub.pushRevision(value.code,Number(value.revision),action==='join');
+      // Every successful authoritative room view can reveal a newly
+      // committed revision (including deadline settlement on a state read).
+      // The hub suppresses duplicates; only join needs a same-revision refresh.
+      else if(Number.isInteger(value.revision))
+       liveHub.pushRevision(value.code,value.revision,action==='join');
     }
     this.end(JSON.stringify(value)); return this;
   };
