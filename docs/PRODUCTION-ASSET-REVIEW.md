@@ -2,6 +2,15 @@
 
 Status: review only, no commercial or live deployment approval. Source-of-truth: [Drive production plan](https://docs.google.com/document/d/17L3mSKtd_aHKT33YhftWkiiyxgpNnofo/edit) and [release workspace](https://drive.google.com/drive/folders/18BFs-pmcY_YbpJFHYQFHSdVl35WhnIu6).
 
+## Current packaging design decision — V11 (2026-11-30)
+
+**Owner-approved visual concept; not print-ready artwork.** [Exact reference](https://drive.google.com/file/d/1fcBU_oOV2RizN5jwG2-QIrDxO95VJO-S/view) (SHA-256 `555bc2cd73806e756de3fd46f42980a41671e08bbac94cf6bcf51309c8e86c7c`). Supersedes earlier packaging directions V9/V10, not existing production binaries. Preserve the approved original RC3 front master pixel-for-pixel, rather than copying the generated front in the concept.
+
+- Rebuild back and QR side from real source assets: [official logo](https://drive.google.com/file/d/1ktYsWollnFkOAZVeBlAwFt11NG8619is/view), [V9 number masters](https://drive.google.com/drive/folders/1zYMzOJj8Cf4Me9ma7Crw41H41meIpT9Y), RC3 action masters. The [complete deck review bundle](https://drive.google.com/file/d/1Lbc4plNM_rsXyrS1jZYUlW23XvySyP8Z/view) combines these with V8 back; physical approval is separate.
+- Keep the approved composition: red outer frame, cream inner border, deep teal panels, yellow comic bursts, bold MAKE YOUR MOVE. headline, authentic 2/BURN/GHOST fan, short descriptive copy, brand and reserved GTIN area. Side: official logo, PLAY ONLINE callout, high-contrast QR and readable domain.
+- Generate the real QR for `https://pileheads.com/try`, per [physical QR strategy](PHYSICAL-QR-STRATEGY.md); no generated QR or barcode, no invented GTIN. Four-module quiet zone and physical scan tests are mandatory. The earlier 22 mm prototype spine conflicts with the initial 25–30 mm QR size target: resolve against the supplier's actual dieline and test at actual size; if needed seek approval for alternative placement. No claim of scan readiness.
+- Preserve other approved panels unless a necessary technical fit adjustment is approved. Retain all previous concepts and binary artifacts. Final manufacturer dimensions, bleed/ICC, box fit, genuine barcode, legal/manufacturer copy and printed proof are outstanding. No public mockup replacement or deployment until authentic reconstruction is reviewed.
+
 ## Import
 Download the original three ZIPs into a single local directory:
 - [Sprites](https://drive.google.com/file/d/18WYN7vxM1mwx6Zswh2r3Kz4FxSQw2Dyj/view)
