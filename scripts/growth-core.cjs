@@ -1,7 +1,7 @@
 "use strict";
 
 const {validateReport,aggregateReports}=require("./playtest-report-aggregate.cjs");
-const {SOURCES,attribution,attributionFromSearch}=require("../apps/web/lib/growth-attribution.cjs");
+const {MEASUREMENT_SOURCES:SOURCES,attribution,attributionFromSearch}=require("../apps/web/lib/growth-attribution.cjs");
 const exact=(v,ks)=>v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length===ks.length&&ks.every(k=>Object.hasOwn(v,k));
 function validateSubmission(b) {
   if(!exact(b,["action","id","report","attribution","noticeVersion"])||b.action!=="report"||typeof b.noticeVersion!=="string"||!/^[a-zA-Z0-9._-]{1,40}$/.test(b.noticeVersion)||

@@ -9,9 +9,11 @@ for(const [key,item] of Object.entries(qr.QR)){
  assert.equal(qr.publicUrl(key),"https://pileheads.com"+item.path);
  assert.equal(ga.pageFor(item.path,"?code=SECRET&utm_source=private").page_location,"https://pileheads.com"+item.path+"?utm_source="+item.source+"&utm_medium=qr&utm_campaign=physical_launch");
  const u=new URL(qr.playLink(key),"https://pileheads.com");assert.equal(u.pathname,"/play");
- const a=growth.attributionFromSearch(u.search);assert.ok(a.source&&a.medium&&a.campaign);
+ const a=growth.attributionFromSearch(u.search);assert.deepEqual(a,{source:item.source,medium:'qr',campaign:'physical_launch'});assert.equal(growth.legacyAttribution(a).source,item.legacy);
 }
 assert.equal(ga.pageFor("/redeem","?code=SECRET"),null);
+assert.deepEqual(growth.attribution({source:"packaging_qr",medium:"email",campaign:"launch"}),{source:null,medium:null,campaign:"launch"});
+assert.ok(!require("../scripts/marketing-attribution.cjs").validCampaignAttribution({workflow:"social_post",source:"packaging_qr",medium:"qr",campaign:"physical_launch"}));
 assert.throws(()=>qr.playLink("constructor"));
 const code=owner.generate();assert.match(code,/^[A-F0-9]{4}(?:-[A-F0-9]{4}){7}$/);
 assert.equal(owner.hashCode(code),owner.hashCode(code.replace(/-/g,"").toLowerCase()));

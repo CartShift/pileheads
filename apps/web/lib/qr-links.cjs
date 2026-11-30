@@ -10,7 +10,7 @@ function entry(key){return Object.hasOwn(QR,key)?QR[key]:null}
 function byPath(path){return Object.values(QR).find(v=>v.path===path)||null}
 function playLink(key){
  const item=entry(key);if(!item)throw Error("unknown QR entry");
- const p=new URLSearchParams({utm_source:item.legacy,utm_medium:item.legacy==="creator"?"creator":"community",utm_campaign:"launch"});
+ const p=new URLSearchParams({utm_source:item.source,utm_medium:"qr",utm_campaign:"physical_launch"});
  return "/play?"+p.toString();
 }
 function publicUrl(key){const item=entry(key);if(!item)throw Error("unknown QR entry");return "https://pileheads.com"+item.path}

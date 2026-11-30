@@ -28,7 +28,7 @@ function configured(env) {
   const funnelSchemaReady=ready&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1";
   const funnel=approved&&funnelSchemaReady&&env.PILEHEAD_FUNNEL_ENABLED==="1";
   const operator=ready&&(env.VERCEL_ENV==='production'||(!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32));
-  return {reports,waitlist,operator,funnel,funnelSchemaReady,privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
+  return {reports,waitlist,operator,funnel,funnelSchemaReady,qrFunnelSchemaReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1",privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
 }
 function authorized(header,secret) {
   if(typeof header!=="string"||typeof secret!=="string"||secret.length<32)return false;
