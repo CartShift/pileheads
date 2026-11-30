@@ -5,7 +5,7 @@ type Drill={id:Id;label:string;description:string};
 export default function TrainingAcademy({drills,completed,choice,onChoice,onStart}:{drills:Drill[];completed:Id[];choice:Id;onChoice:(id:Id)=>void;onStart:()=>void}){
  const count=drills.filter(d=>completed.includes(d.id)).length;
  return <details className="drill-picker" id="practice-drills" tabIndex={-1}>
-  <summary>Practice a special move</summary>
+  <summary><span className={styles.summaryTitle}>Training Academy</span><span className={styles.summaryDetail}><span>Practice a special move</span> · {count}/{drills.length}</span></summary>
   <section className={styles.academy} aria-label="Training Academy">
    <div className={styles.heading}><strong>Training Academy</strong><span>{count} / {drills.length} mastered</span></div>
    <div className={styles.track} aria-hidden="true"><span style={{width:count/drills.length*100+"%"}}/></div>

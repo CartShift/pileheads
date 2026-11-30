@@ -14,3 +14,7 @@
 .lessons strong,.lessons small{display:block;color:#33251b}
 .lessons strong{font-size:12px}
 .lessons small{font-size:11px}
+
+.summaryTitle,.summaryDetail{display:block}
+.summaryTitle{font-weight:850;font-size:15px}
+.summaryDetail{font-weight:600;font-size:11px;margin-top:3px}
