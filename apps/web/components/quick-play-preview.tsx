@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import Link from "next/link";
+import Link from "./scene-link";
 import {sessionKey,backendOrigin} from "../lib/room";
 import QuickPlaySafety from "./quick-play-safety";
 type Status={state:"idle"|"waiting"|"offered"|"ready"|"assigned"|"expired";ticket?:string;offer?:string;expiresAt?:string;ownReady?:boolean;rivalReady?:boolean;canRelease?:boolean;canRecover?:boolean};

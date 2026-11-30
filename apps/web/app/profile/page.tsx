@@ -1,6 +1,6 @@
 import {routeMetadata} from "../../lib/seo";
 import SiteHeader from "../../components/site-header";
-import Link from "next/link";
+import Link from "../../components/scene-link";
 import PlayerProfile from "../../components/player-profile";
 import AccountPanel from "../../components/account-panel";
 import DeviceIdentity from "../../components/device-identity";

@@ -1,5 +1,5 @@
 import {routeMetadata} from "../../lib/seo";
-import Link from "next/link";
+import Link from "../../components/scene-link";
 import {PublicShell,PublicCard} from "../../components/public-guide";
 import DeckWaitlist from "../../components/deck-waitlist";
 import TestCheckout from "../../components/test-checkout";

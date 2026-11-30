@@ -103,3 +103,15 @@ deployment evidence.
 - Existing scene-motion regression now requires the decorative table-light
   cue. Audio listening, visual review and physical frame measurements remain
   required; no audio/visual acceptance claim from source alone.
+
+## Fourth implementation slice
+
+- Extend the existing bounded SceneLink navigation to the profile, shop,
+  strategy, Quick Play fallback and lobby links. Legal routes, hash links,
+  modified clicks, active games and private invitation navigation remain
+  excluded by the existing controller.
+- Existing integrated navigation coverage now verifies direct Friends
+  fragment entry, exclusive mode visibility, and captures Friends/Online
+  scenes at 390px and 1440px alongside the existing Solo capture.
+- No new workflow or external assets. These captures must be reviewed after
+  the existing browser run; they are not generated or accepted in this session.

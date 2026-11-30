@@ -2108,10 +2108,21 @@ async function unifiedNavigationScenario(browser) {
         if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
-      await page.goto(WEB+"/play");
+      await page.goto(WEB+"/play#private-table");
+      await page.locator('.ge5-lobby[data-play-mode="friends"]').waitFor();
+      await page.getByRole("form",{name:"Join an existing room"}).waitFor();
+      assert.equal(await page.locator("#solo-table").isVisible(),false,"mode deep link opens the requested scene");
+      if(width===390||width===1440){
+        await page.evaluate(()=>document.fonts.ready);
+        await page.screenshot({path:path.resolve(ROOT,"artifacts/next/ge5-lobby-friends-"+width+".png"),fullPage:true,animations:"disabled"});
+      }
       await page.locator('.lobby-mode-switch [data-mode="online"]').click();
       const preview=page.getByRole("region",{name:"Find an online opponent"});
       await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
+      assert.equal(await page.locator("#private-table").isVisible(),false);
+      if(width===390||width===1440){
+        await page.screenshot({path:path.resolve(ROOT,"artifacts/next/ge5-lobby-online-"+width+".png"),fullPage:true,animations:"disabled"});
+      }
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
