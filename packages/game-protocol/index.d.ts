@@ -62,6 +62,7 @@ export type Room = {
   expiresAt?: string;
   historyAvailable?: boolean;
   progressionAvailable?: boolean;
+  roundRewardAvailable?: boolean;
   members: { seat: number; name: string; presence: string }[];
   game: RoomGame;
 };

@@ -18,6 +18,7 @@ import RoundHistoryConsent from "./round-history-consent";
 import PublicDeadline from "./public-deadline";
 import ResultShare from "./result-share";
 import RoundRecap from "./round-recap";
+import RoundReward from "./round-reward";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
@@ -1212,6 +1213,7 @@ export default function GameTable() {
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+          {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
         </section>}
       </ArenaSurface>
 
