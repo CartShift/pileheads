@@ -89,7 +89,9 @@ async function main(){
     await page.waitForFunction(()=>document.querySelector('[aria-label="Device preferences"] input')?.value==='Local Shark');
     await device.getByRole('button',{name:'Save and play'}).click();
     await page.waitForURL('**/play');
-    await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Local Shark');
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
+    await page.getByRole('textbox',{name:'Your name'}).waitFor();
+    await page.waitForFunction(expected=>document.querySelector('#private-table input[autocomplete="nickname"]')?.value===expected,'Local Shark');
     await page.getByRole('link',{name:'Your profile',exact:true}).click();
     await device.getByLabel('Device nickname').waitFor();
     if(width===360){
@@ -107,7 +109,7 @@ async function main(){
      const req=route.request();
      if(req.method()==='POST'){
       const input=req.postDataJSON();actions.push(input);
-      if(input.action==='create')profile={kind:'guest',name:'Player',deck:'refined',expiresAt:'2027-02-25T00:00:00Z'};
+      if(input.action==='create')profile={kind:'guest',name:'Player',deck:'refined',expiresAt:new Date(Date.now()+90*86400000).toISOString()};
       else if(input.action==='preferences'){assert.ok(profile);profile={...profile,name:input.name,deck:input.deck}}
       else if(input.action==='delete')profile=null;
       else throw Error('unexpected profile mutation');
@@ -128,7 +130,9 @@ async function main(){
     await page.getByRole('region',{name:'Guest profile'}).getByRole('button',{name:'Cancel editing'}).click();
     await page.getByRole('button',{name:'Play with saved preferences'}).click();
     await page.waitForURL('**/play');
-    await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Card Shark');
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
+    await page.getByRole('textbox',{name:'Your name'}).waitFor();
+    await page.waitForFunction(expected=>document.querySelector('#private-table input[autocomplete="nickname"]')?.value===expected,'Card Shark');
     assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'refined');
     await page.getByRole('link',{name:'Your profile',exact:true}).click();
     await page.getByRole('button',{name:'Delete profile',exact:true}).click();
@@ -149,12 +153,12 @@ async function main(){
       if(input.action==='redeem_owner'){assert.ok(account&&claimsEnabled);assert.equal(input.code,'ABCD-EF01-2345-6789-ABCD-EF01-2345-6789');physicalOwner=true;return route.fulfill({json:{ok:true,physicalOwner:true}});}
       if(input.action==='progression')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,progression:{version:1,xp:50,level:1,levelXP:50,nextLevelXP:100,rewardedRounds:5,achievements:[{id:'first-stack',name:'First Stack',rounds:1,unlocked:true},{id:'regular',name:'Table Regular',rounds:5,unlocked:true},{id:'veteran',name:'Table Veteran',rounds:25,unlocked:false},{id:'century',name:'Century Club',rounds:100,unlocked:false}]}})});
       if(input.action==='history')return route.fulfill({status:account?200:401,contentType:'application/json',body:JSON.stringify(account?{available:true,rounds:[
-       {playedAt:'2026-11-27T18:00:00Z',round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
-       {playedAt:'2026-11-26T18:00:00Z',round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
+       {playedAt:new Date(Date.now()-86400000).toISOString(),round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
+       {playedAt:new Date(Date.now()-2*86400000).toISOString(),round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
       if(input.action.startsWith('friend-')){
        assert.ok(account);friendActions.push(input.action);
-       if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:'2026-11-30T00:00:00Z'}});
+       if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
        if(input.action==='friend-revoke')return route.fulfill({json:{ok:true}});
        if(input.action==='friend-accept'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
        if(input.action==='friend-list')return route.fulfill({json:{ok:true,friends:friendConnected?[{id:friendId,name:'Table Friend',connectedAt:'2026-11-29T00:00:00Z'}]:[],next:null}});
@@ -177,7 +181,7 @@ async function main(){
     if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-out-'+width+'.png'),fullPage:true,animations:'disabled'});
     await section.getByRole('button',{name:'Continue with Google'}).click();
     await page.waitForURL('https://accounts.google.com/o/oauth2/v2/auth?state=synthetic');
-    account={kind:'account',name:'Player',deck:'refined',expiresAt:'2026-12-27T00:00:00Z'};
+    account={kind:'account',name:'Player',deck:'refined',expiresAt:new Date(Date.now()+30*86400000).toISOString()};
     await page.goto(base+'/profile');
     await section.getByRole('button',{name:'Edit profile'}).click();
     await section.getByLabel('Account nickname').fill('Pile Master');
@@ -205,26 +209,26 @@ async function main(){
     assert.equal(await collection.getByText('First Stack',{exact:true}).count(),0);
     await collection.getByRole('button',{name:'All',exact:true}).click();
     assert.equal(await collection.locator('li').count(),4);
-    const device=page.getByRole('region',{name:'Device player card'});
-    await device.getByRole('button',{name:/The Ten/}).waitFor();
-    assert.equal(await device.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
-    assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
+    const deviceCard=page.getByRole('region',{name:'Device player card'});
+    await deviceCard.getByRole('button',{name:/The Ten/}).waitFor();
+    assert.equal(await deviceCard.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
+    assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
     await page.evaluate(()=>localStorage.setItem("pileheads-academy-v1",JSON.stringify({version:1,completed:["snap","slam","counter","reset","ghost","under","skip","burn","dump"]})));
     await page.reload({waitUntil:"domcontentloaded"});
-    await device.getByRole('button',{name:/The Explorer/}).click();
-    await device.getByRole('button',{name:/Academy Master/}).click();
-    assert.equal(await device.getByRole('button',{name:/The Explorer/}).getAttribute('aria-pressed'),'true');
+    await deviceCard.getByRole('button',{name:/The Explorer/}).click();
+    await deviceCard.getByRole('button',{name:/Academy Master/}).click();
+    assert.equal(await deviceCard.getByRole('button',{name:/The Explorer/}).getAttribute('aria-pressed'),'true');
     await page.reload({waitUntil:"domcontentloaded"});
-    await device.getByRole('button',{name:/Academy Master/}).waitFor();
+    await deviceCard.getByRole('button',{name:/Academy Master/}).waitFor();
     await page.waitForFunction(()=>document.querySelector('[aria-label="Choose title"] button[aria-pressed="true"]')?.textContent?.includes("Academy Master"));
-    await device.getByRole('button',{name:'Reset device player card'}).click();
+    await deviceCard.getByRole('button',{name:'Reset device player card'}).click();
     const localTrophies=page.getByRole('region',{name:'Bot match trophies'});
     assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
     await localTrophies.getByRole('button',{name:'Enable local trophies'}).click();
     await localTrophies.getByText('0 / 6 collected',{exact:true}).waitFor();
     await localTrophies.getByRole('button',{name:'Clear and disable local trophies'}).click();
     assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
-    assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
+    assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
     const goals=savedHistory.getByRole('region',{name:'Personal challenges'});
     await goals.getByRole('combobox').selectOption('victory');
@@ -283,12 +287,14 @@ async function main(){
     await section.getByRole('heading',{name:'Hey, Guest Copy.'}).waitFor();
     await section.getByRole('button',{name:'Play with account preferences'}).click();
     await page.waitForURL('**/play');
-    await page.waitForFunction(()=>document.querySelector('input[maxlength="24"]')?.value==='Guest Copy');
+    await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
+    await page.getByRole('textbox',{name:'Your name'}).waitFor();
+    await page.waitForFunction(expected=>document.querySelector('#private-table input[autocomplete="nickname"]')?.value===expected,'Guest Copy');
     assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'refined');
     await page.getByRole('link',{name:'Your profile',exact:true}).click();
     await section.getByRole('button',{name:'Sign out'}).click();
     await section.getByRole('button',{name:'Continue with Google'}).waitFor();
-    account={kind:'account',name:'Guest Copy',deck:'characters',expiresAt:'2026-12-27T00:00:00Z'};
+    account={kind:'account',name:'Guest Copy',deck:'characters',expiresAt:new Date(Date.now()+30*86400000).toISOString()};
     await page.reload();
     await section.getByRole('button',{name:'Delete account',exact:true}).click();
     await section.getByRole('button',{name:'Cancel account deletion'}).click();
