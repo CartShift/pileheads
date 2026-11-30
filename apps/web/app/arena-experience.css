@@ -490,3 +490,12 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
  .arena-v2.game-table-shell[data-phase="setup"] .arena-board .table-center{padding-block:2px;row-gap:0}
  .arena-v2.game-table-shell[data-phase="setup"] .hand-stage{padding-block:6px 3px}
 }
+
+/* Very short guided setup: the seat heading already states the opponent hand
+   count. Remove its duplicate decorative backs only during local arrangement,
+   keeping face-up cards, actual player cards and 44px+ controls intact. */
+@media(max-width:440px) and (max-height:760px){
+ .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .opponents-row .opponent-card-stack{display:none}
+ .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .arena-board .opponents-row{padding-bottom:0}
+ .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .coach-tip{margin-bottom:3px}
+}

@@ -12,11 +12,14 @@ async function installRecorder(context, preference, disableNative) {
     if (preference) localStorage.setItem("stack-motion-level-v1", preference);
     window.__sceneMotionLog = [];
     window.__nativeCutLog = [];
+    window.__sceneCutTypes = [];
+    window.__sceneTargets = [];
     if (disableNative) Object.defineProperty(document, "startViewTransition", {value: undefined, configurable: true});
     const start = document.startViewTransition?.bind(document);
     if (start) document.startViewTransition = (...args) => {
       const transition = start(...args);
       window.__nativeCutLog.push("started");
+      window.__sceneCutTypes.push(document.documentElement.dataset.sceneCut);
       transition.ready.then(() => window.__nativeCutLog.push("ready"), () => window.__nativeCutLog.push("skipped"));
       return transition;
     };
@@ -24,7 +27,10 @@ async function installRecorder(context, preference, disableNative) {
     Element.prototype.animate = function (...args) {
       const animation = animate.apply(this, args);
       queueMicrotask(() => {
-        if (animation.id.startsWith(prefix)) window.__sceneMotionLog.push(animation.id);
+        if (animation.id.startsWith(prefix)) {
+          window.__sceneMotionLog.push(animation.id);
+          window.__sceneTargets.push({ id: animation.id, interactiveBoard: this.matches(".tabletop, .card-hit, .player-hand") });
+        }
       });
       return animation;
     };
@@ -39,6 +45,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
   const context = await browser.newContext({
     viewport: { width, height: 900 }, reducedMotion,
     isMobile: width < 500, hasTouch: width < 500,
+    ...(process.env.PILEHEADS_MOTION_VIDEO === "1" ? {recordVideo:{dir:path.resolve(__dirname,"../artifacts/next/scene-video"),size:{width,height:900}}} : {}),
   });
   const errors = [];
   try {
@@ -73,9 +80,11 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
       await page.waitForFunction(() => window.__sceneMotionLog.includes("pileheads-scene:route-title") || window.__nativeCutLog.includes("ready") || window.__nativeCutLog.includes("skipped"));
       if (disableNative) {
         await expectMotion(page, "route-title");
+        await expectMotion(page, "route-art");
         assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
       } else {
         assert.ok(await page.evaluate(() => window.__nativeCutLog.includes("started")), "supported public navigation should start a real native transition");
+        assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("camera")), "play navigation must use the camera shot");
         // A warmed repeat should produce a real snapshot, not merely a fallback.
         await page.goBack();
         await page.getByTestId("official-home").waitFor();
@@ -91,7 +100,10 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
 
     await page.getByRole("button", { name: "Learn with a bot" }).click();
     await page.locator(".game-table-shell").waitFor();
-    if (!reduced) await expectMotion(page, "table-reveal");
+    if (!reduced) {
+      await expectMotion(page, "table-reveal");
+      assert.ok(await page.evaluate(() => window.__sceneTargets.every(target => !target.interactiveBoard)), "scene director must never animate the interactive tabletop or cards");
+    }
     const hand = page.locator(".player-hand .card-hit");
     await hand.first().waitFor();
     const before = await page.locator(".tabletop").boundingBox();
@@ -127,6 +139,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
       assert.deepEqual(await page.evaluate(() => window.__sceneMotionLog), [], "reduced mode cannot run scene animations");
       assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), [], "reduced mode cannot start native cuts");
     }
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.equal(await page.locator("html").getAttribute("data-scene-cut"), null, "native snapshot state is cleaned up");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "scene motion must not cause horizontal overflow");
     assert.deepEqual(errors, [], "no client errors");
@@ -138,12 +151,35 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
   } finally { await context.close(); }
 }
 
+async function exerciseChapters(browser, base) {
+  const context = await browser.newContext({viewport:{width:1280,height:900},reducedMotion:"no-preference"});
+  try {
+    await installRecorder(context, undefined, false);
+    const page = await context.newPage();
+    await page.goto(base + "/");
+    await page.locator("html[data-pileheads-motion]").waitFor({state:"attached"});
+    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck",exact:true}).click();
+    await page.waitForURL(/\/deck\/?$/);
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
+    assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("deck")), "deck uses its own shot");
+    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"How to play",exact:true}).click();
+    await page.waitForURL(/\/how-to-play\/?$/);
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
+    assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("paper")), "rules uses a paper shot");
+    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"PILEHEADS home",exact:true}).click();
+    await page.waitForURL(/\/$/);
+    await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
+    assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("return")), "home uses the return shot");
+  } finally { await context.close(); }
+}
+
 async function runSceneMotionScenarios(browser, base = defaultBase) {
   await exercise(browser, base, { width: 1440, reducedMotion: "no-preference" });
   await exercise(browser, base, { width: 390, reducedMotion: "no-preference", preference: "full" });
   await exercise(browser, base, { width: 390, reducedMotion: "reduce", preference: "full" });
   await exercise(browser, base, { width: 1440, reducedMotion: "no-preference", preference: "reduced" });
   await exercise(browser, base, { width: 768, reducedMotion: "no-preference", disableNative: true });
+  await exerciseChapters(browser, base);
   console.log("PASS scene motion: native cut, unsupported fallback, route, history, table, dialog, live preference, mobile and reduced motion");
 }
 module.exports = {runSceneMotionScenarios};

@@ -1,3 +1,4 @@
+import Link from "../../components/scene-link";
 import {routeMetadata} from "../../lib/seo";
 import UniverseIllustration from "../../components/universe-illustration";
 import {PublicShell,PublicCard,PlayButton,actions} from "../../components/public-guide";

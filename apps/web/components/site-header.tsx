@@ -13,7 +13,7 @@ const links = [
 
 export function BrandLink({current=false,compact=false,offline=false}: {current?:boolean;compact?:boolean;offline?:boolean}) {
   if(offline)return <span className={(compact?"logo ":"")+"stack-site-brand"}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
-  return <Link href="/" prefetch={false} className={(compact?"logo ":"")+"stack-site-brand"} aria-label="PILEHEADS home" aria-current={current?"page":undefined}>
+  return <Link href="/" className={(compact?"logo ":"")+"stack-site-brand"} aria-label="PILEHEADS home" aria-current={current?"page":undefined}>
     <img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/>
   </Link>;
 }
@@ -27,7 +27,7 @@ export default function SiteHeader({current,offline=false,titleScreen=false,skip
         <BrandLink current={current==="/"} offline={offline}/>
         {offline?<span>Offline table</span>:<div className="stack-site-links">
           {!titleScreen&&<CampaignPlayLink href="/play" className="stack-nav-primary" current={current==="/play"}>Play online</CampaignPlayLink>}
-          {(titleScreen?links.filter(link=>link.href!=="/quick-play"&&link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={false} aria-current={current===href?"page":undefined}>{label}</Link>)}
+          {(titleScreen?links.filter(link=>link.href!=="/quick-play"&&link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={href === "/quick-play" || href === "/deck" || href === "/how-to-play" ? undefined : false} aria-current={current===href?"page":undefined}>{label}</Link>)}
         </div>}
       </nav>
     </header>
