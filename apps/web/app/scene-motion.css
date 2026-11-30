@@ -77,11 +77,11 @@
   }
 }
 
-@keyframes pileheads-shot-out { from { opacity:1; } to { opacity:.78; } }
+@keyframes pileheads-shot-out { from { opacity:1; } to { opacity:1; } }
 @keyframes pileheads-shot-in { from { opacity:0; } to { opacity:1; } }
-@keyframes pileheads-camera-push { from { transform:scale(1); opacity:1; } to { transform:scale(1.075); opacity:.72; } }
+@keyframes pileheads-camera-push { from { transform:scale(1); opacity:1; } to { transform:scale(1.075); opacity:1; } }
 @keyframes pileheads-camera-arrive { from { transform:translateY(12px) scale(1.035); opacity:0; } 55% { opacity:1; } to { transform:none; opacity:1; } }
-@keyframes pileheads-camera-pull { from { transform:scale(1); opacity:1; } to { transform:scale(.97); opacity:.8; } }
+@keyframes pileheads-camera-pull { from { transform:scale(1); opacity:1; } to { transform:scale(1.025); opacity:1; } }
 @keyframes pileheads-camera-return { from { transform:scale(1.055); opacity:0; } 55% { opacity:1; } to { transform:none; opacity:1; } }
 @keyframes pileheads-deck-arrive { from { transform:translateY(16px) scale(.99); opacity:0; } to { transform:none; opacity:1; } }
 @keyframes pileheads-paper-arrive { from { transform:translateX(12px); opacity:0; } to { transform:none; opacity:1; } }
