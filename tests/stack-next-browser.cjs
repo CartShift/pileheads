@@ -973,6 +973,11 @@ async function onlineScenarios(browser, server) {
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    const recap=host.getByRole("region",{name:"Battle recap"});
+    await recap.getByText("Your place",{exact:true}).waitFor();
+    assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
+    assert.equal(await recap.getByText("Cards burned",{exact:true}).count(),1);
+    assert.equal(await recap.getByText("Private · human table",{exact:true}).count(),1);
     assert.equal(await host.locator(".results-standings li[data-self=\"true\"]").count(),1);
     assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,
       "newly finished round focuses the result without stealing focus during hydration");

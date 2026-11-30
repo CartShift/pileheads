@@ -61,3 +61,8 @@ Release gates: locked install, typecheck/build and focused tests on changed code
 - [ ] G5–G7 execute following their dependency and release gates.
 
 Record PR, commit and verification evidence here or the owning roadmap as each slice lands. Never mark production-ready from source inspection alone.
+
+## G2 initial implementation (same PR)
+
+- Compact battle recap displays validated final placement and full-table plays/cards burned, with honest bot/private/public mode label. Practice drills keep their existing summary; malformed or incomplete placement falls back to existing stats. No event-history-derived awards, fake XP, new fetches or gameplay changes.
+- Pure recap smoke checks passed in the tool runtime; added repository unit and browser assertions. Full build/browser/real-device verification remains pending. Later G2: authoritative reward delta/unlock settlement and per-player event highlights require audited complete event data and progression activation, not inference from current aggregate or bounded events.

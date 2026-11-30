@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {roundRecap}=require("../apps/web/lib/round-recap-core.cjs");
+const example={"phase":"over","drill":false,"players":4,"me":1,"finishedOrder":[0,1,2],"loser":3,"moves":32,"ashesCount":16,"bots":0,"mode":"online"};
+assert.deepEqual(roundRecap(example),{"place":2,"players":4,"moves":32,"ashesCount":16,"mode":"Private · human table"});
+for(const invalid of [{phase:"play"},{drill:true},{finishedOrder:[0,0,2]},{loser:0},{me:4},{moves:-1},{ashesCount:NaN},{bots:4},{mode:"home"},{finishedOrder:[0,1]}])assert.equal(roundRecap({...example,...invalid}),null);
+assert.equal(roundRecap({...example,me:3}).place,4);
+assert.equal(roundRecap({...example,finishedOrder:[0,1,2,3]}).place,2);
+assert.equal(roundRecap({...example,mode:"local",bots:3}).mode,"Bot match");
+assert.equal(roundRecap({...example,publicMatch:true}).mode,"Quick Play");
+assert.equal(roundRecap({...example,bots:1}).mode,"Private · mixed table");
+console.log("PASS round recap: completed public outcomes only");

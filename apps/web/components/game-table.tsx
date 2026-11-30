@@ -17,6 +17,7 @@ import TableStandings from "./table-standings";
 import RoundHistoryConsent from "./round-history-consent";
 import PublicDeadline from "./public-deadline";
 import ResultShare from "./result-share";
+import RoundRecap from "./round-recap";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
@@ -1210,8 +1211,7 @@ export default function GameTable() {
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
-          <div className="results-stats"><span>{g.moves} plays</span>
-            <span>{g.ashesCount} cards burned</span><span>{g.players.length} players</span></div>
+          <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
         </section>}
       </ArenaSurface>
 
