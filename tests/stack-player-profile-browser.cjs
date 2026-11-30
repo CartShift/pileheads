@@ -207,6 +207,16 @@ async function main(){
     await device.getByRole('button',{name:/The Ten/}).waitFor();
     assert.equal(await device.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
     assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>localStorage.setItem("pileheads-academy-v1",JSON.stringify({version:1,completed:["snap","slam","counter","reset","ghost","under","skip","burn","dump"]})));
+    await page.reload({waitUntil:"domcontentloaded"});
+    await device.getByRole('button',{name:/The Explorer/}).click();
+    await device.getByRole('button',{name:/Academy Master/}).click();
+    assert.equal(await device.getByRole('button',{name:/The Explorer/}).getAttribute('aria-pressed'),'true');
+    await page.reload({waitUntil:"domcontentloaded"});
+    await device.getByRole('button',{name:/Academy Master/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('[aria-label="Choose title"] button[aria-pressed="true"]')?.textContent?.includes("Academy Master"));
+    await device.getByRole('button',{name:'Reset device player card'}).click();
+    assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
     const goals=savedHistory.getByRole('region',{name:'Personal challenges'});
     await goals.getByRole('combobox').selectOption('victory');

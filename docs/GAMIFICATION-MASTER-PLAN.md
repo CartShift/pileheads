@@ -97,3 +97,6 @@ All six action cards plus SNAP, SLAM and Counter DUMP are now represented by nin
 
 ### Integration correction
 The full browser workflow previously timed out on the first offline move. Source inspection identified CenterBoard forwarding its click event to playSelected(target?), producing an invalid target on ordinary cards. The pile play button now calls the action with zero arguments, and the offline regression explicitly exercises the pile control and checks the move commits. Full browser rerun remains required.
+
+### Acceptance expansion
+Existing browser scenarios now cover all nine actual engine actions, counter-pass exclusion, local mastery persistence, normal-save isolation, unlocked cosmetic selection/reload/reset and the existing profile goal selector. These are assertions added to the existing workflow, not a new paid pipeline. Browser execution and real-device visual review remain release gates. G7 paid/seasonal activation remains intentionally out of scope until actual population, privacy, commercial and operator readiness are established; do not create fake events or paid rewards.
