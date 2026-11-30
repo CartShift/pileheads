@@ -4,3 +4,9 @@
 .ga4-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ga4-actions button,.ga4-settings{background:#fffaf0;color:#202020;border:1px solid #202020;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
 .ga4-settings{font-size:12px;padding:5px 8px}.ga4-actions button:focus-visible,.ga4-settings:focus-visible{outline:3px solid #086879;outline-offset:3px}
+
+/* Keep privacy decisions non-modal and equally prominent; mobile controls remain tappable. */
+.ga4-panel{max-height:min(65dvh,420px);overflow:auto;padding:12px 14px}
+.ga4-actions button{flex:1;min-height:44px;font-weight:650;text-align:center}
+.ga4-settings{min-height:32px;opacity:.92}
+@media(max-width:480px){.ga4-privacy{left:8px;bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}.ga4-panel{font-size:13px;padding:10px 12px}.ga4-actions{margin-top:8px}}

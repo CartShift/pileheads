@@ -13,6 +13,7 @@ const ID="G-CITEST0001";
   const browser=await chromium.launch();
   const context=await browser.newContext({serviceWorkers:"block"});
   const requests=[];
+  let policy={banner:"prompt",ga4:"opt-in",aggregate:false};
   await context.route("**/*",async route=>{
     const url=new URL(route.request().url());
     if(url.hostname==="www.googletagmanager.com"){
@@ -20,6 +21,7 @@ const ID="G-CITEST0001";
       return route.fulfill({contentType:"application/javascript",body:"/* intentionally mocked Google tag: no network or data collection */"});
     }
     if(url.origin!==ORIGIN)return route.abort();
+    if(url.pathname==="/api/growth"&&url.searchParams.get("analytics_policy")==="1")return route.fulfill({contentType:"application/json",body:JSON.stringify(policy)});
     if(url.pathname.startsWith("/api/"))return route.fulfill({status:404,contentType:"application/json",body:"{}"});
     const clean=url.pathname.replace(/^\/+|\/+$/g,"");
     const filename=path.resolve(root,clean||"index.html");
@@ -76,6 +78,18 @@ const ID="G-CITEST0001";
     await button("Analytics preferences").waitFor();
     assert.equal(await page.evaluate(()=>!!window.gtag),false,"confirmation page must not initialize GA");
     assert.equal(requests.length,before,"confirmation page must not request the tag");
+    // A quiet region removes the automatic prompt without granting consent.
+    policy={banner:"quiet",ga4:"opt-in",aggregate:false};
+    await page.evaluate(k=>localStorage.removeItem(k),KEY);
+    await page.goto(ORIGIN+"/");
+    await button("Analytics preferences").waitFor();
+    assert.equal(await button("Allow analytics").count(),0);
+    assert.equal(requests.length,before);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),KEY),null);
+    await button("Analytics preferences").click();
+    await button("Allow analytics").click();
+    await page.waitForFunction(()=>Array.from(window.dataLayer||[],v=>Array.from(v)).some(v=>v[0]==="event"&&v[1]==="page_view"));
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),KEY),"granted");
     console.log("PASS GA4 isolated browser: opt-in, reject, reload, URL sanitization, play CTA, withdrawal, private-route exclusion");
   }finally{await context.close();await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

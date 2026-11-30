@@ -1,0 +1,32 @@
+type Policy={banner:"prompt"|"quiet";ga4:"opt-in";aggregate:boolean};
+type Metric="home_view"|"deck_view"|"rules_view"|"game_started"|"game_completed";
+export const ANALYTICS_PREFERENCE="pileheads-ga4-consent-v1";
+const fallback:Policy={banner:"prompt",ga4:"opt-in",aggregate:false};
+let pending:Promise<Policy>|undefined;
+export function analyticsPolicy():Promise<Policy>{
+  if(typeof window==="undefined"||!["pileheads.com","www.pileheads.com"].includes(location.hostname))return Promise.resolve(fallback);
+  return pending??=(async()=>{
+    try{
+      const response=await fetch("/api/growth?analytics_policy=1",{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(2500)});
+      if(!response.ok)return fallback;
+      const data=await response.json();
+      if(data.ga4!=="opt-in"||!["prompt","quiet"].includes(data.banner))return fallback;
+      return {banner:data.banner,ga4:"opt-in",aggregate:data.aggregate===true};
+    }catch{return fallback;}
+  })();
+}
+export function analyticsRejected():boolean{
+  try{return (navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true||localStorage.getItem(ANALYTICS_PREFERENCE)==="denied";}catch{return true;}
+}
+export async function recordAggregate(metric:Metric){
+  if(typeof window==="undefined"||analyticsRejected()||navigator.onLine===false)return;
+  if(!(await analyticsPolicy()).aggregate||analyticsRejected())return;
+  try{
+    await fetch("/api/growth",{method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"aggregate_event",metric}),signal:AbortSignal.timeout(3000)});
+  }catch{/* Measurement must never block play or retry. */}
+}
+export function pageMetric(path:string):Metric|null{
+  switch(path.replace(/\/+$/,"")||"/"){
+    case "/":return "home_view";case "/deck":return "deck_view";case "/how-to-play":return "rules_view";default:return null;
+  }
+}
