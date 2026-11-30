@@ -13,7 +13,7 @@ export default function RedeemOwner(){
  if(!live)return;
  if(r.status===401){setState("login");return;}
  if(!r.ok){setState("error");return;}
- const data=await r.json();if(live)setState(data.available!==true?"unavailable":data.physicalOwner===true?"owned":"ready");
+ const data=await r.json();if(live)setState(data.available!==true?"unavailable":data.physicalOwner===true?"owned":data.redemptionEnabled===true?"ready":"unavailable");
  }catch{if(live)setState("error");}})();return()=>{live=false};},[]);
  async function claim(e:React.FormEvent){e.preventDefault();if(lock.current||state!=="ready")return;lock.current=true;setBusy(true);setMessage("");
  try{const r=await post({action:"redeem_owner",code});
@@ -28,8 +28,9 @@ export default function RedeemOwner(){
  {state==="unavailable"&&<p>Owner code redemption is not open yet. You can still play for free.</p>}
  {state==="error"&&<p>Redemption is temporarily unavailable. Please try again later.</p>}
  {state==="login"&&<><p>Sign in to your player profile first, then return here with your code.</p><Link className="public-cta" href="/profile">Open player profile</Link></>}
- {state==="owned"&&<p role="status">Your physical deck ownership has been registered. No paid subscription has been activated.</p>}
+ {state==="owned"&&<div className={styles.unlock} role="status"><img src="/stack-media/stack-home-back-web.webp" alt="" width={72} height={101}/><div><p className={styles.eyebrow}>COLLECTOR BADGE UNLOCKED</p><h2>Original Deck Owner</h2><p>Your verified badge is now in Player HQ. No paid subscription or gameplay advantage has been activated.</p></div></div>}
  {state==="ready"&&<form className={styles.form} onSubmit={claim}><label htmlFor="owner-code">Owner code from inside your deck</label><input id="owner-code" value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={39} required/><button className="public-cta" type="submit" disabled={busy}>{busy?"Redeeming…":"Redeem code"}</button></form>}
+ {state==="owned"&&<Link className="public-cta" href="/profile">See my collection →</Link>}
  <p role="status">{message}</p><div className={styles.links}><Link href="/play">Play free</Link><Link href="/join">Back to the community</Link></div>
  </section></main></div>
 }

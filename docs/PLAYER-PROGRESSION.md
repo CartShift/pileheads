@@ -8,3 +8,6 @@
 
 ## Player HQ goals
 The dashboard shows the next already-defined achievement, XP cap, rates computed only from the displayed saved-round sample, and a noncompetitive rolling seven-day challenge of three saved rounds. The challenge is a display-only personal goal based on the device clock and returned history, not an additional XP award, server streak, ranking, or lifetime measure. No new data collection or schema.
+
+## Physical collection
+The Original Deck Owner collector badge is separate from earned achievements and XP. It is derived on read from authenticated, non-revoked owner-code ownership, not round counts. No XP, rank or competitive benefit for a purchase; no premium subscription implied. See PHYSICAL-QR-STRATEGY.md.

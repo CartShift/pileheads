@@ -67,7 +67,7 @@ function configuration(env){
  return {configured,enabled,origin,privacyUrl,clientId,clientSecret,flowSecret,adminEmailHashes:Admin.hashes(env),openRegistration,pilotEmails:!openRegistration&&pilotValid?pilotEmails:[],pilotEmailHashes:!openRegistration&&hashValid?pilotEmailHashes:[]};
 }
 function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,friends=async()=>({ok:false}),friendsEnabled=false,clubs=async()=>({ok:false}),clubsEnabled=false,ownerRedemption=null,ownerRedemptionEnabled=false,ownerRedemptionReady=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
- const result=(row,req)=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled),...(row&&config.enabled&&clubsEnabled?{clubsAvailable:true}:{}),admin:Boolean(row&&req&&Admin.valid(config,req.headers.cookie,session(req),now()))});
+ const result=(row,req)=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled),...(row&&config.enabled&&clubsEnabled?{clubsAvailable:true}:{}),...(row&&config.enabled&&ownerRedemptionReady?{ownerCollectionAvailable:true}:{}),admin:Boolean(row&&req&&Admin.valid(config,req.headers.cookie,session(req),now()))});
  const session=req=>{const value=cookie(req.headers.cookie,SESSION);return TOKEN.test(value||'')?value:null};
  async function api(req,res){
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return reply(res,405,{ok:false})}
@@ -97,9 +97,10 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
     return reply(res,200,{ok:true,available:true,redemptionEnabled:ownerRedemptionEnabled,batches:await ownerRedemption.batches()});
    }
    if(b.action==='redemption_status'||b.action==='redeem_owner'){
-    if(!config.enabled||!ownerRedemptionEnabled||!ownerRedemption)return b.action==='redemption_status'?reply(res,200,{available:false}):reply(res,503,{ok:false});
+    if(!config.enabled||!ownerRedemptionReady||!ownerRedemption)return b.action==='redemption_status'?reply(res,200,{available:false}):reply(res,503,{ok:false});
     if(!raw||!await store.find(raw))return reply(res,401,{ok:false});
-    if(b.action==='redemption_status')return reply(res,200,{available:true,physicalOwner:await ownerRedemption.status(raw)});
+    if(b.action==='redemption_status')return reply(res,200,{available:true,redemptionEnabled:ownerRedemptionEnabled,physicalOwner:await ownerRedemption.status(raw)});
+    if(!ownerRedemptionEnabled)return reply(res,503,{ok:false});
     const claimed=await ownerRedemption.claim(raw,b.code);
     return reply(res,claimed?200:409,claimed?{ok:true,physicalOwner:true}:{ok:false});
    }

@@ -13,3 +13,5 @@
 .form input{font:inherit;padding:.9rem;border:2px solid #e6b959;border-radius:.5rem;background:#fff4d7;color:#15292b;width:100%;box-sizing:border-box}
 .form button{justify-self:start}
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero img{max-width:160px}.hero h1{font-size:2.6rem}}
+
+.unlock{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;padding:1rem;border:2px solid #e6b959;border-radius:14px;background:#09292e}.unlock img{flex:none;object-fit:contain}.unlock h2{margin:.25rem 0}.unlock p{margin:.25rem 0}@media(max-width:400px){.unlock{align-items:flex-start}.unlock img{width:48px;height:auto}}
