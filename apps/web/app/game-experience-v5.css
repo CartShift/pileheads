@@ -30,12 +30,8 @@
   background: radial-gradient(ellipse at 50% 35%,#ffd39a18,transparent 58%),
               radial-gradient(ellipse at 50% 92%,#24130f36,transparent 55%);
 }
-/* A shared pool of light anchors the three physical piles. Nothing is placed
-   above interactive content or used as a replacement for accessible labels. */
-.arena-v2.game-table-shell .arena-board .table-center::before {
-  inset:6px 1%;
-  background:radial-gradient(ellipse at 50% 43%,#ffd39a27,transparent 65%);
-}
+/* Contact shadows anchor the three physical piles. The existing center
+   engraving stays ink-only: no nested panel, no overlay on interactive cards. */
 .arena-v2 .pile-zone .pile-slot::before {
   content:"";
   position:absolute;

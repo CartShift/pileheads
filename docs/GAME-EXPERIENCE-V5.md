@@ -45,6 +45,9 @@ The product goal is an authored commercial game experience in a browser.
 - Printed pile/card-native action style and clearer active-turn hierarchy.
 - No layout-bearing transforms added; no additional assets or runtime dependency.
 - Keep old styles intact where they own layout, animation or card selection.
+- Existing integrated viewport acceptance now checks the GE5 stylesheet,
+  noninteractive decorative stage, and centered top card / bounded pile layers.
+  The existing no-nested-center-panel assertion remains unchanged.
 - This is a source-level candidate, not an approved visual target.
 
 ## Acceptance contract

@@ -230,6 +230,21 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(await page.locator(".tabletop").evaluate(el=>getComputedStyle(el).getPropertyValue("--city-continuous-felt").trim()),"1","continuous physical felt is applied");
   assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--arena-v2-ready").trim()),"1","structural arena scene active");
   assert.equal(await page.locator(".arena-surface").count(),1,"single physical scene");
+  assert.equal(await page.locator(".arena-v2").evaluate(el=>getComputedStyle(el).getPropertyValue("--ge5-stage-ready").trim()),"1","GE5 composition active");
+  const stageLight=page.locator(".arena-stage-light");
+  assert.equal(await stageLight.count(),1,"one decorative lighting plane");
+  assert.equal(await stageLight.getAttribute("aria-hidden"),"true");
+  assert.equal(await stageLight.evaluate(el=>getComputedStyle(el).pointerEvents),"none","lighting never intercepts input");
+  const pilePresentation=await page.locator('[data-pile-kind="played"]').evaluate(el=>{
+    const size=Number(el.dataset.pileSize);
+    const layers=[...el.querySelectorAll(".pile-layer")];
+    const tops=layers.filter(layer=>layer.dataset.pileTop==="true");
+    const centered=tops.length===1 && new DOMMatrix(getComputedStyle(tops[0]).transform).isIdentity;
+    return {size, count:layers.length, tops:tops.length, centered};
+  });
+  assert.equal(pilePresentation.count,Math.min(pilePresentation.size,5),"only the last five public cards rendered");
+  assert.equal(pilePresentation.tops,pilePresentation.size?1:0,"exactly one top card when nonempty");
+  if(pilePresentation.size)assert.ok(pilePresentation.centered,"top pile card stays centered");
   if(geometry.phase==="setup")assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"setup controls stay inside the scene");
   else assert.equal(await page.locator(".arena-action-lip").count(),0,"ordinary play has no action dock");
   assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
