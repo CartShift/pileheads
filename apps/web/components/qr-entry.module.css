@@ -1,0 +1,15 @@
+.main{max-width:62rem;margin:0 auto;padding:clamp(1rem,4vw,3rem);color:#fff4d7}
+.hero,.owners{background:#113f45;border:2px solid #e6b959;border-radius:20px;padding:clamp(1.25rem,4vw,3rem);box-shadow:0 6px 0 #09292e}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:1.5rem}
+.hero img{width:100%;height:auto;max-width:327px;justify-self:center}
+.hero h1,.owners h2{color:#fff4d7;margin:.4em 0;line-height:1.05}
+.hero h1{font-size:clamp(2.5rem,6vw,4.5rem)}
+.eyebrow{font-weight:800;letter-spacing:.1em;color:#ffce5b}
+.hero p,.owners p{line-height:1.6;max-width:45ch}
+.links{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;margin-top:1rem}
+.links a{color:#ffdc80;text-decoration:underline;text-underline-offset:.2em;min-height:44px;display:inline-flex;align-items:center}
+.owners{margin-top:1.5rem}
+.form{display:grid;gap:1rem;max-width:32rem}
+.form input{font:inherit;padding:.9rem;border:2px solid #e6b959;border-radius:.5rem;background:#fff4d7;color:#15292b;width:100%;box-sizing:border-box}
+.form button{justify-self:start}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.hero img{max-width:160px}.hero h1{font-size:2.6rem}}

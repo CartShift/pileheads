@@ -1,6 +1,7 @@
 "use strict";
 const {attributionFromSearch}=require("./growth-attribution.cjs");
-const PAGES=Object.freeze({"/":"Home","/deck":"Deck","/how-to-play":"How to play"});
+const {byPath}=require("./qr-links.cjs");
+const PAGES=Object.freeze({"/":"Home","/deck":"Deck","/how-to-play":"How to play","/try":"Packaging QR","/join":"Community card","/qr/retail":"Retail QR","/qr/creator":"Creator QR"});
 function pageFor(pathname,search=""){
   const path=pathname.replace(/\/+$/,"")||"/";
   if(!Object.prototype.hasOwnProperty.call(PAGES,path))return null;
@@ -8,7 +9,8 @@ function pageFor(pathname,search=""){
   // The existing first-party session funnel retains its own original taxonomy.
   const input=new URLSearchParams(search);
   const deckEmail=path==="/deck"&&input.getAll("utm_source").length===1&&input.getAll("utm_medium").length===1&&input.getAll("utm_campaign").length===1&&input.get("utm_source")==="deck_updates"&&input.get("utm_medium")==="email"&&input.get("utm_campaign")==="deck_update";
-  const a=deckEmail?{source:"deck_updates",medium:"email",campaign:"deck_update"}:attributionFromSearch(search),params=new URLSearchParams();
+  const qr=byPath(path);
+  const a=qr?{source:qr.source,medium:"qr",campaign:"physical_launch"}:deckEmail?{source:"deck_updates",medium:"email",campaign:"deck_update"}:attributionFromSearch(search),params=new URLSearchParams();
   if(a.source)params.set("utm_source",a.source);
   if(a.medium)params.set("utm_medium",a.medium);
   if(a.campaign)params.set("utm_campaign",a.campaign);
