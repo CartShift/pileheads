@@ -2015,7 +2015,8 @@ async function publicLaunch(browser){
     assert.equal(await page.evaluate(()=>document.activeElement?.id),"lobby-choices","keyboard skip reaches game choices");
     const guided=page.locator(".lobby-guided-table");
     await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
-    assert.match(await guided.innerText(),/One opponent/);
+    assert.match(await page.locator(".lobby-start-note").innerText(),/One opponent/);
+    assert.match(await guided.innerText(),/Choose your opening cards/);
     const custom=page.getByRole("group",{name:"Custom bot table"});
     assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
