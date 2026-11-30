@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import {analyticsPolicy,analyticsRejected,ANALYTICS_PREFERENCE,pageMetric,recordAggregate} from "../lib/aggregate-client";
 
@@ -48,7 +48,14 @@ function clearAnalyticsCookies(){
   }
 }
 
-export default function GoogleAnalytics(){
+const AnalyticsSettingsContext=createContext<{available:boolean;open:()=>void}>({available:false,open:()=>{}});
+export function AnalyticsPreferences({className="ga4-settings"}:{className?:string}){
+  const {available,open}=useContext(AnalyticsSettingsContext);
+  if(!available)return null;
+  return <button type="button" className={className} onClick={open} aria-haspopup="dialog">Analytics preferences</button>;
+}
+
+export default function GoogleAnalytics({children}:{children:ReactNode}){
   const path=usePathname()??"";
   const [ready,setReady]=useState(false);
   const [choice,setChoice]=useState<Choice|null>(null);
@@ -115,9 +122,25 @@ export default function GoogleAnalytics(){
     try{localStorage.setItem(KEY,next);}catch{}
     setChoice(next);setSettings(false);
   }
-  if(!ready||(!ENABLED&&!aggregate))return null;
-  return <aside aria-label="Analytics privacy" className="ga4-privacy">
-    {publicPage&&((ENABLED&&choice===null&&banner==="prompt"&&!analyticsRejected())||settings)?<section className="ga4-panel">
+  const available=ready&&(ENABLED||aggregate);
+  const normalizedPath=path.replace(/\/+$/,"")||"/";
+  const inlineFooter=!["/","/stack","/play"].includes(normalizedPath);
+  const manualPanel=useRef<HTMLElement>(null);
+  useEffect(()=>{setSettings(false);},[path]);
+  useEffect(()=>{
+    if(!settings)return;
+    const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    manualPanel.current?.focus();
+    function escape(event:KeyboardEvent){if(event.key==="Escape"){event.preventDefault();setSettings(false);}}
+    document.addEventListener("keydown",escape);
+    return()=>{document.removeEventListener("keydown",escape);if(previous?.isConnected)previous.focus({preventScroll:true});};
+  },[settings]);
+  const prompt=available&&publicPage&&ENABLED&&choice===null&&banner==="prompt"&&!analyticsRejected();
+  return <AnalyticsSettingsContext.Provider value={{available,open:()=>setSettings(true)}}>
+    {children}
+    {available&&inlineFooter&&<footer className="ga4-footer"><AnalyticsPreferences/></footer>}
+    {available&&(prompt||settings)&&<aside aria-label="Analytics privacy" className="ga4-privacy">
+    {publicPage?<section className="ga4-panel" ref={manualPanel} tabIndex={settings?-1:undefined} role={settings?"dialog":undefined} aria-label={settings?"Analytics preferences":undefined}>
       <strong>Optional website analytics</strong>
       {ENABLED&&<p>Allow Google Analytics cookies to measure visits and play links. Google receives usage and device information. Playing does not require consent. Advertising tracking is off.</p>}
       {aggregate&&<p>We also count selected page visits and game events without storing individual events or tracking IDs. Reject analytics to stop these counts on this browser.</p>}
@@ -125,8 +148,9 @@ export default function GoogleAnalytics(){
       <div className="ga4-actions">
         <button type="button" onClick={()=>choose("denied")}>Reject analytics</button>
         {ENABLED&&!((navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true)&&<button type="button" onClick={()=>choose("granted")}>Allow analytics</button>}
+        {settings&&<button type="button" onClick={()=>setSettings(false)}>Close</button>}
       </div>
-    </section>:<button type="button" className="ga4-settings" onClick={()=>setSettings(v=>!v)} aria-expanded={settings}>Analytics preferences</button>}
-    {!publicPage&&settings?<section className="ga4-panel"><p>Analytics is paused on this page.</p><a href={PRIVACY} target="_blank" rel="noreferrer">Privacy notice</a><div className="ga4-actions"><button type="button" onClick={()=>choose("denied")}>Reject analytics</button><button type="button" onClick={()=>setSettings(false)}>Close</button></div></section>:null}
-  </aside>;
+    </section>:<section className="ga4-panel" ref={manualPanel} tabIndex={-1} role="dialog" aria-label="Analytics preferences"><p>Analytics is paused on this page.</p><a href={PRIVACY} target="_blank" rel="noreferrer">Privacy notice</a><div className="ga4-actions"><button type="button" onClick={()=>choose("denied")}>Reject analytics</button><button type="button" onClick={()=>setSettings(false)}>Close</button></div></section>}
+  </aside>}
+  </AnalyticsSettingsContext.Provider>;
 }

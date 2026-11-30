@@ -10,3 +10,7 @@
 .ga4-actions button{flex:1;min-height:44px;font-weight:650;text-align:center}
 .ga4-settings{min-height:32px;opacity:.92}
 @media(max-width:480px){.ga4-privacy{left:8px;bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 16px)}.ga4-panel{font-size:13px;padding:10px 12px}.ga4-actions{margin-top:8px}}
+
+/* Only the actual consent panel is fixed; idle preferences belong to page chrome. */
+.ga4-settings{background:none;color:inherit;border:0;border-radius:4px;text-decoration:underline;text-underline-offset:3px;box-shadow:none;padding:6px 0;opacity:.85}
+.ga4-settings:hover{opacity:1}.ga4-footer{background:#123d3c;color:#fff4d8;text-align:center;padding:8px 16px max(8px,env(safe-area-inset-bottom))}
