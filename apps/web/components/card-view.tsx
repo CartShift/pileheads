@@ -15,17 +15,17 @@ export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey }: {
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string;
+  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
 }) {
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
     : -1;
   const gesture = useRef<{id:number; x:number; y:number; moved:boolean; target:HTMLButtonElement;
-    mode:"pending"|"sweep"|"lift"|"ignore"; lastX:number; lastY:number; visited:Map<number,HTMLElement>; cards:Card[]; zone:Element|null; key?:string} | null>(null);
+    mode:"pending"|"sweep"|"lift"|"ignore"; lastX:number; lastY:number; visited:Map<number,HTMLElement>; cards:Card[]; zone:Element|null; key?:string; width:number; tilt:number} | null>(null);
   const blockClick = useRef(false);
-  const [floating, setFloating] = useState<{x: number; y: number; touch: boolean; cards:Card[]} | null>(null);
+  const [floating, setFloating] = useState<{x:number;y:number;touch:boolean;cards:Card[];width:number;tilt:number;overPile:boolean}|null>(null);
   function clearSweep(start:NonNullable<typeof gesture.current>) {
     start.visited.forEach(el=>el.removeAttribute("data-sweep-preview"));
   }
@@ -61,7 +61,8 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     if (!onDrop && !(onSwipeSelect&&e.pointerType==="touch")) return;
     gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,target:e.currentTarget,
       mode:"pending",lastX:e.clientX,lastY:e.clientY,visited:new Map(),cards:dragCards?.length?dragCards:card?[card]:[],
-      zone:e.currentTarget.closest(".player-hand, .faceup-row"),key:gestureKey};
+      zone:e.currentTarget.closest(".player-hand, .faceup-row"),key:gestureKey,
+      width:e.currentTarget.closest(".playing-card")?.getBoundingClientRect().width??76,tilt:0};
     try { e.currentTarget.setPointerCapture(e.pointerId); }
     catch { gesture.current=null; }
   }
@@ -94,7 +95,13 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       start.lastX=e.clientX;start.lastY=e.clientY;
       return;
     }
-    if(start.mode==="lift")setFloating({x:e.clientX,y:e.clientY,touch:e.pointerType==="touch",cards:start.cards});
+    if(start.mode==="lift"){
+      const delta=e.clientX-start.lastX;
+      start.tilt=start.tilt*.65+Math.max(-8,Math.min(8,delta*.22))*.35;
+      start.lastX=e.clientX;start.lastY=e.clientY;
+      const overPile=!!document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-target="pile"]');
+      setFloating({x:e.clientX,y:e.clientY,touch:e.pointerType==="touch",cards:start.cards,width:start.width,tilt:start.tilt,overPile});
+    }
   }
   function pointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
     const start = gesture.current;
@@ -147,7 +154,9 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       ) : null}
       {floating && createPortal(
         <div className={"drag-ghost theme-" + theme + (floating.touch ? " is-touch" : "") + (group ? " is-group" : "")}
-          style={{left:floating.x,top:floating.y}} aria-hidden="true" data-card-count={group?.length ?? 1}>
+          style={{left:floating.x,top:floating.y,width:floating.width,"--drag-tilt":floating.tilt+"deg"} as CSSProperties}
+          aria-hidden="true" data-card-count={group?.length ?? 1}
+          data-pile-hover={floating.overPile?(canDrop?"legal":"blocked"):undefined}>
           {group ? group.map((member,i) => {
             const offset = i - (group.length - 1) / 2;
             const spacing = Math.min(20, 72 / Math.max(1,group.length - 1));

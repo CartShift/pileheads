@@ -746,6 +746,10 @@ export default function GameTable() {
     return ids.map(id => cards.find(candidate => candidate.id === id)).filter((candidate): candidate is Card => !!candidate);
   }
 
+  function canDragToPile(card:Card) {
+    return !busy&&active&&legal.some(m=>m.type==="play"&&m.source!=="down"&&identicalIds(m.ids||[],dragIdsFor(card)));
+  }
+
   function playCardDirect(card: Card) {
     const ids = dragIdsFor(card);
     const choice = legal.find(m => m.type === "play" && m.source !== "down" &&
@@ -1160,7 +1164,7 @@ export default function GameTable() {
         </div>}
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
-          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} onClear={() => {setSelection([]);setNeedsTarget(false);}}
+          playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
