@@ -136,3 +136,14 @@
 .player-hq .hq-trophy-track>span{display:block;height:100%;background:var(--brand-teal)}
 .player-hq .hq-collection-empty{padding:14px;border:1px dashed var(--brand-line);border-radius:8px}
 @media(max-width:350px){.player-hq .hq-trophy-grid{grid-template-columns:1fr}}
+
+/* Verified physical ownership is separate from earned gameplay XP. */
+.player-hq .hq-owner-card{display:flex;align-items:center;gap:12px;padding:14px;border:2px solid var(--brand-ink);border-radius:12px;background:var(--brand-paper-surface);min-width:0}
+.player-hq .hq-owner-card[data-owned=true]{background:var(--brand-yellow);box-shadow:3px 4px 0 var(--brand-ink)}
+.player-hq .hq-owner-card img{flex:none;object-fit:contain;max-width:52px;height:auto}
+.player-hq .hq-owner-card div{min-width:0;flex:1;display:grid;gap:4px;overflow-wrap:anywhere}
+.player-hq .hq-owner-card small{font-size:10px;font-weight:800;letter-spacing:.08em}
+.player-hq .hq-owner-card strong{font-size:1.1rem}
+.player-hq .hq-owner-card span{font-size:.8rem}
+.player-hq .hq-owner-card .hq-owner-mark{font-size:1.6rem;flex:none}
+.player-hq .hq-owner-status{background:var(--brand-yellow);color:var(--brand-ink)}

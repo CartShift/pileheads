@@ -77,10 +77,40 @@ async function main(){
  assert.equal(await accountStore.preferences(expired.token,{name:'Expired',deck:'refined'}),null);
  assert.equal(await accountStore.remove(expired.token),false);
  assert.equal(publicAccount(await accountStore.find(rotated.token)).id,undefined);
+ // Exact owner-code SQL, with the same least-privilege profile runtime role.
+ const Owner=require('../scripts/owner-redemption.cjs');
+ // This isolated test only needs the settings relation for the owner flag.
+ await psql('CREATE TABLE IF NOT EXISTS public.pileheads_product_settings(singleton boolean PRIMARY KEY);');
+ await psql(fs.readFileSync('db/owner-redemption-v1.sql','utf8'));
+ await psql('GRANT SELECT,UPDATE(claimed_by,claimed_at) ON public.pileheads_owner_codes TO '+runtime+';');
+ const ownerCode=Owner.generate(),hash=Owner.hashCode(ownerCode),secondCode=Owner.generate(),secondHash=Owner.hashCode(secondCode);
+ await psql("INSERT INTO pileheads_owner_codes(code_hash,batch) VALUES("+quote(hash)+",'TEST'),("+quote(secondHash)+",'TEST');");
+ const redemption=Owner.createRedemption(async(sql,args)=>{
+  const out=await psql('PREPARE owner_action AS '+sql+'; EXECUTE owner_action('+args.map(quote).join(',')+');',runtime);
+  if(!out)return [];
+  return out.split('\n').map(line=>sql===Owner.SQL.status?{owned:line==='t'}:{claimed_at:line});
+ });
+ assert.equal(await redemption.status(rotated.token),false);
+ const claimed=await Promise.all([redemption.claim(rotated.token,ownerCode),redemption.claim(other.token,ownerCode)]);
+ assert.equal(claimed.filter(Boolean).length,1,'one claimant under concurrent requests');
+ const winner=claimed[0]?rotated.token:other.token,loser=claimed[0]?other.token:rotated.token;
+ assert.equal(await redemption.claim(winner,ownerCode),true,'same account retry');
+ assert.equal(await redemption.claim(loser,ownerCode),false);
+ assert.equal(await redemption.status(winner),true);
+ assert.equal(await redemption.claim(expired.token,secondCode),false);
+ assert.equal(await redemption.claim(rotated.token,secondCode),true);
+ await psql('UPDATE pileheads_owner_codes SET revoked_at=now() WHERE code_hash='+quote(hash)+';');
+ assert.equal(await redemption.claim(winner,ownerCode),false);
+ assert.equal(await redemption.status(other.token),false);
+ await assert.rejects(psql('DELETE FROM pileheads_owner_codes;',runtime),/permission denied/i);
  await accountStore.logout(otherDevice.token);assert.equal(await accountStore.find(otherDevice.token),null);
  assert.equal(await accountStore.remove(rotated.token),true);
  assert.equal(await psql("SELECT count(*) FROM pileheads_account_sessions WHERE account_id="+quote(first.account.id)+";"),'0');
  assert.ok(await accountStore.find(other.token));
+ assert.equal(await redemption.claim(other.token,secondCode),false,'deleted account cannot free a consumed code');
+ assert.equal(await psql('SELECT claimed_by IS NULL AND claimed_at IS NOT NULL FROM pileheads_owner_codes WHERE code_hash='+quote(secondHash)+';'),'t');
+ await psql('DROP TABLE public.pileheads_product_settings;'); // disposable fixture; later club test owns its settings schema
+ console.log('PASS owner-code concurrency, idempotency, expiry, revocation and deletion');
  console.log('PASS exact account SQL: verified subject reuse, multi-device restore, session rotation, explicit guest import, expiry, logout and cascading deletion');
  console.log('PASS exact profile SQL: expiry, isolation, escaped nickname, transactional quota rollback, concurrent daily ceiling, least privilege and deletion');
 }

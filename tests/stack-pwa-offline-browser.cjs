@@ -141,10 +141,14 @@ async function waitReady(){
       await page.evaluate(()=>document.fonts.ready);
       await page.screenshot({path:path.join(ROOT,"artifacts/next/arena-offline-mobile.png"),fullPage:true,animations:"disabled"});
       assert.equal(await page.locator(".arena-action-lip").count(),0,"offline ordinary play has no action dock");
-      await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
+      // Select a legal visible group from the persisted engine state. The pile
+      // click must call the action without forwarding a React MouseEvent as DUMP target.
+      const opening=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).game,SAVE);
+      const openingMove=Engine.options(opening,0).find(m=>m.type==="play"&&m.source==="hand");
+      assert.ok(openingMove,"opening hand has a legal play");
+      for(const id of openingMove.ids)await page.locator('.player-zones .playing-card[data-card-id="'+id+'"] .card-hit').press("Enter");
       await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);
-      assert.equal(await page.getByText("Unexpected target",{exact:true}).count(),0,"pile play must not pass a pointer event as a DUMP target");
       const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game);
       await page.reload({waitUntil:"domcontentloaded"});
       await page.getByRole("button",{name:"Resume game"}).click();

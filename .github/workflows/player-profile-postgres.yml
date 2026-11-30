@@ -7,6 +7,8 @@ on:
       - 'scripts/player-progression.cjs'
       - 'db/room-round-rewards.sql'
       - 'tests/round-rewards-postgres.cjs'
+      - 'scripts/owner-redemption.cjs'
+      - 'db/owner-redemption-v1.sql'
       - 'db/player-clubs-v1.sql'
       - 'scripts/player-clubs.cjs'
       - 'tests/player-clubs-postgres.cjs'

@@ -1,6 +1,6 @@
 "use strict";
 const {noticeValid}=require("./marketing-provider.cjs");
-const {SOURCES,CAMPAIGNS,MEDIUMS}=require("../apps/web/lib/growth-attribution.cjs");
+const {MEASUREMENT_SOURCES:SOURCES,MEASUREMENT_CAMPAIGNS:CAMPAIGNS,MEASUREMENT_MEDIUMS:MEDIUMS}=require("../apps/web/lib/growth-attribution.cjs");
 const available=env=>env.PILEHEAD_FUNNEL_SCHEMA_READY==="1"&&!!env.PILEHEAD_GROWTH_DATABASE_URL&&noticeValid(env.PILEHEAD_GROWTH_NOTICE_VERSION);
 const metric=(a,b)=>b>0?a/b:null;
 const SQL=`SELECT COALESCE(source,'unknown') AS source,COALESCE(medium,'unknown') AS medium,COALESCE(campaign,'unknown') AS campaign,
