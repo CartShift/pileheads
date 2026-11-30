@@ -1,0 +1,24 @@
+"use strict";
+const assert=require("node:assert/strict");
+const crypto=require("node:crypto");
+const {qrAdminAction,SQL}=require("../scripts/qr-admin.cjs");
+const {partnerUrl}=require("../apps/web/lib/qr-links.cjs");
+const {validate}=require("../scripts/funnel-core.cjs");
+const id=crypto.randomUUID(),env={PILEHEAD_GROWTH_DATABASE_URL:"test",PILEHEAD_FUNNEL_SCHEMA_READY:"1",PILEHEAD_QR_FUNNEL_SCHEMA_READY:"1",PILEHEAD_QR_PARTNER_SCHEMA_READY:"1",PILEHEAD_GROWTH_NOTICE_VERSION:"v1"};
+(async()=>{
+ const calls=[];const db=async(sql,args)=>{calls.push({sql,args});return sql===SQL?[{id,label:"Test shop",source:"retail_partner",sessions:2,starts:1,completions:1,rematches:0}]:[{id}]};
+ assert.equal((await qrAdminAction(db,{}, {action:"marketing_qr_list"})).body.available,false);
+ assert.equal(calls.length,0);
+ const b={action:"marketing_qr_create",id,label:"Test shop",source:"retail_partner"};
+ assert.equal((await qrAdminAction(db,env,b)).status,200);
+ assert.equal((await qrAdminAction(db,env,{...b,label:"a@example.com"})).status,400);
+ assert.equal((await qrAdminAction(db,env,{...b,source:"packaging_qr"})).status,400);
+ const rows=(await qrAdminAction(db,env,{action:"marketing_qr_list"})).body.campaigns;
+ assert.equal(rows[0].url,partnerUrl("retail_partner",id));
+ assert.equal((await qrAdminAction(db,env,{action:"marketing_qr_archive",id})).status,200);
+ const start={action:"funnel_start",id:crypto.randomUUID(),token:crypto.randomBytes(32).toString("hex"),entry:"play",attribution:{source:"retail_partner",medium:"qr",campaign:"physical_launch"},noticeVersion:"v1",qrCampaignId:id};
+ assert.equal(validate(start),start);
+ assert.throws(()=>validate({...start,qrCampaignId:"private@example.com"}));
+ assert.throws(()=>validate({...start,attribution:{source:"packaging_qr",medium:"qr",campaign:"physical_launch"}}));
+ console.log("QR administration and consented public campaign contract passed");
+})().catch(e=>{console.error(e);process.exitCode=1});

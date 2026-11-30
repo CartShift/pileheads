@@ -136,6 +136,11 @@
       "title": "Redeem your PILEHEADS owner code",
       "index": false,
       "follow": true
+    },
+    "/qr-admin": {
+      "title": "Physical QR operations | PILEHEADS",
+      "index": false,
+      "follow": false
     }
   }
 }

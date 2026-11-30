@@ -6,6 +6,7 @@ const {dispatchAction}=require("./marketing-dispatch.cjs");
 const P=require("./marketing-provider.cjs");
 const {weeklyReport}=require("./marketing-report.cjs");
 const {acquisitionReport}=require("./marketing-acquisition.cjs");
+const {qrAdminAction}=require("./qr-admin.cjs");
 const {planningAction}=require("./marketing-planning.cjs");
 const exact=(value,keys)=>value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
 const response=(status,body)=>({status,body});
@@ -22,6 +23,7 @@ async function marketingAdminAction(db,env,body){
       workflows:Object.entries(WORKFLOWS).map(([id,w])=>({id,channel:w.channel,purpose:w.purpose,state:id==="deck_update"&&P.emailConfigured(env)?"gated_delivery":id==="social_post"&&Object.keys(P.bufferChannels(env)).length?"draft_export":id==="weekly_digest"&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1"?"aggregate_report":id==="first_game"||id==="friend_invite"?"existing_local_ux":w.deferred?"planned":id==="deck_launch"?"commerce_gated":enabled?"preview_only":"disabled"}))});
   }
   if(["marketing_delivery_status","marketing_dispatch_one","marketing_queue_delivery","marketing_buffer_draft"].includes(body?.action))return dispatchAction(db,env,body);
+  if(["marketing_qr_list","marketing_qr_create","marketing_qr_archive"].includes(body?.action))return qrAdminAction(db,env,body);
   if(body?.action==="marketing_acquisition"){if(!exact(body,["action"]))return fail(400,"invalid_request");return acquisitionReport(db,env);}
   if(["marketing_planning_list","marketing_experiment_create","marketing_experiment_state","marketing_experiment_report","marketing_partner_create","marketing_partner_update"].includes(body?.action))return planningAction(db,env,body);
   if(body?.action==="marketing_report"){

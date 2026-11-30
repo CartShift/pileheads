@@ -14,4 +14,10 @@ function playLink(key){
  return "/play?"+p.toString();
 }
 function publicUrl(key){const item=entry(key);if(!item)throw Error("unknown QR entry");return "https://pileheads.com"+item.path}
-module.exports={QR,entry,byPath,playLink,publicUrl};
+function qrCampaignId(value){return typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)?value:null}
+function partnerUrl(source,id){
+ if(!qrCampaignId(id)||!["retail_partner","creator_qr"].includes(source))throw Error("invalid partner campaign");
+ const p=new URLSearchParams({utm_source:source,utm_medium:"qr",utm_campaign:"physical_launch",qr_campaign:id});
+ return "https://pileheads.com/play?"+p.toString();
+}
+module.exports={QR,entry,byPath,playLink,publicUrl,qrCampaignId,partnerUrl};
