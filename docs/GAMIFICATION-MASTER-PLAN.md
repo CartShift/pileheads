@@ -82,3 +82,9 @@ Record PR, commit and verification evidence here or the owning roadmap as each s
 
 ### G3 expanded action-card curriculum
 All six action cards plus SNAP, SLAM and Counter DUMP are now represented by nine deterministic engine scenarios. SKIP uses three seats (not an illegal two-player SKIP); the DUMP lesson avoids offering a bot counter. A stamp requires the matching committed learner action, not merely a generic play. The existing v1 local completion data is additive; prior stamps survive. All nine scenarios executed against the actual repository engine in an isolated JS runtime, including card conservation and completion detection. Full browser acceptance remains pending.
+
+## G4–G5 low-risk product increments
+- Device player card: existing approved character illustrations and four private titles, unlocked by 0/1/3/9 Academy stamps. Equipping is explicit, storage is optional and resettable, invalid/locked choices fall back to defaults. Device-only preview in Player HQ, no online identity claim, commerce, public visibility or gameplay effects. Account earned title is separately derived from the verified v1 achievement response; not a rank.
+- Optional personal challenge selector: three rolling seven-day goals computed exclusively from the existing 50-row saved-round sample; future/old records excluded, no XP, deadline pressure, new data or persistence. Existing default remains three saved rounds.
+- Friends/clubs use existing gated panels and explicit general-play share action; no private identifiers, automatic invitations, social graph changes or fake rivalries. Full persistent social scoring still depends on approved consent and membership design.
+- Pure identity/goal smoke checks passed in tool runtime; added repository unit/browser assertions. Public cosmetic inventory, account synchronization, and paid unlocks are deliberately not activated.

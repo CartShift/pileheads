@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),I=require("../apps/web/lib/device-identity-core.cjs"),G=require("../apps/web/lib/personal-goals-core.cjs");
+assert.deepEqual(I.decode("bad",9),{version:1,portrait:"ten",title:"rookie"});
+assert.equal(I.decode('{"version":1,"portrait":"explorer","title":"master"}',3).portrait,"ten");
+assert.equal(I.decode('{"version":1,"portrait":"explorer","title":"master"}',9).title,"master");
+assert.equal(I.accountTitle([{id:"veteran",unlocked:true}]),"Table Veteran");
+assert.equal(I.accountTitle([{id:"century",unlocked:false}]),"Rookie");
+const now=Date.parse("2026-11-30T12:00Z"),rounds=[{playedAt:"2026-11-29",place:1,players:2,humans:2},{playedAt:"2026-11-28",place:2,players:3,humans:2},{playedAt:"2026-11-20",place:1,players:2,humans:2},{playedAt:"2026-12-01",place:1,players:2,humans:2}];
+assert.equal(G.challenge(rounds,"participation",now).count,2);
+assert.equal(G.challenge(rounds,"victory",now).count,1);
+assert.equal(G.challenge(rounds,"social",now).count,1);
+assert.equal(G.challenge([...rounds,...rounds],"participation",now).complete,true);
+console.log("PASS device cosmetics and private personal goals");

@@ -203,7 +203,15 @@ async function main(){
     assert.equal(await collection.getByText('First Stack',{exact:true}).count(),0);
     await collection.getByRole('button',{name:'All',exact:true}).click();
     assert.equal(await collection.locator('li').count(),4);
+    const device=page.getByRole('region',{name:'Device player card'});
+    await device.getByRole('button',{name:/The Ten/}).waitFor();
+    assert.equal(await device.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
+    assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
+    const goals=savedHistory.getByRole('region',{name:'Personal challenges'});
+    await goals.getByRole('combobox').selectOption('victory');
+    await goals.getByText('First out twice in seven days',{exact:true}).last().waitFor();
+    await goals.getByRole('combobox').selectOption('participation');
     await savedHistory.getByText('Three rounds in seven days',{exact:true}).waitFor();
     await savedHistory.getByText('First-out rate',{exact:true}).waitFor();
     await savedHistory.getByText('All-human rounds',{exact:true}).waitFor();

@@ -3,6 +3,7 @@ import SiteHeader from "../../components/site-header";
 import Link from "next/link";
 import PlayerProfile from "../../components/player-profile";
 import AccountPanel from "../../components/account-panel";
+import DeviceIdentity from "../../components/device-identity";
 import "./player-hq.css";
 export const metadata = routeMetadata("/profile");
 export default function ProfilePage(){
@@ -12,6 +13,7 @@ export default function ProfilePage(){
    <div className="hq-kicker"><span>THE PLAYER CLUB / 01</span><Link href="/play">Back to the table →</Link></div>
    <h1 className="hq-title">Player <em>HQ.</em></h1>
    <AccountPanel/>
+   <DeviceIdentity/>
    <PlayerProfile/>
    <footer className="hq-footer"><span>YOUR TABLE. YOUR CALL.</span><nav aria-label="Legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/impressum">Impressum</Link></nav></footer>
   </div>
