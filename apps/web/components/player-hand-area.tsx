@@ -21,8 +21,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   const expanded=spread && handCount>=9;
   useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
   const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}`;
-  return <div className="player-zones" data-active-zone={stage}>
-          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
+  return <div className="player-zones" data-active-zone={stage} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
+          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
           <div className="faceup-row">
             {Array.from({ length: Math.max(current.up.length, current.downCount) }, (_, index) => {
               const upCard = current.up[index];
@@ -46,7 +46,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               </div>;
             })}
           </div>
-          <div className="zone-heading hand-heading"><strong>In hand · {current.handCount}</strong>
+          <div className="zone-heading hand-heading"><strong>In hand · {current.handCount}{g.phase==="play"&&stage==="hand"&&<b className="arena-stage-number" aria-hidden="true">1/3</b>}</strong>
             <span className="hand-utilities">
               {handCount>=9 && <button type="button" className="hand-tool" aria-label="Spread hand"
                 aria-pressed={expanded} onClick={()=>setSpread(value=>!value)}>{expanded?"Compact":"Spread"}</button>}

@@ -990,6 +990,11 @@ export default function GameTable() {
         </div>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
+          {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
+            <a href="#solo-table"><strong>Solo</strong><small>Play a bot</small></a>
+            <a href="#private-table"><strong>Friends</strong><small>Private room</small></a>
+            <a href="#online-table"><strong>Online</strong><small>Quick Play</small></a>
+          </nav>}
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>Pick up where you left off</strong>
@@ -997,14 +1002,14 @@ export default function GameTable() {
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
-          <div className="mode-card solo-ticket">
+          <div className="mode-card solo-ticket" id="solo-table" tabIndex={-1}>
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
-            <p>Jump into a two-player game with helpful tips and cards already arranged.</p>
+            <p>Empty your hand, then your table cards. Don't be the last one holding the pile.</p>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
             <div className="lobby-guided-table">
               <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
-              <small>One opponent. Learn to choose your opening cards with guided tips.</small>
+              <small>New here? Choose your opening cards and learn each move as you play.</small>
             </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
             <p className="custom-table-label">Custom table · without tips</p>
@@ -1021,7 +1026,7 @@ export default function GameTable() {
               <button className="learn-button" onClick={()=>startDrill(drillChoice)}>Practice special move</button>
             </details>
           </div>
-          {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card">
+          {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" tabIndex={-1}>
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
@@ -1038,11 +1043,12 @@ export default function GameTable() {
             </select></label><label>Bots <select value={onlineBots} onChange={e => setOnlineBots(Number(e.target.value))}>
               {[0, 1, 2, 3, 4].filter(n=>onlineHumans+n>=2&&onlineHumans+n<=5).map(n => <option key={n}>{n}</option>)}
             </select></label></div>
+            <p className="lobby-table-summary" aria-live="polite">{onlineHumans} human {onlineHumans===1?"seat":"seats"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {onlineHumans+onlineBots} total</p>
             <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
             <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
 
-          </div><section className="mode-card public-matchmaking-card" aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
+          </div><section className="mode-card public-matchmaking-card" id="online-table" tabIndex={-1} aria-label="Find an online opponent"><div className="eyebrow">03 · ONLINE MATCHMAKING</div><h2>Quick Play</h2><p>Find a real rival in a three-round match. Check whether matchmaking is available for your account.</p><Link className="learn-button" href="/quick-play">Check Quick Play availability <span aria-hidden>→</span></Link><Link className="learn-button" href="/profile">Your account &amp; progress</Link></section></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><a href="/how-to-play">Read the rules ↗</a><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/></footer>
@@ -1101,7 +1107,8 @@ export default function GameTable() {
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
           onStart={() => { if (mode === "local") commitLocal(game => Engine.start(game));
             else if (room) void submit({action:"start",code:room.code,revision:room.revision}); }}
-          onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }} />);
+          onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
+           onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
     <main className="game-shell game-table-shell arena-v2" data-phase={g.phase} data-drill={drill?.id} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
@@ -1126,7 +1133,7 @@ export default function GameTable() {
       <section className="game-meta">
         <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
           <h1>{g.phase === "over" ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
-            g.phase === "setup" ? "Choose your opening cards" :
+            g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
       </section>
@@ -1164,6 +1171,9 @@ export default function GameTable() {
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
+          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
+            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
+          </section>
           <ol className="results-standings">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1172,7 +1182,7 @@ export default function GameTable() {
               </li>)}
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
-          {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit&&<button className="primary-button" onClick={leaveTable}>Back to lobby</button>}
+
           <div className="results-stats"><span>{g.moves} plays</span>
             <span>{g.ashesCount} cards burned</span><span>{g.players.length} players</span></div>
         </section>}
@@ -1214,7 +1224,7 @@ export default function GameTable() {
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
        </div>}
-       {g.phase === "over" && <section className="arena-round-actions" aria-label="Round actions">{actionDock}</section>}
+
        {notice && <div className="alert" role="alert">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
