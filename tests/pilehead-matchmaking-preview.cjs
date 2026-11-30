@@ -11,6 +11,10 @@ assert.equal(M.config({...live,PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED:'0'}).ena
 assert.equal(M.config({...live,PILEHEAD_ACCOUNT_PILOT_EMAIL_HASHES:[]}).enabled,false);
 assert.equal(M.config({...live,PILEHEAD_MATCHMAKING_PREVIEW_ACCOUNTS:''}).enabled,false);
 assert.equal(M.config({...live,PILEHEAD_MATCHMAKING_PREVIEW_ORIGIN:'https://www.pileheads.com',PILEHEAD_PLAYER_ORIGIN:'https://www.pileheads.com'}).enabled,false);
+const publicEnv={...live,PILEHEAD_ACCOUNT_OPEN_REGISTRATION:'1',PILEHEAD_MATCHMAKING_PREVIEW_ACCOUNTS:'',PILEHEAD_MATCHMAKING_PUBLIC_ENABLED:'1',PILEHEAD_MATCHMAKING_MODERATION_ENABLED:'1',PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY:'1'};
+const publicConfig=M.config(publicEnv);assert.equal(publicConfig.enabled,true);assert.equal(publicConfig.publicAccess,true);
+for(const flag of ['PILEHEAD_ACCOUNT_OPEN_REGISTRATION','PILEHEAD_MATCHMAKING_PUBLIC_ENABLED','PILEHEAD_MATCHMAKING_MODERATION_ENABLED','PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY'])assert.equal(M.config({...publicEnv,[flag]:'0'}).enabled,false,flag);
+assert.equal(M.config({...publicEnv,VERCEL_ENV:'preview'}).enabled,false);
 for(const action of ['claim','assign','set-rating'])assert.equal(M.valid({action}),false);
 assert.equal(M.valid({action:'join',accountId:id}),false);assert.equal(M.valid({action:'cancel',ticket:offer,offer}),false);
 const Q=require('../scripts/matchmaking-queue.cjs').SQL;
@@ -46,6 +50,16 @@ async function call(handler,{method='POST',input={action:'status'},cookie='__Hos
 }
 (async()=>{
  await expiredJoinRecovery();
+ const outsider='6c0c6815-e56b-4e6f-a6e3-000000000001';
+ const publicCalls=[];
+ const query=async(sql,args)=>{publicCalls.push([sql,args]);if(sql.startsWith('SELECT account_id FROM'))return [{account_id:outsider}];if(sql===Q.status)return [{ticket_id:offer,expires_at:'2099-01-01T00:00:00Z'}];return []};
+ const publicService=M.createService(query,publicConfig);
+ assert.equal(await publicService.authorize(raw),outsider);
+ assert.equal(await M.createService(query,M.config(e)).authorize(raw),null);
+ await publicService.tick(raw);
+ assert.ok(publicCalls.some(([sql,args])=>sql===Q.claim&&args.length===1));
+ assert.equal((await call(M.createHandler(publicConfig,{...service,authorize:async()=>null}),{method:'GET'})).body.publicAccess,true);
+ assert.equal((await call(M.createHandler(publicConfig,service),{method:'GET'})).body.publicAccess,true);
  const off=await call(M.createHandler({enabled:false},null),{method:'GET'});assert.deepEqual(off.body,{available:false});
  const h=M.createHandler(M.config(e),service);
  const read=await call(h,{method:'GET'});assert.equal(read.body.status.state,'idle');assert.ok(Number.isFinite(read.body.serverNow));assert.match(read.headers['Cache-Control'],/no-store/);assert.deepEqual(calls,[]);

@@ -1,5 +1,5 @@
 'use strict';
-// Invite-only pilot. Canonical production requires a separate explicit live flag.
+// Pilot and separately operator-gated public matchmaking.
 const crypto=require('node:crypto');
 const Runtime=require('./runtime-config.cjs');
 const {digest}=require('./account-store.cjs');
@@ -23,9 +23,11 @@ function config(env){
   const allow=(env.PILEHEAD_MATCHMAKING_PREVIEW_ACCOUNTS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
   const keys=JSON.parse(env.PILEHEAD_MATCHMAKING_SEAT_KEYS||'{}'),activeVersion=env.PILEHEAD_MATCHMAKING_SEAT_KEY_VERSION;
   const live=origin==='https://pileheads.com';
-  const allowedEnvironment=live?env.PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED==='1'&&accountConfiguration(env).enabled:env.VERCEL_ENV!=='production'&&u.hostname!=='www.pileheads.com'&&env.PILEHEAD_MATCHMAKING_PREVIEW_ENABLED==='1';
-  if(!allowedEnvironment||env.PILEHEAD_MATCHMAKING_SCHEMA_READY!=='1'||env.PILEHEAD_HISTORY_SHARED_DATABASE_READY!=='1'||env.PILEHEAD_ACCOUNT_SCHEMA_READY!=='1'||env.PILEHEAD_PLAYER_SCHEMA_READY!=='1'||env.PILEHEAD_ACCOUNT_ENABLED!=='1'||!env.PILEHEAD_DATABASE_URL||!env.PILEHEAD_PLAYER_DATABASE_URL||u.protocol!=='https:'||u.origin!==origin||origin!==env.PILEHEAD_PLAYER_ORIGIN||!allow.length||allow.length>50||!allow.every(a=>UUID.test(a))||!VERSION.test(activeVersion)||!keys||typeof keys!=='object'||Array.isArray(keys)||!TOKEN.test(keys[activeVersion]||'')||Object.keys(keys).length>5)return {enabled:false};
-  return {enabled:true,origin,allow:[...new Set(allow)],keys,activeVersion,live,moderation:env.PILEHEAD_MATCHMAKING_MODERATION_ENABLED==='1'&&env.PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY==='1'};
+  const account=accountConfiguration(env);
+  const publicAccess=live&&env.VERCEL_ENV==='production'&&account.openRegistration&&env.PILEHEAD_MATCHMAKING_PUBLIC_ENABLED==='1'&&env.PILEHEAD_MATCHMAKING_MODERATION_ENABLED==='1'&&env.PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY==='1';
+  const allowedEnvironment=live?env.PILEHEAD_MATCHMAKING_LIVE_PILOT_ENABLED==='1'&&account.enabled:env.VERCEL_ENV!=='production'&&u.hostname!=='www.pileheads.com'&&env.PILEHEAD_MATCHMAKING_PREVIEW_ENABLED==='1';
+  if(!allowedEnvironment||env.PILEHEAD_MATCHMAKING_SCHEMA_READY!=='1'||env.PILEHEAD_HISTORY_SHARED_DATABASE_READY!=='1'||env.PILEHEAD_ACCOUNT_SCHEMA_READY!=='1'||env.PILEHEAD_PLAYER_SCHEMA_READY!=='1'||env.PILEHEAD_ACCOUNT_ENABLED!=='1'||!env.PILEHEAD_DATABASE_URL||!env.PILEHEAD_PLAYER_DATABASE_URL||u.protocol!=='https:'||u.origin!==origin||origin!==env.PILEHEAD_PLAYER_ORIGIN||(!publicAccess&&!allow.length)||allow.length>50||!allow.every(a=>UUID.test(a))||!VERSION.test(activeVersion)||!keys||typeof keys!=='object'||Array.isArray(keys)||!TOKEN.test(keys[activeVersion]||'')||Object.keys(keys).length>5)return {enabled:false};
+  return {enabled:true,origin,allow:[...new Set(allow)],keys,activeVersion,live,publicAccess,moderation:env.PILEHEAD_MATCHMAKING_MODERATION_ENABLED==='1'&&env.PILEHEAD_MATCHMAKING_MODERATION_SCHEMA_READY==='1'};
  }catch{return {enabled:false}}
 }
 function rawSession(req){
@@ -59,16 +61,17 @@ async function body(req){
  }catch{return null}
 }
 function createService(query,c){
- // Restricted preview account set is checked both during claim and assignment.
+ // Restricted pilot account set is checked both during claim and assignment.
+ // Public mode uses the original session-authenticated, block-aware SQL.
  const claim=Q.claim.replaceAll('q.offer_id IS NULL','q.account_id=ANY($2::uuid[]) AND q.offer_id IS NULL').replace('candidate.account_id<>q.account_id','candidate.account_id=ANY($2::uuid[]) AND candidate.account_id<>q.account_id');
  const assign=A.assign.replace('WHERE o.id=$1::uuid','WHERE o.account_a=ANY($7::uuid[]) AND o.account_b=ANY($7::uuid[]) AND o.id=$1::uuid');
- const q=createQueue((sql,args)=>sql===Q.claim?query(claim,[...args,c.allow]):query(sql,args));
- const a=createAssignment((sql,args)=>sql===A.assign?query(assign,[...args,c.allow]):query(sql,args),c);
+ const q=createQueue((sql,args)=>!c.publicAccess&&sql===Q.claim?query(claim,[...args,c.allow]):query(sql,args));
+ const a=createAssignment((sql,args)=>!c.publicAccess&&sql===A.assign?query(assign,[...args,c.allow]):query(sql,args),c);
  const settle=createSettlement(query);
  const moderation=createModeration(query);
  return {
   moderation,
-  async authorize(raw){const key=digest(raw);if(!key)return null;const [r]=await query(actorSQL,[key]);const id=r?.account_id;if(typeof id!=='string'||!c.allow.includes(id.toLowerCase()))return null;return id;},
+  async authorize(raw){const key=digest(raw);if(!key)return null;const [r]=await query(actorSQL,[key]);const id=r?.account_id;if(typeof id!=='string'||!UUID.test(id)||(!c.publicAccess&&!c.allow.includes(id.toLowerCase())))return null;return id;},
   async quota(id){const bucket=crypto.createHash('sha256').update('quick-play-preview|'+id+'|'+Math.floor(Date.now()/60000)).digest('hex');const [r]=await query(quotaSQL,[bucket]);return Number(r?.hits)<=60;},
   async status(raw){const status=await q.status(raw);if(status.state==='assigned'){const [r]=await query(terminalSQL,[digest(raw),status.offer]);return {...status,canRelease:r?.terminal===true,canRecover:r?.recoverable===true}}return status},
   async tick(raw){
@@ -103,9 +106,9 @@ function createHandler(c,service){
   const raw=rawSession(req);
   try{
    const actor=raw?await service.authorize(raw):null;
-   if(!actor)return reply(res,req.method==='GET'?200:401,{available:true,authorized:false});
+   if(!actor)return reply(res,req.method==='GET'?200:401,{available:true,authorized:false,...(c.publicAccess?{publicAccess:true}:{})});
    if(!await service.quota(actor))return reply(res,429,{ok:false});
-   if(req.method==='GET'){const status=await service.status(raw);return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true})}
+   if(req.method==='GET'){const status=await service.status(raw);return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true,...(c.publicAccess?{publicAccess:true}:{})})}
    const b=await body(req);if(!b)return reply(res,400,{ok:false});
    if(['block','report','unblock','list-blocks'].includes(b.action)){
     if(!c.moderation)return reply(res,503,{ok:false});
@@ -118,7 +121,7 @@ function createHandler(c,service){
     return seat?reply(res,200,{available:true,authorized:true,seat}):reply(res,409,{ok:false});
    }
    const status=b.action==='status'?await service.tick(raw):b.action==='join'?await service.join(raw):b.action==='accept'?await service.accept(raw,b.offer):b.action==='cancel'?await service.cancel(raw,b):await service.release(raw,b.offer);
-   return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true});
+   return reply(res,200,{available:true,authorized:true,status,serverNow:Date.now(),moderationAvailable:c.moderation===true,...(c.publicAccess?{publicAccess:true}:{})});
   }catch{return reply(res,503,{ok:false})}
  }
 }

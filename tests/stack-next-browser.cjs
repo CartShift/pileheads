@@ -1955,7 +1955,7 @@ async function unifiedNavigationScenario(browser) {
       }
       await page.goto(WEB+"/play");
       const preview=page.getByRole("region",{name:"Find an online opponent"});
-      await preview.getByText("Human matchmaking is currently a limited preview",{exact:false}).waitFor();
+      await preview.getByText("Find a real rival in a three-round match.",{exact:false}).waitFor();
       await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
       await page.waitForURL("**/quick-play");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
