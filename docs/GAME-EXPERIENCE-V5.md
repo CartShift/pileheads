@@ -1,0 +1,68 @@
+# PILEHEADS Game Experience 5.0
+
+Status: implementation in progress; not visually accepted. Base source: c1762a32d04b985b971baca409d2b46859d94c2c.
+This is the next experience milestone, not a rewrite of Game Experience 4.0,
+Pile City, Simulator Experience 2.0 or Scene Motion. Reuse those documents,
+existing tests, art and presentation modules; avoid parallel replacement engines.
+The product goal is an authored commercial game experience in a browser.
+
+## Invariants
+
+- Original deck faces, logo, rules, authoritative server/room protocol, legal
+  moves and interrupt opportunities stay intact.
+- Keep existing Next/React/CSS/WAAPI/Motion presentation. Canvas only if a
+  measured effect bottleneck justifies it; no paid services or new dependencies.
+- Mobile-first, real card geometry and accessible alternatives to drag.
+- No permanent action bar during ordinary play. Use existing pile-native
+  play/take and card-native SNAP/SLAM; keep setup and exceptional decisions.
+- No cinematic delay to input, no speculative committed events, no leaked
+  hidden cards. Respect local and OS reduced motion and forced colors.
+- Preserve the accepted Pile City composition and public SEO/legal navigation.
+  The rejected editorial redesign is not a visual reference.
+- One feature branch and one integrated PR; scope checks during development and
+  run the existing comprehensive acceptance once at final integration.
+
+## Execution and acceptance
+
+| ID | Priority | Scope | Status |
+| --- | --- | --- | --- |
+| GE5-01 | P0 | Current visual baseline: title, modes, table, special moves, results; review 390px and desktop; compare to canonical Pile City | Source inventory done; current screenshots pending |
+| GE5-02 | P0 | Presentation ownership: scene, stage layers, committed event theater, card interactions, audio | Existing systems identified; stage light added |
+| GE5-03 | P0 | Shared game object/control style; consistent material, focus, selected, disabled and action states | First pile/card-control material slice |
+| GE5-04 | P1 | Title, mode selection, room, profile, collection, handbook, store and outcome scenes | Pending |
+| GE5-05 | P0 | Battle arena: readable physical objects, lighting, table hierarchy, turn/seat clarity; 2–5 seats and large hands | First arena composition and pile-depth slice |
+| GE5-06 | P0 | Physical lift/drag/drop, multi-card travel, shuffle/deal/pickup and special cues | Existing interaction kept; remaining choreography pending |
+| GE5-07 | P1 | Refine existing Scene Motion, distinguish scene cuts and preserve focus/input | Pending |
+| GE5-08 | P1 | Existing audio inventory, mix and contextual effects; optional supported haptics | Pending |
+| GE5-09 | P0 | Device, visual, usability and performance acceptance | Pending |
+
+## First implementation slice
+
+- Explicit decorative lighting plane in the existing ArenaSurface.
+- Existing city art is more visible on desktop; play remains dominant.
+- Stable centered top pile card, bounded deterministic underlying offsets,
+  differentiated stock thickness and ash appearance using public counts only.
+- Printed pile/card-native action style and clearer active-turn hierarchy.
+- No layout-bearing transforms added; no additional assets or runtime dependency.
+- Keep old styles intact where they own layout, animation or card selection.
+- This is a source-level candidate, not an approved visual target.
+
+## Acceptance contract
+
+Capture baseline/candidate screenshots and short motion recordings of 2–5
+seats, ordinary and large hands, 320/360/390/430 portrait, landscape and
+1280x800 desktop. Check no game-action regressions, card readability, hit
+targets >=44px where applicable, keyboard and reduced motion/forced colors.
+Verify public route navigation, private reconnect, setup, legal ordinary play,
+all interrupt decisions, pickup and rematch. Use existing npm run ci:fast,
+npm run build, npm run test:scene-motion and focused browser scenarios; run
+full existing acceptance at integration. Do not create another CI pipeline.
+Track p95 input visual acknowledgement <=100ms, 60fps target on suitable
+reference hardware, separate network acknowledgement latency. These are
+targets, not measured claims. Confirm actual mobile/desktop recordings and
+owner visual acceptance before calling the redesign complete.
+
+Deployment remains a separate gate; no production change from an unreviewed
+feature branch. Reconcile this plan with current Vercel deployment and the
+existing GE09 physical checklist instead of relying on historical Render
+deployment evidence.
