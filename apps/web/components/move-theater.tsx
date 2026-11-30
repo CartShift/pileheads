@@ -172,6 +172,8 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         aria-label={scene.detail} style={{
           left: scene.at.x, top: Math.max(36, scene.at.y - 94)
         }}>
+        {motionLevel!=="reduced"&&(["burn","dump","ghost","snap","slam"] as string[]).includes(scene.kind)&&
+          <span className="arena-cue-character" data-character={scene.kind==="burn"||scene.kind==="slam"?"burn":scene.kind==="ghost"?"ghost":scene.kind==="dump"?"chef":"hero"} aria-hidden="true"/>}
         <strong>{scene.label}</strong>
       </span>
       <span className="move-story-sigil" aria-hidden="true"

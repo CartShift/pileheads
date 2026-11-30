@@ -49,10 +49,10 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
         ) : g.phase === "over" ? <div className="setup-controls">
           <div><strong>{g.roundLimit&&g.round>=g.roundLimit?"Tournament complete":g.roundLimit?"Next round":"Round complete"}</strong>{g.roundLimit&&g.round<g.roundLimit&&<p role="status">{g.rematchReady?.filter(Boolean).length??0}/{g.humanCount??g.players.length-g.botSeats.length} humans ready for round {g.round+1}</p>}</div>
           <div className="button-group">
-            {mode === "local" && undoAvailable &&
-              <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo last move</button>}
             {!(g.roundLimit && g.round>=g.roundLimit) && (g.roundLimit&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
               onClick={onRematch}>Play another round</button>)}
+            {mode === "local" && undoAvailable &&
+              <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo last move</button>}
             {resultShare}
           </div>
 
@@ -80,8 +80,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
           <div className="play-controls" data-action-state={selectedCards.length?"selected":active?"idle":"waiting"}>
             <div className="selection-note">{selectedCards.length ?
               <><strong>{selectedCards.length} selected</strong><span>{busy || !canPlay ? hint : selectedAction ? ACTION_DESCRIPTIONS[selectedAction] : cardLabel(selectedCards[0])}</span></> :
-              <><strong>{active ? "Your turn" : `Waiting for ${nameForSeat(g.turn)}`}</strong>
-                <span>{hint}</span></>}</div>
+              <>{active ? <strong>{hint||"Your turn"}</strong> : <strong>{g.followup.length?"SNAP available":g.slam.length?"SLAM available":`Waiting for ${nameForSeat(g.turn)}`}</strong>}</>}</div>
             <div className="button-group">
               {mode === "online" && <div className="reaction-menu">
                 <button className="secondary-button reaction-trigger"

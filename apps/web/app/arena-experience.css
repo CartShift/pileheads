@@ -316,3 +316,38 @@
 .arena-v2 .control-panel button:not(:disabled):active{filter:brightness(.93)}
 @media(prefers-reduced-motion:no-preference){.arena-v2 .control-panel button:not(:disabled):active{transform:translateY(1px)}}
 @media(forced-colors:active){.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading>div{background:Canvas}.arena-v2 .opponent-seat[data-setup-state="ready"] .seat-heading small{color:CanvasText}}
+
+/* Distinct existing characters for bots; human opponents use their own initials. */
+.arena-v2 .seat-heading .avatar[data-human="true"]{background:#e7c98d;color:#30251d;font-weight:900}
+.arena-v2 .seat-heading .avatar[data-bot-character="hero"]{background-image:url("/stack-media/pile-city/mascot-hero.webp")}
+.arena-v2 .seat-heading .avatar[data-bot-character="chef"]{background-image:url("/stack-media/pile-city/mascot-chef.webp")}
+.arena-v2 .seat-heading .avatar[data-bot-character="skater"]{background-image:url("/stack-media/pile-city/mascot-skater.webp")}
+.arena-v2 .seat-heading .avatar[data-bot-character="zen"]{background-image:url("/stack-media/pile-city/mascot-zen.webp")}
+.arena-v2 .opponent-seat[data-setup-state="empty"] .avatar{background-image:none;color:#33251b}
+@media(max-width:380px){.arena-v2 .seat-heading .avatar[data-bot-character]{background-image:none;color:#28231b}}
+@media(forced-colors:active){.arena-v2 .seat-heading .avatar[data-bot-character],.arena-v2 .seat-heading .avatar[data-human="true"]{background:Canvas;color:CanvasText}}
+/* Stage markers use the existing labels and never add a new vertical row. */
+.arena-v2 .arena-stage-number{display:inline-block;margin-inline-start:5px;font:800 9px/1 system-ui,sans-serif;letter-spacing:0;color:#ffdc76;border:1px solid currentColor;border-radius:4px;padding:2px 3px;white-space:nowrap;vertical-align:1px}
+.arena-v2 .arena-action-lip .play-controls[data-action-state="idle"] .selection-note strong{font-size:12px;line-height:1.2}
+/* The result is a playable continuation, not a report separated from its actions. */
+.arena-v2.game-table-shell .results-overlay .arena-round-actions{margin:10px 0 0}
+.arena-v2.game-table-shell .results-overlay .control-panel{margin:0;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;color:#33251b}
+.arena-v2 .results-overlay .setup-controls{display:grid;grid-template-columns:1fr;gap:6px;text-align:center}
+.arena-v2 .results-overlay .setup-controls>div:first-child{color:#473324}
+.arena-v2 .results-overlay .setup-controls>div:first-child>strong{display:none}
+.arena-v2 .results-overlay .button-group{justify-content:center;flex-wrap:wrap;gap:6px;width:100%}
+.arena-v2 .results-overlay .button-group>button.primary-button,.arena-v2 .results-overlay .result-back{flex-basis:100%;width:100%;min-height:44px;margin:0}
+.arena-v2 .results-overlay .button-group .secondary-button{color:#33251b;background:#f7e5bb;border:1px solid #8e6e47;min-height:44px}
+.arena-v2 .results-overlay .button-group>div{justify-content:center;flex-wrap:wrap}
+.arena-v2 .results-overlay .button-group [role="status"]:empty{display:none}
+.arena-v2 .results-overlay .results-standings{margin-top:14px}
+/* Existing character art supports the move story without changing move timing. */
+.move-story-stable .move-story-caption:has(.arena-cue-character){display:flex;align-items:center;gap:6px}
+.arena-cue-character{display:inline-block;flex:none;width:30px;height:30px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.arena-cue-character[data-character="burn"]{background-image:url("/stack-media/pile-city/mascot-burn.webp")}
+.arena-cue-character[data-character="ghost"]{background-image:url("/stack-media/pile-city/mascot-ghost.webp")}
+.arena-cue-character[data-character="chef"]{background-image:url("/stack-media/pile-city/mascot-chef.webp")}
+.arena-cue-character[data-character="hero"]{background-image:url("/stack-media/pile-city/mascot-hero.webp")}
+@media(max-width:380px){.arena-cue-character{width:24px;height:24px}}
+@media(prefers-reduced-motion:reduce){.arena-cue-character{display:none}}
+html[data-pileheads-motion="reduced"] .arena-cue-character{display:none}

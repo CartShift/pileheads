@@ -1171,6 +1171,9 @@ export default function GameTable() {
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
+          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
+            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
+          </section>
           <ol className="results-standings">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1179,7 +1182,7 @@ export default function GameTable() {
               </li>)}
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
-          {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit&&<button className="primary-button" onClick={leaveTable}>Back to lobby</button>}
+
           <div className="results-stats"><span>{g.moves} plays</span>
             <span>{g.ashesCount} cards burned</span><span>{g.players.length} players</span></div>
         </section>}
@@ -1221,7 +1224,7 @@ export default function GameTable() {
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
        </div>}
-       {g.phase === "over" && <section className="arena-round-actions" aria-label="Round actions">{actionDock}</section>}
+
        {notice && <div className="alert" role="alert">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
