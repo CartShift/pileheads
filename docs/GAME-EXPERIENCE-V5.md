@@ -1,6 +1,6 @@
 # PILEHEADS Game Experience 5.0
 
-Status: implementation in progress; not visually accepted. Base source: c1762a32d04b985b971baca409d2b46859d94c2c.
+Status: integrated source candidate; not visually accepted. Base source: c1762a32d04b985b971baca409d2b46859d94c2c.
 This is the next experience milestone, not a rewrite of Game Experience 4.0,
 Pile City, Simulator Experience 2.0 or Scene Motion. Reuse those documents,
 existing tests, art and presentation modules; avoid parallel replacement engines.
@@ -140,3 +140,13 @@ deployment evidence.
   to the existing arena. Quick Play fallback now lands in Friends mode.
 - This is the candidate for integrated runtime verification. Art direction
   remains provisional until screenshots and gameplay recordings are inspected.
+
+## Integration gate
+
+The source implementation is a candidate for the existing ready-for-review
+full acceptance workflow. Fast/security checks on the preceding revisions
+passed; final commit and full browser acceptance must be checked separately.
+Review the generated mobile and desktop screenshots and motion capture against
+the existing visual baseline. A passing build is necessary, not sufficient,
+for artistic acceptance. No production merge or new preview environment is
+implied by moving the PR out of draft.

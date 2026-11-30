@@ -174,9 +174,9 @@
    The previous cue director owns timing/cancellation. The arc is deliberately
    small so a flight does not cover the player's hand for an extra beat. */
 .move-story-stable:is([data-kind="dump"],[data-kind="pickup"]):not([data-eroded="true"]) .move-story-transfer {
-  animation-name:ge5-pile-flight;
+  animation-name:stack-stable-transfer-ge5;
 }
-@keyframes ge5-pile-flight{
+@keyframes stack-stable-transfer-ge5{
   0%{opacity:0;transform:translate3d(0,0,0) scale(.94) rotate(-3deg)}
   15%{opacity:1}
   55%{opacity:1;transform:translate3d(calc(var(--move-x)*.65),calc(var(--move-y)*.65 - 18px),0) scale(.94) rotate(4deg)}

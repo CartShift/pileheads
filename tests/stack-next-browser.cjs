@@ -1488,6 +1488,8 @@ async function armMotionCapture(page) {
      caption:caption?.textContent||"",hasTransfer:!!transfer,
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
+     transferCount:Number(transfer?.dataset.transferCount||0),
+     transferLayers:transfer?.querySelectorAll(".move-story-stack-back, .playing-card.is-back").length||0,
      flightCount:el.querySelectorAll(".move-story-flight").length
     });
    }
@@ -1566,6 +1568,8 @@ async function sharedMoveAnimationScenarios(browser) {
      assert.equal(measured.transferBackCount,1,
        "public transfer is an opaque silhouette, not a duplicated played card");
      assert.match(measured.transferAnimation,/stack-stable-transfer/);
+     assert.ok(measured.transferCount>0,"committed transfer has a positive actual count");
+     assert.equal(measured.transferLayers,Math.min(3,measured.transferCount),"transfer uses only as many physical layers as the authoritative count allows");
    }else assert.equal(measured.hasTransfer,false,
      "rule-only effects never invent a pile transfer");
    if(action==="under"){
