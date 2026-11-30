@@ -80,7 +80,7 @@ async function completeOfflineRound(page){
         assert.ok(m.ids.includes(anchorId),"interrupt anchor belongs to the legal group");
         await control.press("Enter");
       }
-      else if(m.type==="take")await dock.locator('[data-hotkey="take"]').click();
+      else if(m.type==="take")await page.locator('[data-drop-target="pile"] [data-hotkey="take"]').click();
       else if(m.source==="down")await page.locator(".blind-under .card-hit").first().press("Enter");
       else{
         for(const id of m.ids){
@@ -88,7 +88,7 @@ async function completeOfflineRound(page){
           // Keyboard activation avoids ambiguity between overlapping cards.
           if(await card.getAttribute("aria-pressed")!=="true")await card.press("Enter");
         }
-        await dock.locator('[data-hotkey="play"]').click();
+        await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
       }
     }
     await page.waitForFunction(({key,before})=>localStorage.getItem(key)!==before,{key:SAVE,before},{timeout:10000});
@@ -140,7 +140,7 @@ async function waitReady(){
       fs.mkdirSync(path.join(ROOT,"artifacts/next"),{recursive:true});
       await page.evaluate(()=>document.fonts.ready);
       await page.screenshot({path:path.join(ROOT,"artifacts/next/arena-offline-mobile.png"),fullPage:true,animations:"disabled"});
-      assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"offline arena includes contextual actions");
+      assert.equal(await page.locator(".arena-action-lip").count(),0,"offline ordinary play has no action dock");
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
       await page.getByRole("button",{name:/Play cards/}).click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);
