@@ -117,3 +117,22 @@
 .player-hq :is(#hq-identity,#hq-progress,#hq-history,#hq-account-settings){scroll-margin-top:16px}
 .player-hq :is(#hq-identity,#hq-progress,#hq-history,#hq-account-settings):target{outline:3px solid var(--brand-teal);outline-offset:3px}
 @media(max-width:680px){.player-hq .hq-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.player-hq .hq-section-nav a{justify-content:center}}
+
+
+/* Gamification G1: collectible, private progression trophies. */
+.player-hq .hq-collection{margin-top:22px;border-top:1px solid var(--brand-line);padding-top:6px}
+.player-hq .hq-collection-intro{font-size:13px;margin:0 0 12px}
+.player-hq .hq-collection-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.player-hq .hq-collection-filters button{font:inherit;font-size:13px;font-weight:750;color:var(--brand-ink);background:var(--brand-paper);border:1px solid var(--brand-line);border-radius:8px;min-height:44px;padding:8px 13px;cursor:pointer}
+.player-hq .hq-collection-filters button[aria-pressed=true]{background:var(--brand-yellow);border-color:var(--brand-ink)}
+.player-hq .hq-collection-filters button:focus-visible{outline:2px solid var(--brand-teal);outline-offset:3px}
+.player-hq .hq-trophy-grid{list-style:none;padding:0}
+.player-hq .hq-trophy-grid li{position:relative;align-content:start;min-width:0;gap:6px;padding:14px 12px;border:1px solid #c8b99a}
+.player-hq .hq-trophy-grid li[data-next=true]{border:2px dashed var(--brand-teal);padding:13px 11px}
+.player-hq .hq-trophy-medal{display:grid;place-items:center;width:50px;height:50px;border:2px solid #827763;border-radius:50%;background:#e8ddc6;color:#514839;margin:0 0 5px}
+.player-hq .hq-trophy-medal>span{display:grid;place-items:center;width:37px;height:37px;border:1px solid currentColor;border-radius:50%;font:italic 900 20px/1 var(--brand-display)}
+.player-hq .hq-trophy-grid li[data-unlocked=true] .hq-trophy-medal{background:var(--brand-yellow);color:#674607;border-color:#946a10;box-shadow:0 2px 0 #946a10}
+.player-hq .hq-trophy-track{height:6px;background:#d8cbb1;border-radius:20px;overflow:hidden;margin:4px 0}
+.player-hq .hq-trophy-track>span{display:block;height:100%;background:var(--brand-teal)}
+.player-hq .hq-collection-empty{padding:14px;border:1px dashed var(--brand-line);border-radius:8px}
+@media(max-width:350px){.player-hq .hq-trophy-grid{grid-template-columns:1fr}}

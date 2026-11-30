@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import AchievementCollection from "./achievement-collection";
 import {ProfileLoading} from "./profile-hq-controls";
 type Achievement={id:string;name:string;rounds:number;unlocked:boolean};
 type Progress={version:1;xp:number;level:number;levelXP:number;nextLevelXP:number;rewardedRounds:number;achievements:Achievement[]};
@@ -30,7 +31,7 @@ export default function PlayerProgression(){
    <div className="hq-next-goal"><div className="hq-label">YOUR NEXT MILESTONE</div>{data.achievements.find(a=>!a.unlocked)?(()=>{const goal=data.achievements.find(a=>!a.unlocked)!;return <><strong>{goal.name}</strong><p>{goal.rounds-data.rewardedRounds} more rewarded rounds to unlock.</p><div className="hq-goal-track" aria-hidden="true"><span style={{width:Math.min(100,data.rewardedRounds/goal.rounds*100)+"%"}}/></div></>})():<><strong>All current achievements unlocked.</strong><p>Keep playing at your own pace.</p></>}<small>10 XP per eligible round · up to 50 XP per UTC day. No streak penalty.</small></div>
    <p>Earn XP by choosing <strong>Save round and earn XP</strong> in table Settings before an all-human round. Casual progress, not a ranking.</p>
    <Link href="/play#private-table" className="hq-secondary">Play a round with friends →</Link>
-   <div className="hq-achievement-header"><h4>Achievements</h4><span>{data.achievements.filter(a=>a.unlocked).length} / {data.achievements.length}</span></div><ul className="achievement-list">{data.achievements.map(a=><li key={a.id} data-unlocked={a.unlocked}><span className="hq-achievement-mark" aria-hidden="true">{a.unlocked?"★":"◇"}</span><strong>{a.name}</strong><small>{a.unlocked?"Unlocked":`${Math.min(data.rewardedRounds,a.rounds)}/${a.rounds} rewarded rounds`}</small></li>)}</ul>
+   <AchievementCollection achievements={data.achievements} rewardedRounds={data.rewardedRounds}/>
   </>}
  </section>;
 }
