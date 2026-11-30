@@ -100,3 +100,7 @@ The full browser workflow previously timed out on the first offline move. Source
 
 ### Acceptance expansion
 Existing browser scenarios now cover all nine actual engine actions, counter-pass exclusion, local mastery persistence, normal-save isolation, unlocked cosmetic selection/reload/reset and the existing profile goal selector. These are assertions added to the existing workflow, not a new paid pipeline. Browser execution and real-device visual review remain release gates. G7 paid/seasonal activation remains intentionally out of scope until actual population, privacy, commercial and operator readiness are established; do not create fake events or paid rewards.
+
+## G4 anonymous bot-match trophies
+- Opt-in device-only collection of six one-time milestones: first-out, SNAP, SLAM, BURN, Counter DUMP and clean first-out. Only actual newly committed local moves and completed normal bot matches count; no drill, resume/backfill, account, ranking, telemetry, timestamp or game identifier in stored trophies. Idempotent set of known IDs; reset clears and disables; blocked storage never prevents gameplay. Learned moves remain earned after local Undo. New earned IDs in the current session can appear at the result; no fake account reward.
+- Added pure tests using canonical engine scenarios and browser opt-in/reset and drill-exclusion assertions. This is separate from future durable server-side mechanic achievements and does not expand account progression consent.

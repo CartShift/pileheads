@@ -20,6 +20,7 @@ import ResultShare from "./result-share";
 import RoundRecap from "./round-recap";
 import RoundReward from "./round-reward";
 import TrainingAcademy from "./training-academy";
+import LocalTrophyReveal from "./local-trophy-reveal";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
@@ -57,6 +58,8 @@ const Coach = require("../lib/coach-core.cjs") as {
     canPlay:boolean;needsTarget:boolean;selectedAction?:string}) => {id:string;text:string}|null;
   roundOutcome: (game: RoomGame, me:number) => {kind:string;title:string;description:string}|null;
 };
+type LocalTrophyState={version:1;enabled:boolean;earned:string[]};
+const LocalTrophies=require("../lib/local-trophies-core.cjs") as {KEY:string;decode:(raw:string|null)=>LocalTrophyState;advance:(state:LocalTrophyState,previous:Game,next:Game)=>{state:LocalTrophyState;unlocked:string[]}};
 type DrillId = "snap" | "slam" | "counter" | "reset" | "ghost" | "under" | "skip" | "burn" | "dump";
 const Academy=require("../lib/academy-core.cjs") as {KEY:string;normalize:(value:unknown)=>DrillId[];decode:(raw:string|null)=>DrillId[];encode:(ids:DrillId[])=>string;achieved:(id:DrillId,startMove:number,events:Game["events"])=>boolean};
 const Drills = require("../lib/practice-drills.cjs") as {
@@ -166,6 +169,7 @@ export default function GameTable() {
   const [drill, setDrill] = useState<{id:DrillId;startMove:number}|null>(null);
   const [drillChoice, setDrillChoice] = useState<DrillId>("snap");
   const [mastered,setMastered]=useState<DrillId[]>([]);
+  const [localTrophyReveals,setLocalTrophyReveals]=useState<string[]>([]);
   useEffect(()=>setMastered(Academy.decode(readPreference(Academy.KEY))),[]);
   const drillPassed=!!drill&&!!local&&Academy.achieved(drill.id,drill.startMove,local.events);
   useEffect(()=>{
@@ -561,13 +565,19 @@ export default function GameTable() {
       }
       localRef.current = next;
       setLocal(next);
+      // Local-only trophies are opt-in, idempotent and never award drills or
+      // account XP. Storage failure must not affect a committed game move.
+      if(!drill&&next.moves!==previous.moves){
+        const result=LocalTrophies.advance(LocalTrophies.decode(readPreference(LocalTrophies.KEY)),previous,next);
+        if(result.unlocked.length&&writePreference(LocalTrophies.KEY,JSON.stringify(result.state)))setLocalTrophyReveals(old=>[...new Set([...old,...result.unlocked])]);
+      }
       setNotice("");
       setSelection([]);
       setNeedsTarget(false);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Invalid action");
     }
-  }, []);
+  }, [drill]);
   const undo = useCallback(() => {
     if (!undoRef.current) return;
     const restored = structuredClone(undoRef.current);
@@ -826,6 +836,7 @@ export default function GameTable() {
   }
 
   function startDrill(id:DrillId) {
+    setLocalTrophyReveals([]);
     const game=Drills.buildDrill(Engine,id);
     roomEpoch.current++;
     freshDealKey.current=null;
@@ -836,6 +847,7 @@ export default function GameTable() {
 
   function startLocalGame(withCoach = practiceMode, previousWinner: number | null = null,
     seatCount: number | null = null, autoStart = false) {
+    setLocalTrophyReveals([]);
     roomEpoch.current++;
     setDrill(null);
     setPracticeMode(withCoach);
@@ -858,6 +870,7 @@ export default function GameTable() {
   }
 
   function resumeLocal() {
+    setLocalTrophyReveals([]);
     roomEpoch.current++;
     const saved = loadSavedGame();
     if (!saved) { setResumeGame(null); setNotice("Saved game is unavailable."); return; }
@@ -877,6 +890,7 @@ export default function GameTable() {
   }
 
   function leaveTable() {
+    setLocalTrophyReveals([]);
     roomEpoch.current++;
     reconnectAttempts.current = 0;
     if (wsRef.current) wsRef.current.close();
@@ -1228,6 +1242,7 @@ export default function GameTable() {
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+          {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
         </section>}
       </ArenaSurface>

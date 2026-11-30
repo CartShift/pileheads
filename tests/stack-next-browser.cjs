@@ -1148,6 +1148,7 @@ async function specialMoveDrillsScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     const original=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
+    await page.evaluate(()=>localStorage.setItem("pileheads-local-trophies-v1",JSON.stringify({version:1,enabled:true,earned:[]})));
     const leave=async()=>{await page.locator(".arena-menu summary").click();await page.getByRole("button",{name:"Leave table",exact:true}).click()};
     const open=async()=>{const details=page.locator("#practice-drills");await details.waitFor();if(await details.getAttribute("open")===null)await details.locator("summary").click()};
     const startLesson=async id=>{await open();await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);await page.getByRole("button",{name:"Practice special move"}).click();await page.locator('.game-table-shell[data-drill="'+id+'"]').waitFor()};
@@ -1180,6 +1181,7 @@ async function specialMoveDrillsScenario(browser) {
     }
     await open();
     await page.getByText("9 / 9 mastered",{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-local-trophies-v1")).earned),[],"Academy drills never award bot-match trophies");
     await page.screenshot({path:path.resolve(ROOT,"artifacts/next/academy-mastered.png"),fullPage:true,animations:"disabled"});
     await page.reload({waitUntil:"domcontentloaded"});
     await open();

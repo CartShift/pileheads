@@ -216,6 +216,12 @@ async function main(){
     await device.getByRole('button',{name:/Academy Master/}).waitFor();
     await page.waitForFunction(()=>document.querySelector('[aria-label="Choose title"] button[aria-pressed="true"]')?.textContent?.includes("Academy Master"));
     await device.getByRole('button',{name:'Reset device player card'}).click();
+    const localTrophies=page.getByRole('region',{name:'Bot match trophies'});
+    assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
+    await localTrophies.getByRole('button',{name:'Enable local trophies'}).click();
+    await localTrophies.getByText('0 / 6 collected',{exact:true}).waitFor();
+    await localTrophies.getByRole('button',{name:'Clear and disable local trophies'}).click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
     assert.equal(await device.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
     const goals=savedHistory.getByRole('region',{name:'Personal challenges'});
