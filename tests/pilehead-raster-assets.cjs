@@ -74,13 +74,13 @@ test('Vercel includes raster scripts, styles and original binary assets',()=>{
  for(const name of ['deck-raster.js','deck-raster.css','stack-sheet.webp','stack-back.webp'])
   assert.ok(text.includes(name),script+' must include '+name);
 });
-test('RC3 card and packaging artwork matches the review release',()=>{
+test('V9 faces and retained RC3 back and packaging assets match the reviewed sources',()=>{
  const assets=[
-  ["dist/pilehead/assets/stack-characters.webp","4d739a521736a4636aeb32d0055fab7c2d417742b85da92a4bbd43a34523b1fe"],
-  ["dist/pilehead/assets/stack-characters-v2.webp","3e135d338857081ac6506fabbc49aacd0797f60979181902605cdc94a4a9616d"],
-  ["apps/web/public/stack-media/stack-home-faces-v2.webp","3e135d338857081ac6506fabbc49aacd0797f60979181902605cdc94a4a9616d"],
-  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","25aa986728334f33b54b741d8fd972c55a9c7083134ee9f09a4585984acaef2a"],
-  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","ca58f990836f2cbc49026436a3bf1d187ef2cd09e76c99ef83cfa8224a988044"],
+  ["dist/pilehead/assets/stack-characters.webp","b9f1269f08580bea5393e86e83c28af9d505548bc9759591b1ba6b3dcd8f15e5"],
+  ["dist/pilehead/assets/stack-characters-v2.webp","b80a421bc0b2160263e663bdd06a925b9cdd36f141b38296667ff55bf00c44aa"],
+  ["apps/web/public/stack-media/stack-home-faces-v2.webp","b80a421bc0b2160263e663bdd06a925b9cdd36f141b38296667ff55bf00c44aa"],
+  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","12433a5b02cf870103317c32f9502ab791274ba61c2f125d3d70b098e6ba832b"],
+  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","03488030f969bf1ffff7404ae4a73ca4e8e3b9d61d9c0a475d90b6ea43161e7b"],
   ["dist/pilehead/assets/stack-back.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["dist/pilehead/assets/stack-back-v2.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["apps/web/public/stack-media/stack-home-back-web.webp","016e9301d892b788a1308a5b5e7ae87af7b15831601b94db7ecbfb1173898157"],
@@ -96,6 +96,6 @@ test('RC3 card and packaging artwork matches the review release',()=>{
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha,name);
  }
  for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
-  assert.match(read(p),/production-rc3/,p+' cache version');
+  assert.match(read(p),/production-v9/,p+' face cache version');
 });
 console.log('STACK raster assets: '+count+' checks passed');
