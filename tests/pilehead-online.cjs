@@ -152,7 +152,7 @@ async function run(){
  const host=await request({action:'create',capacity:2,name:'Host'});
  assert.equal(host.status,201);const {code,session:hostToken}=host.data;assert.match(code,/^[A-HJ-NP-Z2-9]{8}$/);
  assert.equal(host.data.me,0);assert.equal(host.data.game.phase,'setup');checks++;
- assert.equal(shuffleCalls,51,'online two-player deal uses independent secure draws');
+ assert.equal(shuffleCalls,53,'online two-player deal uses independent secure draws');
  Engine.invariant(rooms.get(code).state);
  assert.equal(rooms.get(code).state.stock.length,34);checks++;
  const oversized=await request({action:'state',code,padding:'x'.repeat(4096)},hostToken);
@@ -483,7 +483,7 @@ async function run(){
  Engine.invariant(rooms.get(hybridCode).state);checks++;
  const advanceAgainStale=await request({action:'advance',code:hybridCode,revision:3},hybridHost);
  assert.equal(advanceAgainStale.status,409);checks++;
- // Arrange a valid terminal state while conserving all 54 cards.
+ // Arrange a valid terminal state while conserving all dealt cards.
  const ended=rooms.get(hybridCode),g=ended.state;
  for(const seat of [0,2]){
   const player=g.people[seat];

@@ -3,7 +3,7 @@
 const E=root.PileheadEngine;if(!E)throw Error('STACK engine required');
 const POLICIES=['greedy','saver','random'];
 const PROFILES=['perfect','attentive','casual','mixed'];
-const DECKS=['current54','classic54','legacy52'];
+const DECKS=['current58','current54','classic54','legacy52'];
 const maxActions=1200;
 const valid=(x,lo,hi,label)=>{if(!Number.isInteger(x)||x<lo||x>hi)throw Error('Invalid '+label);return x};
 const decimal=x=>Number(x.toFixed(2));
@@ -33,11 +33,11 @@ function reactionChance(profile,seat,type){
  const awareness=[.92,.72,.48,.29,.64][seat%5];
  return Math.min(1,awareness*(type==='snap'?.82:1));
 }
-function one(seed,players,profile='mixed',variant='current54'){
+function one(seed,players,profile='mixed',variant='current58'){
  valid(seed,0,0xffffffff,'seed');valid(players,2,5,'players');
  if(!PROFILES.includes(profile))throw Error('Invalid reaction profile');
  if(!DECKS.includes(variant))throw Error('Invalid deck variant');
- const g=E.create({seed,players}),random=seeded(seed);
+ const g=E.create({seed,players,ruleSet:variant==='current58'?'under-five':'original'}),random=seeded(seed);
  if(variant==='legacy52')legacyDeck(g);
  if(variant==='classic54'){g.version='pilehead-1.6.0';delete g.endgameRule;E.invariant(g)}
  g.people.forEach(p=>E.autoSetup(g,p.seat));E.start(g);
@@ -71,7 +71,7 @@ function one(seed,players,profile='mixed',variant='current54'){
   recoveredPiles:g.people.reduce((n,p)=>n+p.pickups,0),
   twoPlayerActions,erodedCount:g.events.reduce((n,e)=>n+(e.erodedCount||0),0),remainingStock:g.stock.length};
 }
-function runSimulation({games=120,players=4,seed=20261113,reactionProfile='mixed',deckVariant='current54'}={}){
+function runSimulation({games=120,players=4,seed=20261113,reactionProfile='mixed',deckVariant='current58'}={}){
  valid(games,1,5000,'games');valid(players,2,5,'players');valid(seed,0,0xffffffff,'seed');
  if(!PROFILES.includes(reactionProfile))throw Error('Invalid reaction profile');
  if(!DECKS.includes(deckVariant))throw Error('Invalid deck variant');
@@ -83,7 +83,7 @@ function runSimulation({games=120,players=4,seed=20261113,reactionProfile='mixed
   seat,losses:completed.filter(r=>r.loser===seat).length,
   pct:completed.length?decimal(completed.filter(r=>r.loser===seat).length/completed.length*100):0
  }));
- return{game:'pilehead',version:deckVariant==='current54'?E.VERSION:deckVariant==='classic54'?'pilehead-1.6.0':'pilehead-1.5.0',
+ return{game:'pilehead',version:deckVariant==='current58'?E.VERSION:deckVariant==='current54'?'pilehead-1.7.0':deckVariant==='classic54'?'pilehead-1.6.0':'pilehead-1.5.0',
   conditions:{games,players,seed,maxActions,deckVariant,reactionProfile,
    botPolicies:POLICIES,policyAssignment:'rotated by game seed',
    reactionModel:'deterministic seeded independent recognition probabilities; no wall-clock latency',
