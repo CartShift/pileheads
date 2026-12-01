@@ -146,6 +146,16 @@
       "title": "How to Play Shithead (Palace): Card Game Rules",
       "description": "Learn a classic Shithead or Palace ruleset: nine-card setup, twos and tens, taking the pile and blind cards. Compare it with PILEHEADS.",
       "index": true
+    },
+    "/play-with-friends": {
+      "title": "Play Card Games Online With Friends | PILEHEADS",
+      "description": "Create a private PILEHEADS card game for 2–5 players. Share an invitation link, add bots to fill seats and play together in your browser.",
+      "index": true
+    },
+    "/press": {
+      "title": "PILEHEADS Press Kit – Game Facts & Media",
+      "description": "Official PILEHEADS game facts, logo, illustrated deck and browser gameplay images for reviewers and media. Physical edition in playtesting.",
+      "index": true
     }
   }
 }

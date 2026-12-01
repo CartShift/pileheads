@@ -51,6 +51,10 @@ Week 1: baseline, first content slice, consent-safe measurement and static verif
 
 Period, serving SHA, GSC eligible/indexed URLs, branded/nonbrand clicks/impressions, top query-page pairs, CTR, consented organic landing sessions and CTA counts, separately opted-in first starts/completions, referrals and confirmed deck interest. Mark missing data unavailable, not zero. Identify one hypothesis, change, owner and next comparison window.
 
+## Distribution and conversion slice
+
+See [Organic distribution playbook](ORGANIC-DISTRIBUTION.md) for verified platform references, source-grounded copy and launch gates. Add a focused /play-with-friends page based on actual lobby controls and /press with public assets. These are acquisition candidates, not evidence of traffic or public launch acceptance.
+
 ## December 1 implementation slice
 
 OG-02/03/04: candidate source changes only. OG-01/05/07/08 remain open. No production, indexing or traffic success is implied. Rollback by reverting the PR; retain previous canonical paths, never disable sitewide crawl. Existing test and release criteria apply.
