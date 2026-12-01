@@ -317,7 +317,7 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
   html:is([data-scene-cut="camera"],[data-scene-cut="return"]) [data-scene-layer="characters"] {
     view-transition-name:none;
   }
-  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) :is([data-scene-character="hero"],.game-room-heading-art) {
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) :is([data-scene-character="hero"],.game-room-lobby [data-mode="solo"] .game-room-mode-art) {
     view-transition-name:pileheads-guide;
   }
   html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) .game-room-lobby .lobby-mode-switch {
