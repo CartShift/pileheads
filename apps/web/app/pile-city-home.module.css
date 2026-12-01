@@ -307,3 +307,22 @@ section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%
 .playPaths a{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:1px solid #6f563b;padding:7px 12px;border-radius:6px;color:#33251b;background:#f8e9c4;font-weight:800;font-size:13px;text-decoration:none}
 .playPaths a:focus-visible{outline:3px solid #12645c;outline-offset:3px}
 @media(max-width:600px){.playPaths{justify-content:center}}
+
+/* Editorial artwork is exclusive to a scene; give the remaining title crew
+   a balanced composition and use pictograms instead of duplicate portraits. */
+.foreground .zen{width:18%;left:8%;top:auto;bottom:15%;z-index:3}
+.foreground .ghost{width:12%;right:19%;top:24%}
+.foreground .skater{width:22%;right:7%;bottom:11%}
+.foreground .burn{width:19%;left:37%;bottom:7%}
+.panelArt .benefitSymbol{position:absolute;width:clamp(62px,9vw,112px);height:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);color:#fff3d4;filter:drop-shadow(2px 3px #31241c)}
+.comicPanel:first-child .benefitSymbol{color:#322619;filter:drop-shadow(1px 2px #fff3d4)}
+.home .moveChapter .chapterHeading{min-height:0;padding:12px 4%;margin-bottom:25px}
+.home .moveChapter .chapterHeading::before{mask-image:radial-gradient(ellipse at 50% 58%,#000,transparent 70%)}
+@media(max-width:600px){
+ .foreground .zen{width:28%;left:1%;top:auto;bottom:14%}
+ .foreground .ghost{width:14%;right:5%;top:44%}
+ .foreground .skater{width:34%;right:1%;bottom:12%}
+ .foreground .burn{width:30%;left:34%;bottom:7%}
+ .panelArt .benefitSymbol{width:62px}
+ .home .moveChapter .chapterHeading{padding:8px 2%;margin-bottom:18px}
+}
