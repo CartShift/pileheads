@@ -6,6 +6,10 @@
 
 This is the coordination ledger for SEO, not a second product roadmap or authorization to activate commerce. Keep the existing web-first architecture, brand, rules, privacy controls and release gates.
 
+## Organic growth extension (2026-12-01)
+
+[Organic Growth Master Plan](ORGANIC-GROWTH-MASTER-PLAN.md) is the acquisition execution layer of this plan, not a competing roadmap. Existing SEO task IDs, acceptance criteria, release gates and commercial restrictions remain authoritative. The December slice adds a distinct classic-rules guide and expands consented public-guide measurement; production acceptance remains open.
+
 ## 1. Objectives and non-goals
 
 1. Make PILEHEADS understandable and discoverable before people know its name.

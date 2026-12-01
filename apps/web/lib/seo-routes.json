@@ -3,8 +3,8 @@
   "socialImage": "/stack-media/pileheads-social.png",
   "routes": {
     "/": {
-      "title": "PILEHEADS – The Card Game for Friends & Game Nights",
-      "description": "One pile. One loser. Discover an illustrated card game for 2–5 players. Play free online with friends or bots, or explore the physical deck.",
+      "title": "PILEHEADS – Free Online Card Game for Friends",
+      "description": "Play an original illustrated shedding card game for 2–5 players. Challenge friends or bots in your browser, or discover the physical deck.",
       "index": true
     },
     "/play": {
@@ -141,6 +141,11 @@
       "title": "Physical QR operations | PILEHEADS",
       "index": false,
       "follow": false
+    },
+    "/guides/shithead-card-game-rules": {
+      "title": "How to Play Shithead (Palace): Card Game Rules",
+      "description": "Learn a classic Shithead or Palace ruleset: nine-card setup, twos and tens, taking the pile and blind cards. Compare it with PILEHEADS.",
+      "index": true
     }
   }
 }
