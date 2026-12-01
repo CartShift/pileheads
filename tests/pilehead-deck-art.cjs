@@ -32,7 +32,7 @@ check('ten numbered cards use PILEHEADS paper layout and precisely matching stru
  }
  assert.throws(()=>A.face({kind:'number',rank:11}));
 });
-check('six special cards each have a large unique inline illustration and rule',()=>{
+check('five special cards each have a large unique inline illustration and rule',()=>{
  const svg=new Set();
  for(const action of Object.keys(engine.ACTIONS)){
   const html=A.face({kind:'action',action});
@@ -45,7 +45,7 @@ check('six special cards each have a large unique inline illustration and rule',
     'action copies must be visually identical');
   svg.add(A.art(action)); // Authoritative SVG; face nests a scaled, class-isolated copy.
  }
- assert.equal(svg.size,6);assert.throws(()=>A.face({kind:'action',action:'joker'}));
+ assert.equal(svg.size,5);assert.throws(()=>A.face({kind:'action',action:'joker'}));
 });
 check('card back is universal and carries the PILEHEADS identity',()=>{
  assert.equal(A.back(),A.back());
@@ -93,14 +93,14 @@ check('action labels accurately document the game instead of suggesting other ef
  const rules=A.rules;
  assert.equal(rules.reset,'ANY NUMBER NEXT');
  assert.equal(rules.ghost,'KEEP THE LIMIT');
- assert.equal(rules.under,'NEXT NUMBER 1–4');
+ assert.ok(!Object.hasOwn(engine.ACTIONS,'under'),'Legacy UNDER artwork must not be in the official deck');
  assert.equal(rules.skip,'SKIP NEXT PLAYER');
  assert.match(rules.burn,/CLEAR PILE/);assert.match(rules.burn,/PLAY AGAIN/);
  assert.match(rules.dump,/CHOOSE A RIVAL/);assert.match(rules.dump,/PLAY AGAIN/);
  assert.doesNotMatch(rules.dump,/NEXT PLAYER/);
  const all=new Set(Object.keys(engine.ACTIONS).map(action=>A.art(action)));
- assert.equal(all.size,6,'Every special action needs its own distinct illustration');
- assert.match(A.art('under'),/>1–4</,'UNDER explicitly shows the allowed numbers');
+ assert.equal(all.size,5,'Every special action needs its own distinct illustration');
+ assert.equal(engine.deck().filter(c=>c.action==='under').length,0);
 });
 check('PILEHEADS is the visible identity while keeping legacy URLs and logic',()=>{
  assert.match(gallery,/EVERY CARD<br>HAS A ROLE/);assert.match(gallery,/stack-home-logo-web\.webp/);
