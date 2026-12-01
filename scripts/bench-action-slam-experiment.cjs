@@ -8,7 +8,7 @@ const deps={'./bots':require('../packages/game-engine/src/bots'),'./snapshot':re
 function replace(s,a,b){assert.equal(s.split(a).length,2,'Source changed: '+a);return s.replace(a,b)}
 function load(src,req){const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,req);return m.exports}
 function experiment(actions=[],slam=true){
- let p=replace(rules,'DECK_SIZE=54,ACTIONS={reset:2,ghost:2,under:2,skip:2,burn:4,dump:2}',`DECK_SIZE=${54+2*actions.length},ACTIONS={reset:${actions.includes('reset')?4:2},ghost:${actions.includes('ghost')?4:2},under:2,skip:${actions.includes('skip')?4:2},burn:4,dump:2}`);
+ let p=replace(rules,'DECK_SIZE=54,ACTIONS={reset:2,ghost:2,under:2,skip:2,burn:4,dump:2}',`DECK_SIZE=${54+2*actions.length},ACTIONS={reset:${actions.includes('reset')?4:2},ghost:${actions.includes('ghost')?4:2},under:${actions.includes('under')?4:2},skip:${actions.includes('skip')?4:2},burn:4,dump:2}`);
  p=replace(p,"(action==='burn'?2:n)",'2');
  p=replace(p,' return a;\n}\n// The two-player',` if(version===VERSION)for(const action of ${JSON.stringify(actions)})for(let k=2;k<ACTIONS[action];k++)a.push({id:id++,kind:'action',action});\n return a;\n}\n// The two-player`);
  if(slam){
@@ -31,7 +31,7 @@ function topRun(g){const top=g.pile.at(-1);let count=0;for(let i=g.pile.length-1
  return engine;
 }
 function targeted(){
- const E=experiment(['reset','ghost','skip'])({now:()=>0});
+ const E=experiment(['reset','ghost','skip','under'])({now:()=>0});
  function fixture(action,n,bridge=false){
  const g=E.create({players:3}),all=E.deck(),f=all.filter(c=>c.action===action),rest=all.filter(c=>c.action!==action),top=rest.shift();
  g.phase='play';g.turn=0;g.stock=[];g.pile=[top,...f.slice(0,n)];g.slamOpen=!!n;g.limit={type:'min',value:10};g.ashes=[];
@@ -41,7 +41,7 @@ function targeted(){
  g.people[1].hand=[rest.shift()];g.people[2].hand=[rest.shift()];g.ashes=rest;E.invariant(g);return g;
  }
  let tested=0;
- for(const action of ['reset','ghost','skip','burn']){
+ for(const action of ['reset','ghost','skip','under','burn']){
  for(const [n,bridge] of [[0,false],[2,false],[0,true]]){
  if(action==='burn'&&n)continue;const g=fixture(action,n,bridge),move=E.slamOptions(g,0)[0];assert.ok(move);
  const ev=E.move(g,0,move);assert.ok(ev.burned&&g.pile.length===0&&g.limit===null&&g.turn===(bridge?1:0));E.invariant(g);tested++;
@@ -50,12 +50,12 @@ function targeted(){
  }
  return tested;
 }
-function run(games,variants){
+function run(games,variants,firstSeed=20261128){
  const results=[];
  for(const [name,actions,slam] of variants){
  const engine=experiment(actions,slam);
  const b=load(replace(bench,'module.exports={run,play};','module.exports={run,play,cohort};'),()=>({createEngine:engine}));
- for(const players of [2,3,4,5])results.push({name,...b.cohort({players,endgameRule:'classic',games,maxSteps:1800,firstSeed:20261128})});
+ for(const players of [2,3,4,5])results.push({name,...b.cohort({players,endgameRule:'classic',games,maxSteps:1800,firstSeed})});
  }
  return results;
 }
