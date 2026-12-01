@@ -263,17 +263,6 @@
 
 /* Quick Play: one compact arena, not a second marketing landing page.
    Only authoritative API state controls the rival and action presentation. */
-.quick-play-arena.stack-lobby .quick-play-layout{
- display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
- width:min(100%,680px);max-width:680px;margin:clamp(16px,3vw,34px) auto 28px;
- gap:clamp(10px,2vw,18px);padding-inline:clamp(12px,3vw,22px);box-sizing:border-box;
-}
-.quick-play-arena .quick-play-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:0 6px}
-.quick-play-arena .quick-play-heading .eyebrow{color:#ffd47d;font-size:12px;font-weight:850;letter-spacing:.13em}
-.quick-play-arena .quick-play-heading h1{font:italic 900 clamp(34px,7vw,62px)/.93 var(--brand-display,Impact,sans-serif);text-transform:uppercase;letter-spacing:-.02em;color:#fff0d0;text-shadow:2px 3px #142b28;margin:5px 0}
-.quick-play-arena .quick-play-heading h1 em{color:#ffcd63;font-style:inherit}
-.quick-play-arena .quick-play-mascot{width:clamp(68px,19vw,122px);height:auto;flex:none;filter:drop-shadow(3px 5px #0b2327aa)}
-.quick-play-arena .entry-options{width:100%;min-width:0;max-width:none;display:block}
 .quick-play-arena.stack-lobby .launch-entry .quick-play-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:clamp(13px,3vw,22px);margin:0;min-width:0}
 .quick-play-arena .quick-play-matchup{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(9px,3vw,24px);padding:12px 10px;border:2px solid #25251c;border-radius:8px;box-shadow:inset 0 0 0 2px #c09756,0 3px #86683d;background:var(--brand-grain),radial-gradient(ellipse at 50% 35%,#326e5f,#173b39 80%);background-size:180px 180px,auto;color:#ffe9b6}
 .quick-play-arena .quick-play-seat{display:grid;justify-items:center;gap:5px;min-width:0}
@@ -295,12 +284,14 @@
 .quick-play-arena .quick-play-panel button:not(.learn-button),.quick-play-arena .quick-play-exit .cta{width:100%;min-height:48px}
 .quick-play-arena .quick-play-exit{display:grid;gap:6px;margin-top:3px}
 .quick-play-arena .quick-play-exit .learn-button{text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline}
-.quick-play-arena .quick-play-sign-in{font-weight:800;text-decoration:underline;color:#174c45}
+.quick-play-arena .quick-play-sign-in{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.quick-play-arena #online-table{min-width:0;width:100%}
+.quick-play-arena .quick-play-panel>.cta{grid-column:1/-1}
+.quick-play-arena .quick-play-panel>.quick-play-sign-in{margin-top:4px}
 @media(max-width:720px){
  .quick-play-arena .pileheads-masthead{position:relative;top:auto}
  .quick-play-arena .pileheads-masthead .stack-site-nav{height:auto;min-height:0;overflow:visible}
  .quick-play-arena .pileheads-masthead .stack-site-links{flex-wrap:wrap;row-gap:4px}
- .quick-play-arena .quick-play-layout{margin-top:12px}
 }
 @media(prefers-reduced-motion:reduce){.quick-play-arena [data-queue-phase] :is(.quick-play-state>span,.quick-play-seat-rival){animation:none}}
 @media(forced-colors:active){.quick-play-arena :is(.quick-play-heading h1,.quick-play-heading h1 em,.quick-play-heading .eyebrow,.quick-play-state,.quick-play-versus){color:CanvasText;text-shadow:none}.quick-play-arena .quick-play-matchup{background:Canvas;color:CanvasText;box-shadow:none}.quick-play-arena .quick-play-seat-art{background:Canvas;color:CanvasText;box-shadow:none}}
