@@ -52,6 +52,8 @@ async function waitReady(){
       });
       await page.getByRole("link",{name:"Play now",exact:true}).click();
       await page.waitForURL("**/play");
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       const install=page.getByRole("button",{name:"Install PILEHEADS",exact:true});
       await install.click();
       assert.equal(await page.evaluate(()=>window.__pwaPromptCalls),1);
@@ -75,7 +77,7 @@ async function waitReady(){
       server=startServer();await waitReady();
       await context.setOffline(false);
       await page.getByRole("link",{name:"Try again"}).click();
-      await page.getByRole("heading",{name:/One pile.*One loser/i}).waitFor();
+      await page.getByRole("heading",{name:/Choose your table/i}).waitFor();
     }finally{await context.close();}
     const installed=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     try{
@@ -88,6 +90,8 @@ async function waitReady(){
       const page=await installed.newPage();
       await page.goto(BASE+"/play");
       await page.waitForFunction(()=>navigator.serviceWorker.getRegistration("/").then(r=>!!r?.active));
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       assert.equal(await page.getByRole("region",{name:"Install PILEHEADS"}).count(),0);
     }finally{await installed.close();}
     console.log("PASS PWA export, icon dimensions, install event lifetime, worker scope, offline notice and simulated standalone");
