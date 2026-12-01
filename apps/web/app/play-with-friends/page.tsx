@@ -1,3 +1,4 @@
+import UniverseIllustration from "../../components/universe-illustration";
 import Link from "../../components/scene-link";
 import CampaignPlayLink from "../../components/campaign-play-link";
 import {routeMetadata} from "../../lib/seo";
@@ -6,7 +7,7 @@ import {PublicShell,PlayButton} from "../../components/public-guide";
 export const metadata=routeMetadata("/play-with-friends");
 export default function FriendsPage(){
  return <PublicShell current="/play-with-friends">
-  <section className="public-hero"><p>YOUR FRIENDS. YOUR TABLE.</p><h1>Play a card game online with friends.</h1><p>PILEHEADS is an original shedding card game for two to five players. Create a private browser table, invite your crew and try to avoid being the last one holding cards.</p><CampaignPlayLink className="public-cta" href="/play#private-table">Create a private table →</CampaignPlayLink></section>
+  <section className="public-hero friends-editorial-hero"><div><p>YOUR FRIENDS. YOUR TABLE.</p><h1>Play a card game online with friends.</h1><p>PILEHEADS is an original shedding card game for two to five players. Create a private browser table, invite your crew and try to avoid being the last one holding cards.</p><CampaignPlayLink className="public-cta" href="/play#private-table">Create a private table →</CampaignPlayLink></div><UniverseIllustration name="hero-game-night" className="friends-editorial-art"/></section>
   <h2>Start a private game in three steps</h2>
   <div className="public-steps">
    <article><h3>1. Choose your seats</h3><p>Open Friends in the play lobby. Enter a nickname and choose how many human players and bots will sit at the table, up to five total.</p></article>
