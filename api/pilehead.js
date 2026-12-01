@@ -39,7 +39,8 @@ function compatibleLegacy(g){
 function validateLoaded(r){
  if(!r)fail(404,'room_not_found');
  if(new Date(r.expires_at)<=new Date())fail(410,'room_expired');
- if(r.state?.version!==E.VERSION&&!compatibleLegacy(r.state))fail(409,'room_rules_changed');
+ if(r.state?.version===E.EXPERIMENTAL_VERSION){try{E.invariant(r.state)}catch{fail(409,'room_rules_changed')}}
+ else if(r.state?.version!==E.VERSION&&!compatibleLegacy(r.state))fail(409,'room_rules_changed');
  return r;
 }
 async function load(id){
@@ -62,7 +63,7 @@ function tournamentLimit(g){return tournamentLimits.has(g.roundLimit)?g.roundLim
 function redacted(g,seat){return{phase:g.phase,turn:g.turn,moves:g.moves,stockCount:g.stock.length,
   rulesVersion:g.version,
   ruleSet:g.ruleSet||'original',
-  endgameRule:g.version===E.VERSION&&g.endgameRule==='final-duel'?'final-duel':'classic',
+  endgameRule:(g.version===E.VERSION||g.version===E.EXPERIMENTAL_VERSION)&&g.endgameRule==='final-duel'?'final-duel':'classic',
    omitSkip:g.omitSkip===true,
  round:g.round||1,humanCount:humanCount(g),botSeats:botSeats(g),
  standings:Standings.publicStandings(g),

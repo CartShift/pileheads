@@ -1,12 +1,12 @@
 'use strict';
 // Trusted local saves only. Never send full state to another online seat.
 const SCHEMA_VERSION=1;
-module.exports=function createSnapshotCodec({invariant,VERSION}){
+module.exports=function createSnapshotCodec({invariant,VERSION,EXPERIMENTAL_VERSION}){
  const uint=n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff;
  const requireValid=(ok,message)=>{if(!ok)throw new Error('Invalid local save: '+message)};
  function validate(g){
   requireValid(g&&typeof g==='object','state');
-  requireValid([VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0'].includes(g.version),'rules version');
+  requireValid([VERSION,EXPERIMENTAL_VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0'].includes(g.version),'rules version');
   requireValid(['setup','play','over'].includes(g.phase)&&uint(g.seed)&&uint(g.rng)&&uint(g.moves),'phase or counters');
   requireValid(Array.isArray(g.people)&&g.people.length>=2&&g.people.length<=5,'players');
   const seat=n=>Number.isInteger(n)&&n>=0&&n<g.people.length;

@@ -657,8 +657,8 @@ export default function GameTable() {
     [mode, local, room]);
   const visualGameKey = mode === "local" ? "local:" + local?.seed :
     mode === "online" ? "online:" + room?.code + ":" + room?.game.round : "home";
-  const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
-  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill});
+  const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill || g?.ruleSet==="under-five" });
+  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill||g?.ruleSet==="under-five"});
   useEffect(() => {
     const move = g?.moves ?? 0;
     const previous = blindMotionCursor.current;
@@ -1084,7 +1084,7 @@ export default function GameTable() {
           <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
             <p>Empty your hand, then your table cards. Don't be the last one holding the pile.</p>
-            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
+            {resumeGame&&resumeGame.phase!=="over"&&ruleSet!=="under-five"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
             <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
             <div className="lobby-guided-table">
@@ -1356,7 +1356,7 @@ export default function GameTable() {
         <section className="game-modal" role="dialog" aria-modal="true" aria-label="PILEHEADS quick rules"
           onClick={e => e.stopPropagation()}>
           <div className="eyebrow">HOW TO PLAY</div><h2>One pile. One loser.</h2>
-          <p>Play a number equal to or higher than the current restriction, or play any special card.
+          <p>Play a number equal to or higher than the current restriction (or 1–{g.ruleSet==="under-five"?5:4} while UNDER is active), or play any special card.
             Keep three cards in hand while the draw deck lasts. Empty your hand, then your face-up cards,
             then flip your face-down cards without looking. The last player with cards loses.</p>
           <div className="quick-rules">{g.ruleSet==="under-five"&&<div><strong>5 · UNDER</strong><span>Play 5 only when numerically legal. The next number must be 1–5. Specials remain playable.</span></div>}{ACTIONS.filter(action => !(action === "skip" && g.omitSkip) && !(action==="under"&&g.ruleSet==="under-five")).map(action => <div key={action}>

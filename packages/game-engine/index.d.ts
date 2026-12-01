@@ -68,6 +68,7 @@ export type EngineOptions = { now?: () => number };
 export type CreateOptions = { seed?: number; players?: number; endgameRule?: "classic" | "final-duel"; omitSkip?: boolean; ruleSet?: RuleSet };
 export type EngineApi = {
   VERSION: string;
+  EXPERIMENTAL_VERSION: string;
   create(input?: CreateOptions): FullGameState;
   createEngine(options?: EngineOptions): EngineApi;
   serialize(game: FullGameState): string;
@@ -101,6 +102,7 @@ export type EngineApi = {
 
 
 export const VERSION: EngineApi["VERSION"];
+export const EXPERIMENTAL_VERSION: EngineApi["EXPERIMENTAL_VERSION"];
 export const DECK_SIZE: EngineApi["DECK_SIZE"];
 export const ACTIONS: EngineApi["ACTIONS"];
 export const SNAPSHOT_VERSION: EngineApi["SNAPSHOT_VERSION"];
