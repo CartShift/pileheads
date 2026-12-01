@@ -14,6 +14,11 @@ assert.deepEqual(attribution,{source:"instagram",medium:"organic_social",campaig
 assert.deepEqual(attributionFromSearch("?utm_source=private-email&foo=abc"),{source:null,medium:null,campaign:null});
 assert.equal(playHref("/play",attribution),"/play?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch");
 assert.equal(playHref("/other",attribution),"/other");
+for(const anchor of ["private-table","solo-table","online-table","practice-drills"]){
+  assert.equal(playHref("/play#"+anchor,attribution),"/play?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch#"+anchor);
+}
+for(const href of ["/play?room=PRIVATE_ROOM","/play#unexpected","https://evil.example/play","/play?email=private@example.com"]){assert.equal(playHref(href,attribution),href);}
+assert.equal(playHref("/play#private-table",{source:null,medium:null,campaign:null}),"/play#private-table");
 const data={action:"report",id:crypto.randomUUID(),report,attribution,noticeVersion:"v1"};
 assert.equal(validateSubmission(data).id,data.id);
 assert.throws(()=>validateSubmission({...data,attribution:{...attribution,source:"some-private-id"}}));

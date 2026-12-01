@@ -22,7 +22,12 @@ function playHref(href,source) {
   if(a.source)p.set("utm_source",a.source);
   if(a.medium)p.set("utm_medium",a.medium);
   if(a.campaign)p.set("utm_campaign",a.campaign);
-  return href==="/play"&&p.size?href+"?"+p.toString():href;
+  // Only public lobby destinations may inherit the fixed campaign categories.
+  // Never rewrite room invitations, arbitrary query strings or other origins.
+  const allowed=new Set(["/play","/play#private-table","/play#solo-table","/play#online-table","/play#practice-drills"]);
+  if(!allowed.has(href)||!p.size)return href;
+  const hash=href.slice("/play".length);
+  return "/play?"+p.toString()+hash;
 }
 function legacyAttribution(input){
  const a=attribution(input),qr=Object.values(QR).find(v=>v.source===a.source);

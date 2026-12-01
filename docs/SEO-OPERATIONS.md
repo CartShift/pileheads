@@ -38,6 +38,10 @@ GA4 public page allowlist remains intentionally narrow. The December 1 acquisiti
 
 First-party funnel provider (separate explicit consent) covers /, /stack and /play, 24-hour temporary browser session, not unique users. Existing events: play_opened, first_started, first_completed, rematch_started, invite_copied, room_joined, result_shared. The existing observer excludes practice drills where applicable. Existing dashboard /growth is noindex, operator-token gated for data, aggregated. Do not join private identifiers between GA4, GSC and first-party reports. No organic-search source in the campaign allowlist currently; direct organic-to-first-round attribution is therefore unverified/unavailable. Do not append fake UTMs to organic search traffic. A future privacy-reviewed coarse referrer category can be evaluated; no new tracking in this slice.
 
+## Referral integrity follow-up (2026-12-01)
+
+Existing native invite sharing and shareable result cards already support the growth loop; do not build a duplicate feature. Tournament result links now reuse the existing round_result campaign because tournament_result was silently discarded by the shared attribution contract. Public lobby-anchor CTAs can carry existing allowlisted campaign categories, preserving the destination fragment. Existing private invite parameters remain untouched. No new analytics field, database migration, collection flag or consent scope is introduced. This is referral attribution, not organic search-to-round attribution; that remains a separate unresolved workstream. Once the friends guide is integrated, apply the same CampaignPlayLink wrapper to its lobby CTAs.
+
 ## Weekly/28-day report template (private copy)
 
 Period: ___; compare: ___; release SHA: ___; device/country filters: ___; consent/config changes: ___.
