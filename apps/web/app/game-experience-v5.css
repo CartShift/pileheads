@@ -295,3 +295,6 @@
 }
 @media(prefers-reduced-motion:reduce){.quick-play-arena [data-queue-phase] :is(.quick-play-state>span,.quick-play-seat-rival){animation:none}}
 @media(forced-colors:active){.quick-play-arena :is(.quick-play-heading h1,.quick-play-heading h1 em,.quick-play-heading .eyebrow,.quick-play-state,.quick-play-versus){color:CanvasText;text-shadow:none}.quick-play-arena .quick-play-matchup{background:Canvas;color:CanvasText;box-shadow:none}.quick-play-arena .quick-play-seat-art{background:Canvas;color:CanvasText;box-shadow:none}}
+
+/* Experimental table indicator; approved Under Five artwork is rendered by CardRuleSetContext. */
+.experimental-rule-chip{font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid currentColor;border-radius:6px;padding:4px 6px;white-space:nowrap;}

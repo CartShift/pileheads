@@ -1,4 +1,5 @@
 /* Shared engine types. FullGameState is private/local; never an online view. */
+export type RuleSet = "original" | "under-five";
 export type Action = "reset" | "ghost" | "under" | "skip" | "burn" | "dump";
 export type Card = {
   id: number;
@@ -39,6 +40,7 @@ export type Player = {
 };
 export type Game = {
   version: string;
+  ruleSet?: RuleSet;
   seed: number;
   starterSeat?: number;
   starterReason?: "draw" | "winner" | "practice";
@@ -63,9 +65,10 @@ export type Game = {
 };
 export type FullGameState = Game & { rng: number; slamOpen: boolean; startedAt?: number };
 export type EngineOptions = { now?: () => number };
-export type CreateOptions = { seed?: number; players?: number; endgameRule?: "classic" | "final-duel"; omitSkip?: boolean };
+export type CreateOptions = { seed?: number; players?: number; endgameRule?: "classic" | "final-duel"; omitSkip?: boolean; ruleSet?: RuleSet };
 export type EngineApi = {
   VERSION: string;
+  EXPERIMENTAL_VERSION: string;
   create(input?: CreateOptions): FullGameState;
   createEngine(options?: EngineOptions): EngineApi;
   serialize(game: FullGameState): string;
@@ -73,7 +76,7 @@ export type EngineApi = {
   SNAPSHOT_VERSION: number;
   DECK_SIZE: number;
   ACTIONS: Record<Action, number>;
-  deck(version?: string): Card[];
+  deck(version?: string, ruleSet?: RuleSet): Card[];
   effectiveDeck(game: Game): Card[];
   count(game: Game): number;
   isLegal(game: Game, card: Card): boolean;
@@ -93,12 +96,13 @@ export type EngineApi = {
   dumpTargets(game: Game, seat: number): number[];
   botDumpTarget(game: Game, seat: number): number;
   choose(game: Game, seat: number, style?: "greedy" | "saver" | "random"): Move;
-  topRun(game: Game): { rank: number | null; count: number };
+  topRun(game: Game): { rank: number | null; action?: Action | null; count: number };
   autoSlam(game: Game, style?: "greedy" | "saver" | "random", exclude?: number): Event | null;
 };
 
 
 export const VERSION: EngineApi["VERSION"];
+export const EXPERIMENTAL_VERSION: EngineApi["EXPERIMENTAL_VERSION"];
 export const DECK_SIZE: EngineApi["DECK_SIZE"];
 export const ACTIONS: EngineApi["ACTIONS"];
 export const SNAPSHOT_VERSION: EngineApi["SNAPSHOT_VERSION"];

@@ -32,6 +32,7 @@ function localBotSchedule(Engine,game) {
 
 function asLocalRoom(Engine,game) {
   return {
+    ruleSet: game.ruleSet || 'original',
     phase: game.phase, turn: game.turn, moves: game.moves, round: 1,
     botSeats: game.people.slice(1).map(p => p.seat),
     endgameRule: game.endgameRule === "final-duel" ? "final-duel" : "classic",

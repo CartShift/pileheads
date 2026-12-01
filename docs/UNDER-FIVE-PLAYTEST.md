@@ -1,0 +1,6 @@
+# Experimental Under 5
+Default remains original 54. Choose Experimental in custom bot or private room creation. 58 cards (54 for two players), existing numeric 5 is conditional and sets max 5, four each reset/ghost/skip/burn, two dump. Special SLAM only in experimental games. Cumulative SKIP unchanged. No public matchmaking choice, experimental receipts/history/rewards and local trophies disabled; experimental solo not persisted to protect original save. Approved Under Five artwork is served only for rank 5 in experimental matches, including drag previews; original card atlas and print files remain unchanged. Initial smoke: 480 seeded engine games with invariant checks and snapshot roundtrips; original seeded deals checked identical. Browser and integrated multiplayer not yet verified.
+
+Experimental states now have a separate rules version, so older production servers reject them rather than use old rules. Experimental rounds excluded from standard funnel and playtest aggregates. Versioned engine verification: 480 games; 240 original matches compared state-for-state with previous implementation; snapshot roundtrips passed.
+
+Artwork review: https://drive.google.com/drive/folders/1UVgLwx8O-SMBVFoyEGTQ2AozbMOe-GPk (58-card overview, approved PNG and 450×629 WebP). Dedicated asset: apps/web/public/experimental/pileheads-under-five.webp. No production release.

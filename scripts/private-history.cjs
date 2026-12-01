@@ -4,7 +4,7 @@ const R=require('./round-receipts.cjs');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function configured(e=process.env){return e.PILEHEAD_PRIVATE_HISTORY_SCHEMA_READY==='1'&&e.PILEHEAD_HISTORY_SHARED_DATABASE_READY==='1'&&e.PILEHEAD_ROUND_HISTORY_SCHEMA_READY==='1'&&e.PILEHEAD_ACCOUNT_SCHEMA_READY==='1'&&e.PILEHEAD_PLAYER_SCHEMA_READY==='1'&&Boolean(e.PILEHEAD_PLAYER_DATABASE_URL&&e.PILEHEAD_PLAYER_ORIGIN)}
 function enabled(e=process.env){return configured(e)&&R.enabled(e)&&e.PILEHEAD_PRIVATE_HISTORY_ENABLED==='1'&&e.PILEHEAD_ACCOUNT_ENABLED==='1'}
-function available(state,e=process.env){return enabled(e)&&UUID.test(state?.roomInstanceId||'')&&!state.tournamentWithdrawal}
+function available(state,e=process.env){return state?.ruleSet!=='under-five'&&enabled(e)&&UUID.test(state?.roomInstanceId||'')&&!state.tournamentWithdrawal}
 function accountDigest(header){
  if(typeof header!=='string'||header.length>8192)return null;
  const matches=header.split(';').map(s=>s.trim()).filter(s=>s.startsWith('__Host-pileheads_account='));
