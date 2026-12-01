@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "./scene-link";
-import SiteHeader, {BrandLink} from "./site-header";
+import SiteHeader, {BrandLink, GameRoomHeader} from "./site-header";
 import PwaInstall from "./pwa-install";
 import OfflineControl, {offlineEnabled} from "./offline-control";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1066,15 +1066,7 @@ export default function GameTable() {
 
   if (!g || !current) return (
     <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
-      <header className="game-room-hud">
-        <a className="stack-skip-link" href="#lobby-choices">Skip to main content</a>
-        <BrandLink compact offline={offlineNetwork}/>
-        <div className="game-room-hud-actions">
-          <button type="button" className="game-room-icon" aria-label="Game settings" title="Game settings" onClick={()=>setShowSettings(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9 3-.8 2.5-2 .9-2.4-1.1-2 3.4 1.8 1.9v2.5l-1.8 1.9 2 3.4 2.4-1.1 2 .9.8 2.8h4l.8-2.8 2-.9 2.4 1.1 2-3.4-1.8-1.9v-2.5l1.8-1.9-2-3.4-2.4 1.1-2-.9L13 3Z"/></svg></button>
-          {!offlineNetwork&&<><Link className="game-room-icon" href="/profile" aria-label="Your profile" title="Your profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></Link>
-          <details className="game-room-menu"><summary className="game-room-icon" aria-label="Game menu" title="Game menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><nav aria-label="Main navigation"><Link href="/how-to-play">How to play</Link><Link href="/deck">The deck</Link><Link href="/shop">Shop</Link><Link href="/">Home</Link></nav></details></>}
-        </div>
-      </header>
+      <GameRoomHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices" onSettings={()=>setShowSettings(true)}/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}>
           <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Choose your <em>table.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"One pile. One loser."}</p></div></div>

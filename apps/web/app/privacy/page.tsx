@@ -1,6 +1,6 @@
 import {routeMetadata} from "../../lib/seo";
 import Link from "next/link";
-import SiteHeader from "../../components/site-header";
+import {GameRoomHeader} from "../../components/site-header";
 import styles from "./privacy.module.css";
 import OperatorContact from "../../components/operator-contact";
 
@@ -9,8 +9,8 @@ export const metadata = routeMetadata("/privacy");
 // Public pilot notice candidate. Separate activation and operator review gates
 // are documented in docs/PUBLIC-ACCOUNT-ACTIVATION.md.
 export default function PrivacyPage() {
-  return <main className="game-shell stack-lobby">
-    <SiteHeader />
+  return <main className="game-shell stack-lobby game-world game-world-legal">
+    <GameRoomHeader/>
     <article className={styles.document} aria-labelledby="privacy-title">
       <Link href="/">← Back to PILEHEADS</Link>
       <p className={styles.eyebrow}>YOUR DATA. YOUR CHOICE.</p>
