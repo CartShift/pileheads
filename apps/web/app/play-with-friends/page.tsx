@@ -17,9 +17,9 @@ export default function FriendsPage(){
   <div className="public-steps">
    <article><h3>Two players</h3><p>Set two human seats for a head-to-head table. SKIP is not used in two-player games.</p></article>
    <article><h3>Three to five players</h3><p>Choose your group size, or fill unoccupied seats with bots when you create the room.</p></article>
-   <article><h3>Practice before inviting people</h3><p>Play against bots and learn the six action cards before starting your first private round.</p><CampaignPlayLink href="/play#solo-table">Practice solo →</CampaignPlayLink></article>
+   <article><h3>Practice before inviting people</h3><p>Play against bots and learn the five action cards and 5 DOWN before starting your first private round.</p><CampaignPlayLink href="/play#solo-table">Practice solo →</CampaignPlayLink></article>
   </div>
-  <h2>What makes PILEHEADS different?</h2><p>Traditional Shithead or Palace players will recognize the three-layer setup. Our dedicated deck adds six named actions including DUMP, which can send the pile to a rival, and tactical SNAP and SLAM opportunities. It is an original game rather than an exact simulator of classic rules.</p>
+  <h2>What makes PILEHEADS different?</h2><p>Traditional Shithead or Palace players will recognize the three-layer setup. Our dedicated deck adds five named actions and 5 DOWN, including DUMP, which can send the pile to a rival, and tactical SNAP and SLAM opportunities. It is an original game rather than an exact simulator of classic rules.</p>
   <p><Link href="/how-to-play">Read the PILEHEADS rules</Link> · <Link href="/guides/shithead-vs-pileheads">Compare with Shithead</Link> · <Link href="/strategy">Learn tactics</Link></p>
   <h2>Do we need to download anything?</h2><p>Private games are designed for the browser and need an internet connection. You can play ordinary private rounds without creating an account. Keep private room links within your group.</p>
   <CampaignPlayLink className="public-cta" href="/play#private-table">Open the Friends lobby →</CampaignPlayLink><PlayButton/>

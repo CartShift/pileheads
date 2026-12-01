@@ -6,7 +6,7 @@ const offer={sku,active:true,unitMinor:1500,currency:'EUR',available:5};
 const cart=[{sku,quantity:2}];
 assert.equal(catalog.length,1);
 assert.equal(catalog[0].availability,'coming_soon');
-assert.equal(catalog[0].cardCount,54);
+assert.equal(catalog[0].cardCount,58);
 assert.equal(merchandiseQuote(cart,[offer]).subtotalMinor,3000);
 assert.deepEqual(merchandiseQuote(cart,[offer]).lines,[{sku,quantity:2,unitMinor:1500,lineMinor:3000}]);
 for(const items of [[],[{sku,quantity:0}],[{sku,quantity:1.5}],[{sku,quantity:11}],[{sku,quantity:1,unitMinor:1}],[{sku:'UNKNOWN',quantity:1}],[...cart,...cart]])assert.throws(()=>merchandiseQuote(items,[offer]));

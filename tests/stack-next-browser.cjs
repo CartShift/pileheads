@@ -1507,9 +1507,10 @@ async function sharedMoveAnimationScenarios(browser) {
   E.start(g);
   const destination=g.people[0].hand, zones=[g.stock,g.pile,g.ashes,
    ...g.people.flatMap(p=>[p.hand,p.up,p.down])];
-  const source=zones.find(arr=>arr.some(card=>card.action===action));
+  const matches=card=>action==="under"?card.kind==="number"&&card.rank===5:card.action===action;
+  const source=zones.find(arr=>arr.some(matches));
   assert.ok(source,"fixture must contain "+action);
-  const index=source.findIndex(card=>card.action===action);
+  const index=source.findIndex(matches);
   [source[index],destination[0]]=[destination[0],source[index]];
   g.pile.push(g.stock.pop());
   E.invariant(g);
@@ -1525,7 +1526,7 @@ async function sharedMoveAnimationScenarios(browser) {
    await page.goto(WEB+"/play");
    await page.bringToFront();
    await page.getByRole("button",{name:"Resume game"}).click();
-   await page.getByRole("button",{name:new RegExp("^"+action.toUpperCase()+":")}).click();
+   await page.getByRole("button",{name:action==="under"?/^5 DOWN:/:new RegExp("^"+action.toUpperCase()+":")}).first().click();
    // Observe before committing. The semantic cue is intentionally short and
    // must never be extended just to satisfy a slower headless test runner.
    const theater=page.locator('.move-story-overlay[data-kind="'+action+'"]');
@@ -1561,7 +1562,7 @@ async function sharedMoveAnimationScenarios(browser) {
    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/motion-"+action+"-390.png"),fullPage:true});
    assert.match(measured.animation,/stack-stable-(sigil|ghost|reset)/,
      "effect markers should be short and bound to the real table");
-   assert.match(measured.caption,action==="under"?/^1–4$/:new RegExp(action.toUpperCase(),"i"));
+   assert.match(measured.caption,action==="under"?/^1–5$/:new RegExp(action.toUpperCase(),"i"));
    assert.ok(measured.caption.length<=6,"effect cue contains no instructional prose");
    if(["burn","dump"].includes(action)){
      assert.ok(measured.hasTransfer,action+" should move the public pile");
@@ -1574,13 +1575,13 @@ async function sharedMoveAnimationScenarios(browser) {
      "rule-only effects never invent a pile transfer");
    if(action==="under"){
      // The next bot reacts before the old 2.1-second animation would finish.
-     // Never leave UNDER animating after the next committed move.
+     // Never leave 5 DOWN animating after the next committed move.
      await page.waitForFunction(()=>
        JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=2,
        null,{timeout:12000});
      assert.equal(await page.locator('.move-story-overlay[data-move="1"]').count(),0,
        "a newer authoritative bot move must immediately retire the old effect");
-     console.log("PASS Next motion concurrency: bot move cancels outdated UNDER animation");
+     console.log("PASS Next motion concurrency: bot move cancels outdated 5 DOWN animation");
    }
    console.log("PASS Next motion: "+action.toUpperCase()+" visible card movement and effect");
   }finally{await context.close()}
@@ -1591,9 +1592,9 @@ async function sharedMoveAnimationScenarios(browser) {
  E.start(normal);
  const hand=normal.people[0].hand;
  const zonesQuiet=[normal.stock,normal.ashes,...normal.people.flatMap(p=>[p.hand,p.up,p.down])];
- if(!hand.some(card=>card.kind==="number" && card.rank<10)){
-  const found=zonesQuiet.find(arr=>arr.some(card=>card.kind==="number" && card.rank<10));
-  const index=found.findIndex(card=>card.kind==="number" && card.rank<10);
+ if(!hand.some(card=>card.kind==="number" && card.rank<10 && card.rank!==5)){
+  const found=zonesQuiet.find(arr=>arr.some(card=>card.kind==="number" && card.rank<10 && card.rank!==5));
+  const index=found.findIndex(card=>card.kind==="number" && card.rank<10 && card.rank!==5);
   [found[index],hand[0]]=[hand[0],found[index]];
  }
  normal.limit=null;normal.turn=0;
@@ -1606,7 +1607,7 @@ async function sharedMoveAnimationScenarios(browser) {
  try{
   await quietPage.goto(WEB+"/play");
   await quietPage.getByRole("button",{name:"Resume game"}).click();
-  const playedCard=hand.find(card=>card.kind==="number"&&card.rank<10);
+  const playedCard=hand.find(card=>card.kind==="number"&&card.rank<10&&card.rank!==5);
   const rank=playedCard.rank;
   await quietPage.getByRole("button",{name:"Number "+rank,exact:true}).first().click();
   await quietPage.getByRole("button",{name:/Play cards/}).click();

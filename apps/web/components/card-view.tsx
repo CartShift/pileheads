@@ -4,7 +4,7 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Card } from "../lib/engine";
 import { availabilityDescription, type CardAvailability } from "../lib/card-availability";
-export const CardRuleSetContext = createContext<"original" | "under-five">("original");
+export const CardRuleSetContext = createContext<"original" | "under-five">("under-five");
 export type DeckTheme = "refined" | "characters" | "original";
 export const ACTIONS = ["reset", "ghost", "under", "skip", "burn", "dump"];
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
@@ -161,7 +161,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       </span>}
       {onClick && !disabled ? (
         <button type="button" className="card-hit"
-          aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "Number 5, UNDER: next number must be 1–5" : cardLabel(card) : "Card")}
+          aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "5 DOWN: next number must be 1–5" : cardLabel(card) : "Card")}
           aria-pressed={selected}
           aria-description={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
           title={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}

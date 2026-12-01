@@ -10,8 +10,8 @@ for(let i=0;i<DRILLS.length;i++){
  assert.deepEqual(d,challengeFor(now+day-1));seen.add(d.id);
  assert.notEqual(d.date,challengeFor(now+day).date);
  const g=buildDrill(E,d.id),before=g.moves;
- const m=d.id==="snap"?E.followUpOptions(g,0)[0]:d.id==="slam"?E.slamOptions(g,0)[0]:d.id==="counter"?E.options(g,0).find(m=>m.type==="counter-dump"):E.options(g,0).find(m=>m.type==="play"&&m.ids?.length===1&&g.people[0].hand.some(c=>c.id===m.ids[0]&&c.action===d.id));
- assert.ok(m);assert.equal(achieved(d.id,before,g.events),false);E.move(g,0,m);assert.equal(achieved(d.id,before,g.events),true);assert.equal(E.invariant(g),true);
+ const m=d.id==="snap"?E.followUpOptions(g,0)[0]:d.id==="slam"?E.slamOptions(g,0)[0]:d.id==="counter"?E.options(g,0).find(m=>m.type==="counter-dump"):E.options(g,0).find(m=>m.type==="play"&&m.ids?.length===1&&g.people[0].hand.some(c=>c.id===m.ids[0]&&(d.id==="down-five"?c.kind==="number"&&c.rank===5:c.action===d.id)));
+ assert.ok(m);assert.equal(achieved(d.id,before,g.events),false);E.move(g,0,m);if(d.id==="down-five"){assert.equal(g.limit.type,"under");assert.equal(E.isLegal(g,{kind:"number",rank:6}),false);assert.equal(E.isLegal(g,{kind:"number",rank:5}),true);}assert.equal(achieved(d.id,before,g.events),true);assert.equal(E.invariant(g),true);
  assert.equal(completed(d.date,d.date),true);assert.equal(completed(d.date,challengeFor(now+day).date),false);
  const p=share(d.date),url=new URL(p.url);assert.equal(url.origin,"https://pileheads.com");assert.equal(url.pathname,"/play");assert.equal(url.searchParams.get("utm_source"),"player_share");assert.equal(url.hash,"#solo-table");assert.ok(!p.text.includes(d.id));
 }

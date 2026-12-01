@@ -9,7 +9,7 @@ module.exports=require('./src/rules')();
 },
 "./src/rules":function(module,exports,require){
 /* PILEHEAD/STACK · deterministic physical-card engine.
-   Rules v1.6: 40 ordinary numbers (1–10 x4) + 14 independent actions (BURN x4, others x2).
+   Official 58-card rules: 40 numbers (5 DOWN) + 18 independent actions.
    All information lives in state; rendering never determines legality. */
 'use strict';
 const createBotPolicy=require('./bots');
@@ -17,27 +17,30 @@ const createSnapshotCodec=require('./snapshot');
 // Each engine instance owns its clock; randomness remains in serialized game state.
 function createEngine({now=()=>Date.now()}={}){
  if(typeof now!=='function')throw new TypeError('now must be a function');
-const VERSION='pilehead-1.7.0',EXPERIMENTAL_VERSION='pilehead-under-five-0.1',DECK_SIZE=54,ACTIONS={reset:2,ghost:2,under:2,skip:2,burn:4,dump:2};
+const VERSION='pilehead-1.8.0',LEGACY_VERSION='pilehead-1.7.0',EXPERIMENTAL_VERSION='pilehead-under-five-0.1',DECK_SIZE=58,ACTIONS={reset:4,ghost:4,skip:4,burn:4,dump:2};
+const LEGACY_ACTIONS={reset:2,ghost:2,under:2,skip:2,burn:4,dump:2};
+const downFiveVersion=v=>v===VERSION||v===EXPERIMENTAL_VERSION;
+const currentMechanics=v=>downFiveVersion(v)||v===LEGACY_VERSION;
 function assert(ok,message){if(!ok)throw new Error(message)}
 function random(g){g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0;return g.rng/4294967296}
 function shuffle(a,g){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function deck(version=VERSION,ruleSet=version===EXPERIMENTAL_VERSION?'under-five':'original'){const a=[];let id=0;for(let n=1;n<=10;n++)for(let k=0;k<4;k++)a.push({id:id++,kind:'number',rank:n});
+function deck(version=VERSION,ruleSet=downFiveVersion(version)?'under-five':'original'){const a=[];let id=0;for(let n=1;n<=10;n++)for(let k=0;k<4;k++)a.push({id:id++,kind:'number',rank:n});
  // Keep all original 52 card IDs intact for active rooms from older releases.
  // Additional BURN copies are IDs 52 and 53; DUMP stays at IDs 50 and 51.
- for(const [action,n] of Object.entries(ACTIONS))for(let k=0;k<(action==='burn'?2:n);k++)a.push({id:id++,kind:'action',action});
- if(version===VERSION||version===EXPERIMENTAL_VERSION||version==='pilehead-1.6.0')for(let k=2;k<ACTIONS.burn;k++)a.push({id:id++,kind:'action',action:'burn'});
- if(ruleSet==='under-five'){assert(version===EXPERIMENTAL_VERSION,'Experimental rules version');for(const action of ['reset','ghost','skip'])for(let k=0;k<2;k++)a.push({id:id++,kind:'action',action});return a.filter(c=>c.action!=='under')}
+ for(const [action,n] of Object.entries(LEGACY_ACTIONS))for(let k=0;k<(action==='burn'?2:n);k++)a.push({id:id++,kind:'action',action});
+ if(currentMechanics(version)||version==='pilehead-1.6.0')for(let k=2;k<ACTIONS.burn;k++)a.push({id:id++,kind:'action',action:'burn'});
+ if(ruleSet==='under-five'){assert(downFiveVersion(version),'5 DOWN rules version');for(const action of ['reset','ghost','skip'])for(let k=0;k<2;k++)a.push({id:id++,kind:'action',action});return a.filter(c=>c.action!=='under')}
  return a;
 }
 // The two-player edition leaves SKIP out of the deal, retaining original card IDs.
 // Persist the choice so a room started on older rules keeps its full deck.
 function effectiveDeck(g){return deck(g.version,g.ruleSet).filter(c=>!(g.omitSkip===true&&c.action==='skip'))}
-function create({seed=20261113,players=4,endgameRule='classic',omitSkip=players===2,ruleSet='original'}={}){
+function create({seed=20261113,players=4,endgameRule='classic',omitSkip=players===2,ruleSet='under-five'}={}){
  assert(['classic','final-duel'].includes(endgameRule),'Invalid endgame rule');
  assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Invalid seed');
  assert(Number.isInteger(players)&&players>=2&&players<=5,'2–5 players required');
  assert(['original','under-five'].includes(ruleSet),'Invalid rule set');
- const g={version:ruleSet==='under-five'?EXPERIMENTAL_VERSION:VERSION,...(ruleSet==='under-five'?{ruleSet}:{}),endgameRule,omitSkip:omitSkip===true,seed,rng:(seed^0x53a2d18b)>>>0,phase:'setup',turn:0,
+ const g={version:ruleSet==='under-five'?VERSION:LEGACY_VERSION,...(ruleSet==='under-five'?{ruleSet}:{}),endgameRule,omitSkip:omitSkip===true,seed,rng:(seed^0x53a2d18b)>>>0,phase:'setup',turn:0,
    moves:0,stock:[],pile:[],ashes:[],limit:null,slamOpen:false,pendingCounter:null,finishedOrder:[],
    loser:null,people:Array.from({length:players},(_,seat)=>({seat,hand:[],up:[],down:[],pickups:0,out:false})),
    events:[]};
@@ -50,8 +53,8 @@ function count(g){return g.stock.length+g.pile.length+g.ashes.length+
  g.people.reduce((n,p)=>n+p.hand.length+p.up.length+p.down.length,0)}
 function invariant(g){const expected=effectiveDeck(g),byId=new Map(expected.map(c=>[c.id,c]));
   assert(g.ruleSet===undefined||g.ruleSet==='original'||g.ruleSet==='under-five','Invalid rule set');
- assert((g.ruleSet==='under-five')===(g.version===EXPERIMENTAL_VERSION),'Experimental rules version mismatch');
- assert(g.ruleSet!=='under-five'||g.publicMatch!==true,'Experimental private rules only');
+ assert((g.ruleSet==='under-five')===downFiveVersion(g.version),'Rules version mismatch');
+ assert(g.version!==EXPERIMENTAL_VERSION||g.publicMatch!==true,'Historical experimental private rules only');
   assert(g.omitSkip===undefined||typeof g.omitSkip==='boolean','Invalid deck setting');
  assert(g.endgameRule===undefined||g.endgameRule==='classic'||g.endgameRule==='final-duel',
    'Invalid endgame rule');
@@ -102,7 +105,7 @@ function finish(g){for(const p of g.people){if(!p.out&&!p.hand.length&&!p.up.len
  p.out=true;g.finishedOrder.push(p.seat)}}const alive=g.people.filter(p=>!p.out);
  if(alive.length<=1){g.phase='over';g.loser=alive[0]?.seat??null;g.slamOpen=false;return true}return false}
 function isLegal(g,c){if(c.kind==='action')return true;
- // Original UNDER is independent; the experimental numeric 5 is conditional.
+ // Historical UNDER is independent; official 5 DOWN is a conditional number.
  if(g.limit?.type==='under')return c.rank<=(g.ruleSet==='under-five'?5:4);
  if(g.limit?.type==='min')return c.rank>=g.limit.value;
  return true;
@@ -196,7 +199,7 @@ function followUpOptions(g,seat){
 // the visible top card burns on any pickup, then the rest go to the recipient.
 // Earlier rules versions continue unchanged for existing games and room codes.
 function finalDuelActive(g){
- return (g.version===VERSION||g.version===EXPERIMENTAL_VERSION)&&g.endgameRule==='final-duel'&&!g.stock.length&&g.people.filter(p=>!p.out).length===2;
+ return currentMechanics(g.version)&&g.endgameRule==='final-duel'&&!g.stock.length&&g.people.filter(p=>!p.out).length===2;
 }
 function collectPile(g,target){
  assert(g.people[target]&&!g.people[target].out,'Invalid pile recipient');
@@ -217,7 +220,7 @@ function counterOptions(g,seat){
  return [{type:'counter-dump',source:'hand',ids:[c.cardId]},{type:'counter-pass'}];
 }
 function offerCounter(g,attacker,target,pileIds,cardId){
- if((g.version!==VERSION&&g.version!==EXPERIMENTAL_VERSION)||cardId===undefined||!pileIds.length)return false;
+ if(!currentMechanics(g.version)||cardId===undefined||!pileIds.length)return false;
  const received=new Set(g.people[target].hand.map(c=>c.id));
  const ids=pileIds.filter(id=>received.has(id));
  if(!ids.length)return false;
@@ -488,7 +491,7 @@ module.exports=function createSnapshotCodec({invariant,VERSION,EXPERIMENTAL_VERS
  const requireValid=(ok,message)=>{if(!ok)throw new Error('Invalid local save: '+message)};
  function validate(g){
   requireValid(g&&typeof g==='object','state');
-  requireValid([VERSION,EXPERIMENTAL_VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0'].includes(g.version),'rules version');
+  requireValid([VERSION,EXPERIMENTAL_VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0','pilehead-1.7.0'].includes(g.version),'rules version');
   requireValid(['setup','play','over'].includes(g.phase)&&uint(g.seed)&&uint(g.rng)&&uint(g.moves),'phase or counters');
   requireValid(Array.isArray(g.people)&&g.people.length>=2&&g.people.length<=5,'players');
   const seat=n=>Number.isInteger(n)&&n>=0&&n<g.people.length;

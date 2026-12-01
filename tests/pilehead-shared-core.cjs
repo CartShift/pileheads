@@ -31,7 +31,7 @@ const bad=JSON.parse(E.serialize(a));bad.state.stock[0]=bad.state.stock[1];asser
 assert.throws(()=>E.restore('{"schemaVersion":99,"state":{}}'));
 assert.throws(()=>E.restore(JSON.stringify({schemaVersion:1,state:{...a,rng:-1}})));
 assert.throws(()=>E.createEngine({now:123}));
-assert.equal(E.deck('pilehead-1.5.0').length,52);assert.equal(E.deck().length,54);
+assert.equal(E.deck('pilehead-1.5.0').length,52);assert.equal(E.deck().length,58);
 const legacy=require('../dist/pilehead/engine.js');assert.equal(legacy.VERSION,E.VERSION);
 console.log('PASS shared core package, Classic bundle, fake clock, save/resume, 2–5 seat seeded parity and invalid snapshots');
 
@@ -71,7 +71,7 @@ const restoredSnap=clock.restore(clock.serialize(snap));
 assert.deepEqual(restoredSnap,snap);
 assert.deepEqual(clock.move(restoredSnap,0,pendingSnap),clock.move(snap,0,pendingSnap));
 assert.deepEqual(restoredSnap,snap);
-const old=clock.create({players:3,seed:8});
+const old=clock.create({players:3,seed:8,ruleSet:'original'});
 for(const z of zones(old))for(let i=z.length-1;i>=0;i--)if(z[i].id>=52)z.splice(i,1);
 old.version='pilehead-1.5.0';
 assert.equal(clock.count(old),52);
