@@ -2105,14 +2105,32 @@ async function unifiedNavigationScenario(browser) {
       const page=await context.newPage();
       for (const route of ["/","/how-to-play","/deck","/play","/profile","/shop"]) {
         await page.goto(WEB+route);
-        const nav=page.getByRole("navigation",{name:"Main navigation"});
-        assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","How to play","The deck","Shop","Profile"]);
-        assert.equal(await nav.locator('[aria-current="page"]').count(),1);
-        assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
-        assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
-        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
-        if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
+        if(route==="/play"){
+          const hud=page.locator(".game-room-hud");
+          await hud.waitFor();
+          assert.ok(await hud.evaluate(el=>el.getBoundingClientRect().height<=85),"compact game HUD");
+          const modeNav=page.getByRole("navigation",{name:"Choose a play mode"});
+          const geometry=await modeNav.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,width:el.scrollWidth,client:el.clientWidth}));
+          assert.ok(geometry.bottom<=900&&geometry.width<=geometry.client+2,"all modes visible in initial viewport");
+          assert.equal(await page.getByRole("region",{name:"Offline table"}).count(),0,"offline controls do not occupy the lobby");
+          await hud.getByRole("button",{name:"Game settings",exact:true}).click();
+          await page.getByRole("dialog",{name:"Game settings"}).waitFor();
+          await page.getByRole("button",{name:"Done",exact:true}).click();
+          await hud.locator("summary").click();
+          const nav=page.getByRole("navigation",{name:"Main navigation"});
+          assert.deepEqual(await nav.locator("a").allTextContents(),["How to play","The deck","Shop","Home"]);
+          await hud.locator("summary").click();
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
+        }else{
+          const nav=page.getByRole("navigation",{name:"Main navigation"});
+          assert.equal(await nav.count(),1,route+" has one main navigation");
+          assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","How to play","The deck","Shop","Profile"]);
+          assert.equal(await nav.locator('[aria-current="page"]').count(),1);
+          assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
+          assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
+          assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
+          if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
+        }
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
       await page.goto(WEB+"/play#private-table");

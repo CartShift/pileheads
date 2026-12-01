@@ -110,6 +110,8 @@ async function waitReady(){
     try{
       const page=await context.newPage();
       await page.goto(BASE+"/play");
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       const download=page.getByRole("button",{name:"Download offline table",exact:true});
       await download.waitFor();
       assert.deepEqual(await page.evaluate(()=>caches.keys()),[],"no unsolicited offline download");
@@ -171,8 +173,12 @@ async function waitReady(){
       // removal must refresh its status without deleting local saves.
       const other=await context.newPage();
       await other.goto(BASE+"/play");
+      await other.getByRole("button",{name:"Game settings",exact:true}).click();
+      await other.locator(".game-room-device-settings summary").click();
       await other.getByText("Offline table ready",{exact:true}).waitFor();
       await page.bringToFront();
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       await page.getByRole("button",{name:"Remove offline files"}).click({timeout:30000});
       await page.getByText("Offline files removed.",{exact:false}).waitFor();
       assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);

@@ -42,6 +42,7 @@ function request(path, {mode='navigate',method='GET'}={}) {
   assert.match(component,/beforeinstallprompt/);
   assert.match(component,/standalone/);
   const game=fs.readFileSync('apps/web/components/game-table.tsx','utf8');
-  assert(game.includes('!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>'));
+  assert.match(game,/!inviteEntry\s*&&\s*mode\s*===\s*"home"\s*&&\s*<details className="game-room-device-settings"><summary>App &amp; offline play<\/summary><PwaInstall\/><OfflineControl\/><\/details>/);
+  assert(game.indexOf('className="game-room-device-settings"') > game.indexOf('aria-label="Game settings"'),"device controls belong in settings, not the lobby hero");
   console.log('PWA manifest, feature gate and network-only worker contract passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

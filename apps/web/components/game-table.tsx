@@ -1068,23 +1068,27 @@ export default function GameTable() {
   if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={leaveTable}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
 
   if (!g || !current) return (
-    <main className={"game-shell stack-lobby ge5-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
-      <SiteHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices"/>
-      <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
-        <div className="entry-intro"><div className="eyebrow">WELCOME TO THE TABLE</div>
-          <h1>{inviteEntry ? <>You’re<br/><em>invited.</em></> : <>One pile.<br /><em>One loser.</em></>}</h1>
-          <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Pick a table, get rid of your cards and leave someone else holding the pile."}</p>
-          <div className="lobby-facts">{!inviteEntry&&visibleLobbyMode==="online"?<><span>2 players</span><span>3 rounds</span><span>Free to play</span></>:<><span>2–5 players</span><span>Free to play</span><span>No account required</span></>}</div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
+    <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
+      <header className="game-room-hud">
+        <a className="stack-skip-link" href="#lobby-choices">Skip to main content</a>
+        <BrandLink compact offline={offlineNetwork}/>
+        <div className="game-room-hud-actions">
+          <button type="button" className="game-room-icon" aria-label="Game settings" title="Game settings" onClick={()=>setShowSettings(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9 3-.8 2.5-2 .9-2.4-1.1-2 3.4 1.8 1.9v2.5l-1.8 1.9 2 3.4 2.4-1.1 2 .9.8 2.8h4l.8-2.8 2-.9 2.4 1.1 2-3.4-1.8-1.9v-2.5l1.8-1.9-2-3.4-2.4 1.1-2-.9L13 3Z"/></svg></button>
+          {!offlineNetwork&&<><Link className="game-room-icon" href="/profile" aria-label="Your profile" title="Your profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></Link>
+          <details className="game-room-menu"><summary className="game-room-icon" aria-label="Game menu" title="Game menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><nav aria-label="Main navigation"><Link href="/how-to-play">How to play</Link><Link href="/deck">The deck</Link><Link href="/shop">Shop</Link><Link href="/">Home</Link></nav></details></>}
         </div>
-        <div className="entry-options" id="lobby-choices" tabIndex={-1}><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
+      </header>
+      <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
+        <div className="entry-options" id="lobby-choices" tabIndex={-1}>
+          <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Choose your <em>table.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"One pile. One loser."}</p></div><div className="game-room-heading-art" aria-hidden="true"/></div>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("solo");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
-            {([{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Private room"},{id:"online",target:"online-table",title:"Online",hint:"Quick Play"}] as const).map(item=>
+            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find an online rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Private room"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
                 aria-controls={item.target} onClick={event=>{
                   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
                   event.preventDefault();selectLobbyMode(item.id);
-                }}><span className="ge5-mode-emblem" aria-hidden="true"/><strong>{item.title}</strong><small>{item.hint}</small></a>)}
+                }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
           {resumeGame && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
@@ -1095,7 +1099,7 @@ export default function GameTable() {
           </div>}
           <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
-            <p>Empty your hand, then your table cards. Don't be the last one holding the pile.</p>
+            <p>Practice or challenge up to four bots.</p>
             {resumeGame&&resumeGame.phase!=="over"&&ruleSet!=="under-five"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
             <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
             <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
@@ -1160,6 +1164,7 @@ export default function GameTable() {
           {reactionSetting}
           <FeedbackSettings feedback={feedback} />
            <PlaytestInsights insights={insights} />
+           {!inviteEntry&&mode==="home"&&<details className="game-room-device-settings"><summary>App &amp; offline play</summary><PwaInstall/><OfflineControl/></details>}
            <FunnelConsent/>
           <button className="primary-button" onClick={() => setShowSettings(false)}>Done</button>
         </section>
