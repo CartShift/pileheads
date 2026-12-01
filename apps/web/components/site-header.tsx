@@ -26,7 +26,7 @@ export default function SiteHeader({current,offline=false,titleScreen=false,skip
         <BrandLink current={current==="/"} offline={offline}/>
         {offline?<span>Offline table</span>:<div className="stack-site-links">
           {!titleScreen&&<CampaignPlayLink href="/play" className="stack-nav-primary" current={current==="/play"}>Play online</CampaignPlayLink>}
-          {(titleScreen?links.filter(link=>link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={href === "/deck" || href === "/how-to-play" ? undefined : false} aria-current={current===href?"page":undefined}>{label}</Link>)}
+          {(titleScreen?links.filter(link=>link.href!=="/shop"):links).map(({href,label})=><Link key={href} href={href} prefetch={false} aria-current={current===href?"page":undefined}>{label}</Link>)}
         </div>}
       </nav>
     </header>

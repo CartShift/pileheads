@@ -28,7 +28,9 @@ function configured(env) {
   const funnelSchemaReady=ready&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1";
   const funnel=approved&&funnelSchemaReady&&env.PILEHEAD_FUNNEL_ENABLED==="1";
   const operator=ready&&(env.VERCEL_ENV==='production'||(!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32));
-  return {reports,waitlist,operator,funnel,funnelSchemaReady,qrFunnelSchemaReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1",qrPartnerReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1"&&env.PILEHEAD_QR_PARTNER_SCHEMA_READY==="1",privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
+  const organicSearchSchemaReady=funnelSchemaReady&&env.PILEHEAD_ORGANIC_FUNNEL_SCHEMA_READY==="1";
+  const organicSearch=funnel&&organicSearchSchemaReady&&env.PILEHEAD_ORGANIC_FUNNEL_ENABLED==="1";
+  return {reports,waitlist,operator,funnel,funnelSchemaReady,organicSearchSchemaReady,organicSearch,qrFunnelSchemaReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1",qrPartnerReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1"&&env.PILEHEAD_QR_PARTNER_SCHEMA_READY==="1",privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
 }
 function authorized(header,secret) {
   if(typeof header!=="string"||typeof secret!=="string"||secret.length<32)return false;
@@ -59,13 +61,13 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
     const origin=env.PILEHEAD_GROWTH_ORIGIN||"https://pileheads.com";
     try {
       if(req.method==="GET"&&req.query?.analytics_policy==="1")return send(200,Analytics.policy(env,req.headers));
-      if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion});
+      if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion,...(flags.organicSearch?{organicSearch:true}:{})});
       if(req.method==="GET"&&req.query?.summary==="1"){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
         const rows=await db("SELECT report,attribution FROM pileheads_growth_reports WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC LIMIT 10001",[]);
         if(rows.length>10000)return send(503,{ok:false,error:"report_limit"});
         const counts=await db("SELECT count(*) FILTER(WHERE confirmed_at IS NOT NULL)::integer AS confirmed,count(*) FILTER(WHERE confirmed_at IS NULL AND expires_at>now())::integer AS pending FROM pileheads_waitlist",[]);
-        const funnel=flags.funnelSchemaReady?await funnelSummary(db):null;
+        const funnel=flags.funnelSchemaReady?await funnelSummary(db,flags.organicSearchSchemaReady):null;
         const aggregate=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summary(db):null;
         return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0)}});
       }
