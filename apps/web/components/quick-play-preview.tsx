@@ -95,6 +95,6 @@ export default function QuickPlayPreview(){
    <button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
-  <div className="quick-play-exit"><Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play#private-table">Back to private play</Link><Link className="learn-button" href="/play">Practice against bots</Link></div>
+  <div className="quick-play-exit"><Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play#private-table">Back to private play</Link><Link className="learn-button" href="/play#solo-table">Practice against bots</Link></div>
  </section>;
 }
