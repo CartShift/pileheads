@@ -326,3 +326,6 @@ section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%
  .panelArt .benefitSymbol{width:62px}
  .home .moveChapter .chapterHeading{padding:8px 2%;margin-bottom:18px}
 }
+
+.home .typeClosing{display:flex;justify-content:center;text-align:center;padding:clamp(36px,6vw,80px) 5%}
+.home .typeClosing>div{width:min(100%,720px);max-width:720px;margin:auto}
