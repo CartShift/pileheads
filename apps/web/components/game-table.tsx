@@ -1074,7 +1074,7 @@ export default function GameTable() {
         <div className="entry-intro"><div className="eyebrow">WELCOME TO THE TABLE</div>
           <h1>{inviteEntry ? <>You’re<br/><em>invited.</em></> : <>One pile.<br /><em>One loser.</em></>}</h1>
           <p>{inviteEntry ? "Your friends are waiting. Pick a nickname and join the table." : "Pick a table, get rid of your cards and leave someone else holding the pile."}</p>
-          <div className="lobby-facts">{!inviteEntry&&visibleLobbyMode==="online"?<><span>2 players</span><span>3 rounds</span><span>Free to play</span></>:<><span>2–5 players</span><span>Free to play</span><span>No account required</span></>}</div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>{!inviteEntry && mode === "home" && <><PwaInstall/><OfflineControl/></>}
+          <div className="lobby-facts">{!inviteEntry&&visibleLobbyMode==="online"?<><span>2 players</span><span>3 rounds</span><span>Free to play</span></>:<><span>2–5 players</span><span>Free to play</span><span>No account required</span></>}</div><div className="lobby-art" aria-hidden="true"><span className="lobby-card lobby-burn"/><span className="lobby-card lobby-dump"/><span className="lobby-card lobby-ghost"/><img src="/stack-media/stack-home-explorer-web-mobile.webp" width={360} height={452} alt="" decoding="async"/></div><div className="lobby-links"><button className="secondary-button entry-settings" onClick={() => setShowSettings(true)}>Game settings</button>{!inviteEntry&&!offlineNetwork&&<Link className="secondary-button" href="/profile">Your profile</Link>}</div>
         </div>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}><h2 className="lobby-choice-heading">{inviteEntry ? "Join the table" : "Choose your table"}<span>.</span></h2>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("solo");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
@@ -1110,14 +1110,14 @@ export default function GameTable() {
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
-            {daily&&<section className="drill-picker" aria-label="Daily challenge">
-              <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
-              <h3>{dailyDone?"Challenge complete!":Drills.DRILLS.find(d=>d.id===daily.id)?.label}</h3>
-              <p>{dailyDone?"Come back tomorrow for the next tactical lesson.":Drills.DRILLS.find(d=>d.id===daily.id)?.description}</p>
+            <section className="drill-picker daily-challenge-slot" aria-label="Daily challenge">
+              <div className="eyebrow">DAILY CHALLENGE <span>{daily?`· ${daily.date} UTC`:""}</span></div>
+              <h3>{dailyDone?"Challenge complete!":"Test your tactics"}</h3>
+              <p>One tactical lesson each UTC day. Your saved game stays untouched.</p>
               <button type="button" className="learn-button" onClick={()=>{const today=Daily.challengeFor(Date.now());setDaily(today);setDailyDone(Daily.completed(readPreference(Daily.KEY),today.date));startDrill(today.id,today.date);}}>{dailyDone?"Replay daily challenge":"Play daily challenge"}</button>
-              {dailyDone&&<ResultShare payload={Daily.share(daily.date)} label="Share daily challenge"/>}
-              <small>Rotating practice challenge. Same lesson worldwide each UTC day. Your saved game stays untouched.</small>
-            </section>}
+              {dailyDone&&daily&&<ResultShare payload={Daily.share(daily.date)} label="Share daily challenge"/>}
+              <small>Rotating Academy challenges · {dailyDone?"Come back tomorrow": "Same lesson worldwide"}</small>
+            </section>
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
           </div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
@@ -1145,6 +1145,7 @@ export default function GameTable() {
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
       </section>
+      {!inviteEntry && mode === "home" && <aside className="lobby-device-tools" aria-label="Browser and offline play"><PwaInstall/><OfflineControl/></aside>}
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
       {notice && offlineNetwork && !inviteEntry && <div className="alert" role="status">{notice}</div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
