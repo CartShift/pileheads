@@ -499,3 +499,13 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
  .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .arena-board .opponents-row{padding-bottom:0}
  .arena-v2.game-table-shell[data-phase="setup"]:has(.coach-tip) .coach-tip{margin-bottom:3px}
 }
+
+/* Required pickup is the only take control allowed on the pile. The optional
+   action lives beside inspection, leaving the full top card readable. */
+.arena-v2 .pile-slot.played .pile-take-required{inset:0 auto auto 50%;transform:translateX(-50%);width:max-content;max-width:100%;height:auto;min-height:44px;align-items:center;padding:0 2px}
+.arena-v2 .pile-slot.played .pile-take-required>span{width:auto;min-height:32px;padding:5px 10px;border:1px solid #e8ca85;border-radius:999px;background:#30251de8;color:#fff4d8;box-shadow:0 3px 8px #170f0b65;font:800 clamp(11px,1.5vw,14px)/1.1 system-ui,sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap}
+.arena-v2 .pile-side-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 5px;width:100%;min-width:0}
+.arena-v2 .pile-side-actions .pile-take-optional{min-height:44px;padding:4px 5px;border:0;background:transparent;color:#ffe7bd;box-shadow:none;font:700 clamp(11px,1.5vw,14px)/1.15 system-ui,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation;white-space:nowrap}
+.arena-v2 .pile-side-actions .pile-take-optional:disabled{opacity:.5;cursor:default}
+.arena-v2 .pile-side-actions .pile-take-optional:focus-visible{outline:2px solid #fff4d5;outline-offset:2px;border-radius:4px}
+@media(forced-colors:active){.arena-v2 .pile-side-actions .pile-take-optional{color:ButtonText}.arena-v2 .pile-slot.played .pile-take-required>span{border-color:ButtonText}}
