@@ -1,3 +1,4 @@
+import {DumpCounterIllustration} from "../../components/editorial-graphics";
 import Link from "../../components/scene-link";
 import {routeMetadata} from "../../lib/seo";
 import {PublicShell, PublicCard, PlayButton} from "../../components/public-guide";
@@ -18,6 +19,7 @@ export default function Strategy() {
       <article><PublicCard index={6} label="Number 7"/><h3>Watch matching runs</h3><p>If the top three cards are sevens and you hold the fourth in your active visible layer, you may complete a SLAM, even outside your turn. A special card between the sevens breaks the run. Four copies in your active layer can also SLAM on a nonempty pile.</p></article>
       <article><PublicCard index={4} label="Number 5"/><h3>Use SNAP when it is offered</h3><p>Play a five from your hand and draw another five during that move: the freshly drawn match can SNAP before another action resolves. Old matching hand cards are not eligible. There is no guaranteed waiting window.</p></article>
     </div>
+    <DumpCounterIllustration/>
     <h2>When taking the pile makes sense</h2>
     <p>Taking a nonempty pile is an option on your turn, even if a legal card is available. You might recover useful matches or save an action for later, but you also increase the number of cards you must shed and give up your turn. If Final Duel is enabled, once the stock is empty and exactly two active players remain, the top card burns before the rest is collected.</p>
     <h2>Practice the endgame</h2>
