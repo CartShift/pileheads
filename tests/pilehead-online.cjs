@@ -22,27 +22,22 @@ let joinContentionOnce=false,failHostInsertOnce=false,expireOnJoin=false,withdra
 // Convert synthetic new-room fixtures into true pre-v1.6 52-card games.
 // Preserve all dealt slots by replacing each extra BURN with a stock card.
 function restoreLegacySkips(g){
- if(!g.omitSkip)return;
- g.stock.push(...Engine.deck(g.version).filter(c=>c.action==='skip'));
- g.omitSkip=false;
+ // Build a historical deal explicitly, rather than relabel a 58-card state.
+ const historical=Engine.create({players:g.people.length,seed:g.seed,ruleSet:'original',omitSkip:false,endgameRule:g.endgameRule||'classic'});
+ const fields=['version','seed','rng','stock','pile','ashes','people','omitSkip','limit','slamOpen','finishedOrder','loser','pendingCounter'];
+ for(const key of fields)g[key]=historical[key];
+ delete g.ruleSet;
 }
 function oldDeck(g,version){
  restoreLegacySkips(g);
  const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
  for(const id of [52,53]){
-  const zone=zones.find(z=>z.some(c=>c.id===id));
-  assert.ok(zone,'extra BURN '+id+' exists');
+  const zone=zones.find(z=>z.some(c=>c.id===id));assert.ok(zone,'extra BURN '+id+' exists');
   const i=zone.findIndex(c=>c.id===id);
   if(zone===g.stock)zone.splice(i,1);
-  else{
-   const stockIndex=g.stock.findIndex(c=>c.id<52);
-   assert.ok(stockIndex>=0,'legacy replacement stock card exists');
-   zone[i]=g.stock.splice(stockIndex,1)[0];
-  }
+  else{const stockIndex=g.stock.findIndex(c=>c.id<52);assert.ok(stockIndex>=0);zone[i]=g.stock.splice(stockIndex,1)[0];}
  }
- g.version=version;
- Engine.invariant(g);
- return g;
+ g.version=version;Engine.invariant(g);return g;
 }
 function conflict(){const e=Error('unique key');e.code='23505';throw e}
 async function query(sql,args=[]){

@@ -12,12 +12,12 @@ let count=0;function check(label,fn){fn();count++;console.log('PASS '+label)}
 check('deck art exports all expected functions',()=>{
  for(const k of ['face','back','mini','rules','glyph'])assert.ok(A[k],k);
 });
-check('engine has 54 cards and no powers on numbered tens',()=>{
+check('engine has 58 cards and no powers on numbered tens',()=>{
  const deck=engine.deck();
- assert.equal(deck.length,54);
+ assert.equal(deck.length,58);
  assert.equal(deck.filter(c=>c.kind==='number').length,40);
  for(let n=1;n<=10;n++)assert.equal(deck.filter(c=>c.rank===n).length,4);
- for(const [action,n] of Object.entries(engine.ACTIONS))assert.equal(n,action==='burn'?4:2);
+ for(const [action,n] of Object.entries(engine.ACTIONS))assert.equal(n,action==='dump'?2:4);
 });
 check('ten numbered cards use PILEHEADS paper layout and precisely matching structural layers',()=>{
  for(let n=1;n<=10;n++){
@@ -67,7 +67,7 @@ check('print pages use the same artwork rather than legacy mock cards',()=>{
  assert.doesNotMatch(print,/FOUR BURN/);
  assert.match(print,/width:57mm;height:82mm/);
 });
-check('gallery includes ten numerical and six action designs plus one back',()=>{
+check('gallery includes ten numerical and five action designs plus one back',()=>{
  assert.match(gallery,/href="deck-art\.css"/);assert.match(gallery,/src="deck-art\.js"/);
  assert.match(gallery,/length:10/);assert.match(gallery,/Object\.keys\(E\.ACTIONS\)/);
  assert.match(gallery,/A\.face\(c\)/);assert.match(gallery,/A\.back\(\)/);

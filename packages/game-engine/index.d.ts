@@ -75,7 +75,7 @@ export type EngineApi = {
   restore(snapshot: string): FullGameState;
   SNAPSHOT_VERSION: number;
   DECK_SIZE: number;
-  ACTIONS: Record<Action, number>;
+  ACTIONS: Record<Exclude<Action, "under">, number>;
   deck(version?: string, ruleSet?: RuleSet): Card[];
   effectiveDeck(game: Game): Card[];
   count(game: Game): number;

@@ -1,6 +1,6 @@
 "use client";
 import styles from "./training-academy.module.css";
-type Id="snap" | "slam" | "counter" | "reset" | "ghost" | "under" | "skip" | "burn" | "dump";
+type Id="snap" | "slam" | "counter" | "reset" | "ghost" | "down-five" | "skip" | "burn" | "dump";
 type Drill={id:Id;label:string;description:string};
 export default function TrainingAcademy({drills,completed,choice,onChoice,onStart}:{drills:Drill[];completed:Id[];choice:Id;onChoice:(id:Id)=>void;onStart:()=>void}){
  const count=drills.filter(d=>completed.includes(d.id)).length;

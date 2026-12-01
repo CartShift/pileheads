@@ -4,7 +4,7 @@ let checks=0;const test=(name,fn)=>{fn();checks++;console.log('PASS '+name)};
 function areas(g){return[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])]}
 function get(g,action){for(const z of areas(g)){const i=z.findIndex(c=>c.action===action);if(i>=0)return z.splice(i,1)[0]}throw Error('Missing '+action)}
 function fixture(action,players=3,source='hand'){
- const g=E.create({seed:63812,players});E.start(g);const p=g.people[0];
+ const g=E.create({seed:63812,players,ruleSet:action==='under'?'original':'under-five'});E.start(g);const p=g.people[0];
  if(source==='up')g.ashes.push(...g.stock.splice(0),...p.hand.splice(0),...p.up.splice(0));
  else g.stock.push(...p.hand.splice(0));
  const two=[get(g,action),get(g,action)];p[source].push(...two);E.invariant(g);
@@ -16,13 +16,13 @@ function choices(g,two,source='hand'){
  second:opts.find(o=>o.ids.length===1&&o.ids[0]===two[1].id),
  pair:opts.find(o=>o.ids.length===2&&two.every(c=>o.ids.includes(c.id)))};
 }
-test('v1.6 with all 54 cards and unpowered numbers',()=>{
- assert.equal(E.VERSION,'pilehead-1.7.0');assert.equal(E.deck().length,54);
+test('v1.8 official 58-card deck and retained v1.6 identities',()=>{
+ assert.equal(E.VERSION,'pilehead-1.8.0');assert.equal(E.deck().length,58);
  assert.equal(E.deck('pilehead-1.6.0').length,54,'existing v1.6 room remains 54 cards');
  assert.equal(E.deck().filter(c=>c.kind==='number').length,40);
- for(const [action,n] of Object.entries(E.ACTIONS))assert.equal(n,action==='burn'?4:2);
+ for(const [action,n] of Object.entries(E.ACTIONS))assert.equal(n,action==='dump'?2:4);
 });
-test('all six matching action kinds can be grouped or played separately',()=>{
+test('all five matching action kinds can be grouped or played separately',()=>{
  for(const name of Object.keys(E.ACTIONS)){
   const {g,two}=fixture(name),opts=choices(g,two);
   assert.ok(opts.first,'first '+name);assert.ok(opts.second,'second '+name);
@@ -75,7 +75,7 @@ test('SKIP pair ignores players already out',()=>{
  E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
  assert.equal(g.turn,4);E.invariant(g);
 });
-test('UNDER pair applies 1–4 limit once',()=>{
+test('historical 54-card UNDER pair still applies 1–4 once',()=>{
  const {g,two}=fixture('under');
  E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
  assert.equal(g.limit.type,'under');assert.equal(E.isLegal(g,{kind:'number',rank:4}),true);
