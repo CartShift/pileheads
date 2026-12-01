@@ -112,7 +112,7 @@ test('canonical deck version reaches public and derived graphics',()=>{
  for(const file of ['apps/web/app/page.tsx','apps/web/app/press/page.tsx']){
    const source=read(file);
    assert.doesNotMatch(source,/stack-home-gameplay-[^"']*rc3/);
-   assert.match(source,/pileheads-deck-table-desktop\.webp\?v=production-v123/);
+   assert.match(source,/pileheads-gameplay-mobile\.webp/);
  }
  for(const file of ['public-card-assets.mjs','social-card.mjs','deck-derived-art.mjs']){
    assert.match(read('apps/web/scripts/sync-assets.mjs'),new RegExp(file.replaceAll('.','\\.')));

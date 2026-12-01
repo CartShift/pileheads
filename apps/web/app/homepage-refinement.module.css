@@ -201,3 +201,9 @@
 .moveArt{display:flex;justify-content:center;align-items:center;width:100%;height:148px}
 .moveArt>span{width:93px;transform:rotate(-7deg)}.moveArt>span+span{margin-left:-35px;transform:rotate(12deg)}
 @media(max-width:600px){.refined .heroEditorial h1{font-size:clamp(36px,17.4cqw,78px)}.moveGrid{grid-template-columns:1fr;gap:12px}.moveGrid article{display:grid;grid-template-columns:100px 1fr;text-align:left;gap:14px;padding:12px}.moveArt{height:113px}.moveArt>span{width:70px}.moveArt>span+span{margin-left:-40px}.moveGrid h3{font-size:23px}.moveGrid p{font-size:14px}}
+
+/* Product showcase: authentic, unobstructed browser gameplay. */
+.refined .gameShowcase .gameDevice{width:min(100%,340px);transform:none;border-width:4px;border-radius:14px;box-shadow:0 6px 18px #211e1833}
+.refined .gameShowcase{padding:0}
+.refined section[id="how-to-play"]>.onlineLayout{padding:clamp(24px,4vw,48px) 5%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:600px){.refined section[id="how-to-play"]>.onlineLayout{grid-template-columns:1fr}}
