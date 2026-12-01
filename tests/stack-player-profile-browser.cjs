@@ -359,6 +359,10 @@ async function main(){
     });
     await page.goto(base+'/quick-play');
     await page.getByText('Quick Play is not open yet.',{exact:false}).waitFor();
+    assert.equal(await page.locator('.quick-play-panel').getAttribute('data-queue-phase'),'closed');
+    assert.equal(await page.locator('.quick-play-matchup').isVisible(),true);
+    assert.equal(await page.getByRole('link',{name:'Practice against bots'}).isVisible(),true);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Quick Play must fit the viewport');
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).count(),0);
     let queueState={state:'idle'},queueActions=[],failJoinOnce=true,blocked=false;
     const ticket='4c0c6815-e56b-4e6f-a6e3-000000000001',offer='5c0c6815-e56b-4e6f-a6e3-000000000001';
@@ -383,6 +387,7 @@ async function main(){
      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,authorized:true,status:queueState,serverNow:Date.now(),moderationAvailable:true})});
     });
     await page.reload();await page.getByRole('button',{name:'Find opponent'}).waitFor();
+    assert.equal(await page.locator('.quick-play-panel').getAttribute('data-queue-phase'),'idle');
     assert.deepEqual(queueActions,[]);
     await page.getByRole('button',{name:'Find opponent'}).click();
     await page.getByRole('alert').filter({hasText:'Could not confirm your request.'}).waitFor();
