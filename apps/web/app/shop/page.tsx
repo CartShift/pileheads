@@ -13,11 +13,13 @@ export default function Shop(){
  return <PublicShell current="/shop">
   <section className="public-hero"><p>THE PHYSICAL GAME</p><h1>Bring the pile<br/>to your table.</h1><p>The illustrated card game, beyond the screen. Our original deck is currently in playtesting.</p></section>
   <article className={styles.product}>
-   <div className={styles.art} aria-label="Preview of the original card artwork">
-    <PublicCard index={-1} label="Official card back" eager/>
-    <PublicCard index={2} label="Number three card" eager/>
-    <PublicCard index={14} label="Burn action card" eager/>
-   </div>
+   <figure className={styles.productFigure} data-testid="physical-deck-visual">
+    <div className={styles.art}>
+      <div className={styles.packaging}><img className={styles.boxFront} src="/stack-media/stack-home-box-web.webp?v=production-rc3" width={440} height={607} alt="Current PILEHEADS packaging concept" fetchPriority="high"/><img className={styles.boxSpine} src="/stack-media/stack-home-box-side-v2.webp?v=production-rc3" width={242} height={1000} alt=""/></div>
+      <div className={styles.stack}><PublicCard index={-1} label="Official card back" eager/></div>
+      <div className={styles.productFan}><PublicCard index={2} label="Number three card" eager/><PublicCard index={6} label="Number seven card" eager/><PublicCard index={14} label="Burn action card" eager/></div>
+    </div><figcaption>Digital mockup of the current packaging concept and original card artwork. Not a photograph of a manufactured deck.</figcaption>
+   </figure>
    <div><p className={styles.status}>IN DEVELOPMENT · NOT YET FOR SALE</p><h2>{product.name}</h2><p>{product.description}</p><p>{product.cardCount} cards · Original illustrated edition</p><p>Pricing, shipping and the release date will be announced before orders open. No payment or reservation is required.</p><TestCheckout/><DeckWaitlist/><Link href="/deck" className="public-cta">Explore the cards</Link><Link href="/play" className="public-cta">Play online</Link></div>
   </article>
  </PublicShell>;
