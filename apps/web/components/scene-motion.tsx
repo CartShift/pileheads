@@ -307,11 +307,12 @@ export default function SceneMotion() {
       const paused = main.querySelector('[aria-label="Pause scene motion"]:checked');
       if (!paused) {
         const environment = main.querySelector("[data-scene-layer='environment']");
-        const characters = main.querySelector("[data-scene-layer='characters'], .game-room-heading-art, .lobby-art, [class*='heroArt'], [class*='heroComposition']");
+        const characters = main.querySelector("[data-scene-layer='characters'], .game-room-mode-art, .lobby-art, [class*='heroArt'], [class*='heroComposition']");
         if (environment) depth(environment, "camera-environment", 0, 1.055, 440);
         depth(characters, "route-art", direction === "return" ? -8 : 18, .965, 420, 12);
         reveal(characters, "route-art-ink", .35, 360, 12);
         main.querySelectorAll(".game-room-mode-art").forEach((art,index)=>{
+          if (art === characters) return;
           depth(art,"lobby-ticket-art",18,.87,400,30+index*42,12);
           reveal(art,"lobby-ticket-ink",.25,300,30+index*42);
         });
