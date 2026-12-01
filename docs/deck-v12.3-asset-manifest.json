@@ -1,0 +1,79 @@
+{
+  "version": "V12.3",
+  "archive_sha256": "770af73187997e61e6589186051563806d5e9861173c9c73e2b99f9b024f0d8c",
+  "master_sha256": {
+    "01": "687a2f0262d25049526c8c11562d893532a5e37cec1a78bb29e28cecb421b18f",
+    "02": "e5552c5f6d7fa6df0fb1748ff21565c6f42e42164dc0ed7154fa38432107bba1",
+    "03": "f226c4b99e422f39565f8088b78c14b04edff0eaece46e62dae6c38042de64ec",
+    "04": "9a806c06272d317fb7719c3069677e01d486c8639fa519d72a5fa8f2f8e9dd93",
+    "05": "dcb24d1e9b6b2717d3e2fd466dec4b35db9694d392b59290c50d777928538b24",
+    "06": "d4a589b2dbc6b1bbf0f1ab73f92406ddd73f65227cdcc4a8fcd5a5d4d24abf48",
+    "07": "d20b22ca122a018c5fee9d55035fa242b140e60507a41b1c8f59c52e74903ed6",
+    "08": "88a93fe7a7251b03b6724149ebcc2549b4cfd81a97c5d0836475936940f185f5",
+    "09": "c91f58c4b347f9cb29dc244dc05061b5c997bf1a2f5c10ebca17807835857189",
+    "10": "770fe55ab9fb5f76d7b2ed70d4355ea59f28f33c97c3a1382273e0fff425f0ed",
+    "RESET": "8092e37172a2eac24eabce761b6df09f8ae220f0a34f4962042664d6208bc0f0",
+    "GHOST": "896fab89ca199b92f8485e6ec89aed98ab0b25a7cc0c214179e1fa54a62d064f",
+    "UNDER": "a8a94fb5e34fe8c43c5b1908cd229c1842f2ee9869274982e47363d339819648",
+    "SKIP": "2f542a93d561bb1093e28ba92c535f73048fe53cd29c2c044ff8495567c16f7c",
+    "BURN": "6afede20698007b2f761cadd66b2cd2511c0635eff385b5ff463189ce8024bc3",
+    "DUMP": "d2ebd2b8ba31758cb8bac6deaf26accb41fe89d2aee054790ad248d56a82fc41",
+    "BACK": "0e917123a22706960f8479f4aaf06120ca85ff188c92dd0740be435d85f01044"
+  },
+  "order": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "RESET",
+    "GHOST",
+    "UNDER",
+    "SKIP",
+    "BURN",
+    "DUMP"
+  ],
+  "variants": {
+    "legacy": {
+      "file": "v123-legacy.webp",
+      "width": 1008,
+      "height": 1420,
+      "bytes": 438628,
+      "quality": 90,
+      "sha256": "e07ef1a2b66a63545131f61c6ac930fe2b85a5903efe9cc39fa7f98810741572",
+      "git_sha": "41bc18bf9344ff5c03370171e968f21a46d635bc"
+    },
+    "large": {
+      "file": "v123-large.webp",
+      "width": 1600,
+      "height": 2236,
+      "bytes": 891656,
+      "quality": 89,
+      "sha256": "a1bcb9c960adce09839042c1d1bf2ca7eb0000e525ff8d0a53aef8f52a507481",
+      "git_sha": "d49507ccea66739194183cbf4528a14881ed945e"
+    },
+    "desktop": {
+      "file": "v123-desktop.webp",
+      "width": 1200,
+      "height": 1676,
+      "bytes": 433238,
+      "quality": 83,
+      "sha256": "d10f9125de81ffe18617ad86e76707ad17850f3c3508a6e1a8352252f5cb8c25",
+      "git_sha": "8564e6127b04ee9191694c3ebf915c809006690b"
+    },
+    "mobile": {
+      "file": "v123-mobile.webp",
+      "width": 800,
+      "height": 1120,
+      "bytes": 249108,
+      "quality": 84,
+      "sha256": "0d38e45e64478b4e210b85c933fdab8ec6c7f342496d5b74bf821a5503409970",
+      "git_sha": "cfeeaff7d1392f1ec74240777859d1a2a37a90d3"
+    }
+  }
+}

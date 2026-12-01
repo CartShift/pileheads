@@ -10,7 +10,7 @@
 .ph-card .ph-raster-cell{
  display:block;position:absolute;inset:0;
  width:100%;height:100%;
- background-image:url("assets/stack-sheet.webp?v=corner-index-20261118");
+ background-image:url("assets/stack-sheet.webp?v=production-v123");
  background-size:400% 400%;background-repeat:no-repeat;
  background-position:var(--stack-x) var(--stack-y);
  background-color:#f8f0e4;
@@ -24,7 +24,7 @@
 .mini.ph-raster-mini{position:relative;overflow:hidden;isolation:isolate}
 .mini.ph-raster-mini .ph-raster-cell{
  display:block;position:absolute;inset:0;width:100%;height:100%;
- background-image:url("assets/stack-sheet.webp?v=corner-index-20261118");
+ background-image:url("assets/stack-sheet.webp?v=production-v123");
  background-size:400% 400%;background-repeat:no-repeat;
  background-position:var(--stack-x) var(--stack-y);
 }
@@ -40,18 +40,18 @@
  }
 }
 /* The same 4×4 slots are used for both raster themes.
-   If a characters asset is temporarily unavailable, the original image remains readable. */
+   If a characters asset is temporarily unavailable, the same current artwork remains readable. */
 html[data-stack-deck-theme="characters"] .ph-card .ph-raster-cell,
 html[data-stack-deck-theme="characters"] .mini.ph-raster-mini .ph-raster-cell {
- background-image:url("assets/stack-characters.webp?v=production-v11"),url("assets/stack-sheet.webp?v=corner-index-20261118");
+ background-image:url("assets/stack-characters.webp?v=production-v123"),url("assets/stack-sheet.webp?v=production-v123");
  background-size:400% 400%,400% 400%;
  background-position:var(--stack-x) var(--stack-y),var(--stack-x) var(--stack-y);
 }
 
-/* White Border V7: same slot order, independent of all legacy artwork. */
+/* V12.3: same canonical face artwork at higher resolution. */
 html[data-stack-deck-theme="refined"] .ph-card .ph-raster-cell,
 html[data-stack-deck-theme="refined"] .mini.ph-raster-mini .ph-raster-cell {
- background-image:url("assets/stack-characters-v2.webp?v=production-v11"),url("assets/stack-characters.webp?v=production-v11");
+ background-image:url("assets/stack-characters-v2.webp?v=production-v123"),url("assets/stack-characters.webp?v=production-v123");
  background-size:400% 400%,400% 400%;
  background-position:var(--stack-x) var(--stack-y),var(--stack-x) var(--stack-y);
 }

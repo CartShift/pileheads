@@ -13,8 +13,9 @@ export const PUBLIC_ASSETS = [
   ...["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"].map(name=>"/stack-media/pile-city/"+name),
   ...deck.map(name=>'/pilehead/assets/'+name),
   ...sounds.map(name=>'/pilehead/assets/sound-v2/'+name+'.mp3'),
-  ...['stack-characters.webp','stack-back.webp','stack-characters-v2.webp','stack-back-v2.webp'].map(name=>'/pilehead/assets/'+name+'?v=production-rc3'),
-  '/stack-media/stack-home-faces-web-mobile.webp?v=production-rc3',
+  ...['stack-characters.webp','stack-characters-v2.webp','stack-sheet.webp'].map(name=>'/pilehead/assets/'+name+'?v=production-v123'),
+  ...['stack-back.webp','stack-back-v2.webp'].map(name=>'/pilehead/assets/'+name+'?v=production-rc3'),
+  '/stack-media/stack-home-faces-web-mobile.webp?v=production-v123',
   '/pwa/icon-192.png','/pwa/icon-512.png','/pwa/maskable-512.png','/pwa/apple-touch-icon.png',
   '/pileheads-icon.png','/manifest.webmanifest'
 ];

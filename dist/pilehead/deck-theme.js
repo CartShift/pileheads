@@ -4,10 +4,10 @@
 (function(root){'use strict';
 const KEY='stack-deck-theme-v1';
 const OPTIONS=Object.freeze([
-  {id:'refined',label:'PILEHEADS Illustrated V7',detail:'Approved white-border artwork'},
-  {id:'geometry',label:'PILEHEADS Original',detail:'Geometric artwork'},
-  {id:'characters',label:'PILEHEADS Illustrated (compact)',detail:'Compact-resolution V7 artwork'},
-  {id:'studio',label:'PILEHEADS Studio',detail:'Minimal vector artwork'}
+  {id:'refined',label:'PILEHEADS Illustrated',detail:'Current white-border artwork'},
+  {id:'geometry',label:'PILEHEADS Original',detail:'Current illustrated artwork (compatibility mode)'},
+  {id:'characters',label:'PILEHEADS Illustrated (compact)',detail:'Current compact-resolution artwork'},
+  {id:'studio',label:'PILEHEADS Studio',detail:'Current illustrated artwork (compatibility mode)'}
 ]);
 const allowed=new Set(OPTIONS.map(t=>t.id));
 function normalized(value){return allowed.has(value)?value:'refined';}
