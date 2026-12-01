@@ -67,6 +67,7 @@ const Drills = require("../lib/practice-drills.cjs") as {
   DRILLS: {id:DrillId;label:string;description:string}[];
   buildDrill: (engine:typeof Engine,id:DrillId)=>Game;
 };
+const Daily=require("../lib/daily-challenge.cjs") as {KEY:string;challengeFor:(now:number)=>{date:string;id:DrillId};completed:(raw:string|null,date:string)=>boolean;share:(date:string)=>{title:string;text:string;url:string}};
 type Mode = "home" | "local" | "online";
 const SAVE_KEY = "stack-next-local-save-v1";
 const THEME_KEY = "stack-next-deck-theme-v1";
@@ -189,12 +190,23 @@ export default function GameTable() {
   const [pendingRule, setPendingRule] = useState<EndgameRule | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [practiceMode, setPracticeMode] = useState(false);
-  const [drill, setDrill] = useState<{id:DrillId;startMove:number}|null>(null);
+  const [drill, setDrill] = useState<{id:DrillId;startMove:number;dailyDate?:string}|null>(null);
+  const [daily,setDaily]=useState<{date:string;id:DrillId}|null>(null);
+  const [dailyDone,setDailyDone]=useState(false);
+  useEffect(()=>{
+    const refresh=()=>{const next=Daily.challengeFor(Date.now());setDaily(previous=>previous?.date===next.date?previous:next);setDailyDone(Daily.completed(readPreference(Daily.KEY),next.date));};
+    refresh();const timer=window.setInterval(refresh,30000);window.addEventListener("focus",refresh);
+    return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};
+  },[]);
   const [drillChoice, setDrillChoice] = useState<DrillId>("snap");
   const [mastered,setMastered]=useState<DrillId[]>([]);
   const [localTrophyReveals,setLocalTrophyReveals]=useState<string[]>([]);
   useEffect(()=>setMastered(Academy.decode(readPreference(Academy.KEY))),[]);
   const drillPassed=!!drill&&!!local&&Academy.achieved(drill.id,drill.startMove,local.events);
+  useEffect(()=>{
+    if(mode!=="local"||!drillPassed||!drill?.dailyDate||drill.dailyDate!==Daily.challengeFor(Date.now()).date)return;
+    writePreference(Daily.KEY,drill.dailyDate);setDailyDone(true);
+  },[mode,drill,drillPassed]);
   useEffect(()=>{
     if(mode!=="local"||!drill||!drillPassed)return;
     const saved=Academy.decode(readPreference(Academy.KEY));
@@ -858,12 +870,12 @@ export default function GameTable() {
     setSwapHand(null);
   }
 
-  function startDrill(id:DrillId) {
+  function startDrill(id:DrillId,dailyDate?:string) {
     setLocalTrophyReveals([]);
     const game=Drills.buildDrill(Engine,id);
     roomEpoch.current++;
     freshDealKey.current=null;
-    setDrill({id,startMove:game.moves}); setPracticeMode(true); setCoachDismissed(false);
+    setDrill({id,startMove:game.moves,...(dailyDate?{dailyDate}:{})}); setPracticeMode(true); setCoachDismissed(false);
     localRef.current=game; undoRef.current=null; setUndoAvailable(false);
     setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null); setNeedsTarget(false); setNotice("");
   }
@@ -884,7 +896,7 @@ export default function GameTable() {
   }
 
   function newRound() {
-    if (drill) { startDrill(drill.id); return; }
+    if (drill) { startDrill(drill.id,drill.dailyDate); return; }
     if(room?.game.roundLimit&&room.game.round>=room.game.roundLimit)return;
     roundFunnel.requestRematch();
     if (mode === "local") startLocalGame(practiceMode, local?.finishedOrder[0] ?? null,
@@ -1098,6 +1110,14 @@ export default function GameTable() {
             </select></label>
             <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
+            {daily&&<section className="drill-picker" aria-label="Daily challenge">
+              <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
+              <h3>{dailyDone?"Challenge complete!":Drills.DRILLS.find(d=>d.id===daily.id)?.label}</h3>
+              <p>{dailyDone?"Come back tomorrow for the next tactical lesson.":Drills.DRILLS.find(d=>d.id===daily.id)?.description}</p>
+              <button type="button" className="learn-button" onClick={()=>{const today=Daily.challengeFor(Date.now());setDaily(today);setDailyDone(Daily.completed(readPreference(Daily.KEY),today.date));startDrill(today.id,today.date);}}>{dailyDone?"Replay daily challenge":"Play daily challenge"}</button>
+              {dailyDone&&<ResultShare payload={Daily.share(daily.date)} label="Share daily challenge"/>}
+              <small>Rotating practice challenge. Same lesson worldwide each UTC day. Your saved game stays untouched.</small>
+            </section>}
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
           </div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
@@ -1216,7 +1236,7 @@ export default function GameTable() {
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
       </section>
-      {drill&&drillPassed&&<aside className="coach-tip" aria-label="Drill mastery"><div><strong>MASTERY STAMP</strong><span role="status">{Drills.DRILLS.find(d=>d.id===drill.id)?.label.split(" · ")[0]} mastered. Practice only; no account XP.</span></div><button type="button" onClick={()=>returnToLobby("practice-drills")}>Academy</button></aside>}
+      {drill&&drillPassed&&<aside className="coach-tip" aria-label="Drill mastery"><div><strong>{drill.dailyDate?"DAILY CHALLENGE COMPLETE":"MASTERY STAMP"}</strong><span role="status">{Drills.DRILLS.find(d=>d.id===drill.id)?.label.split(" · ")[0]} mastered. Practice only; no account XP.</span></div><button type="button" onClick={()=>returnToLobby("practice-drills")}>Academy</button></aside>}
       {mode === "local" && practiceMode && !coachDismissed && coach && !drillPassed &&
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
           <div><strong>LEARN BY PLAYING</strong><span aria-live="polite">{coach.text}</span></div>
