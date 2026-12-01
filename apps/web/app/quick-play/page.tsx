@@ -1,16 +1,8 @@
-import {routeMetadata} from "../../lib/seo";
-import SiteHeader from "../../components/site-header";
-import QuickPlayPreview from "../../components/quick-play-preview";
-export const metadata = routeMetadata("/quick-play");
-export default function QuickPlayPage(){
- return <main className="game-shell stack-lobby ge5-lobby quick-play-arena" data-ge5-scene="matchmaking">
-  <SiteHeader current="/quick-play" skipTo="quick-play-options"/>
-  <section className="entry launch-entry quick-play-layout">
-   <div className="quick-play-heading">
-    <div><div className="eyebrow">QUICK PLAY</div><h1>New rivals.<br/><em>Same chaos.</em></h1></div>
-    <img className="quick-play-mascot" src="/stack-media/pile-city/mascot-hero.webp" alt="" width={327} height={365} decoding="async"/>
-   </div>
-   <div className="entry-options" id="quick-play-options" tabIndex={-1}><QuickPlayPreview/></div>
-  </section>
- </main>
+"use client";
+import {useEffect} from "react";
+// Compatibility for bookmarks and already printed/shared links.
+// Static export cannot use a server-side Next redirect.
+export default function LegacyQuickPlayPage(){
+ useEffect(()=>{window.location.replace("/play#online-table")},[]);
+ return <main className="game-shell stack-lobby"><p>Quick Play has moved to the game lobby.</p><a href="/play#online-table">Open Quick Play</a></main>;
 }

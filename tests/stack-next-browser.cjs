@@ -2103,11 +2103,11 @@ async function unifiedNavigationScenario(browser) {
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
     try {
       const page=await context.newPage();
-      for (const route of ["/","/how-to-play","/deck","/play","/profile","/quick-play","/shop"]) {
+      for (const route of ["/","/how-to-play","/deck","/play","/profile","/shop"]) {
         await page.goto(WEB+route);
         const nav=page.getByRole("navigation",{name:"Main navigation"});
         assert.equal(await nav.count(),1,route+" has one main navigation");
-        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","Quick Play","How to play","The deck","Shop","Profile"]);
+        assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","How to play","The deck","Shop","Profile"]);
         assert.equal(await nav.locator('[aria-current="page"]').count(),1);
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
         assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
@@ -2130,8 +2130,9 @@ async function unifiedNavigationScenario(browser) {
       if(width===390||width===1440){
         await page.screenshot({path:path.resolve(ROOT,"artifacts/next/ge5-lobby-online-"+width+".png"),fullPage:true,animations:"disabled"});
       }
-      await preview.getByRole("link",{name:/Check Quick Play availability/}).click();
-      await page.waitForURL("**/quick-play");
+      assert.ok(page.url().endsWith("/play#online-table"),"Quick Play stays in the lobby");
+      await page.goto(WEB+"/quick-play");
+      await page.waitForURL("**/play#online-table");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Find opponent",exact:true}).count(),0,"disabled queue cannot be entered");
       await page.goto(WEB+"/deck-updates");

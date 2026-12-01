@@ -358,10 +358,12 @@ async function main(){
      const now=Date.now.bind(Date);Date.now=()=>now()+3600000;
     });
     await page.goto(base+'/quick-play');
+    await page.waitForURL('**/play#online-table');
     await page.getByText('Quick Play is not open yet.',{exact:false}).waitFor();
     assert.equal(await page.locator('.quick-play-panel').getAttribute('data-queue-phase'),'closed');
     assert.equal(await page.locator('.quick-play-matchup').isVisible(),true);
-    assert.equal(await page.getByRole('link',{name:'Practice against bots'}).isVisible(),true);
+    assert.equal(await page.locator('.lobby-mode-switch [data-mode="solo"]').isVisible(),true);
+    assert.equal(await page.locator('.lobby-mode-switch [data-mode="friends"]').isVisible(),true);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Quick Play must fit the viewport');
     assert.equal(await page.getByRole('button',{name:'Find opponent'}).count(),0);
     let queueState={state:'idle'},queueActions=[],failJoinOnce=true,blocked=false;
