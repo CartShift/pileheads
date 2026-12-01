@@ -17,15 +17,17 @@ function localBotOpportunity(Engine,game) {
 }
 
 // Keep normal play brisk, but give a human a real reaction window when
-// the canonical engine permits an out-of-turn SNAP.
+// the canonical engine permits an out-of-turn SNAP or SLAM.
 function localBotSchedule(Engine,game) {
   const opportunity = localBotOpportunity(Engine,game);
   if (!opportunity) return null;
   const humanCanSnap = Engine.followUpOptions(game,0).length > 0;
+  const humanCanSlam = Engine.slamOptions(game,0).length > 0;
+  const reaction = humanCanSnap || humanCanSlam;
   const lastOrdinary = [...game.events].reverse().find(e => e.type !== "followup");
   const key = [game.seed, opportunity.seat, opportunity.kind, opportunity.ids,
-    lastOrdinary?.move ?? 0, humanCanSnap ? "snap:" + game.moves : "normal"].join(":");
-  return {key,delayMs:humanCanSnap ? 2200 : 680};
+    lastOrdinary?.move ?? 0, reaction ? `reaction:${humanCanSnap}:${humanCanSlam}:${game.moves}` : "normal"].join(":");
+  return {key,delayMs:reaction ? 2200 : 680};
 }
 
 function asLocalRoom(Engine,game) {

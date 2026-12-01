@@ -57,10 +57,23 @@ test('DUMP pair burns both action cards, gives existing pile only, and repeats t
  assert.ok(two.every(c=>!g.people[2].hand.some(x=>x.id===c.id)));
  assert.equal(g.pile.length,0);assert.equal(g.turn,0);assert.equal(g.people[2].pickups,1);E.invariant(g);
 });
-test('SKIP pair skips one player only',()=>{
+test('SKIP pair skips two active players',()=>{
+ for(const players of [3,4,5]){
+  const {g,two}=fixture('skip',players);
+  E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+  assert.equal(g.turn,3%players);E.invariant(g);
+ }
+});
+test('single SKIP skips one active player',()=>{
  const {g,two}=fixture('skip',4);
- E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+ E.move(g,0,{type:'play',source:'hand',ids:[two[0].id]});
  assert.equal(g.turn,2);E.invariant(g);
+});
+test('SKIP pair ignores players already out',()=>{
+ const {g,two}=fixture('skip',5),p=g.people[1];
+ g.ashes.push(...p.hand.splice(0),...p.up.splice(0),...p.down.splice(0));p.out=true;g.finishedOrder.push(1);
+ E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+ assert.equal(g.turn,4);E.invariant(g);
 });
 test('UNDER pair applies 1–4 limit once',()=>{
  const {g,two}=fixture('under');

@@ -1,8 +1,8 @@
 "use client";
 import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
-export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
-  g: RoomGame; theme: DeckTheme; canPlay: boolean; canTake:boolean; active:boolean; selectedCount:number; busy: boolean;
+export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, mustTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
+  g: RoomGame; theme: DeckTheme; canPlay: boolean; canTake:boolean; mustTake:boolean; active:boolean; selectedCount:number; busy: boolean;
   playSelected: () => void; takePile:()=>void; freshBlindMove: number | null; rule: string; onInspect: () => void;
 }) {
   // Selecting a legal group changes the pile to a tap-to-play target.
@@ -39,13 +39,16 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, acti
               {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
               {offerPlay?<button type="button" className="pile-direct-action pile-play-action" data-hotkey="play"
                 disabled={busy} onClick={()=>playSelected()}><span>Play cards ({selectedCount})</span></button>:
-                offerTake?<button type="button" className="pile-direct-action pile-take-action" data-hotkey="take"
+                offerTake&&mustTake?<button type="button" className="pile-direct-action pile-take-action pile-take-required" data-hotkey="take"
                   disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>
             <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? "1–4" : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
               <span className="pile-counter">{g.pile.length} cards</span>
-             <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
+             <div className="pile-side-actions">
+              {offerTake&&!mustTake&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}
+              <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
                onClick={() => onInspect()}>Inspect pile</button>
+             </div>
           </div>
           <div className="pile-zone" data-pile-kind="ashes" data-ashes={g.ashesCount>0?"present":"empty"}>
             <span className="pile-title">Burned</span>
