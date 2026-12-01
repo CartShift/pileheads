@@ -3,7 +3,7 @@
    The root is a camera plate, while brand and decorative art move separately. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-scene-cut]:not([data-pileheads-motion="reduced"]) :is(
-    .pileheads-masthead .stack-site-brand img, [data-scene-logo]
+    .pileheads-masthead .stack-site-brand img, .game-room-hud .stack-site-brand img, [data-scene-logo]
   ) { view-transition-name: pileheads-brand; }
   html[data-scene-cut] main[data-testid="official-home"] .pileheads-masthead .stack-site-brand img {
     view-transition-name: none;
@@ -288,27 +288,107 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
   100% { opacity:0; transform:scaleX(1.25) scaleY(1.08); }
 }
 
-/* Chapter cuts travel like turning a comic panel, not fading a whole app.
-   Only public, opt-in native snapshots participate; the live board never does.
-   No geometry changes, no route wait beyond the existing controller budget. */
-@supports (clip-path:polygon(0 0,100% 0,100% 100%,0 100%)) {
-  @media (prefers-reduced-motion:no-preference) {
-    html[data-scene-cut="camera"]:not([data-pileheads-motion="reduced"])::view-transition-new(root){
-      animation-name:ge5-camera-panel-in;
-    }
-    html[data-scene-cut="return"]:not([data-pileheads-motion="reduced"])::view-transition-new(root){
-      animation-name:ge5-camera-panel-back;
-    }
-    html[data-scene-cut="return"]:not([data-pileheads-motion="reduced"])::view-transition-old(root){
-      animation-name:pileheads-camera-push;
-    }
+
+/* One continuous Pile City camera: the brand and guide survive the shot,
+   rather than fading every pixel at once. No whole-board snapshot for play. */
+.pileheads-scene-passage {
+  position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 56%,transparent 42%,#0d2f3133 67%,#0a2226e0 100%);
+  opacity:0;
+}
+.pileheads-scene-passage::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 4%,#eac68c59,transparent 58%);
+}
+.pileheads-scene-passage[data-passage="lobby"] {
+  background:radial-gradient(ellipse at 50% 48%,transparent 40%,#14444766 73%,#102d30d0 100%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) {
+    --scene-duration:560ms;--scene-art-duration:470ms;
+    --scene-ease:cubic-bezier(.18,.76,.22,1);
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])[data-pileheads-motion="full"] {
+    --scene-duration:620ms;--scene-art-duration:520ms;
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition {
+    background:#103638;
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"]) [data-scene-layer="characters"] {
+    view-transition-name:none;
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) :is([data-scene-character="hero"],.game-room-heading-art) {
+    view-transition-name:pileheads-guide;
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) .game-room-lobby .lobby-mode-switch {
+    view-transition-name:pileheads-tickets;
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-group(pileheads-guide) {
+    z-index:2;animation-duration:var(--scene-duration);animation-timing-function:var(--scene-ease);
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-group(pileheads-tickets) {
+    z-index:1;animation-duration:var(--scene-duration);animation-timing-function:var(--scene-ease);
+  }
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-old(pileheads-guide),
+  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-new(pileheads-guide) {
+    animation-duration:var(--scene-art-duration);mix-blend-mode:normal;
+    object-fit:contain;
+  }
+  html[data-scene-cut="camera"]::view-transition-old(root) {
+    animation-name:pileheads-city-push;transform-origin:50% 54%;
+  }
+  html[data-scene-cut="camera"]::view-transition-new(root) {
+    animation-name:pileheads-room-reveal;transform-origin:50% 54%;
+  }
+  html[data-scene-cut="camera"]::view-transition-new(pileheads-tickets) {
+    animation:pileheads-tickets-deal var(--scene-duration) var(--scene-ease) both;
+    mix-blend-mode:normal;
+  }
+  html[data-scene-cut="return"]::view-transition-old(pileheads-tickets) {
+    animation:pileheads-tickets-away 240ms ease-in both;mix-blend-mode:normal;
+  }
+  html[data-scene-cut="return"]::view-transition-old(root) {
+    animation-name:pileheads-room-away;
+  }
+  html[data-scene-cut="return"]::view-transition-new(root) {
+    animation-name:pileheads-city-return;
+  }
+  @media(max-width:600px) {
+    html:is([data-scene-cut="camera"],[data-scene-cut="return"]) {--scene-duration:440ms;--scene-art-duration:370ms}
+    html:is([data-scene-cut="camera"],[data-scene-cut="return"])[data-pileheads-motion="full"] {--scene-duration:510ms;--scene-art-duration:430ms}
   }
 }
-@keyframes ge5-camera-panel-in{
-  from{clip-path:polygon(0 103%,100% 89%,100% 106%,0 106%);transform:scale(1.025);opacity:1}
-  to{clip-path:polygon(0 -8%,100% -8%,100% 106%,0 106%);transform:none;opacity:1}
+@keyframes pileheads-city-push {
+  0% {transform:scale(1);opacity:1}
+  64% {transform:scale(1.13) translateY(-1.6%);opacity:.72}
+  100% {transform:scale(1.17) translateY(-2%);opacity:0}
 }
-@keyframes ge5-camera-panel-back{
-  from{clip-path:polygon(0 -6%,100% -6%,100% -3%,0 9%);transform:scale(1.025);opacity:1}
-  to{clip-path:polygon(0 -6%,100% -6%,100% 108%,0 108%);transform:none;opacity:1}
+@keyframes pileheads-room-reveal {
+  0% {transform:scale(.94) translateY(3.2%);opacity:0}
+  23% {opacity:.35}
+  70% {opacity:1}
+  100% {transform:none;opacity:1}
 }
+@keyframes pileheads-tickets-deal {
+  0%,16% {transform:translateY(24px) scale(.96);opacity:0}
+  74% {opacity:1;transform:translateY(-2px) scale(1)}
+  100% {transform:none;opacity:1}
+}
+@keyframes pileheads-tickets-away {
+  from {transform:none;opacity:1}
+  to {transform:translateY(14px) scale(.96);opacity:0}
+}
+@keyframes pileheads-room-away {
+  0% {transform:scale(1);opacity:1}
+  70% {transform:scale(.96) translateY(2%);opacity:.55}
+  100% {transform:scale(.94) translateY(3%);opacity:0}
+}
+@keyframes pileheads-city-return {
+  0% {transform:scale(1.10) translateY(-1%);opacity:0}
+  65% {opacity:1}
+  100% {transform:none;opacity:1}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  .pileheads-scene-passage {display:none!important}
+}
+html[data-pileheads-motion="reduced"] .pileheads-scene-passage {display:none!important}
