@@ -71,8 +71,8 @@ footer{margin-top:14px;font-size:12px;color:#53655a}
  </div>
 </div>
 <header>
- <div class="lang-en"><h1>Official playtest · current rules</h1><p>54-card physical game for 2–5 players. First to lose all cards escapes. <strong>The last player holding cards is the PILEHEAD.</strong> This is a human playtest, not a published retail game.</p></div>
- <div class="lang-he"><h1>ערכת בדיקה רשמית · החוקים הנוכחיים</h1><p>משחק קלפים פיזי ל־2–5 שחקנים, עם 54 קלפים. מי שנפטר מכל הקלפים יוצא מהמשחק. <strong>האחרון שנשאר עם קלפים הוא ה־PILEHEAD ומפסיד.</strong> זו גרסת בדיקה, לא מוצר מסחרי מוגמר.</p></div>
+ <div class="lang-en"><h1>Official playtest · current rules</h1><p>58-card physical game for 2–5 players. First to lose all cards escapes. <strong>The last player holding cards is the PILEHEAD.</strong> This is a human playtest, not a published retail game.</p></div>
+ <div class="lang-he"><h1>ערכת בדיקה רשמית · החוקים הנוכחיים</h1><p>משחק קלפים פיזי ל־2–5 שחקנים, עם 58 קלפים. מי שנפטר מכל הקלפים יוצא מהמשחק. <strong>האחרון שנשאר עם קלפים הוא ה־PILEHEAD ומפסיד.</strong> זו גרסת בדיקה, לא מוצר מסחרי מוגמר.</p></div>
 </header>
 <section class="sheet stack-quickstart" aria-label="Rules">
  <div class="lang-en">
@@ -98,7 +98,7 @@ footer{margin-top:14px;font-size:12px;color:#53655a}
  <div class="action-grid stack-illustrated-actions">
   <div class="action-card" data-action="reset"><b>RESET</b><p class="lang-en">Remove the numeric restriction. Any next number is legal; pile stays.</p><p class="lang-he">מבטל את הגבלת המספר. המספר הבא יכול להיות כל מספר. הערימה נשארת.</p></div>
   <div class="action-card" data-action="ghost"><b>GHOST</b><p class="lang-en">Transparent. Keep the existing numeric or UNDER restriction.</p><p class="lang-he">קלף שקוף: הגבלת המספר או UNDER ממשיכה לחול.</p></div>
-  <div class="action-card" data-action="under"><b>UNDER</b><p class="lang-en">The next played number must be 1–4. GHOST and SKIP preserve it; RESET and BURN clear it.</p><p class="lang-he">המספר הבא חייב להיות בין 1 ל־4. קלפים מיוחדים לא מבטלים זאת, למעט RESET או BURN.</p></div>
+  <div class="action-card" data-action="under"><b>5 DOWN</b><p class="lang-en">Play a numerically legal 5. The next played number must be 1–5. GHOST and SKIP preserve it; RESET and BURN clear it.</p><p class="lang-he">את 5 מניחים רק כשהוא חוקי מספרית; המספר הבא חייב להיות בין 1 ל־5. קלפים מיוחדים לא מבטלים זאת, למעט RESET או BURN.</p></div>
   <div class="action-card" data-action="skip"><b>SKIP</b><p class="lang-en">Skip one active player per SKIP card played. Two together skip two players. Omit SKIP in two-player games.</p><p class="lang-he">כל קלף SKIP מדלג על שחקן פעיל אחד. שני קלפים יחד מדלגים על שני שחקנים. במשחק זוגי לא משתמשים ב־SKIP.</p></div>
   <div class="action-card" data-action="burn"><b>BURN</b><p class="lang-en">Burn the entire pile, including BURN. Play again immediately.</p><p class="lang-he">שורפים את כל הערימה, כולל BURN, ומשחקים שוב מיד.</p></div>
   <div class="action-card" data-action="dump"><b>DUMP</b><p class="lang-en">Burn DUMP itself; <strong>choose any active opponent</strong> to take the existing pile only. You play again. If revealed face-down, choose after revealing.</p><p class="lang-he">שורפים את קלף ה־DUMP עצמו; <strong>בוחרים כל יריב שעדיין במשחק</strong> שירים רק את הערימה הקיימת. אתם משחקים שוב. אם הקלף התגלה כסמוי, בוחרים לאחר החשיפה.</p></div>
@@ -121,7 +121,7 @@ footer{margin-top:14px;font-size:12px;color:#53655a}
   <label>Players / שחקנים<select name="players"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
   <label>Experience / ניסיון<select name="experience"><option value="none">Never played Shithead</option><option value="some">Some experience</option><option value="regular">Shithead regulars</option></select></label>
   <label>Medium / סוג המשחק<select name="medium"><option value="physical">Physical cards</option><option value="digital-local">Digital local</option><option value="digital-online">Digital online</option></select></label>
-  <label>Rule variant / גרסת חוקים<select name="variant"><option value="canonical-v17">Final Duel v1.7 / דו־קרב אחרון</option><option value="classic54">Classic 54 v1.6 / חוקים קודמים</option><option value="final-duel-triple">Experiment: final duel triple / ניסוי</option><option value="historical-52">Historical 52-card deck / חפיסה ישנה</option></select></label>
+  <label>Rule variant / גרסת חוקים<select name="variant"><option value="official-58-down-five">Official 58 · 5 DOWN / גרסה רשמית</option></select></label>
   <label>Learn time (min) / זמן לימוד<input type="number" name="learnMinutes" min="0" max="180" step="1" placeholder="minutes"></label>
   <label>Round duration (min) / משך סיבוב<input type="number" name="roundMinutes" min="1" max="240" step="1" required></label>
   <label>Rule clarifications / שאלות על החוקים<input type="number" name="ruleClarifications" min="0" max="99" step="1" value="0"></label>
