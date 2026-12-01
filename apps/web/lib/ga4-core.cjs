@@ -1,7 +1,7 @@
 "use strict";
 const {attributionFromSearch}=require("./growth-attribution.cjs");
 const {byPath}=require("./qr-links.cjs");
-const PAGES=Object.freeze({"/":"Home","/deck":"Deck","/how-to-play":"How to play","/try":"Packaging QR","/join":"Community card","/qr/retail":"Retail QR","/qr/creator":"Creator QR"});
+const PAGES=Object.freeze({"/":"Home","/deck":"Deck","/how-to-play":"How to play","/strategy":"Strategy","/guides/shithead-vs-pileheads":"Shithead comparison","/guides/shithead-card-game-rules":"Shithead rules","/try":"Packaging QR","/join":"Community card","/qr/retail":"Retail QR","/qr/creator":"Creator QR"});
 function pageFor(pathname,search=""){
   const path=pathname.replace(/\/+$/,"")||"/";
   if(!Object.prototype.hasOwnProperty.call(PAGES,path))return null;

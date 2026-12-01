@@ -6,6 +6,7 @@ export const metadata=routeMetadata("/guides/shithead-vs-pileheads");
 export default function Comparison() {
   return <PublicShell current="/guides/shithead-vs-pileheads">
     <section className="public-hero"><p>FAMILIAR ROOTS. NEW MOVES.</p><h1>Shithead vs.<br/>PILEHEADS.</h1><p>Know the traditional card game sometimes called Palace or Karma? PILEHEADS is a distinct, illustrated shedding game inspired by that family, not a standard-deck simulator.</p><PlayButton/></section>
+    <p>Looking for the traditional rules rather than our new game? Read the <Link href="/guides/shithead-card-game-rules">classic Shithead card game rules</Link> first.</p>
     <h2>What the games have in common</h2>
     <p>In widely played Shithead variants, players work through cards in hand, exposed table cards and hidden table cards. Players try to empty their cards; the last player remaining loses. Many versions use an equal-or-higher rule and require a blocked player to pick up the pile. See <a href="https://www.pagat.com/beating/shithead.html">Pagat’s guide to traditional Shithead</a> for rule variations.</p>
     <h2>What changes in PILEHEADS?</h2>
