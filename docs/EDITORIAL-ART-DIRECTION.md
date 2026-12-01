@@ -21,7 +21,7 @@ Before adding decorative art, check the ownership table and the actual rendered 
 
 ## Purpose-built graphics
 
-- Shop: digital product mockup built from the existing package concept and official card faces, labelled as a mockup.
+- Shop: digital product mockup using the V12 packaging concept (front and teal PLAY WITH CHARACTER side; unchanged from V11) and canonical V12.3 deck faces and back via PublicCard. The displayed fan matches the retail introduction: 2, BURN, GHOST. No generated replacement artwork. Label as a digital mockup, not a manufactured deck photo.\n- Source review: `00_CURRENT_RELEASE.md` (2026-12-01), `PILEHEADS_Retail_Introduction_DE_EN_V12_3.pdf`, and `PILEHEADS_V11_A4_home_prototype.pdf` were inspected. The repository front and teal side match the artwork shown in the release and proof visually; their legacy filenames are retained for compatibility. Manufacturing approval is still pending.
 - Rules: Three Layers and SNAP/SLAM examples, implemented as responsive accessible HTML with real card assets rather than generated card art.
 - Strategy: DUMP and Counter-DUMP flow, including the keep/return choice and next-turn rule.
 - Friends: existing social illustration relocated from home to the friends page to preserve single ownership; new dedicated private-table concept needs official card-back and character checks before publication.
