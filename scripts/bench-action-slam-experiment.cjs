@@ -7,7 +7,7 @@ const bench=fs.readFileSync(path.join(root,'scripts/bench-simulator.cjs'),'utf8'
 const deps={'./bots':require('../packages/game-engine/src/bots'),'./snapshot':require('../packages/game-engine/src/snapshot')};
 function replace(s,a,b){assert.equal(s.split(a).length,2,'Source changed: '+a);return s.replace(a,b)}
 function load(src,req){const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,req);return m.exports}
-function experiment(actions=[],slam=true){
+function experiment(actions=[],slam=true,rank=0,skipStack=false){
  let p=replace(rules,'DECK_SIZE=54,ACTIONS={reset:2,ghost:2,under:2,skip:2,burn:4,dump:2}',`DECK_SIZE=${54+2*actions.length},ACTIONS={reset:${actions.includes('reset')?4:2},ghost:${actions.includes('ghost')?4:2},under:${actions.includes('under')?4:2},skip:${actions.includes('skip')?4:2},burn:4,dump:2}`);
  p=replace(p,"(action==='burn'?2:n)",'2');
  p=replace(p,' return a;\n}\n// The two-player',` if(version===VERSION)for(const action of ${JSON.stringify(actions)})for(let k=2;k<ACTIONS[action];k++)a.push({id:id++,kind:'action',action});\n return a;\n}\n// The two-player`);
@@ -26,8 +26,10 @@ function topRun(g){const top=g.pile.at(-1);let count=0;for(let i=g.pile.length-1
  ["if(card.action==='skip')forcedTarget=next(g,seat);","if(card.action==='skip'&&!burned)forcedTarget=next(g,seat);"]
  ])p=replace(p,a,b);
  }
+ if(rank){if(rank>0){p=replace(p,'return c.rank<=4;',`return c.rank<=${rank};`);p=replace(p,"g.limit={type:'min',value:card.rank};",`g.limit=card.rank===${rank}?{type:'under'}:{type:'min',value:card.rank};`);}p=replace(p,' return a;\n}\n// The two-player',' return a.filter(c=>c.action!==\'under\');\n}\n// The two-player');p=p.replace(`DECK_SIZE=${54+2*actions.length}`,`DECK_SIZE=${52+2*actions.length}`);p=replace(p,'under:2,skip:', 'under:0,skip:')}
+ if(skipStack)p=replace(p,"card.action==='skip'?next(g,next(g,seat)):next(g,seat)","card.action==='skip'?Array.from({length:cards.length+1}).reduce(a=>next(g,a),seat):next(g,seat)");
  const engine=load(p,n=>{assert.ok(deps[n]);return deps[n]});
- const E=engine({now:()=>0});assert.equal(E.deck().length,54+2*actions.length);
+ const E=engine({now:()=>0});assert.equal(E.deck().length,54+2*actions.length-(rank?2:0));
  return engine;
 }
 function targeted(){
