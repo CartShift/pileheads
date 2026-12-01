@@ -13,10 +13,10 @@ Shithead-family shedding game reimagined for a purpose-built deck, with no suits
 - RESET ×2: cancel the numeric/UNDER restriction. Keep the pile; next number may be any.
 - GHOST ×2: transparent. Keep the active restriction; no new numeric rank.
 - UNDER ×2: the next number must be 1–4, regardless of previous numeric rank. The condition persists through GHOST and SKIP and is replaced by another UNDER; it ends on the next played number, RESET, BURN, or pickup.
-- SKIP ×2: the next active player loses a turn. Requirement stays as it was. With two players, the actor plays again.
+- SKIP ×2: each played SKIP skips one active player's turn. Two SKIP cards played together skip two active players, counting around the table. The requirement stays as it was. SKIP is omitted in new two-player games.
 - BURN ×4: move the pile (including BURN) to ashes, clear restrictions, actor plays again.
 - DUMP ×2: **burn DUMP itself** (including both copies if grouped). Choose **any other active player** to collect **only the cards already in the pile**, even if they could have played. The actor immediately plays again. DUMP never moves into the target's hand.
-All actions are always playable irrespective of the current numeric threshold. The two new BURN cards have unique IDs 52 and 53, preserving all original 52 card IDs for existing active rooms. **Two or more identical action cards may be played together as one move**, just like matching numbers. Only identical action types may be grouped; different types cannot be combined. The action's effect resolves **exactly once per group** (two SKIP cards skip only one player; two BURN cards burn once and give one extra turn; two DUMP cards are burned together, and the chosen active opponent takes only the preexisting pile; the actor receives one extra turn). Actions never count toward four of a kind.
+All actions are always playable irrespective of the current numeric threshold. The two new BURN cards have unique IDs 52 and 53, preserving all original 52 card IDs for existing active rooms. **Two or more identical action cards may be played together as one move**, just like matching numbers. Only identical action types may be grouped; different types cannot be combined. Except for SKIP, the action's effect resolves **exactly once per group** (two SKIP cards skip two active players; two BURN cards burn once and give one extra turn; two DUMP cards are burned together, and the chosen active opponent takes only the preexisting pile; the actor receives one extra turn). Actions never count toward four of a kind.
 
 No suits, face cards, traditional jokers, scoring markers, chips, or extra board. One pile only. DUMP is a distinct action card (sometimes colloquially called a 'joker'), not a numbered rank or a wild joker.
 
@@ -67,7 +67,7 @@ For online play, simultaneous response ordering requires server-authoritative ti
 
 - An action is a physical card added to the pile, even when its effect does not change the restriction.
 - A GHOST on an empty pile leaves no number restriction.
-- A SKIP on an empty pile skips the next player but does not establish any rank requirement.
+- Each SKIP on an empty pile skips one active player's turn but does not establish any rank requirement.
 - UNDER applies to the *next played number*, not necessarily the next physical card.
 - RESET after UNDER removes the UNDER effect.
 - Taking the pile clears all restrictions.
