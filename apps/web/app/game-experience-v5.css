@@ -298,3 +298,20 @@
 
 /* Experimental table indicator; approved Under Five artwork is rendered by CardRuleSetContext. */
 .experimental-rule-chip{font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid currentColor;border-radius:6px;padding:4px 6px;white-space:nowrap;}
+
+/* Acquisition performance: avoid the full 16-face atlas just for three
+   decorative lobby cards. Same canonical art, cropped by the existing build. */
+.ge5-lobby .lobby-art .lobby-card{background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+.ge5-lobby .lobby-art .lobby-burn{background-image:url("/stack-media/cards/face-14-280.webp")}
+.ge5-lobby .lobby-art .lobby-dump{background-image:url("/stack-media/cards/face-15-280.webp")}
+.ge5-lobby .lobby-art .lobby-ghost{background-image:url("/stack-media/cards/face-11-280.webp")}
+@media(max-width:600px){
+ .ge5-lobby .lobby-art .lobby-burn{background-image:image-set(url("/stack-media/cards/face-14-140.webp") 1x,url("/stack-media/cards/face-14-280.webp") 2x)}
+ .ge5-lobby .lobby-art .lobby-dump{background-image:image-set(url("/stack-media/cards/face-15-140.webp") 1x,url("/stack-media/cards/face-15-280.webp") 2x)}
+ .ge5-lobby .lobby-art .lobby-ghost{background-image:image-set(url("/stack-media/cards/face-11-140.webp") 1x,url("/stack-media/cards/face-11-280.webp") 2x)}
+}
+/* Capability-dependent install/download controls hydrate below the play
+   choices, rather than pushing the primary play CTA down after first paint. */
+.ge5-lobby .lobby-device-tools{max-width:680px;margin:12px auto;padding:0 16px;color:inherit}
+.ge5-lobby .lobby-device-tools:empty{display:none}
+.ge5-lobby .daily-challenge-slot .eyebrow{min-height:1.2em}
