@@ -2109,6 +2109,10 @@ async function unifiedNavigationScenario(browser) {
           const hud=page.locator(".game-room-hud");
           await hud.waitFor();
           assert.ok(await hud.evaluate(el=>el.getBoundingClientRect().height<=85),"compact game HUD");
+          assert.equal(await page.locator(".game-room-heading-art").count(),0,"heading is typography only");
+          assert.equal(await page.locator('[data-mode="solo"] .game-room-mode-art').count(),1,"Solo keeps its mascot");
+          assert.equal(await page.locator("#solo-table > h2").evaluate(el=>getComputedStyle(el,"::after").content),"none","Solo panel does not repeat the mascot");
+          assert.equal(await hud.locator(".stack-skip-link").evaluate(el=>getComputedStyle(el).clipPath),"inset(50%)","skip link is visually hidden until focused");
           const modeNav=page.getByRole("navigation",{name:"Choose a play mode"});
           const geometry=await modeNav.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,width:el.scrollWidth,client:el.clientWidth}));
           assert.ok(geometry.bottom<=900&&geometry.width<=geometry.client+2,"all modes visible in initial viewport");
