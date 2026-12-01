@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, "..");
 const PORT = 44292;
 const BASE = "http://127.0.0.1:" + PORT;
 const ARTIFACTS = path.resolve(process.env.STACK_HOMEPAGE_ARTIFACTS || path.join(ROOT,"artifacts","website"));
-const assets = ["faces-v2","box-v2","back-v2","logo-v2","explorer-v2","gameplay-rc3","gameplay-wide-rc3","gameplay-desktop-rc3","sunset","box-side-v2","box-top-v2","burn-beach","faces-web-desktop","faces-web-mobile","logo-web","box-web","explorer-web-desktop","explorer-web-mobile","back-web"].map(x=>"/stack-media/stack-home-"+x+".webp");
+const assets = ["faces-v2","box-v2","back-v2","logo-v2","explorer-v2","sunset","box-side-v2","box-top-v2","burn-beach","faces-web-desktop","faces-web-mobile","logo-web","box-web","explorer-web-desktop","explorer-web-mobile","back-web"].map(x=>"/stack-media/stack-home-"+x+".webp");
 async function waitReady(server,getLogs){
   const deadline=Date.now()+60000;
   while(Date.now()<deadline){
@@ -80,8 +80,8 @@ async function check(browser,width,height){
     for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
     assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
     assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");
-    const gamePreview=page.locator('img[alt^="Actual PILEHEADS browser game"]');
-    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith(width>850?"stack-home-gameplay-desktop-rc3.webp":width>600?"stack-home-gameplay-wide-rc3.webp":"stack-home-gameplay-rc3.webp"),"the device uses its genuine responsive V7 capture");
+    const gamePreview=page.locator('img[alt^="Illustration of the PILEHEADS tabletop"]');
+    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith((width>850?"pileheads-deck-table-desktop.webp":width>600?"pileheads-deck-table-wide.webp":"pileheads-deck-table-mobile.webp")+"?v=production-v123"),"the device uses a responsive current-deck illustration");
     const layout=await page.evaluate(()=>({
       documentWidth:document.documentElement.scrollWidth, viewport:innerWidth,
       broken:[...document.images].filter(x=>!x.complete||x.naturalWidth===0).map(x=>x.src),

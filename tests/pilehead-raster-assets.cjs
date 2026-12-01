@@ -48,12 +48,12 @@ test('published raster files are valid WebP images',()=>{
   assert.equal(bytes.subarray(8,12).toString(),'WEBP');
  }
 });
-test('approved 4×4 corner-index artwork remains the simulator source',()=>{
- // This digest intentionally identifies the approved illustrated sheet, not the
- // earlier generic STACK art. Update it when a new deck is deliberately approved.
+test('V12.3 compatibility sprite matches the current compact sheet',()=>{
+ // Compatibility assets must never revive the retired geometric deck.
  const approved=fs.readFileSync(path.join(base,'dist/pilehead/assets/stack-sheet.webp'));
  const digest=crypto.createHash('sha256').update(approved).digest('hex');
- assert.equal(digest,'145d5b9fe348359a6be0b8d49749ac59991dfd0f3897b61a706c273b8ca5a8a6');
+ assert.ok(approved.equals(fs.readFileSync(path.join(base,'dist/pilehead/assets/stack-characters.webp'))));
+ assert.equal(digest,'e07ef1a2b66a63545131f61c6ac930fe2b85a5903efe9cc39fa7f98810741572');
  assert.deepEqual([art.cell({kind:'number',rank:1}).col,art.cell({kind:'number',rank:1}).row],[0,0]);
  assert.deepEqual([art.cell({kind:'number',rank:10}).col,art.cell({kind:'number',rank:10}).row],[1,2]);
  assert.deepEqual([art.cell({kind:'action',action:'dump'}).col,art.cell({kind:'action',action:'dump'}).row],[3,3]);
@@ -74,13 +74,13 @@ test('Vercel includes raster scripts, styles and original binary assets',()=>{
  for(const name of ['deck-raster.js','deck-raster.css','stack-sheet.webp','stack-back.webp'])
   assert.ok(text.includes(name),script+' must include '+name);
 });
-test('V11 faces and retained RC3 back and packaging assets match the reviewed sources',()=>{
+test('V12.3 faces and retained RC3 back and packaging assets match the reviewed sources',()=>{
  const assets=[
-  ["dist/pilehead/assets/stack-characters.webp","4358fac07124eba8e1f7b2c80e3a5e8d5209cad5854cff4c12c02bcdac23914d"],
-  ["dist/pilehead/assets/stack-characters-v2.webp","32dd4bcaf8dd0a678833303af665d0fd0c8c3b71a8d292b2c6a124e00a691ab4"],
-  ["apps/web/public/stack-media/stack-home-faces-v2.webp","32dd4bcaf8dd0a678833303af665d0fd0c8c3b71a8d292b2c6a124e00a691ab4"],
-  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","a1fbb951efbfcd45f2a0367d64b9fe8b82fbb9622f5e9172f6dfd92b54ebd93f"],
-  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","30794c31cc2cc76c74976168acee3e69b2f49d3b7d8dc9e92a9821ff72f90b5e"],
+  ["dist/pilehead/assets/stack-characters.webp","e07ef1a2b66a63545131f61c6ac930fe2b85a5903efe9cc39fa7f98810741572"],
+  ["dist/pilehead/assets/stack-characters-v2.webp","a1bcb9c960adce09839042c1d1bf2ca7eb0000e525ff8d0a53aef8f52a507481"],
+  ["apps/web/public/stack-media/stack-home-faces-v2.webp","a1bcb9c960adce09839042c1d1bf2ca7eb0000e525ff8d0a53aef8f52a507481"],
+  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","d10f9125de81ffe18617ad86e76707ad17850f3c3508a6e1a8352252f5cb8c25"],
+  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","0d38e45e64478b4e210b85c933fdab8ec6c7f342496d5b74bf821a5503409970"],
   ["dist/pilehead/assets/stack-back.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["dist/pilehead/assets/stack-back-v2.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["apps/web/public/stack-media/stack-home-back-web.webp","016e9301d892b788a1308a5b5e7ae87af7b15831601b94db7ecbfb1173898157"],
@@ -96,6 +96,30 @@ test('V11 faces and retained RC3 back and packaging assets match the reviewed so
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha,name);
  }
  for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
-  assert.match(read(p),/production-v11/,p+' face cache version');
+  assert.match(read(p),/production-v123/,p+' face cache version');
+});
+test('canonical deck version reaches public and derived graphics',()=>{
+ const manifest=JSON.parse(read('docs/deck-v12.3-asset-manifest.json'));
+ assert.equal(manifest.version,'V12.3');
+ assert.equal(Object.keys(manifest.master_sha256).length,17);
+ assert.equal(manifest.order.length,16);
+ const paths={legacy:'dist/pilehead/assets/stack-characters.webp',large:'dist/pilehead/assets/stack-characters-v2.webp',desktop:'apps/web/public/stack-media/stack-home-faces-web-desktop.webp',mobile:'apps/web/public/stack-media/stack-home-faces-web-mobile.webp'};
+ for(const [variant,file] of Object.entries(paths)){
+   const bytes=fs.readFileSync(path.join(base,file));
+   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),manifest.variants[variant].sha256,file);
+   assert.equal(bytes.length,manifest.variants[variant].bytes,file);
+ }
+ for(const file of ['apps/web/app/page.tsx','apps/web/app/press/page.tsx']){
+   const source=read(file);
+   assert.doesNotMatch(source,/stack-home-gameplay-[^"']*rc3/);
+   assert.match(source,/pileheads-deck-table-desktop\.webp\?v=production-v123/);
+ }
+ for(const file of ['public-card-assets.mjs','social-card.mjs','deck-derived-art.mjs']){
+   assert.match(read('apps/web/scripts/sync-assets.mjs'),new RegExp(file.replaceAll('.','\\.')));
+   assert.match(read('apps/web/scripts/'+file),/stack-characters-v2\.webp/);
+ }
+ assert.match(read('apps/web/components/public-guide.tsx'),/production-v123/);
+ assert.match(read('apps/web/components/universe-illustration.tsx'),/production-v123/);
+ assert.match(read('apps/web/app/layout.tsx'),/pileheads-social\.png\?v=production-v123/);
 });
 console.log('STACK raster assets: '+count+' checks passed');
