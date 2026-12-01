@@ -49,7 +49,7 @@ async function check(browser,width,height){
       assert.equal(res.status(),200,asset);
       assert.match(res.headers()["content-type"],/svg/);
     }
-    assert.equal(await stage.locator("[data-scene-character]").count(),7,"seven independent canonical mascot assets");
+    assert.deepEqual((await stage.locator("[data-scene-character]").evaluateAll(nodes=>nodes.map(el=>el.getAttribute("data-scene-character")))).sort(),["burn","ghost","skater","zen"],"four exclusive title-screen mascots");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(n=>getComputedStyle(n).animationName==="none")),"reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
     const pause=stage.getByRole("checkbox",{name:"Pause scene motion"});
@@ -115,6 +115,7 @@ async function check(browser,width,height){
     await page.waitForURL("**/deck");
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
     assert.equal(await page.locator(".public-card").count(),17);
+    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123"))),"all public cards use current versioned assets");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");
