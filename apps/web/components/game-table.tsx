@@ -6,7 +6,7 @@ import PwaInstall from "./pwa-install";
 import OfflineControl, {offlineEnabled} from "./offline-control";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, type DeckTheme } from "./card-view";
+import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, CardRuleSetContext, type DeckTheme } from "./card-view";
 import OpponentsStrip from "./opponents-strip";
 import CenterBoard from "./center-board";
 import PlayerHandArea, { type HandSort } from "./player-hand-area";
@@ -1183,7 +1183,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>{g.ruleSet==="under-five"&&<span className="experimental-rule-chip" title="Experimental rules · not ranked">UNDER 5 · TEST</span>}
         <div className="game-head-actions">
@@ -1386,6 +1386,6 @@ export default function GameTable() {
       </div>}
       <div className="table-footer"><span>PILEHEADS · The digital tabletop</span>
         </div>
-    </main>
+    </main></CardRuleSetContext.Provider>
   );
 }

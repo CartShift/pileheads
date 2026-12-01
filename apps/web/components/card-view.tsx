@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Card } from "../lib/engine";
 import { availabilityDescription, type CardAvailability } from "../lib/card-availability";
+export const CardRuleSetContext = createContext<"original" | "under-five">("original");
 export type DeckTheme = "refined" | "characters" | "original";
 export const ACTIONS = ["reset", "ghost", "under", "skip", "burn", "dump"];
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
@@ -20,6 +21,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
   specialGroup?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
 }) {
+  const ruleSet=useContext(CardRuleSetContext);
   const index = !hidden && card
     ? card.kind === "number" ? (card.rank || 1) - 1 : 10 + ACTIONS.indexOf(card.action || "")
     : -1;
@@ -137,6 +139,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     if(start.mode==="lift"&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-target="pile"]'))onDrop?.();
   }
   function artStyle(artIndex: number): CSSProperties {
+    if(ruleSet==="under-five"&&artIndex===4)return {backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"};
     return artIndex >= 0 ? {backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%`} : {};
   }
   const faceStyle = artStyle(index);
@@ -158,7 +161,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       </span>}
       {onClick && !disabled ? (
         <button type="button" className="card-hit"
-          aria-label={description || (hidden ? "Flip a face-down card" : card ? cardLabel(card) : "Card")}
+          aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "Number 5, UNDER: next number must be 1–5" : cardLabel(card) : "Card")}
           aria-pressed={selected}
           aria-description={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
           title={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
