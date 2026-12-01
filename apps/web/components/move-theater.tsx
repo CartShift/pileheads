@@ -6,10 +6,11 @@
  * rendered in its real authoritative destination, so this layer uses an opaque
  * silhouette for transfers and never duplicates the face of a played card.
  */
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Event } from "../lib/engine";
+import { CardRuleSetContext } from "./card-view";
 import type { BlindReveal } from "../lib/room";
 
 type Point = { x: number; y: number };
@@ -26,7 +27,7 @@ type Cursor = { key: string; move: number };
 const Motion = require("../lib/motion-core.cjs") as {
   advanceCursor: (
     previous: Cursor,
-    input: { gameKey: string; moveNo: number; phase: string; events: Event[]; visible: boolean }
+    input: { gameKey: string; moveNo: number; phase: string; events: Event[]; visible: boolean; ruleSet: 'original' | 'under-five' }
   ) => { cursor: Cursor; cue: Cue | null; clear: boolean };
 };
 type Scene = {
@@ -92,7 +93,8 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     reveal, ashes
   };
 }
-function cardFaceStyle(card: BlindReveal["card"]): CSSProperties {
+function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-five"): CSSProperties {
+  if(ruleSet==="under-five" && card.kind==="number" && card.rank===5) return {backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"};
   const index = card.kind === "number" ? (card.rank ?? 1) - 1 :
     10 + ACTIONS.indexOf(card.action ?? "");
   return { backgroundPosition:
@@ -108,6 +110,7 @@ function flightVector(from: Point, to: Point): CSSProperties {
 
 export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
   nameForSeat, blindReveal, motionLevel = "balanced" }: Props) {
+  const ruleSet=useContext(CardRuleSetContext);
   const [scene, setScene] = useState<Scene | null>(null);
   // Initialize from the very first rendered authoritative snapshot.
   // A resumed game may receive its first click before passive effects run;
@@ -121,7 +124,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
 
   useEffect(() => {
     const decision = Motion.advanceCursor(cursor.current, {
-      gameKey, moveNo, phase, events,
+      gameKey, moveNo, phase, events, ruleSet,
       visible: document.visibilityState !== "hidden"
     });
     cursor.current = decision.cursor;
@@ -137,7 +140,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         setScene(current => current?.key === next.key ? null : current);
       }, next.duration);
     }
-  }, [gameKey, moveNo, phase, events, me, nameForSeat, blindReveal]);
+  }, [gameKey, moveNo, phase, events, me, nameForSeat, blindReveal, ruleSet]);
 
   useEffect(() => {
     // Fixed screen-space vectors must not survive viewport resize or a hidden
@@ -204,7 +207,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
       {scene.reveal && <div className={"move-story-flip theme-" + theme}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true">
         <div className={"playing-card theme-" + theme}>
-          <div className="card-art" style={cardFaceStyle(scene.reveal)} />
+          <div className="card-art" style={cardFaceStyle(scene.reveal,ruleSet)} />
         </div>
       </div>}
       {scene.erodedTo && <div className="move-story-erosion" data-kind="erosion"

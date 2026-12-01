@@ -6,7 +6,11 @@ const { EFFECTS, chooseKind, fromCommittedEvent, advanceCursor, advanceSoundCurs
 const e = (extra = {}) => ({ type: "play", seat: 0, move: 1, ...extra });
 const cue = extra => fromCommittedEvent(e(extra));
 
-assert.equal(cue({ rank: 5 }), null, "ordinary card play stays quiet");
+assert.equal(cue({ rank: 5 }), null, "historical ordinary five stays quiet");
+const downFive=fromCommittedEvent(e({rank:5}),"under-five");
+assert.equal(downFive.kind,"under");assert.equal(downFive.label,"1–5");assert.equal(downFive.hasTransfer,false);
+assert.equal(fromCommittedEvent(e({rank:5,burned:true,burnedCount:4}),"under-five").kind,"burn");
+assert.equal(fromCommittedEvent(e({rank:5,type:"blind-fail"}),"under-five").kind,"reject");
 assert.equal(cue({ type: "dump-pending", action: "dump" }), null,
   "no transfer until DUMP target has been committed");
 

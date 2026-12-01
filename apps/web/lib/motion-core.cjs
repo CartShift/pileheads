@@ -27,7 +27,7 @@ function validCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-function chooseKind(event) {
+function chooseKind(event, ruleSet) {
   if (!event || event.type === "dump-pending") return null;
   if (event.type === "blind-fail") return "reject";
   if (event.type === "take") return "pickup";
@@ -36,23 +36,23 @@ function chooseKind(event) {
   if (event.type === "followup" || event.reason === "snap") return "snap";
   if (event.burned || event.action === "burn" || event.reason === "four") return "burn";
   if (event.action === "reset") return "reset";
-  if (event.action === "under") return "under";
+  if (event.action === "under" || (ruleSet === "under-five" && event.type === "play" && event.rank === 5 && !event.action)) return "under";
   if (event.action === "ghost") return "ghost";
   if (event.action === "skip") return "skip";
   if (validCount(event.bridgeCount) > 0) return "combo";
   return null;
 }
 
-function fromCommittedEvent(event) {
+function fromCommittedEvent(event, ruleSet) {
   if (!event || !Number.isSafeInteger(event.move) || event.move < 0 ||
       !Number.isSafeInteger(event.seat) || event.seat < 0) return null;
-  const selected = chooseKind(event);
+  const selected = chooseKind(event, ruleSet);
   if (!selected) return null;
   // Completing four with SNAP *is a burn*. Preserve the interrupt's identity
   // in the cue label, but use the actual ash-transfer choreography.
   const snapBurn = selected === "snap" && event.burned === true;
   const kind = snapBurn ? "burn" : selected;
-  const spec = EFFECTS[kind];
+  const spec = kind === 'under' && ruleSet === 'under-five' ? {...EFFECTS.under,label:'1–5',symbol:'1–5'} : EFFECTS[kind];
 
   // An actual burn takes precedence over the name of an interrupt.
   // A SNAP can complete four and burn; it should remain recognizably SNAP.
@@ -113,7 +113,7 @@ function advanceCursor(previous, input) {
     clear: move < old.move
   };
   const event = input.events?.findLast?.(e => e?.move === move);
-  const cue = input.visible === false ? null : fromCommittedEvent(event);
+  const cue = input.visible === false ? null : fromCommittedEvent(event, input.ruleSet);
   return { cursor: { key, move }, cue, clear: true };
 }
 
