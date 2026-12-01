@@ -46,14 +46,14 @@ footer{text-align:center;font-size:12px;color:#687563;margin-top:25px}
 <div class="hero"><div class="gallery-hero-copy"><div class="eyebrow">PILEHEADS CARD SYSTEM · 58 CARDS / 15 UNIQUE FRONTS</div><h1>EVERY CARD<br>HAS A ROLE.</h1><p>Meet ten illustrated numbers, five game-changing action cards and one unmistakable card back. The same deck on screen and on paper.</p><div class="gallery-jumps"><a href="#number-section">Number cards</a><a href="#action-section">Action cards</a><a href="#back-section">Card back</a></div></div><div class="gallery-hero-art" aria-hidden="true"><span></span><span></span><span></span></div></div></header>
 <main>
 <div class="gallery-tools"><div><strong>Explore the deck</strong><small>Choose an illustration style to compare the artwork.</small></div><div id="gallery-theme-control"></div></div><section id="number-section"><div class="section-title"><h2>NUMBERED CARDS</h2><p>10 ranks · four copies each</p></div><div id="numbers" class="gallery-grid"></div></section>
-<section id="action-section"><div class="section-title"><h2>ACTION CARDS</h2><p>6 actions · BURN ×4, others ×2</p></div><div id="actions" class="gallery-grid actions"></div></section>
+<section id="action-section"><div class="section-title"><h2>ACTION CARDS</h2><p>5 actions · RESET, GHOST, SKIP, BURN ×4 · DUMP ×2</p></div><div id="actions" class="gallery-grid actions"></div></section>
 <section id="back-section" class="back-section"><div class="section-title"><h2>CARD BACK</h2><p>One universal back · signature artwork</p></div><div id="backs" class="gallery-grid"></div></section>
 <div class="summary"><strong>58</strong><span>CARDS TOTAL</span><span class="divider"></span><span>40 NUMBER CARDS · 1–10 × 4</span><span>18 ACTION CARDS · RESET, GHOST, SKIP, BURN ×4 · DUMP ×2</span></div>
 <footer>PILEHEADS · The card game with character.</footer>
 </main><script src="engine.js"></script><script src="deck-art.js"></script><script src="deck-raster.js"></script><script src="deck-theme.js"></script><script>
 (function(){
  const E=globalThis.PileheadEngine,A=globalThis.PileheadCardArt;
- const card=(c)=>'<div class="card ph-card '+(c.kind==="number"?"ph-number":"ph-action")+'" '+(c.kind==="action"?'data-action="'+c.action+'"':'')+' aria-label="'+(c.kind==="number"?'Number '+c.rank:c.action.toUpperCase())+'">'+A.face(c)+'</div>';
+ const card=(c)=>'<div class="card ph-card '+(c.kind==="number"?"ph-number":"ph-action")+'" '+(c.kind==="action"?'data-action="'+c.action+'"':'')+' aria-label="'+(c.kind==="number"?'Number '+c.rank:c.action.toUpperCase())+'">'+(c.kind==='number'&&c.rank===5?'<img src="/experimental/pileheads-under-five.webp" alt="5 DOWN" style="width:100%;height:100%;object-fit:contain">':A.face(c))+'</div>';
  const numbers=Array.from({length:10},(_,i)=>({kind:"number",rank:i+1}));
  document.getElementById("numbers").innerHTML=numbers.map(c=>'<div class="gallery-item">'+card(c)+'<span class="qty">×4</span></div>').join("");
  document.getElementById("actions").innerHTML=Object.keys(E.ACTIONS).map(action=>'<div class="gallery-item">'+card({kind:"action",action})+'<span class="qty">×'+E.ACTIONS[action]+'</span><div class="gallery-rule">'+A.rules[action]+'</div></div>').join("");
