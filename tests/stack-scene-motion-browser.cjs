@@ -62,7 +62,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     const names = await characters.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).animationName));
     if (reduced) assert.ok(names.every(name => name === "none"), "all ambient motion respects reduced preference");
     else {
-      assert.equal(new Set(names).size, 7, "each character has an independent rhythm");
+      assert.equal(new Set(names).size, 4, "each title-scene character has an independent rhythm");
       await stage.getByRole("checkbox", { name: "Pause scene motion" }).check();
       assert.ok(await characters.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).animationPlayState === "paused")), "manual pause stops every character");
       await stage.getByRole("checkbox", { name: "Pause scene motion" }).uncheck();

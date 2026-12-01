@@ -2039,6 +2039,34 @@ async function publicLaunch(browser){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"layered mobile homepage does not overflow");
     const art = await stage.locator("img").evaluateAll(async images=>{await Promise.all(images.map(img=>img.decode()));return images.every(img=>img.naturalWidth>0)});
     assert.ok(art,"scene uses loadable original assets");
+    // Decorative character assets have a single editorial owner across routes.
+    // Product card faces, brand, scenery, and live gameplay are intentionally excluded.
+    const artOwners=new Map();
+    for(const route of ["/","/play","/play#private-table","/play#online-table","/profile","/how-to-play","/deck","/shop","/strategy","/play-with-friends","/press","/guides/shithead-vs-pileheads","/guides/shithead-card-game-rules"]){
+      await page.goto(WEB+route);
+      if(route==="/play#private-table")await page.locator('#private-table:not([hidden])').waitFor();
+      if(route==="/play#online-table")await page.locator('#online-table:not([hidden])').waitFor();
+      const portraits=await page.evaluate(()=>{
+        const result=[];
+        const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;
+        for(const el of document.querySelectorAll("main *")){
+          if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
+          const values=[el instanceof HTMLImageElement?el.getAttribute("src")||"":"",getComputedStyle(el).backgroundImage];
+          for(const pseudo of ["::before","::after"]){
+            const style=getComputedStyle(el,pseudo);
+            if(style.content!=="none"&&style.display!=="none")values.push(style.backgroundImage);
+          }
+          for(const asset of new Set(values.flatMap(value=>value.match(pattern)||[])))result.push(asset);
+        }
+        return result;
+      });
+      assert.equal(new Set(portraits).size,portraits.length,route+" must not repeat a decorative portrait");
+      const owner=route.split("#")[0];
+      for(const asset of portraits){
+        assert.ok(!artOwners.has(asset)||artOwners.get(asset)===owner,asset+" belongs to "+artOwners.get(asset)+", not "+owner);
+        artOwners.set(asset,owner);
+      }
+    }
     const sceneAsset = await page.request.get(WEB+"/stack-media/pile-city/environment.webp");
     assert.equal(sceneAsset.status(),200,"environment asset served by integrated deployment");
     for(const route of ["/how-to-play","/deck","/strategy","/guides/shithead-vs-pileheads"]){

@@ -289,7 +289,7 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
 }
 
 
-/* One continuous Pile City camera: the brand and guide survive the shot,
+/* One continuous Pile City camera: the brand survives the shot,
    rather than fading every pixel at once. No whole-board snapshot for play. */
 .pileheads-scene-passage {
   position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden;
@@ -317,22 +317,11 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
   html:is([data-scene-cut="camera"],[data-scene-cut="return"]) [data-scene-layer="characters"] {
     view-transition-name:none;
   }
-  html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) :is([data-scene-character="hero"],.game-room-lobby [data-mode="solo"] .game-room-mode-art) {
-    view-transition-name:pileheads-guide;
-  }
   html:is([data-scene-cut="camera"],[data-scene-cut="return"]):not([data-pileheads-motion="reduced"]) .game-room-lobby .lobby-mode-switch {
     view-transition-name:pileheads-tickets;
   }
-  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-group(pileheads-guide) {
-    z-index:2;animation-duration:var(--scene-duration);animation-timing-function:var(--scene-ease);
-  }
   html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-group(pileheads-tickets) {
     z-index:1;animation-duration:var(--scene-duration);animation-timing-function:var(--scene-ease);
-  }
-  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-old(pileheads-guide),
-  html:is([data-scene-cut="camera"],[data-scene-cut="return"])::view-transition-new(pileheads-guide) {
-    animation-duration:var(--scene-art-duration);mix-blend-mode:normal;
-    object-fit:contain;
   }
   html[data-scene-cut="camera"]::view-transition-old(root) {
     animation-name:pileheads-city-push;transform-origin:50% 54%;
