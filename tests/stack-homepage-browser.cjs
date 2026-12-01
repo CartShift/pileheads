@@ -80,8 +80,9 @@ async function check(browser,width,height){
     for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
     assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
     assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");
-    const gamePreview=page.locator('img[alt^="Illustration of the PILEHEADS tabletop"]');
-    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith((width>850?"pileheads-deck-table-desktop.webp":width>600?"pileheads-deck-table-wide.webp":"pileheads-deck-table-mobile.webp")+"?v=production-v123"),"the device uses a responsive current-deck illustration");
+    const gamePreview=page.locator('img[alt^="Actual PILEHEADS gameplay"]');
+    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith("pileheads-gameplay-mobile.webp"),"real gameplay capture");
+    assert.equal(await page.locator('#how-to-play [class*="previewLabel"],#how-to-play [class*="beachMascot"]').count(),0);
     const layout=await page.evaluate(()=>({
       documentWidth:document.documentElement.scrollWidth, viewport:innerWidth,
       broken:[...document.images].filter(x=>!x.complete||x.naturalWidth===0).map(x=>x.src),
