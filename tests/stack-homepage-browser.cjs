@@ -117,8 +117,9 @@ async function check(browser,width,height){
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck"}).click();
     await page.waitForURL("**/deck");
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
-    assert.equal(await page.locator(".public-card").count(),17);
-    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123"))),"all public cards use current versioned assets");
+    assert.equal(await page.locator(".public-card").count(),16,"15 official faces plus the card back");
+    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123")||el.getAttribute("src")==="/experimental/pileheads-under-five.webp")),"all public cards use official current assets");
+    assert.equal(await page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]').count(),1,"official 5 DOWN artwork appears exactly once");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");
