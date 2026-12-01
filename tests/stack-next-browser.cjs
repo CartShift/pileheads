@@ -2078,6 +2078,14 @@ async function publicLaunch(browser){
         assert.ok(await figure.locator("img").evaluateAll(async images=>{await Promise.all(images.map(img=>img.decode()));return images.every(img=>img.naturalWidth>0)}),id+" uses valid art assets");
       }
     }
+    await page.goto(WEB+"/shop");
+    const productVisual=page.getByTestId("physical-deck-visual");
+    assert.equal(await productVisual.getAttribute("data-deck-artwork"),"V12.3");
+    assert.equal(await productVisual.getAttribute("data-packaging-artwork"),"V12");
+    const productImages=await productVisual.locator("img").evaluateAll(images=>images.map(img=>img.getAttribute("src")));
+    assert.ok(productImages.includes("/stack-media/stack-home-box-web.webp?v=packaging-v12"),"authentic packaging front");
+    assert.ok(productImages.includes("/stack-media/stack-home-box-side-v2.webp?v=packaging-v12"),"authentic packaging side");
+    for(const face of ["back","face-1","face-14","face-11"])assert.ok(productImages.includes("/stack-media/cards/"+face+"-140.webp?v=production-v123"),"canonical product card "+face);
     await page.goto(WEB+"/how-to-play");
     assert.equal(await page.getByTestId("three-layers-illustration").locator("img").count(),9);
     assert.equal(await page.getByTestId("three-layers-illustration").locator('img[src*="/back-"]').count(),3);
