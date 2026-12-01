@@ -2041,7 +2041,7 @@ async function publicLaunch(browser){
     const art = await stage.locator("img").evaluateAll(async images=>{await Promise.all(images.map(img=>img.decode()));return images.every(img=>img.naturalWidth>0)});
     assert.ok(art,"scene uses loadable original assets");
     // Decorative character assets have a single editorial owner across routes.
-    // Product card faces, brand, scenery, and live gameplay are intentionally excluded.
+    // Product card faces, brand, scenery, live gameplay and interactive player portrait choices are intentionally excluded.
     const artOwners=new Map();
     for(const route of ["/","/play","/play#private-table","/play#online-table","/profile","/how-to-play","/deck","/shop","/strategy","/play-with-friends","/press","/guides/shithead-vs-pileheads","/guides/shithead-card-game-rules"]){
       await page.goto(WEB+route);
@@ -2051,7 +2051,7 @@ async function publicLaunch(browser){
         const result=[];
         const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;
         for(const el of document.querySelectorAll("main *")){
-          if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
+          if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden"||el.closest("[data-player-portrait-picker]"))continue;
           const values=[el instanceof HTMLImageElement?el.getAttribute("src")||"":"",getComputedStyle(el).backgroundImage];
           for(const pseudo of ["::before","::after"]){
             const style=getComputedStyle(el,pseudo);

@@ -60,3 +60,8 @@
 .game-world-public.deck-updates-shell .public-main{max-width:760px}
 @media(max-width:600px){.game-world .game-room-hud .stack-site-brand img{max-width:100px}}
 @media(forced-colors:active){.game-world .game-room-menu nav a{color:LinkText}.game-world .game-room-menu nav a[aria-current="page"]{color:HighlightText;background:Highlight}}
+
+/* Lobby mode portraits have one editorial owner. Guide scenes use their own
+   actual card examples instead of repeating lobby or title-screen mascots. */
+.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero{padding-inline-end:clamp(20px,4vw,48px);padding-bottom:clamp(20px,3vw,32px)}
+.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero::after{content:none}
