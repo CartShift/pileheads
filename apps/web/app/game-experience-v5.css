@@ -372,9 +372,9 @@
 @media(prefers-reduced-motion:reduce){.game-room-lobby .lobby-mode-switch a{transition:none}}
 @media(forced-colors:active){.game-room-lobby .game-room-heading h1,.game-room-lobby .game-room-heading h1 em,.game-room-lobby .game-room-heading p,.game-room-lobby .game-room-heading .eyebrow{color:CanvasText;text-shadow:none}.game-room-lobby .lobby-mode-switch a,.game-room-lobby .lobby-mode-switch a[data-mode="online"],.game-room-lobby .game-room-icon{background:Canvas;color:LinkText;border:1px solid LinkText;box-shadow:none}.game-room-lobby .lobby-mode-switch a[aria-current="true"]{outline:2px solid Highlight}.game-room-lobby .game-room-mode-art{display:none}}
 
-/* The Solo ticket owns mascot 9; keep both surrounding headings clean. */
-.game-room-lobby [data-ge5-mode-panel="solo"]>.eyebrow,
-.game-room-lobby [data-ge5-mode-panel="solo"]>h2{padding-inline-end:0;min-height:0}
-.game-room-lobby [data-ge5-mode-panel="solo"]>h2::after{content:none;display:none}
+/* Mode tickets own their portraits; never repeat them in panel headings. */
+.game-room-lobby [data-ge5-mode-panel]>.eyebrow,
+.game-room-lobby [data-ge5-mode-panel]>h2{padding-inline-end:0;min-height:0}
+.game-room-lobby [data-ge5-mode-panel]>h2::after{content:none;display:none}
 .game-room-lobby .game-room-hud .stack-skip-link{position:absolute;z-index:100;top:8px;left:8px;padding:12px 16px;background:#fff2d6;color:#172421;font-weight:800;border:2px solid #172421;border-radius:8px;clip-path:inset(50%);white-space:nowrap}
 .game-room-lobby .game-room-hud .stack-skip-link:focus{clip-path:none;outline:3px solid #12645c;outline-offset:3px}
