@@ -71,14 +71,22 @@ export default function QuickPlayPreview(){
  // from a stale UI until an authoritative GET or status POST succeeds.
  const mutationDisabled=busy||Boolean(error);
  const queueStep=state==="assigned"?3:state==="offered"||state==="ready"?2:1;
- return <section className="mode-card" aria-label={result?.publicAccess?"Quick Play":"Quick Play preview"}>
+ const phase=backendOrigin||result?.available===false?"closed":!result?"checking":!result.authorized?"sign-in":state||"idle";
+ const phaseLabel=error?"Connection interrupted":phase==="closed"?"Queue closed":phase==="checking"?"Checking queue":phase==="sign-in"?"Sign in to play":phase==="waiting"?"Searching for rival":phase==="offered"||phase==="ready"?"Match found":phase==="assigned"?(s?.canRelease?"Match complete":"Table ready"):phase==="expired"?"Search expired":"Ready to search";
+ return <section className="mode-card quick-play-panel" data-queue-phase={phase} aria-label={result?.publicAccess?"Quick Play":"Quick Play preview"}>
+  <div className="quick-play-matchup" aria-hidden="true">
+   <div className="quick-play-seat"><span className="quick-play-seat-art quick-play-seat-you"><span>YOU</span></span><strong>YOUR SEAT</strong></div>
+   <span className="quick-play-versus">VS</span>
+   <div className="quick-play-seat"><span className="quick-play-seat-art quick-play-seat-rival"><span>?</span></span><strong>{phase==="offered"||phase==="ready"||phase==="assigned"?"RIVAL":"OPEN SEAT"}</strong></div>
+  </div>
+  <div className="quick-play-state" role="status"><span aria-hidden="true"/>{phaseLabel}</div>
   <div className="eyebrow">{result?.publicAccess?"ONLINE MATCHMAKING":"INVITE-ONLY PREVIEW"}</div><h2>Find a real opponent.</h2>
-  <p>Two human players, three rounds. No ranking or substitute bots.</p>
+  <p className="quick-play-format">Two human players, three rounds. No ranking or substitute bots.</p>
   {result?.available&&result.authorized&&<ol className="quick-play-steps" aria-label="Matchmaking progress">
     {["Find rival","Ready check","Enter table"].map((label,i)=><li key={label} aria-current={queueStep===i+1?"step":undefined} data-done={queueStep>i+1}><span aria-hidden="true">{queueStep>i+1?"✓":i+1}</span>{label}</li>)}
   </ol>}
-  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. Private tables and practice are available.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link href="/profile">Go to your profile</Link>.</p>:<>
-   {s?.state==="idle"&&<><p>Join only when you are ready to play.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
+  {backendOrigin||result?.available===false?<p>Quick Play is not open yet. You can still play with friends or practice.</p>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link className="quick-play-sign-in" href="/profile">Go to your profile</Link>.</p>:<>
+   {s?.state==="idle"&&<><p>Ready for three rounds?</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button></>}
    {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button></>}
    {s?.state==="waiting"&&<><p role="status">Looking for another player…</p>{seconds!==null&&<p role="timer" aria-label="Search time remaining">{seconds}s remaining</p>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",ticket:s.ticket!})}>Cancel search</button></>}
    {(s?.state==="offered"||s?.state==="ready")&&<><h3>Match found</h3><p role="status">{s.ownReady?"You are ready":"Confirm that you are ready"} · {s.rivalReady?"Opponent ready":"Waiting for opponent"}</p>{seconds!==null&&<p role="timer" aria-label="Ready check time remaining">{seconds}s remaining</p>}{!s.ownReady&&<button className="cta" disabled={mutationDisabled||seconds===0} onClick={()=>void request({action:"accept",offer:s.offer!})}>Accept match</button>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",offer:s.offer!})}>Decline match</button></>}
@@ -87,6 +95,6 @@ export default function QuickPlayPreview(){
    <button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
-  <Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play#private-table">Back to private play</Link>
+  <div className="quick-play-exit"><Link className={backendOrigin||result?.available===false||(result&&!result.authorized)?"cta quick-play-fallback":"learn-button"} href="/play#private-table">Back to private play</Link><Link className="learn-button" href="/play#solo-table">Practice against bots</Link></div>
  </section>;
 }
