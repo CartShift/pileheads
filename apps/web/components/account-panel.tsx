@@ -64,7 +64,7 @@ export default function AccountPanel(){
     {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
     {!data?.profile&&<small>Always free to play. No account required.</small>}
    </div>
-   <div className="hq-hero-art" aria-hidden="true"><div className="hq-art-card hq-art-back"/><div className="hq-art-card hq-art-front"><span>10</span><img src="/stack-media/universe/character-ten-victory.webp" alt=""/><span>10</span></div><div className="hq-art-label">GOOD GAME.</div></div>
+   <div className="hq-hero-art" aria-hidden="true"><div className="hq-art-card hq-art-back"/><div className="hq-art-card hq-art-front"><span>10</span><svg className="hq-club-emblem" viewBox="0 0 100 120" fill="none" aria-hidden="true"><path d="M20 20h60v28c0 20-12 32-30 37-18-5-30-17-30-37Z" fill="#edc564" stroke="#28231b" strokeWidth="4"/><path d="M32 43h36M39 54h22M50 85v13m-20 0h40" stroke="#28231b" strokeWidth="5" strokeLinecap="round"/><path d="m50 10 5 10 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#fff3d4" stroke="#28231b" strokeWidth="3" strokeLinejoin="round"/></svg><span>10</span></div><div className="hq-art-label">GOOD GAME.</div></div>
   </div>
   <div className="hq-notices">
   {busy&&data&&<p role="status">Updating your account…</p>}
