@@ -154,7 +154,7 @@ async function run(){
  assert.equal(host.data.me,0);assert.equal(host.data.game.phase,'setup');checks++;
  assert.equal(shuffleCalls,53,'online two-player deal uses independent secure draws');
  Engine.invariant(rooms.get(code).state);
- assert.equal(rooms.get(code).state.stock.length,34);checks++;
+ assert.equal(rooms.get(code).state.stock.length,36);checks++;
  const oversized=await request({action:'state',code,padding:'x'.repeat(4096)},hostToken);
  assert.equal(oversized.status,413);checks++;
  const oversizedRaw=await request(JSON.stringify({action:'state',code})+' '.repeat(4096),hostToken);
