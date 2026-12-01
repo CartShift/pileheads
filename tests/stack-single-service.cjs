@@ -33,7 +33,10 @@ for (const asset of ["stack-home-faces-v2.webp","stack-home-box-v2.webp","stack-
   assert.equal(bytes.toString("ascii",0,4),"RIFF","Invalid WebP: " + asset);
   assert.equal(bytes.toString("ascii",8,12),"WEBP","Invalid WebP: " + asset);
 }
-assert.ok(officialHome.includes("/stack-media/stack-home-box-web.webp"), "Homepage must use corrected packaging");
+assert.ok(officialHome.includes("/experimental/pileheads-under-five.webp"), "Homepage must show the approved official 5 DOWN face");
+assert.equal(read("experimental/pileheads-under-five.webp").toString("ascii",8,12),"WEBP");
+assert.ok(officialHome.includes("58 cards. 5 special actions. 5 DOWN."));
+assert.ok(!officialHome.includes("/stack-media/stack-home-box-web.webp"),"Do not advertise obsolete 54-card packaging");
 assert.ok(officialHome.includes("/stack-media/stack-home-logo-web.webp"), "Homepage must use the source-derived logo");
 
 // The current editorial layout keeps four exclusive mascots on the title screen.
@@ -53,7 +56,7 @@ const press=read("press.html").toString("utf8");
 assert.match(press,/pileheads-deck-table-desktop\.webp\?v=production-v123/);
 assert.doesNotMatch(press,/stack-home-gameplay-[^"']*rc3\.webp/);
 
-for(const asset of ["stack-home-box-side-v2.webp","stack-home-box-top-v2.webp"]) { assert.equal(read("stack-media/"+asset).toString("ascii",8,12),"WEBP"); assert.ok(officialHome.includes("/stack-media/"+asset)); }
+for(const asset of ["stack-home-box-side-v2.webp","stack-home-box-top-v2.webp"]) { assert.equal(read("stack-media/"+asset).toString("ascii",8,12),"WEBP"); assert.ok(!officialHome.includes("/stack-media/"+asset),"Retain archived packaging assets without presenting them as the new deck"); }
 for(const asset of ["print-grain.svg","comic-cloud.svg","barlow-condensed-black-italic.ttf","barlow-OFL.txt"]) assert.ok(read("stack-media/"+asset).length>100,asset);
 
 assert.equal(read("stack-media/stack-home-burn-beach.webp").toString("ascii",8,12),"WEBP");assert.ok(officialHome.includes("/stack-media/stack-home-burn-beach.webp"));
