@@ -1155,6 +1155,7 @@ export default function GameTable() {
     } else if (needsTarget) playSelected(seat);
   };
   const canTake = legal.some(m => m.type === "take");
+  const mustTake = canTake && !legal.some(m => m.type === "play") && !g.slam.length && !g.followup.length;
   const rule = g.limit?.type === "under" ? "Next number: 1–4" : g.limit?.type === "min"
     ? `Next number: ${g.limit.value} or higher` : "Any number can follow";
   const finalDuel = g.endgameRule === "final-duel" && g.phase === "play" &&
@@ -1228,7 +1229,7 @@ export default function GameTable() {
         <OpponentsStrip g={g} me={me} theme={deckTheme} room={room} nameForSeat={nameForSeat}
           choosingDumpTarget={choosingDumpTarget} chooseDumpSeat={chooseDumpSeat} onInspect={setInspectSeat}
           newestReactions={newestReactions} reactionSymbols={reactionSymbols} />
-        <CenterBoard g={g} theme={deckTheme} canPlay={canPlay} canTake={canTake} active={active&&!needsTarget}
+        <CenterBoard g={g} theme={deckTheme} canPlay={canPlay} canTake={canTake} mustTake={mustTake} active={active&&!needsTarget}
           selectedCount={selectedCards.length} busy={busy} playSelected={playSelected}
           takePile={()=>playMove({type:"take"})} freshBlindMove={freshBlindMove} rule={rule} onInspect={() => setPileOpen(true)} />
         </div>
