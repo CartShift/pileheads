@@ -74,13 +74,13 @@ test('Vercel includes raster scripts, styles and original binary assets',()=>{
  for(const name of ['deck-raster.js','deck-raster.css','stack-sheet.webp','stack-back.webp'])
   assert.ok(text.includes(name),script+' must include '+name);
 });
-test('V10 faces and retained RC3 back and packaging assets match the reviewed sources',()=>{
+test('V11 faces and retained RC3 back and packaging assets match the reviewed sources',()=>{
  const assets=[
-  ["dist/pilehead/assets/stack-characters.webp","3bfca2ee23d80350f04d8373f714a04d2782ce05f6498a80cd456762bb1f1cdb"],
-  ["dist/pilehead/assets/stack-characters-v2.webp","eda86c651193e16abe172b7e5b4e522cd5647070bae70134843dac528d59e6a2"],
-  ["apps/web/public/stack-media/stack-home-faces-v2.webp","eda86c651193e16abe172b7e5b4e522cd5647070bae70134843dac528d59e6a2"],
-  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","a0b851c9d2b552a9fd199dfa819cb8ebd8c79773c75164e077877f8553808c9e"],
-  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","af7fc2ccb13c952dcf9c0edb202622ce36530158aa1324e62868e9eb3c0a942e"],
+  ["dist/pilehead/assets/stack-characters.webp","4358fac07124eba8e1f7b2c80e3a5e8d5209cad5854cff4c12c02bcdac23914d"],
+  ["dist/pilehead/assets/stack-characters-v2.webp","32dd4bcaf8dd0a678833303af665d0fd0c8c3b71a8d292b2c6a124e00a691ab4"],
+  ["apps/web/public/stack-media/stack-home-faces-v2.webp","32dd4bcaf8dd0a678833303af665d0fd0c8c3b71a8d292b2c6a124e00a691ab4"],
+  ["apps/web/public/stack-media/stack-home-faces-web-desktop.webp","a1fbb951efbfcd45f2a0367d64b9fe8b82fbb9622f5e9172f6dfd92b54ebd93f"],
+  ["apps/web/public/stack-media/stack-home-faces-web-mobile.webp","30794c31cc2cc76c74976168acee3e69b2f49d3b7d8dc9e92a9821ff72f90b5e"],
   ["dist/pilehead/assets/stack-back.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["dist/pilehead/assets/stack-back-v2.webp","d4e383786bab607d04472e8a5c05a01953b674c59e29dadcd649c14099fbda79"],
   ["apps/web/public/stack-media/stack-home-back-web.webp","016e9301d892b788a1308a5b5e7ae87af7b15831601b94db7ecbfb1173898157"],
@@ -96,6 +96,6 @@ test('V10 faces and retained RC3 back and packaging assets match the reviewed so
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha,name);
  }
  for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
-  assert.match(read(p),/production-v10/,p+' face cache version');
+  assert.match(read(p),/production-v11/,p+' face cache version');
 });
 console.log('STACK raster assets: '+count+' checks passed');
