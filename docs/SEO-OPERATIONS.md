@@ -19,6 +19,12 @@ Updated 2026-11-28. Companion to [SEO implementation plan](SEO-IMPLEMENTATION-PL
 
 Initial candidate pages: /strategy and /guides/shithead-vs-pileheads, alongside expanded /how-to-play and /deck. December 1 candidate: /guides/shithead-card-game-rules provides a standalone standard-deck rules answer, distinct from the existing comparison; the live SERP/volume baseline is still open. Defer /play-with-friends, /play-against-bots, separate /cards, general travel/game-night lists, and locales until useful distinct content or measured intent supports them. Avoid doorway pages. The comparison uses traditional rules sources and project rules; strategy is editorial advice not claimed playtest data.
 
+## December 1 live verification and lab performance
+
+After merging #303, #304 and #305, Vercel authenticated fetch of the public apex returned 200 for all ten indexed routes with unique titles, descriptions, self-canonicals, one H1 and index/follow (the comparison guide was retried after a transient deployment alias error; its H1 count was not separately re-extracted). Sitemap 200 application/xml, exact ten public URLs. Robots 200 text/plain allowing public pages and disallowing /api/. Nonexistent probe returned 404 noindex; profile, quick-play, growth, deck-updates and three legacy tools returned noindex. Legacy redirect destinations resolved to correct canonicals, but the client follows redirects so initial status codes remain unverified. Public growth status returned reports:false, waitlist:false, funnel:false. Vercel fetch is not proof of Google indexing.
+
+Successful full acceptance run [46575504735](https://github.com/CartShift/pileheads/actions/runs/46575504735), synthetic Chromium mobile (1.6 Mbps/100 ms/4x CPU): homepage LCP 6180 ms, CLS 0, 1,698,076 transfer bytes; /play 6436 ms, CLS .1215, 1,339,459 bytes; rules 6200 ms, CLS 0, 1,218,954 bytes; deck 6420 ms, CLS 0, 1,225,392 bytes. Desktop local LCP 116–316 ms. These are one-run lab observations, not field CWV or production network data. Candidate disables speculative prefetch of game CTAs and shared navigation, preserving direct link semantics; verify before/after, including click responsiveness. Capture largest resources and LCP element for the next measured optimization rather than changing the whole frontend blindly. No claim of performance gain until measured.
+
 ## Search Console operator runbook
 
 1. Open https://search.google.com/search-console and add Domain property pileheads.com if not already present.

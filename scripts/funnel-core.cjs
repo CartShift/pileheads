@@ -17,7 +17,7 @@ const exact=(b,keys)=>b&&typeof b==="object"&&!Array.isArray(b)&&Object.keys(b).
 function validate(b){
   if(typeof b?.id!=="string"||!UUID.test(b.id)||typeof b.token!=="string"||!TOKEN.test(b.token))throw Error("invalid_session");
   if(b.action==="funnel_start"){
-    if(!(exact(b,["action","id","token","entry","attribution","noticeVersion"])||(exact(b,["action","id","token","entry","attribution","noticeVersion","qrCampaignId"])&&qrCampaignId(b.qrCampaignId)===b.qrCampaignId&&["retail_partner","creator_qr"].includes(b.attribution?.source)))||
+    if(!(exact(b,["action","id","token","entry","attribution","noticeVersion"])||(exact(b,["action","id","token","entry","attribution","noticeVersion","organicSearch"])&&b.organicSearch===true&&b.entry!=="invite"&&b.attribution?.source===null&&b.attribution?.medium===null&&b.attribution?.campaign===null)||(exact(b,["action","id","token","entry","attribution","noticeVersion","qrCampaignId"])&&qrCampaignId(b.qrCampaignId)===b.qrCampaignId&&["retail_partner","creator_qr"].includes(b.attribution?.source)))||
       !["home","play","invite"].includes(b.entry)||typeof b.noticeVersion!=="string"||
       !/^[a-zA-Z0-9._-]{1,40}$/.test(b.noticeVersion)||!exact(b.attribution,["source","medium","campaign"]))throw Error("invalid_start");
     const a=attribution(b.attribution);
@@ -40,12 +40,12 @@ function metrics(rows){
     inviteEntrySessions:invite.length,inviteEntryJoined:invite.filter(r=>r.room_joined===true).length,
     startFraction:fraction(started,opened),completionFraction:fraction(completed,started),rematchFraction:fraction(rematch,completed)};
 }
-function summarize(rows){
+function summarize(rows,includeSearchOrigin=false){
   const groups=field=>{
     const grouped={};
     for(const row of rows){const key=attribution(row)[field]??"unknown";(grouped[key]??=[]).push(row);}
     return Object.fromEntries(Object.entries(grouped).map(([k,v])=>[k,metrics(v)]));
   };
-  return {all:metrics(rows),sources:groups("source"),campaigns:groups("campaign")};
+  return {all:metrics(rows),sources:groups("source"),campaigns:groups("campaign"),...(includeSearchOrigin?{searchOrigin:metrics(rows.filter(r=>r.organic_search===true))}:{})};
 }
 module.exports={EVENTS,validate,metrics,summarize};
