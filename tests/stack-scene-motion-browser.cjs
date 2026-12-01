@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Run against an integrated local build or the PR preview, not production.
+// Run against an integrated local build; no preview deployment is required.
 const defaultBase = (process.env.PILEHEADS_MOTION_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const prefix = "pileheads-scene:";
 
@@ -81,6 +81,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
       if (disableNative) {
         await expectMotion(page, "route-title");
         await expectMotion(page, "route-art");
+        await expectMotion(page, "lobby-ticket-art");
         assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
       } else {
         assert.ok(await page.evaluate(() => window.__nativeCutLog.includes("started")), "supported public navigation should start a real native transition");
@@ -103,6 +104,8 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     if (!reduced) {
       await expectMotion(page, "table-reveal");
       await expectMotion(page, "table-light");
+      await expectMotion(page, "scene-passage-table");
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll(".pileheads-scene-passage")].every(el=>getComputedStyle(el).pointerEvents==="none")),"camera passage cannot intercept play");
       assert.ok(await page.evaluate(() => window.__sceneTargets.every(target => !target.interactiveBoard)), "scene director must never animate the interactive tabletop or cards");
     }
     const hand = page.locator(".player-hand .card-hit");
@@ -143,6 +146,10 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.equal(await page.locator("html").getAttribute("data-scene-cut"), null, "native snapshot state is cleaned up");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "scene motion must not cause horizontal overflow");
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
+    await page.locator(".game-room-lobby").waitFor();
+    await page.waitForFunction(()=>!document.querySelector(".pileheads-scene-passage"));
     assert.deepEqual(errors, [], "no client errors");
     if (!reduced) {
       const out = path.resolve(__dirname, "../artifacts/next");
