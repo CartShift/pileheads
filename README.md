@@ -2,7 +2,7 @@
 
 **A physical-first card game, brought to life in the browser.**
 
-PILEHEADS is an original, 54-card shedding game for 2–5 players. It combines a printable deck, fast tactical interruptions, bot opponents and private online multiplayer. The browser experience is built to feel like playing with real cards, while the rules engine remains the source of truth.
+PILEHEADS is an original, 58-card shedding game for 2–5 players. It combines a printable deck, fast tactical interruptions, bot opponents and private online multiplayer. The browser experience is built to feel like playing with real cards, while the rules engine remains the source of truth.
 
 [**Play online**](https://pileheads.com/play) · [**See the deck gallery**](https://pileheads.com/deck) · [**Read the engineering case study**](docs/CASE-STUDY.md)
 
@@ -16,7 +16,7 @@ PILEHEADS is an original, 54-card shedding game for 2–5 players. It combines a
 
 Every player starts with three hidden cards, three face-up cards and three in hand. Play cards onto the central pile, draw from the stock, work through your remaining layers and avoid being the last player left.
 
-The 54-card deck has 40 number cards (1–10, four of each) and six kinds of action cards: RESET, GHOST, UNDER, SKIP, BURN and DUMP. **SNAP** lets players immediately play a matching card just drawn from the stock; **SLAM** rewards completing four of a kind, including out-of-turn interruptions. DUMP lets you send the existing pile to a chosen opponent. A configurable **Final Duel** rule can accelerate two-player endgames and is off by default.
+The 58-card deck has 40 number cards (1–10, four of each, including 5 DOWN) and 18 action cards: RESET, GHOST, SKIP and BURN (four each), plus DUMP (two). Play 5 only when numerically legal; the next number must be 1–5. Omit the four SKIP cards in two-player games. **SNAP** lets players immediately play a matching card just drawn from the stock; **SLAM** rewards completing four of a kind, including out-of-turn interruptions. DUMP lets you send the existing pile to a chosen opponent. A configurable **Final Duel** rule can accelerate two-player endgames and is off by default.
 
 ### Ways to play
 

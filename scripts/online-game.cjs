@@ -1,7 +1,7 @@
 'use strict';
 const crypto=require('node:crypto'),E=require('../packages/game-engine');
 const Standings=require('./room-standings.cjs');
-function freshGame({players,humans,bots,round=1,starterSeat=null,endgameRule='classic',roundLimit=null,ruleSet='original'}){
+function freshGame({players,humans,bots,round=1,starterSeat=null,endgameRule='classic',roundLimit=null,ruleSet='under-five'}){
  const seed=crypto.randomBytes(4).readUInt32BE(0);
  const game=E.create({players,seed,endgameRule,ruleSet});
  // Keep deterministic RNG for bot policy and offline simulations, but use an
