@@ -92,7 +92,8 @@ for(const name of universeAssets){
   universeBytes+=asset.length;
 }
 assert.ok(universeBytes<400000,"curated illustration delivery budget");
-assert.ok(officialHome.includes('/stack-media/universe/hero-game-night.webp'),"closing illustration missing");
+assert.ok(!officialHome.includes('/stack-media/universe/hero-game-night.webp'),"home must not duplicate Friends artwork");
+assert.ok(read("play-with-friends.html").toString("utf8").includes('/stack-media/universe/hero-game-night.webp'),"Friends illustration missing");
 const rulesHtml=read("how-to-play.html").toString("utf8");
 for(const name of ["character-three-chef","rule-play-higher"])assert.ok(rulesHtml.includes('/stack-media/universe/'+name+'.webp'),name+" missing from rules");
 assert.ok(read("404.html").toString("utf8").includes('/stack-media/universe/state-explorer-lost.webp'),"branded 404 illustration missing");
