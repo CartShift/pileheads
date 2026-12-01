@@ -25,7 +25,7 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
   if (stage === "up") return {id:"face-up",text:"Play your visible face-up cards before touching the blind cards."};
   if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card. Drag it or tap the pile."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards."};
-  if (game.limit?.type === "under") return {id:"under",text:"Play a number from 1–4 or a special card. Matching numbers can be played together."};
+  if (game.limit?.type === "under") return {id:"under",text:"Play a number from 1–"+(game.ruleSet==='under-five'?5:4)+" or a special card. Matching numbers can be played together."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play "+game.limit.value+" or higher, or a special card."};
   return {id:"free",text:"Play a number or a special card. Your hand refills to three while the deck lasts."};
 }

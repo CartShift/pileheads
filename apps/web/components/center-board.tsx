@@ -42,7 +42,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
                 offerTake&&mustTake?<button type="button" className="pile-direct-action pile-take-action pile-take-required" data-hotkey="take"
                   disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>
-            <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? "1–4" : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
+            <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
               <span className="pile-counter">{g.pile.length} cards</span>
              <div className="pile-side-actions">
               {offerTake&&!mustTake&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}

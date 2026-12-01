@@ -21,21 +21,23 @@ const VERSION='pilehead-1.7.0',DECK_SIZE=54,ACTIONS={reset:2,ghost:2,under:2,ski
 function assert(ok,message){if(!ok)throw new Error(message)}
 function random(g){g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0;return g.rng/4294967296}
 function shuffle(a,g){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function deck(version=VERSION){const a=[];let id=0;for(let n=1;n<=10;n++)for(let k=0;k<4;k++)a.push({id:id++,kind:'number',rank:n});
+function deck(version=VERSION,ruleSet='original'){const a=[];let id=0;for(let n=1;n<=10;n++)for(let k=0;k<4;k++)a.push({id:id++,kind:'number',rank:n});
  // Keep all original 52 card IDs intact for active rooms from older releases.
  // Additional BURN copies are IDs 52 and 53; DUMP stays at IDs 50 and 51.
  for(const [action,n] of Object.entries(ACTIONS))for(let k=0;k<(action==='burn'?2:n);k++)a.push({id:id++,kind:'action',action});
  if(version===VERSION||version==='pilehead-1.6.0')for(let k=2;k<ACTIONS.burn;k++)a.push({id:id++,kind:'action',action:'burn'});
+ if(ruleSet==='under-five'){assert(version===VERSION,'Experimental rules version');for(const action of ['reset','ghost','skip'])for(let k=0;k<2;k++)a.push({id:id++,kind:'action',action});return a.filter(c=>c.action!=='under')}
  return a;
 }
 // The two-player edition leaves SKIP out of the deal, retaining original card IDs.
 // Persist the choice so a room started on older rules keeps its full deck.
-function effectiveDeck(g){return deck(g.version).filter(c=>!(g.omitSkip===true&&c.action==='skip'))}
-function create({seed=20261113,players=4,endgameRule='classic',omitSkip=players===2}={}){
+function effectiveDeck(g){return deck(g.version,g.ruleSet).filter(c=>!(g.omitSkip===true&&c.action==='skip'))}
+function create({seed=20261113,players=4,endgameRule='classic',omitSkip=players===2,ruleSet='original'}={}){
  assert(['classic','final-duel'].includes(endgameRule),'Invalid endgame rule');
  assert(Number.isInteger(seed)&&seed>=0&&seed<=0xffffffff,'Invalid seed');
  assert(Number.isInteger(players)&&players>=2&&players<=5,'2–5 players required');
- const g={version:VERSION,endgameRule,omitSkip:omitSkip===true,seed,rng:(seed^0x53a2d18b)>>>0,phase:'setup',turn:0,
+ assert(['original','under-five'].includes(ruleSet),'Invalid rule set');
+ const g={version:VERSION,...(ruleSet==='under-five'?{ruleSet}:{}),endgameRule,omitSkip:omitSkip===true,seed,rng:(seed^0x53a2d18b)>>>0,phase:'setup',turn:0,
    moves:0,stock:[],pile:[],ashes:[],limit:null,slamOpen:false,pendingCounter:null,finishedOrder:[],
    loser:null,people:Array.from({length:players},(_,seat)=>({seat,hand:[],up:[],down:[],pickups:0,out:false})),
    events:[]};
@@ -47,6 +49,8 @@ function create({seed=20261113,players=4,endgameRule='classic',omitSkip=players=
 function count(g){return g.stock.length+g.pile.length+g.ashes.length+
  g.people.reduce((n,p)=>n+p.hand.length+p.up.length+p.down.length,0)}
 function invariant(g){const expected=effectiveDeck(g),byId=new Map(expected.map(c=>[c.id,c]));
+  assert(g.ruleSet===undefined||g.ruleSet==='original'||g.ruleSet==='under-five','Invalid rule set');
+ assert(g.ruleSet!=='under-five'||(g.version===VERSION&&g.publicMatch!==true),'Experimental private rules only');
   assert(g.omitSkip===undefined||typeof g.omitSkip==='boolean','Invalid deck setting');
  assert(g.endgameRule===undefined||g.endgameRule==='classic'||g.endgameRule==='final-duel',
    'Invalid endgame rule');
@@ -97,8 +101,8 @@ function finish(g){for(const p of g.people){if(!p.out&&!p.hand.length&&!p.up.len
  p.out=true;g.finishedOrder.push(p.seat)}}const alive=g.people.filter(p=>!p.out);
  if(alive.length<=1){g.phase='over';g.loser=alive[0]?.seat??null;g.slamOpen=false;return true}return false}
 function isLegal(g,c){if(c.kind==='action')return true;
- // Number ranks never trigger effects. UNDER is an independent action card.
- if(g.limit?.type==='under')return c.rank<=4;
+ // Original UNDER is independent; the experimental numeric 5 is conditional.
+ if(g.limit?.type==='under')return c.rank<=(g.ruleSet==='under-five'?5:4);
  if(g.limit?.type==='min')return c.rank>=g.limit.value;
  return true;
 }
@@ -148,7 +152,9 @@ function options(g,seat){if(g.phase!=='play'||g.pendingDump||g.turn!==seat)retur
  if(g.pile.length)opts.push({type:'take'});
  return opts;
 }
-function topRun(g){let n=0,rank=null;for(let i=g.pile.length-1;i>=0;i--){
+function sameFace(a,b){return !!a&&!!b&&a.kind===b.kind&&(a.kind==='number'?a.rank===b.rank:a.action===b.action)}
+function topRun(g){if(g.ruleSet==='under-five'){const top=g.pile.at(-1);let count=0;for(let i=g.pile.length-1;i>=0&&sameFace(g.pile[i],top);i--)count++;return {rank:top?.rank??null,action:top?.action??null,count}}
+ let n=0,rank=null;for(let i=g.pile.length-1;i>=0;i--){
  const c=g.pile[i];if(c.kind!=='number'||rank!==null&&rank!==c.rank)break;
  rank=c.rank;n++;
  }return{rank,count:n};
@@ -158,20 +164,21 @@ function slamOptions(g,seat){if(g.phase!=='play'||g.pendingDump||g.pendingCounte
  const held=g.people[seat][s];
  // A complete four-of-a-kind can interrupt the table even without a top-rank match.
  // It is always burned; never depend on the opponent's hidden hand.
- const four=held.find(c=>c.kind==='number'&&held.filter(x=>x.kind==='number'&&x.rank===c.rank).length===4);
- if(four)return [{type:'slam',source:s,ids:held.filter(c=>c.kind==='number'&&c.rank===four.rank).map(c=>c.id)}];
+ const match=(a,b)=>sameFace(a,b)&&(a.kind==='number'||g.ruleSet==='under-five');
+ const four=held.find(c=>held.filter(x=>match(x,c)).length===4);
+ if(four)return [{type:'slam',source:s,ids:held.filter(c=>match(c,four)).map(c=>c.id)}];
  const bridge=s==='hand'?finalHandBridge(g,seat):null;
  // Four matching cards across the entire final hand and face-up row can
  // interrupt the table even when that number isn't the current pile rank.
- if(bridge?.kind==='number'&&bridge.hand.length+bridge.up.length>=4){
+ if(bridge&&(bridge.kind==='number'||g.ruleSet==='under-five')&&bridge.hand.length+bridge.up.length>=4){
   return [{type:'slam',source:'hand',ids:[...bridge.hand,...bridge.up.slice(0,4-bridge.hand.length)].map(c=>c.id)}];
  }
  if(!g.slamOpen)return[];
  const top=topRun(g),need=4-top.count;
  if(top.count===0||need<=0)return[];
- const eligible=held.filter(c=>c.kind==='number'&&c.rank===top.rank);
+ const eligible=held.filter(c=>match(c,g.pile.at(-1)));
  if(eligible.length>=need)return[{type:'slam',source:s,ids:eligible.slice(0,need).map(c=>c.id)}];
- if(bridge?.kind==='number'&&bridge.rank===top.rank&&bridge.hand.length<need&&
+ if(bridge&&match(bridge.hand[0],g.pile.at(-1))&&bridge.hand.length<need&&
    bridge.hand.length+bridge.up.length>=need){
   return [{type:'slam',source:'hand',ids:[...bridge.hand,...bridge.up.slice(0,need-bridge.hand.length)].map(c=>c.id)}];
  }
@@ -346,14 +353,15 @@ function move(g,seat,choice){
  if(choice.type==='slam'){burned=true}
  else if(card.kind==='action'){
   reason=card.action;
+  if(g.ruleSet==='under-five'&&!dump&&topRun(g).count>=4){burned=true;reason='four'}else if(g.ruleSet==='under-five'&&!dump&&card.action!=='burn')g.slamOpen=true;
   if(card.action==='reset')g.limit=null;
   if(card.action==='under')g.limit={type:'under'};
   if(card.action==='burn')burned=true;
-  if(card.action==='skip')forcedTarget=next(g,seat);
+  if(card.action==='skip'&&!burned)forcedTarget=next(g,seat);
   // DUMP has already forced the following player to collect the pile.
   // GHOST and SKIP preserve the active numeric/UNDER restriction.
  }else{
-  g.limit={type:'min',value:card.rank};
+  g.limit=g.ruleSet==='under-five'&&card.rank===5?{type:'under'}:{type:'min',value:card.rank};
   burned=topRun(g).count>=4;
   if(burned)reason='four';
   else g.slamOpen=true;

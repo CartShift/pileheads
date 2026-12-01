@@ -61,6 +61,7 @@ const tournamentLimits=new Set([3,5,10]);
 function tournamentLimit(g){return tournamentLimits.has(g.roundLimit)?g.roundLimit:null}
 function redacted(g,seat){return{phase:g.phase,turn:g.turn,moves:g.moves,stockCount:g.stock.length,
   rulesVersion:g.version,
+  ruleSet:g.ruleSet||'original',
   endgameRule:g.version===E.VERSION&&g.endgameRule==='final-duel'?'final-duel':'classic',
    omitSkip:g.omitSkip===true,
  round:g.round||1,humanCount:humanCount(g),botSeats:botSeats(g),
@@ -121,10 +122,12 @@ async function create(req,b,env){
  if(!Number.isInteger(humans)||!Number.isInteger(bots)||humans<1||bots<0||cap<2||cap>5)fail(400,'invalid_capacity');
  const endgameRule=b.endgameRule===undefined?'classic':b.endgameRule;
  if(endgameRule!=='classic'&&endgameRule!=='final-duel')fail(400,'invalid_endgame_rule');
+ const ruleSet=b.ruleSet===undefined?'original':b.ruleSet;
+ if(!['original','under-five'].includes(ruleSet))fail(400,'invalid_rule_set');
  const roundLimit=b.roundLimit===undefined?null:b.roundLimit;
  if(roundLimit!==null&&!tournamentLimits.has(roundLimit))fail(400,'invalid_round_limit');
  const t=secret();
- for(let tries=0;tries<4;tries++){const id=makeCode(),game=freshGame({players:cap,humans,bots,endgameRule,roundLimit});
+ for(let tries=0;tries<4;tries++){const id=makeCode(),game=freshGame({players:cap,humans,bots,endgameRule,roundLimit,ruleSet});
   game.roomInstanceId=crypto.randomUUID();
   let created;
   try{created=await query(Lifecycle.CREATE_ROOM_SQL,[id,cap,JSON.stringify(game),nick,h(t)])}
@@ -196,7 +199,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   const standings=Standings.record(g);
   const next=freshGame({players:g.people.length,humans:humanCount(g),bots:botSeats(g).length,
    round:(g.round||1)+1,starterSeat:Number.isInteger(winner)?winner:null,
-   endgameRule:g.endgameRule==='final-duel'?'final-duel':'classic',roundLimit:tournamentLimit(g)});
+   endgameRule:g.endgameRule==='final-duel'?'final-duel':'classic',roundLimit:tournamentLimit(g),ruleSet:g.ruleSet||'original'});
   next.roomStandings=standings;
   Object.assign(g,next);
   }
@@ -235,7 +238,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   // Online clients use the recent 24 events; bound persisted history to avoid JSONB growth.
   if(g.events.length>96)g.events.splice(0,g.events.length-96);
   const status=g.tournamentWithdrawal||g.phase==='over'?'finished':g.phase==='play'?'playing':'lobby';
- const receipt=RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
+ const receipt=g.ruleSet!=='under-five'&&RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
  const args=[JSON.stringify(g),status,r.code,r.revision];
  // The terminal state and its receipt must commit together, or neither does.
  const rows=receipt?await query(Progression.eligible(g,env)?(Progression.rewardsEnabled(env)?Progression.SQL.archiveWithRewards:Progression.SQL.archive):PrivateHistory.available(g,env)?PrivateHistory.SQL.archive:RoundHistory.ARCHIVE_ROUND_SQL,[...args,...RoundHistory.params(receipt)]):

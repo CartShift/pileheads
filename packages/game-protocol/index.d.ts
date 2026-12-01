@@ -1,5 +1,5 @@
 /* Shared redacted room DTOs, NOT the authoritative engine state. */
-import type { Card, Event, WireMove } from "../game-engine";
+import type { Card, Event, WireMove, RuleSet } from "../game-engine";
 
 export type Reaction = { id: string; seat: number; kind: "fire" | "wow" | "laugh" | "ouch" | "gg"; at: number };
 export type BlindReveal = { seat: number; card: Omit<Card,"id">; move: number; expiresAt: number };
@@ -21,6 +21,7 @@ export type RoomGame = {
   publicMatch?: boolean;
   deadline?: { kind: "setup" | "turn" | "dump" | "counter" | "intermission"; seat: number | null; expiresAt: number; remainingMs: number } | null;
   rulesVersion?: string;
+  ruleSet?: RuleSet;
   humanCount?: number;
   starterSeat?: number;
   starterReason?: "draw" | "winner" | "practice";

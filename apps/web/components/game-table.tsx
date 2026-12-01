@@ -122,8 +122,8 @@ const identicalIds = (left: number[], right: number[]) =>
 
 
 function createGame(players: number, endgameRule: EndgameRule,
-  starterSeat: number | null = null, practice = false): Game {
-  const g = Engine.create({ players, endgameRule, seed: Math.floor(Math.random() * 4294967296) });
+  starterSeat: number | null = null, practice = false, ruleSet: "original"|"under-five" = "original"): Game {
+  const g = Engine.create({ players, endgameRule, ruleSet, seed: Math.floor(Math.random() * 4294967296) });
   g.starterSeat = starterSeat ?? (practice ? 0 : Math.floor(Math.random() * players));
   g.starterReason = practice ? "practice" : starterSeat === null ? "draw" : "winner";
   for (let seat = 1; seat < players; seat++) Engine.autoSetup(g, seat);
@@ -183,6 +183,8 @@ export default function GameTable() {
   const handStageRef = useRef<HTMLDivElement | null>(null);
   const [handArea, setHandArea] = useState({ width: 0, cardWidth: 0 });
   const [motionLevel, setMotionLevel] = useState<MotionLevel>("balanced");
+  const [ruleSet, setRuleSet] = useState<"original"|"under-five">("original");
+  const ruleSetChoice = <label>Rules <select value={ruleSet} onChange={e=>setRuleSet(e.target.value as "original"|"under-five")}><option value="original">Original · 54 cards</option><option value="under-five">Experimental · 58 cards / Under 5</option></select><small>Experimental games do not earn official rewards. In solo mode they are not saved.</small></label>;
   const [endgameRule, setEndgameRule] = useState<EndgameRule>("classic");
   const [pendingRule, setPendingRule] = useState<EndgameRule | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -454,14 +456,14 @@ export default function GameTable() {
   // Store only local bot matches. Online secrets/state stay in their existing
   // per-room storage; never persist another player's private cards.
   useEffect(() => {
-    if (mode !== "local" || !local || drill) return;
+    if (mode !== "local" || !local || drill || local.ruleSet === "under-five") return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, game: local }));
       setResumeGame(local);
     } catch { /* private browsing/quota: current match remains playable */ }
   }, [mode, local, drill]);
   useEffect(() => {
-    if (mode !== "local" || !local || drill) return;
+    if (mode !== "local" || !local || drill || local.ruleSet === "under-five") return;
     try { localStorage.setItem(PRACTICE_KEY, String(practiceMode)); } catch {}
   }, [mode, local, practiceMode, drill]);
 
@@ -588,7 +590,7 @@ export default function GameTable() {
       setLocal(next);
       // Local-only trophies are opt-in, idempotent and never award drills or
       // account XP. Storage failure must not affect a committed game move.
-      if(!drill&&next.moves!==previous.moves){
+      if(!drill&&next.ruleSet!=="under-five"&&next.moves!==previous.moves){
         const result=LocalTrophies.advance(LocalTrophies.decode(readPreference(LocalTrophies.KEY)),previous,next);
         if(result.unlocked.length&&writePreference(LocalTrophies.KEY,JSON.stringify(result.state)))setLocalTrophyReveals(old=>[...new Set([...old,...result.unlocked])]);
       }
@@ -873,7 +875,7 @@ export default function GameTable() {
     setDrill(null);
     setPracticeMode(withCoach);
     setCoachDismissed(false);
-    const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach);
+    const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach, previousWinner!==null?(local?.ruleSet??"original"):(withCoach?"original":ruleSet));
     if(autoStart){Engine.autoSetup(game,0);Engine.start(game);}
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
@@ -899,6 +901,7 @@ export default function GameTable() {
     freshDealKey.current = null;
     localRef.current = saved; undoRef.current = null; setUndoAvailable(false);
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
+    setRuleSet(saved.ruleSet??"original");
     setEndgameRule(saved.endgameRule === "final-duel" ? "final-duel" : "classic");
     setCoachDismissed(false);
     setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setNotice("");
@@ -1041,7 +1044,7 @@ export default function GameTable() {
     }
     writePreference("stack-next-display-name", name);
     await submit({ action: "create", name, humans: onlineHumans, bots: onlineBots,
-      endgameRule, roundLimit }, true);
+      endgameRule, roundLimit, ruleSet }, true);
   }
 
   async function joinOnlineRoom() {
@@ -1089,7 +1092,7 @@ export default function GameTable() {
               <small>New here? Choose your opening cards and learn each move as you play.</small>
             </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
-            <p className="custom-table-label">Custom table · without tips</p>
+            <p className="custom-table-label">Custom table · without tips</p>{ruleSetChoice}
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
@@ -1108,7 +1111,7 @@ export default function GameTable() {
                 value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
                 <button type="submit" disabled={busy || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
             </form>
-            <div className="lobby-create-heading">Or create a new room</div>
+            <div className="lobby-create-heading">Or create a new room</div>{ruleSetChoice}
             <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
               {[1, 2, 3, 4, 5].map(n => <option key={n}>{n}</option>)}
             </select></label><label>Bots <select value={onlineBots} onChange={e => setOnlineBots(Number(e.target.value))}>
@@ -1156,7 +1159,7 @@ export default function GameTable() {
   };
   const canTake = legal.some(m => m.type === "take");
   const mustTake = canTake && !legal.some(m => m.type === "play") && !g.slam.length && !g.followup.length;
-  const rule = g.limit?.type === "under" ? "Next number: 1–4" : g.limit?.type === "min"
+  const rule = g.limit?.type === "under" ? `Next number: 1–${g.ruleSet==="under-five"?5:4}` : g.limit?.type === "min"
     ? `Next number: ${g.limit.value} or higher` : "Any number can follow";
   const finalDuel = g.endgameRule === "final-duel" && g.phase === "play" &&
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
@@ -1180,9 +1183,9 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <main className="game-shell game-table-shell arena-v2" data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
-        <BrandLink compact offline={offlineNetwork}/>
+        <BrandLink compact offline={offlineNetwork}/>{g.ruleSet==="under-five"&&<span className="experimental-rule-chip" title="Experimental rules · not ranked">UNDER 5 · TEST</span>}
         <div className="game-head-actions">
           {room && !g.publicMatch && <button className={"room-code " + (copiedInvite ? "is-copied" : "")}
             onClick={() => void copyInvite()}
@@ -1356,11 +1359,11 @@ export default function GameTable() {
           <p>Play a number equal to or higher than the current restriction, or play any special card.
             Keep three cards in hand while the draw deck lasts. Empty your hand, then your face-up cards,
             then flip your face-down cards without looking. The last player with cards loses.</p>
-          <div className="quick-rules">{ACTIONS.filter(action => !(action === "skip" && g.omitSkip)).map(action => <div key={action}>
+          <div className="quick-rules">{g.ruleSet==="under-five"&&<div><strong>5 · UNDER</strong><span>Play 5 only when numerically legal. The next number must be 1–5. Specials remain playable.</span></div>}{ACTIONS.filter(action => !(action === "skip" && g.omitSkip) && !(action==="under"&&g.ruleSet==="under-five")).map(action => <div key={action}>
             <strong>{action.toUpperCase()}</strong><span>{ACTION_DESCRIPTIONS[action]}</span>
           </div>)}</div>
           <p><strong>SNAP:</strong> A matching number you just drew may be played until another player acts.
-            <strong> SLAM:</strong> Complete four matching numbers to burn the pile. <strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
+            <strong> SLAM:</strong> Complete four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"} to burn the pile. <strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
             only two players remain and the deck is empty, the top card burns before pile pickup
             <em> only when enabled in Settings</em>.</p>
           <div className="button-group">
