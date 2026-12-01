@@ -2048,7 +2048,7 @@ async function publicLaunch(browser){
       if(route==="/play#online-table")await page.locator('#online-table:not([hidden])').waitFor();
       const portraits=await page.evaluate(()=>{
         const result=[];
-        const pattern=/\\/stack-media\\/(?:pile-city\\/mascot-[\\w-]+|universe\\/[\\w-]+)\\.webp/g;
+        const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;
         for(const el of document.querySelectorAll("main *")){
           if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
           const values=[el instanceof HTMLImageElement?el.getAttribute("src")||"":"",getComputedStyle(el).backgroundImage];
