@@ -166,15 +166,17 @@ async function exerciseChapters(browser, base) {
     const page = await context.newPage();
     await page.goto(base + "/");
     await page.locator("html[data-pileheads-motion]").waitFor({state:"attached"});
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck",exact:true}).click();
     await page.waitForURL(/\/deck\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("deck")), "deck uses its own shot");
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"How to play",exact:true}).click();
     await page.waitForURL(/\/how-to-play\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("paper")), "rules uses a paper shot");
-    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"PILEHEADS home",exact:true}).click();
+    await page.locator(".game-room-hud").getByRole("link",{name:"PILEHEADS home",exact:true}).click();
     await page.waitForURL(/\/$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("return")), "home uses the return shot");

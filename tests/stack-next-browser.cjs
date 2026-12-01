@@ -2151,18 +2151,24 @@ async function unifiedNavigationScenario(browser) {
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
+          const hud=page.locator(".game-room-hud");
+          await hud.waitFor();
+          assert.ok(await hud.evaluate(el=>el.getBoundingClientRect().height<=85),route+" compact game HUD");
+          assert.equal(await hud.getByRole("link",{name:"Play",exact:true}).count(),1);
+          await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator(".stack-site-links a").allTextContents(),route==="/"?["How to play","The deck","Profile"]:["Play online","How to play","The deck","Shop","Profile"]);
-          assert.equal(await nav.locator('[aria-current="page"]').count(),1);
-          assert.equal(await nav.locator('[aria-current="page"]').getAttribute("href"),route);
-          assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2),route+" navigation fits "+width);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
+          const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
+          assert.equal(await current.getAttribute("href"),route);
+          assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
+          await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),route+" page fits "+width);
-          if(route!=="/")assert.equal(await page.locator(".pileheads-masthead").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 225, 180)",route+" shared cream masthead");
+          assert.equal(await page.locator(".game-world").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(16, 54, 56)",route+" shared game background");
         }
         if(width===390||width===1440){await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.resolve(ROOT,"artifacts/next/site-"+(route.slice(1)||"home")+"-"+width+".png"),fullPage:true,animations:"disabled"});}
       }
@@ -2187,7 +2193,9 @@ async function unifiedNavigationScenario(browser) {
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Find opponent",exact:true}).count(),0,"disabled queue cannot be entered");
       await page.goto(WEB+"/deck-updates");
+      await page.locator(".game-room-menu summary").click();
       assert.equal(await page.getByRole("navigation",{name:"Main navigation"}).count(),1);
+      await page.locator(".game-room-menu summary").click();
       assert.equal(await page.getByRole("heading",{name:"Deck updates"}).count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"deck updates fits "+width);
       await page.goto(WEB+"/play");

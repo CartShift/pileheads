@@ -49,3 +49,14 @@
  .game-world-public.launch-public :is(h1,h2,h3,p),.game-world-profile.player-hq :is(.hq-title,.hq-title em,.hq-kicker,.hq-footer){color:CanvasText;text-shadow:none}
  .game-world .game-room-icon{background:Canvas;color:LinkText;border:1px solid LinkText;box-shadow:none}
 }
+
+/* Keep the HUD above the title scene and all menu controls readable. */
+.game-world .game-room-hud{z-index:20}
+.game-world .game-room-menu nav a{color:#29231a;text-shadow:none}
+.game-world .game-room-hud .stack-site-brand img{max-width:132px}
+.game-world .game-room-hud .game-room-icon{flex:none}
+.game-world .game-room-hud .stack-site-brand{flex:none}
+.game-world .deck-updates-shell{max-width:none}
+.game-world-public.deck-updates-shell .public-main{max-width:760px}
+@media(max-width:600px){.game-world .game-room-hud .stack-site-brand img{max-width:100px}}
+@media(forced-colors:active){.game-world .game-room-menu nav a{color:LinkText}.game-world .game-room-menu nav a[aria-current="page"]{color:HighlightText;background:Highlight}}
