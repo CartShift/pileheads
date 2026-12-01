@@ -18,6 +18,6 @@ function resultShare({phase, kind, players, drill = false}) {
 function tournamentShare({rank,players,rounds,final,complete,sharedFirst=false}){
  if(final!==true||complete!==true||![3,5,10].includes(rounds)||!Number.isInteger(players)||players<2||players>5||!Number.isInteger(rank)||rank<1||rank>players)return null;
  const result=rank===1?(sharedFirst?"Shared first place!":"I won the tournament!"):"I finished #"+rank+" of "+players+".";
- return {title:"PILEHEADS",text:result+" "+rounds+" rounds of PILEHEADS. Challenge me to another table!",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=tournament_result"};
+ return {title:"PILEHEADS",text:result+" "+rounds+" rounds of PILEHEADS. Challenge me to another table!",url:PUBLIC_PLAY_URL};
 }
 module.exports = {resultShare,tournamentShare,PUBLIC_PLAY_URL};
