@@ -969,7 +969,7 @@ async function onlineScenarios(browser, server) {
     // Capture transient pickup effects on both clients before committing.
     // The remote cue can disappear while Playwright awaits the other client.
     await Promise.all([armMotionCapture(host),armMotionCapture(guest)]);
-    assert.equal(await guest.locator('[data-drop-target="pile"] [data-hotkey="take"]').count(),1,"collect is on the pile");
+    assert.equal(await guest.locator('[data-pile-kind="played"] [data-hotkey="take"]').count(),1,"collect is within the pile zone");
     await guest.getByRole("button", { name: "Take pile" }).click();
     await Promise.all([host,guest].map(page=>page.waitForFunction(()=>
       window.__stackMotionSamples?.some(scene=>scene.kind==="pickup"),
