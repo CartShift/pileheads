@@ -1186,7 +1186,7 @@ async function specialMoveDrillsScenario(browser) {
         await page.waitForFunction(()=>document.querySelector(".move-story-overlay")!==null);
       }else{
         const fixture=Drills.buildDrill(Engine,id);
-        const card=fixture.people[0].hand.find(c=>c.action===id);
+        const card=fixture.people[0].hand.find(c=>id==="down-five"?c.kind==="number"&&c.rank===5:c.action===id);
         assert.ok(card,"deterministic lesson includes the required action");
         await page.locator('.player-hand .playing-card[data-card-id="'+card.id+'"] .card-hit').press("Enter");
         await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
