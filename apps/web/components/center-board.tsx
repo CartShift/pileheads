@@ -1,4 +1,5 @@
 "use client";
+import { InkGlyph, RoundMomentArt } from "./game-art";
 import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, mustTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
@@ -21,8 +22,9 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
   };
   return <div className="table-center">
           <div className="pile-zone" data-pile-kind="stock" data-stock-depth={Math.min(g.stockCount, 5)}>
-            <span className="pile-title">Draw</span>
+            <span className="pile-title"><span className="game-art-pile-stack" aria-hidden="true"/>Draw</span>
             <div className="pile-slot">
+              <RoundMomentArt kind="deal" className="game-art-deal"/>
               {g.stockCount > 0 ? <PlayingCard hidden theme={deckTheme} /> : <div className="slot-empty">Empty</div>}
               {g.stockCount > 1 && <span className="stack-depth" />}
             </div>
@@ -42,7 +44,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
                 offerTake&&mustTake?<button type="button" className="pile-direct-action pile-take-action pile-take-required" data-hotkey="take"
                   disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>
-            <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
+            <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type==="under"&&<InkGlyph kind="under" className="game-art-rule-glyph"/>}{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
               <span className="pile-counter">{g.pile.length} cards</span>
              <div className="pile-side-actions">
               {offerTake&&!mustTake&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}

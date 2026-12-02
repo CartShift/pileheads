@@ -1,4 +1,7 @@
 "use client";
+import { useContext } from "react";
+import { RoundMomentArt } from "./game-art";
+import { CardRuleSetContext } from "./card-view";
 import type { Card } from "../lib/engine";
 import type { Room, RoomGame, Reaction } from "../lib/room";
 import { ACTIONS, cardLabel, type DeckTheme } from "./card-view";
@@ -7,6 +10,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
   handCount: number; up: Card[]; downCount: number; presence?: string; setupState?:"empty"|"bot"|"ready"|"arranging"; botIndex:number; reaction?: string; theme: DeckTheme;
   targetable?: boolean; onTarget?: () => void; onInspect?: () => void;
 }) {
+  const ruleSet=useContext(CardRuleSetContext);
   const botCharacter=botIndex>=0?["hero","chef","skater","zen"][botIndex%4]:undefined;
   const initial=Array.from(name.trim())[0]?.toUpperCase()||"?";
   return <div className={`opponent-seat theme-${theme} ${active ? "seat-active" : ""} ${out ? "seat-out" : ""} ${targetable ? "is-dump-target" : ""}`}
@@ -17,7 +21,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
     } : undefined}
     aria-label={targetable ? `Send the pile to ${name}` : setupState==="empty"?"Empty player seat":`${name}: ${handCount} in hand, ${up.length} face-up, ${downCount} face-down`}>
     <div className="seat-heading">
-      <span className="avatar" data-bot-character={botCharacter} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?"+":self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
+      <span className="avatar" data-bot-character={botCharacter} data-mood={botCharacter?(out?"finished":targetable?"alert":active?"ready":handCount>=10?"burdened":"idle"):undefined} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?<RoundMomentArt kind="waiting" className="game-art-waiting"/>:self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
       <div><strong>{setupState==="empty"?"Open seat":name}</strong><small>{out ? "Finished" : setupState==="empty"?"Awaiting invite":presence === "offline" ? "Offline" :
           presence === "away" ? "Away" : setupState==="bot"?"Bot · ready":setupState==="ready"?"Ready":setupState==="arranging"?"Arranging cards":active ? "Playing now" : `${handCount} in hand`}</small></div>
       {active && <span className="turn-dot" aria-label="Current turn" />}
@@ -38,7 +42,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
           {i < downCount && <span className="mini-back" />}
           {card && <span className={`mini-face theme-${theme}`} data-card-id={card.id}
             title={cardLabel(card)} aria-label={cardLabel(card)}
-            style={{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
+            style={ruleSet==="under-five"&&card.kind==="number"&&card.rank===5?{backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"}:{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
         </div>;
       })}
       {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&

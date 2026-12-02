@@ -334,7 +334,8 @@ async function localScenarios(browser) {
         "opponent hand count is visible independently of turn labels");
       const opponentArt = await page.locator(".opponent-up .mini-face").first()
         .evaluate(node => getComputedStyle(node).backgroundImage);
-      assert.match(opponentArt, /stack-(?:characters|refined)[^/]*\.webp/,
+      const opponentLabel=await page.locator(".opponent-up .mini-face").first().getAttribute("aria-label");
+      assert.match(opponentArt, opponentLabel==="Number 5"?/pileheads-under-five\.webp/:/stack-(?:characters|refined)[^/]*\.webp/,
         "opponent face-up cards use the real public deck art");
       // Mobile can inspect real public face-ups without touching private hand
       // identities or the authoritative room state.
@@ -1485,6 +1486,8 @@ async function armMotionCapture(page) {
     window.__stackMotionSamples.push({
      key,kind:el.dataset.kind,
      animation:sigil?getComputedStyle(sigil).animationName:"",
+     illustrated:!!sigil?.querySelector(".game-art-story-glyph path"),
+     glyphInCaption:!!caption?.contains(sigil),
      caption:caption?.textContent||"",hasTransfer:!!transfer,
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
@@ -1560,6 +1563,8 @@ async function sharedMoveAnimationScenarios(browser) {
    assert.equal(measured.flightCount,0,
      "the committed action card is already on the table");
    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/motion-"+action+"-390.png"),fullPage:true});
+   assert.ok(measured.illustrated,"committed effect uses the illustrated glyph");
+   assert.ok(measured.glyphInCaption,"ink glyph does not cover the center pile card");
    assert.match(measured.animation,/stack-stable-(sigil|ghost|reset)/,
      "effect markers should be short and bound to the real table");
    assert.match(measured.caption,action==="under"?/^1–5$/:new RegExp(action.toUpperCase(),"i"));
@@ -2049,9 +2054,11 @@ async function publicLaunch(browser){
       if(route==="/play#online-table")await page.locator('#online-table:not([hidden])').waitFor();
       const portraits=await page.evaluate(()=>{
         const result=[];
-        const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;
+        const pattern=/\/stack-media\/(?:(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp|game-art\/[\w-]+\.svg)/g;
         for(const el of document.querySelectorAll("main *")){
-          if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
+          // Equipped player-card preview and selectable thumbnails are intentional,
+          // functional reuse, not duplicated editorial decoration.
+          if(el.closest('[data-art-context="functional"]')||!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
           const values=[el instanceof HTMLImageElement?el.getAttribute("src")||"":"",getComputedStyle(el).backgroundImage];
           for(const pseudo of ["::before","::after"]){
             const style=getComputedStyle(el,pseudo);
