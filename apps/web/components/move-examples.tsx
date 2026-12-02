@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import art from "../app/official-home.module.css";
+import HomeCardFace from "./home-card-face";
 import styles from "./move-examples.module.css";
 
 const examples=[
@@ -9,7 +10,7 @@ const examples=[
  {id:"slam",name:"SLAM",title:"Make a SLAM.",card:6,pile:[6,6,6],description:"Complete four matching numbers to burn the pile, even out of turn.",result:"Four sevens! The pile burns and you take the turn."}
 ] as const;
 type Example=typeof examples[number];
-function Face({index}:{index:number}){return <span className={art.card+" "+styles.face} style={{backgroundPosition:(index%4*100/3)+"% "+(Math.floor(index/4)*100/3)+"%"}}/>}
+function Face({index}:{index:number}){return <HomeCardFace index={index} className={art.card+" "+styles.face}/>;}
 function Pile({example,complete=false}:{example:Example;complete?:boolean}){return <span className={styles.pile}>{[...example.pile,...(complete?[example.card]:[])].map((index,i)=><span className={styles.layer} key={i} style={{transform:"translate("+i*7+"px,"+(-i*3)+"px) rotate("+(-8+i*6)+"deg)"}}><Face index={index}/></span>)}</span>}
 export default function MoveExamples(){
  const [active,setActive]=useState<Example["id"]>("dump");

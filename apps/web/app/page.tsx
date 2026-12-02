@@ -6,6 +6,7 @@ import {GameRoomHeader} from "../components/site-header";
 import CampaignPlayLink from "../components/campaign-play-link";
 import DeckWaitlist from "../components/deck-waitlist";
 import MoveExamples from "../components/move-examples";
+import HomeCardFace from "../components/home-card-face";
 import UniverseIllustration from "../components/universe-illustration";
 import {FunnelConsent} from "../components/funnel-provider";
 import {AnalyticsPreferences} from "../components/google-analytics";
@@ -18,7 +19,7 @@ export const metadata = routeMetadata("/");
 const faces = ["1","2","3","4","5","6","7","8","9","10","RESET","GHOST","UNDER","SKIP","BURN","DUMP"];
 function Card({name, className = ""}: {name: string; className?: string}) {
   const index = faces.indexOf(name);
-  return <span role="img" aria-label={name.length > 2 ? name + " action card" : "Number " + name + " card"} className={styles.card + " " + className} style={{backgroundPosition: (index % 4 * 100 / 3) + "% " + (Math.floor(index / 4) * 100 / 3) + "%"}} />;
+  return <HomeCardFace index={index} label={name.length > 2 ? name + " action card" : "Number " + name + " card"} className={styles.card + " " + className}/>;
 }
 function Brand() {
   return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
