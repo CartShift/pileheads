@@ -64,7 +64,7 @@ function clearCut(cut: NativeCut, skip: boolean) {
  * an invitation or a private/admin view. Slow routes fall back immediately to
  * the ordinary committed-route entrance instead of holding a frozen document. */
 export function beginSceneNavigation(href: string, navigate: () => void): boolean {
-  if (motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
+  if (document.hidden || motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
       document.querySelector(".game-table-shell") ||
       document.querySelector('[aria-label="Pause scene motion"]:checked')) return false;
   const current = new URL(location.href);
@@ -177,6 +177,7 @@ export default function SceneMotion() {
     let ambientObserver: IntersectionObserver | undefined;
     const stage = main?.querySelector<HTMLElement>('[data-testid="pile-city-stage"]');
     let stageVisible = true;
+    let level = motionLevel();
     function syncAmbient() {
       if (stage) stage.dataset.sceneAmbient = stageVisible && !document.hidden ? "active" : "paused";
     }
@@ -189,8 +190,10 @@ export default function SceneMotion() {
     }
 
     function syncPreference() {
-      const level = motionLevel();
-      document.documentElement.dataset.pileheadsMotion = level;
+      level = motionLevel();
+      if (document.documentElement.dataset.pileheadsMotion !== level) {
+        document.documentElement.dataset.pileheadsMotion = level;
+      }
       if (level === "reduced") {
         cancelAnimations();
         if (activeCut) { activeCut.transition?.skipTransition(); activeCut.release(); }
@@ -206,9 +209,8 @@ export default function SceneMotion() {
       delay = 0,
       easing = settle,
     ) {
-      if (!element || !element.isConnected || typeof element.animate !== "function") return;
-      const level = syncPreference();
-      if (level === "reduced") return;
+      if (document.hidden || level === "reduced" || !element || !element.isConnected ||
+          typeof element.animate !== "function") return;
       try {
         const animation = element.animate(keyframes, {
           duration: Math.round(duration * (level === "full" ? 1.2 : 1)),
@@ -272,7 +274,7 @@ export default function SceneMotion() {
     // A short, edge-lit camera passage joins local game states without
     // snapshotting a private hand or blocking input. The center stays open.
     function scenePassage(kind: "table" | "lobby") {
-      if (!main || syncPreference() === "reduced") return;
+      if (!main || document.hidden || level === "reduced") return;
       sceneAccent?.remove();
       const accent = document.createElement("div");
       accent.className = "pileheads-scene-passage";
@@ -287,7 +289,7 @@ export default function SceneMotion() {
           {opacity:.85,offset:.20},
           {opacity:.34,offset:.55},
           {opacity:0,transform:kind === "table" ? "scale(1)" : "scale(1.12)"}
-        ], {duration:motionLevel()==="full"?460:390,easing:cameraEase});
+        ], {duration:level==="full"?460:390,easing:cameraEase});
         a.id=animationPrefix+"scene-passage-"+kind;
         running.add(a);
         const done=()=>{running.delete(a);accent.remove();if(sceneAccent===accent)sceneAccent=null;};
@@ -296,7 +298,7 @@ export default function SceneMotion() {
     }
 
     function entrance() {
-      if (!main || syncPreference() === "reduced") return;
+      if (!main || document.hidden || level === "reduced") return;
       if (main.classList.contains("game-table-shell")) {
         enterTable();
         return;
@@ -461,9 +463,20 @@ export default function SceneMotion() {
         }, { threshold: 0 });
         ambientObserver.observe(stage);
       }
-      document.addEventListener("visibilitychange", syncAmbient);
       syncAmbient();
     }
+    function onVisibilityChange() {
+      syncAmbient();
+      if (!document.hidden) return;
+      cancelAnimations();
+      if (activeCut?.committed) clearCut(activeCut, true);
+      else if (activeCut) {
+        // Skip the visual effect but preserve the pending navigation callback.
+        activeCut.transition?.skipTransition();
+        activeCut.release();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
     // A cold load remains entirely static for first paint/LCP.
     observeGame();
     if (pathname === "/play" && main?.parentElement) {
@@ -497,7 +510,7 @@ export default function SceneMotion() {
       mainObserver?.disconnect();
       parentObserver?.disconnect();
       ambientObserver?.disconnect();
-      document.removeEventListener("visibilitychange", syncAmbient);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimations();
       window.removeEventListener("pileheads:scene-fallback",onFallback);
       document.removeEventListener("click", rememberLogo, true);
