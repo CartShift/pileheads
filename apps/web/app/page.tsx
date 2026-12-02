@@ -85,7 +85,7 @@ export default function HomePage() {
 <Button href="/play">Try it yourself →</Button></div>
     </section>
     <section className={styles.deck + " " + scene.deckChapter} id="the-deck"><div className={styles.split}>
-      <div><p className={styles.kicker}>58 cards. 5 special actions. 5 DOWN.</p><h2>Meet<br/>the cards<span>.</span></h2><p>Numbers keep the game moving. Action cards shake things up.</p><Button href="/deck" kind="cream">Explore the full deck →</Button></div>
+      <div><p className={styles.kicker}>58 cards. 5 special actions. 5 DOWN.</p><h2>Meet<br/>the cards<span>.</span></h2><p>Inspired by the classic card game Shithead (also known as Palace), with a custom illustrated deck and our own combination of rules. Numbers keep the game moving. Action cards shake things up.</p><Button href="/deck" kind="cream">Explore the full deck →</Button></div>
       <div className={styles.actionFan + " " + polish.actionFan + " " + scene.posterFan}>{actions.map((name,i)=><Card key={name} name={name} className={styles["fan"+i]}/>)}</div>
     </div></section>
     <section className={styles.online + " " + scene.onlineChapter} id="how-to-play"><div className={styles.split + " " + polish.onlineLayout}>
