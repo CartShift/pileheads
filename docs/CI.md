@@ -4,7 +4,7 @@ The repository has **two CI levels**, not three overlapping browser runners.
 
 | Level | Trigger | What runs | Purpose |
 | --- | --- | --- | --- |
-| **Fast checks** | Every relevant PR update (including Draft), and pushes to `main` | Locked npm installs, React TypeScript, all deterministic tests (`npm test`), shared-assets build, publish-boundary assertions | Find common regressions quickly without Chromium or a full Next.js production build |
+| **Fast checks** | Every relevant PR update (including Draft), and pushes to `main` | Locked npm installs, runtime syntax checks, React TypeScript, all deterministic tests (`npm test`), shared-assets build, publish-boundary assertions | Find common regressions quickly without Chromium or a full Next.js production build |
 | **Full acceptance** | Non-draft PR creation/update, Draft → **Ready for review**, manual GitHub Actions dispatch | Typecheck, complete production build, deterministic tests, single-origin server check, **React desktop/mobile browser suite, real HTTP/WebSocket multiplayer with mock Neon** | Verify production-relevant behavior before merging |
 
 ### Day-to-day
