@@ -5,9 +5,9 @@ import {PublicShell, PublicCard, PlayButton} from "../../../components/public-gu
 export const metadata=routeMetadata("/guides/shithead-vs-pileheads");
 export default function Comparison() {
   return <PublicShell current="/guides/shithead-vs-pileheads">
-    <section className="public-hero"><p>FAMILIAR ROOTS. NEW MOVES.</p><h1>Shithead vs.<br/>PILEHEADS.</h1><p>Know the traditional card game sometimes called Palace or Karma? PILEHEADS is a distinct, illustrated shedding game inspired by that family, not a standard-deck simulator.</p><PlayButton/></section>
+    <section className="public-hero"><p>THE STORY BEHIND THE PILE</p><h1>Shithead vs.<br/>PILEHEADS.</h1><p>PILEHEADS grew out of our love for Shithead, the traditional card game also known as Palace. We kept the parts we loved: clever plays, unpredictable turns and laughter around the table. Then we built a world of our own, with a dedicated illustrated deck, a carefully defined ruleset and a digital tabletop for friends and rivals.</p><PlayButton/></section>
     <p>Looking for the traditional rules rather than our new game? Read the <Link href="/guides/shithead-card-game-rules">classic Shithead card game rules</Link> first.</p>
-    <h2>What the games have in common</h2>
+    <h2>A tradition worth celebrating</h2>
     <p>In widely played Shithead variants, players work through cards in hand, exposed table cards and hidden table cards. Players try to empty their cards; the last player remaining loses. Many versions use an equal-or-higher rule and require a blocked player to pick up the pile. See <a href="https://www.pagat.com/beating/shithead.html">Pagat’s guide to traditional Shithead</a> for rule variations.</p>
     <h2>What changes in PILEHEADS?</h2>
     <div className="public-steps">
@@ -17,8 +17,8 @@ export default function Comparison() {
       <article><PublicCard index={6} label="Number 7 card"/><h3>SNAP and SLAM</h3><p>SNAP lets you immediately play a freshly drawn matching number before another move resolves. SLAM lets an active player complete four matching numbers on the pile, or play an eligible complete set of four onto a nonempty pile, to burn it and take the turn.</p></article>
     </div>
     <h2>Can I use a standard playing-card deck?</h2>
-    <p>Traditional Shithead can be played with regular cards. PILEHEADS is designed for its own numbered and action cards; it is not an exact replacement for every Palace or Karma rule set. Try the browser game before deciding which version you prefer.</p>
-    <h2>Play the original PILEHEADS game</h2>
+    <p>Traditional Shithead can be played with regular cards. PILEHEADS is designed for its own numbered and action cards. Many of its mechanics also appear in traditional or house-rule variants; the particular combination, artwork and experience are our own edition. Try the browser game before deciding which version you prefer.</p>
+    <h2>Play PILEHEADS</h2>
     <p>Invite friends to a private browser table or try bot opponents. Explore the <Link href="/how-to-play">PILEHEADS rules</Link>, <Link href="/strategy">tactical examples</Link> and <Link href="/deck">58-card deck</Link>. The physical edition is in playtesting.</p>
     <PlayButton/>
   </PublicShell>;
