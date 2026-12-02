@@ -1,0 +1,43 @@
+name: One-time exact-font conversion
+on:
+  push:
+    branches: [perf/route-payload-20261203]
+permissions:
+  contents: read
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Encode existing licensed font without changing its glyphs
+        run: |
+          python3 -m pip install --disable-pip-version-check fonttools==4.63.0 Brotli==1.2.0
+          python3 - <<'PY'
+          import base64, hashlib, io
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+          from fontTools.pens.recordingPen import DecomposingRecordingPen
+          source=Path('apps/web/public/stack-media/barlow-condensed-black-italic.ttf').read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(source)).encode()+b'\0'+source).hexdigest()=='b62bf4ca1652203b401941b749672d9ac15bdbb3'
+          original=TTFont(io.BytesIO(source))
+          font=TTFont(io.BytesIO(source))
+          font.flavor='woff2'
+          output=io.BytesIO()
+          font.save(output)
+          data=output.getvalue()
+          restored=TTFont(io.BytesIO(data))
+          assert restored.getBestCmap()==original.getBestCmap()
+          assert restored.getGlyphOrder()==original.getGlyphOrder()
+          assert restored['hmtx'].metrics==original['hmtx'].metrics
+          left,right=original.getGlyphSet(),restored.getGlyphSet()
+          for name in original.getGlyphOrder():
+              a,b=DecomposingRecordingPen(left),DecomposingRecordingPen(right)
+              left[name].draw(a);right[name].draw(b)
+              assert a.value==b.value,name
+          assert len(data)<len(source)*0.75
+          print('FONT_VERIFIED '+str(len(source))+' '+str(len(data))+' '+hashlib.sha256(data).hexdigest())
+          encoded=base64.b64encode(data).decode()
+          for i in range(0,len(encoded),3072):
+              print('FONT_DATA '+encoded[i:i+3072])
+          PY
