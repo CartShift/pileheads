@@ -166,18 +166,32 @@ async function exerciseChapters(browser, base) {
     const page = await context.newPage();
     await page.goto(base + "/");
     await page.locator("html[data-pileheads-motion]").waitFor({state:"attached"});
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck",exact:true}).click();
     await page.waitForURL(/\/deck\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("deck")), "deck uses its own shot");
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"How to play",exact:true}).click();
     await page.waitForURL(/\/how-to-play\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("paper")), "rules uses a paper shot");
-    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"PILEHEADS home",exact:true}).click();
+    await page.locator(".game-room-hud").getByRole("link",{name:"PILEHEADS home",exact:true}).click();
     await page.waitForURL(/\/$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("return")), "home uses the return shot");
+    // Simulate the visibility event deterministically; headless tabs need not
+    // report OS backgrounding. A hidden scene must not delay navigation.
+    const before = await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      return { cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length };
+    });
+    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+    await page.waitForURL(/\/play\/?(?:\?.*)?$/);
+    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   } finally { await context.close(); }
 }
 

@@ -1,13 +1,13 @@
 import {routeMetadata} from "../../lib/seo";
 import Link from "next/link";
-import SiteHeader from "../../components/site-header";
+import {GameRoomHeader} from "../../components/site-header";
 import OperatorContact from "../../components/operator-contact";
 import styles from "../privacy/privacy.module.css";
 
 export const metadata = routeMetadata("/impressum");
 export default function ImpressumPage(){
- return <main className="game-shell stack-lobby">
-  <SiteHeader/>
+ return <main className="game-shell stack-lobby game-world game-world-legal">
+  <GameRoomHeader/>
   <article className={styles.document} aria-labelledby="impressum-title" lang="de">
    <Link href="/">← PILEHEADS</Link>
    <p className={styles.eyebrow}>ANBIETERKENNZEICHNUNG</p>

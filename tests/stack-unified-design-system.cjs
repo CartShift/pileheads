@@ -12,7 +12,11 @@ assert.match(header,/if\(offline\)return <span className=.*stack-site-brand.*sta
 assert.match(header,/compact\?"logo ":""\)\+"stack-site-brand"/);
 assert.match(header,/stack-home-logo-web\.webp/);
 assert.match(header,/<BrandLink current=/);
-for(const page of ["apps/web/app/page.tsx","apps/web/app/profile/page.tsx","apps/web/app/deck-updates/page.tsx","apps/web/components/public-guide.tsx","apps/web/components/game-table.tsx"])assert.match(read(page),/<SiteHeader\b/);
+for(const page of ["apps/web/app/page.tsx","apps/web/app/profile/page.tsx","apps/web/app/deck-updates/page.tsx","apps/web/components/public-guide.tsx","apps/web/components/game-table.tsx"])assert.match(read(page),/<GameRoomHeader\b/);
+assert.match(header,/export function GameRoomHeader/);
+assert.match(header,/className="game-room-menu"/);
+assert.match(read("apps/web/app/layout.tsx"),/import "\.\/game-world\.css"/);
+for(const page of ["apps/web/app/not-found.tsx","apps/web/components/qr-entry.tsx","apps/web/components/redeem-owner.tsx","apps/web/app/privacy/page.tsx","apps/web/app/terms/page.tsx","apps/web/app/impressum/page.tsx"])assert.match(read(page),/<GameRoomHeader\b/);
 assert.ok(read("scripts/build-vercel.mjs").includes("stack-design-system.css"));
 assert.match(read("dist/pilehead/print.html"),/grid-template-columns:repeat\(3,57mm\);grid-template-rows:repeat\(3,82mm\)/);
 assert.match(read("dist/pilehead/playtest.html"),/<title>PILEHEADS · Official Playtest Kit<\/title>/);

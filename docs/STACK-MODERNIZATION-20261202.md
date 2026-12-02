@@ -1,47 +1,11 @@
-# Stack modernization: December 2026
+# Stack modernization — December 2026
 
-Baseline: c4c90da9bf3e136bcdf777c349a4d2a22eaf22f6. Production remains on the existing locked dependencies until candidate validation passes.
+Base e18fcd7. Preserve Next 16.4.6/static export, React 19.3.1, official 58-card deck and authoritative WebSockets. Exact lockfiles: Motion 14.14.0, TypeScript 7.0.2, React Compiler 1.0.0, Node types 26.6.11, ws 8.23.1, jose 6.2.19, Neon 1.2.2. Node 26.x in both manifests and GitHub CI; CircleCI fallback uses available 26.13.0. Vercel selects Node via root engines.
 
-## Findings
+Compiler annotation pilot: achievement collection only. Preserve native View Transitions/WAAPI; suspend hidden decorative work without changing navigation or gameplay. New browser regression covers hidden navigation.
 
-- Next.js 16.4.6 and locked React 19.3.1 are current at audit time. Keep the static export and authoritative WebSocket service.
-- The existing scene director already uses native View Transitions on bounded public routes and WAAPI for committed-route fallback. Do not layer React/Motion snapshot owners over it. Active tables, invitations, reduced motion and input timing are invariants.
-- The scene director now caches the motion preference during a committed scene and cancels decorative work when the document becomes hidden; preference events still update it. Native navigation remains available and hidden documents do not start a new snapshot.
-- TypeScript 7 changes the compiler API. Next.js integration reports indicate possible build incompatibilities; retain the working compiler until a candidate proves typecheck and static export.
-- Existing PR #309 covers layout shift and lobby art optimization. Do not duplicate its changes.
+Node 24 initial candidate: locked installs, typecheck, production build (28 pages), most deterministic tests passed; old ws pin assertion corrected; overall run timed out. Node 26.14.0 checksum verified; updated types, realtime, 83 online assertions, local table timing and motion tests passed. Lock includes ARM64 and x64 native packages. Complete exact-head CI required.
 
-## Reproducible candidate upgrades
+CPU-only bot benchmark (`node scripts/bench-bot-decision.cjs`, 120 seeded games, ARM64): Node 24/26 choose p95 1.656/1.691 ms, p99 5.765/5.866 ms, max 1568.730/46.351 ms; scheduler p95 .547/.627 ms. 10118 choices, 10496 schedules per run. Outliers may include GC/device scheduling. No browser timing or measured speedup claim. Workers not justified by typical cost; profile real browser long tasks before revisiting.
 
-Run on a clean dedicated branch with Node 24 or 26 and npm registry access. The script prints exact commands unless --apply is passed. It writes real npm-resolved manifests and lockfiles together, restoring both on failure. Commit each accepted candidate before running the next group. Do not edit integrity hashes or merge manifest-only updates.
-
-```sh
-node scripts/modernize-stack.mjs patches --apply
-npm run ci:install
-npm test
-# Review and commit accepted patch candidate.
-node scripts/modernize-stack.mjs motion --apply
-npm run ci:install
-npm run ci:full-core
-# Review and commit accepted animation candidate.
-node scripts/modernize-stack.mjs typescript --apply
-npm run ci:install
-npm run ci:full-core
-# Revert candidate if framework/compiler API integration fails.
-```
-
-Evaluate Node 26 with both lockfiles, CI runners and the actual production WebSocket host before changing root engines or deployment settings. Node 24 remains supported. Upgrade workflow pins and Node types coherently; verify provider configuration before deployment.
-
-React Compiler: install the verified stable babel-plugin-react-compiler release in apps/web, then trial Next's reactCompiler option in an isolated candidate. Start with low-risk presentational components or annotation mode; profile before expanding. Do not remove manual memoization or alter game hooks without evidence.
-
-AnimateView/Activity: evaluate only with compatible React and Motion versions. The current native scene ownership must be replaced, not duplicated, if a new API demonstrably improves navigation. Keep interactive gameplay outside snapshot transitions. Web Workers: profile the actual bot decision path before introducing serialization or worker lifecycle cost; do not change authoritative decisions.
-
-## Release gate
-
-- Run locked installs, typecheck, integrated build, rules and engine parity.
-- Run existing full browser acceptance and focused scene-motion scenario on the integrated local server. Validate native/fallback routes, hidden tabs, reduced motion, quick navigation, drag and group selection, SNAP/SLAM timing, reconnect and the official 58-card deck.
-- Compare launch performance JSON (LCP, CLS, JS bytes) and real-time benchmark against the same base/environment. Review browser screenshots, especially mobile.
-- Merge and deploy only after green checks; verify deployed runtime, live health and multiplayer. Keep rollback straightforward. No new infrastructure or preview environment is required.
-
-References: https://motion.dev/docs/react-animate-view ; https://nextjs.org/docs/app/api-reference/config/next-config-js/reactCompiler ; https://github.com/vercel/next.js/discussions/95633 ; https://vercel.com/changelog/node-js-26-lts-is-now-generally-available-on-vercel
-
-Status: candidate commands and scene optimization are prepared; dependency installation, runtime migration, compiler enablement and browser benchmarks require an available execution worker. No claim of measured speedup.
+Release gate: existing locked install, full core/browser, security, database and realtime checks; inspect launch metrics/screenshots and verify deployed revision and live smoke. No new infrastructure.

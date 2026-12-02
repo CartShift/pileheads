@@ -32,3 +32,26 @@ export default function SiteHeader({current,offline=false,titleScreen=false,skip
     </header>
   );
 }
+
+
+/** One HUD across the title screen, lobby and player-facing destinations. */
+export function GameRoomHeader({current,offline=false,onSettings,skipTo}: {
+  current?: SiteRoute; offline?: boolean; onSettings?: ()=>void; skipTo?: string;
+}) {
+  return <header className="game-room-hud">
+    {skipTo && <a className="stack-skip-link" href={"#"+skipTo}>Skip to main content</a>}
+    <BrandLink current={current==="/"} compact offline={offline}/>
+    <div className="game-room-hud-actions">
+      {onSettings && <button type="button" className="game-room-icon" aria-label="Game settings" title="Game settings" onClick={onSettings}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9 3-.8 2.5-2 .9-2.4-1.1-2 3.4 1.8 1.9v2.5l-1.8 1.9 2 3.4 2.4-1.1 2 .9.8 2.8h4l.8-2.8 2-.9 2.4 1.1 2-3.4-1.8-1.9v-2.5l1.8-1.9-2-3.4-2.4 1.1-2-.9L13 3Z"/></svg></button>}
+      {!offline && <>
+        {current!=="/play" && <CampaignPlayLink href="/play" className="game-world-play"><span aria-hidden="true">▶</span> Play</CampaignPlayLink>}
+        <Link className="game-room-icon" href="/profile" aria-label="Your profile" title="Your profile" aria-current={current==="/profile"?"page":undefined}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></Link>
+        <details className="game-room-menu"><summary className="game-room-icon" aria-label="Game menu" title="Game menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
+          <nav aria-label="Main navigation">
+            {[{href:"/play",label:"Game room"},{href:"/how-to-play",label:"How to play"},{href:"/deck",label:"The deck"},{href:"/shop",label:"Shop"},{href:"/",label:"Home"}].map(({href,label})=><Link key={href} href={href} aria-current={current===href?"page":undefined}>{label}</Link>)}
+          </nav>
+        </details>
+      </>}
+    </div>
+  </header>;
+}
