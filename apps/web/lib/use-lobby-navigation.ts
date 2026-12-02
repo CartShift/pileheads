@@ -33,5 +33,5 @@ export function useLobbyNavigation() {
     const hash=next==="friends"?"#private-table":next==="online"?"#online-table":"#solo-table";
     if(window.location.hash!==hash)history.replaceState(history.state,"",hash);
   }
-  return { offlineNetwork, visibleLobbyMode, selectLobbyMode };
+  return { offlineNetwork, visibleLobbyMode, selectLobbyMode, setLobbyMode };
 }

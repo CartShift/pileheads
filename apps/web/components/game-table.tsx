@@ -133,7 +133,7 @@ function createGame(players: number, endgameRule: EndgameRule,
 export default function GameTable() {
   const {emit:emitFunnel}=useFunnel();
   const [mode, setMode] = useState<Mode>("home");
-  const { offlineNetwork, visibleLobbyMode, selectLobbyMode } = useLobbyNavigation();
+  const { offlineNetwork, visibleLobbyMode, selectLobbyMode, setLobbyMode } = useLobbyNavigation();
   const [local, setLocal] = useState<Game | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [name, setName] = useState("Player");
