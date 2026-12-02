@@ -48,11 +48,11 @@ jobs:
           done < "$changed"
           echo 'run_full=false' >> "$GITHUB_OUTPUT"
           echo 'Prose-only PR: full browsers are unnecessary; fast checks still run.'
-      - name: Use Node 24 and cache both npm lockfiles
+      - name: Use Node 26 and cache both npm lockfiles
         if: steps.scope.outputs.run_full == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -68,8 +68,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: stack-playwright-1.56.1-headless-${{ runner.os }}
+          key: stack-playwright-1.65.1-headless-${{ runner.os }}
       - name: Set up pinned browser runner
+        timeout-minutes: 5
         if: steps.scope.outputs.run_full == 'true'
         run: npm run ci:browser-setup
       - name: Run shared browser acceptance

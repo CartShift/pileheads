@@ -180,6 +180,18 @@ async function exerciseChapters(browser, base) {
     await page.waitForURL(/\/$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("return")), "home uses the return shot");
+    // Simulate the visibility event deterministically; headless tabs need not
+    // report OS backgrounding. A hidden scene must not delay navigation.
+    const before = await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      return { cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length };
+    });
+    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+    await page.waitForURL(/\/play\/?(?:\?.*)?$/);
+    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   } finally { await context.close(); }
 }
 

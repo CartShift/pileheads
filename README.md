@@ -34,7 +34,7 @@ The 58-card deck has 40 number cards (1–10, four of each, including 5 DOWN) an
 | **Multiplayer** | Server-authoritative room API, revision-based concurrency control and private player views |
 | **Real-time** | Authenticated WebSocket room updates and reactions, with HTTP polling fallback |
 | **Persistence** | Neon PostgreSQL for rooms, seats and session state |
-| **Deployment** | Vercel static Next.js export and same-origin Node.js 24 HTTP/WebSocket functions; Render fallback |
+| **Deployment** | Vercel static Next.js export and same-origin Node.js 26 HTTP/WebSocket functions; Render fallback |
 | **Quality** | Automated engine, rules, multiplayer, privacy, responsive/browser and deployment regression checks |
 
 **A key design constraint:** animations cannot change game outcomes. Card moves are committed by the engine or server first; visual effects render the resulting events. This matters particularly for time-sensitive SNAP and SLAM interactions.
@@ -45,7 +45,7 @@ Read the [architecture overview](docs/ARCHITECTURE.md), [engineering case study]
 
 ## Run locally
 
-**Requirements:** Node.js 24 and npm.
+**Requirements:** Node.js 26 and npm.
 
 ```bash
 git clone https://github.com/CartShift/pileheads.git

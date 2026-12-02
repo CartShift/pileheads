@@ -33,12 +33,12 @@
     "ci:full": "node scripts/ci.mjs full"
   },
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "dependencies": {
-    "@neondatabase/serverless": "1.2.1",
-    "ws": "8.23.0",
-    "jose": "6.2.18"
+    "@neondatabase/serverless": "1.2.2",
+    "jose": "6.2.19",
+    "ws": "8.23.1"
   },
   "description": "PILEHEADS physical-first card game and online multiplayer",
   "workspaces": [

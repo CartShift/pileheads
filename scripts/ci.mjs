@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const playwrightVersion = '1.56.1';
+const playwrightVersion = '1.65.1';
 const npmCli = process.env.npm_execpath;
 const npm = (...args) => npmCli
   ? [process.execPath, npmCli, ...args]

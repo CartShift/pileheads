@@ -213,7 +213,12 @@ async function main(){
     await deviceCard.getByRole('button',{name:/The Ten/}).waitFor();
     assert.equal(await deviceCard.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
     assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
-    await page.evaluate(()=>localStorage.setItem("pileheads-academy-v1",JSON.stringify({version:1,completed:["snap","slam","counter","reset","ghost","under","skip","burn","dump"]})));
+    // The official edition awards a 5 DOWN stamp, not the retired UNDER stamp.
+    const academy=require("../apps/web/lib/academy-core.cjs");
+    const completed=["snap","slam","counter","reset","ghost","down-five","skip","burn","dump"];
+    const academySave=academy.encode(completed);
+    assert.equal(academy.decode(academySave).length,9,"fixture must unlock all nine current Academy stamps");
+    await page.evaluate(({key,save})=>localStorage.setItem(key,save),{key:academy.KEY,save:academySave});
     await page.reload({waitUntil:"domcontentloaded"});
     await deviceCard.getByRole('button',{name:/The Explorer/}).click();
     await deviceCard.getByRole('button',{name:/Academy Master/}).click();

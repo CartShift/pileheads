@@ -29,7 +29,7 @@ npm run build:shared-assets
 # Full acceptance
 npm run build
 node tests/stack-single-service.cjs
-npm install --no-save playwright@1.56.1
+npm install --no-save playwright@1.65.1
 npx playwright install --with-deps --only-shell chromium
 node tests/stack-next-browser.cjs
 ```
