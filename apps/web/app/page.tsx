@@ -41,7 +41,7 @@ export default function HomePage() {
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
       <div className={scene.stage} data-testid="pile-city-stage">
         <div className={scene.scenery} aria-hidden="true" data-scene-layer="environment">
-          <picture><source media="(max-width: 600px)" srcSet="/stack-media/pile-city/environment-mobile-600.webp 600w, /stack-media/pile-city/environment-mobile.webp 840w" sizes="100vw"/><img src="/stack-media/pile-city/environment.webp" srcSet="/stack-media/pile-city/environment-1120.webp 1120w, /stack-media/pile-city/environment.webp 1600w" sizes="100vw" width={1600} height={900} alt="" fetchPriority="high" draggable={false}/></picture>
+          <picture><source media="(max-width: 600px)" srcSet="/stack-media/pile-city/environment-mobile-420.webp 420w, /stack-media/pile-city/environment-mobile-600.webp 600w, /stack-media/pile-city/environment-mobile.webp 840w" sizes="100vw"/><img src="/stack-media/pile-city/environment.webp" srcSet="/stack-media/pile-city/environment-1120.webp 1120w, /stack-media/pile-city/environment.webp 1600w" sizes="100vw" width={1600} height={900} alt="" fetchPriority="high" draggable={false}/></picture>
         </div>
         <div className={scene.spotlight} aria-hidden="true" data-scene-layer="lighting"/>
         <div className={scene.signage} aria-hidden="true"><span className={scene.records}>RECORDS</span><span className={scene.townHall}>PILE CITY<br/>TOWN HALL</span></div>

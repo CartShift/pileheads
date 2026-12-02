@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),crypto=require("node:crypto");
+const dir="apps/web/public/stack-media/";
+const data=fs.readFileSync(dir+"barlow-condensed-black-italic.woff2");
+assert.equal(data.subarray(0,4).toString(),"wOF2");
+assert.equal(data.readUInt32BE(8),data.length,"WOFF2 length");
+assert.equal(data.length,41072);
+assert.equal(crypto.createHash("sha256").update(data).digest("hex"),"e417e0ca62e33e992edcade17f68ad099ac2c452213ace0599a0fa98773947b9");
+assert(data.length<fs.statSync(dir+"barlow-condensed-black-italic.ttf").size*.75);
+assert(fs.readFileSync(dir+"barlow-OFL.txt","utf8").includes("SIL OPEN FONT LICENSE"));
+console.log("PASS exact compressed display font, source retained and license");

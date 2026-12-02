@@ -128,7 +128,8 @@ async function waitReady(){
       });
       assert(cached.some(url=>new URL(url).pathname==="/play"));
       assert(cached.some(url=>new URL(url).pathname.startsWith("/_next/static/")));
-      for(const asset of ["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
+      assert(cached.some(url=>new URL(url).pathname==="/stack-media/barlow-condensed-black-italic.woff2"),"offline display font");
+      for(const asset of ["environment-1120.webp","environment-mobile-420.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
       assert(!cached.some(url=>/\/api\/|\/profile(?:\?|$)|[?&](?:room|token)=/.test(url)));
       await page.reload();
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller);

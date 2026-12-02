@@ -17,7 +17,7 @@ function fitImage(ctx:CanvasRenderingContext2D,image:ImageBitmap,x:number,y:numb
 }
 export async function renderResultCard(data:ResultCardData):Promise<Blob>{
  const [logoRes,backRes,fontRes]=await Promise.all([
-  asset("/stack-media/stack-home-logo-web.webp"),asset("/stack-media/stack-home-back-web.webp"),asset("/stack-media/barlow-condensed-black-italic.ttf")
+  asset("/stack-media/stack-home-logo-web.webp"),asset("/stack-media/stack-home-back-web.webp"),asset("/stack-media/barlow-condensed-black-italic.woff2")
  ]);
  const logo=await createImageBitmap(await logoRes.blob());
  let back:ImageBitmap|undefined,font:FontFace|undefined;

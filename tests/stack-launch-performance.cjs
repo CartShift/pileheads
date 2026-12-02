@@ -76,14 +76,20 @@ async function measure(browser,route,profile){
    const sum=(list,field)=>list.reduce((total,x)=>total+(x[field]||0),0);
    const js=resources.filter(x=>x.initiatorType==="script"||/\.js(?:\?|$)/.test(x.name));
    const metrics=window.__launchMetrics;
+   const cssText=[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].map(rule=>rule.cssText)}catch{return []}}).join("\n");
+   const arenaStyles=cssText.includes("--arena-v2-ready")&&cssText.includes("--ge5-stage-ready");
+   const displayFont=resources.filter(r=>/barlow-condensed-black-italic\.(?:ttf|woff2)(?:\?|$)/.test(r.name)).map(r=>({name:new URL(r.name).pathname,bytes:r.encodedBodySize}));
    const byKind=Object.fromEntries(["script","css","link","img","fetch"].map(kind=>[kind,{count:resources.filter(r=>r.initiatorType===kind).length,encodedBytes:sum(resources.filter(r=>r.initiatorType===kind),"encodedBodySize")}])) ;
    const fullHomeAtlas=resources.filter(r=>/\/stack-home-faces-web-(?:desktop|mobile)\.webp/.test(new URL(r.name).pathname)).map(r=>new URL(r.name).pathname);
-   return {byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
+   return {arenaStyles,displayFont,byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
     ttfbMs:Math.round(nav.responseStart),domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd),loadMs:Math.round(nav.loadEventEnd),
     encodedBytes:nav.encodedBodySize+sum(resources,"encodedBodySize"),transferBytes:nav.transferSize+sum(resources,"transferSize"),javascriptEncodedBytes:sum(js,"encodedBodySize"),requests:resources.length+1,
     horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
   });
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
+  assert.equal(measured.arenaStyles,route==="/play","cold public routes must not load active arena styles; play must");
+  assert.ok(measured.displayFont.some(r=>r.name.endsWith(".woff2")),"display font uses compressed format");
+  assert.ok(!measured.displayFont.some(r=>r.name.endsWith(".ttf")),"no redundant TTF download in supported browsers");
   if(route==="/")assert.deepEqual(measured.fullHomeAtlas,[],"homepage decorative faces must not download the full atlas");
   assert.deepEqual(errors,[],route+" must not have client errors");
   assert.deepEqual([...external],[],route+" must not send pre-consent requests to third parties");

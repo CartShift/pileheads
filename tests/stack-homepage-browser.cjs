@@ -32,7 +32,8 @@ async function check(browser,width,height){
     for(const asset of assets){const r=await page.request.get(BASE+asset);assert.equal(r.status(),200,asset);assert.equal((await r.body()).subarray(8,12).toString(),"WEBP",asset)}
     await page.evaluate(async()=>{await document.fonts.ready;for(const im of document.images){im.loading="eager";await im.decode()}});
     assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family.replace(/["\']/g,"")==="PILEHEADS Display" && f.status==="loaded")), "locally hosted display font really loads");
-    const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
+    const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.woff2");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/woff2/);assert.equal((await font.body()).subarray(0,4).toString(),"wOF2");
+    assert.ok(await page.evaluate(()=>performance.getEntriesByType("resource").some(r=>r.name.endsWith(".woff2"))),"WOFF2 was actually requested");
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
     const face=page.locator("#the-deck [role=img]").first();
@@ -81,7 +82,7 @@ async function check(browser,width,height){
     assert.equal(movePaint.backdrop,"none","no dark masthead texture on editorial heading");
     const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
     assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
-    assert.ok(width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
+    assert.ok(width<=420?portrait.url.includes("environment-mobile-420.webp"):width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
     for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
     assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
     assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");

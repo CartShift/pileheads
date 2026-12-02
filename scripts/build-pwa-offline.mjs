@@ -4,13 +4,13 @@ import crypto from 'node:crypto';
 
 // Only the exported public /play document, fingerprinted Next runtime and
 // explicitly approved artwork, type and audio. No account/room route payloads.
-const brand = ['stack-design-system.css','stack-home-logo-web.webp','barlow-condensed-black-italic.ttf','print-grain.svg','stack-home-faces-web-mobile.webp','stack-home-explorer-web-mobile.webp'];
+const brand = ['stack-design-system.css','stack-home-logo-web.webp','barlow-condensed-black-italic.ttf','barlow-condensed-black-italic.woff2','print-grain.svg','stack-home-faces-web-mobile.webp','stack-home-explorer-web-mobile.webp'];
 const deck = ['stack-characters.webp','stack-back.webp','stack-sheet.webp','stack-characters-v2.webp','stack-back-v2.webp'];
 const sounds = ['play','burn','snap','dump','reset','ghost','under','skip','victory'];
 export const MAX_BYTES = 64 * 1024 * 1024;
 export const PUBLIC_ASSETS = [
   ...brand.map(name=>'/stack-media/'+name),
-  ...["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"].map(name=>"/stack-media/pile-city/"+name),
+  ...["environment-1120.webp","environment-mobile-420.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"].map(name=>"/stack-media/pile-city/"+name),
   ...deck.map(name=>'/pilehead/assets/'+name),
   ...sounds.map(name=>'/pilehead/assets/sound-v2/'+name+'.mp3'),
   ...['stack-characters.webp','stack-characters-v2.webp','stack-sheet.webp'].map(name=>'/pilehead/assets/'+name+'?v=production-v123'),
