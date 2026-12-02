@@ -68,8 +68,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: stack-playwright-1.56.1-headless-${{ runner.os }}
+          key: stack-playwright-1.65.1-headless-${{ runner.os }}
       - name: Set up pinned browser runner
+        timeout-minutes: 5
         if: steps.scope.outputs.run_full == 'true'
         run: npm run ci:browser-setup
       - name: Run shared browser acceptance
