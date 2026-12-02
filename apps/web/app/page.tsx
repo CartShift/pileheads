@@ -46,7 +46,7 @@ export default function HomePage() {
         <div className={scene.spotlight} aria-hidden="true" data-scene-layer="lighting"/>
         <div className={scene.signage} aria-hidden="true"><span className={scene.records}>RECORDS</span><span className={scene.townHall}>PILE CITY<br/>TOWN HALL</span></div>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
-          {([["zen",349,359],["ghost",296,192],["skater",350,418],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" draggable={false}/>)}
+          {([["zen",349,359],["ghost",296,192],["skater",350,418],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" fetchPriority="low" draggable={false}/>)}
           <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>
