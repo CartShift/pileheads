@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { InkGlyph } from "./game-art";
 import type { Card } from "../lib/engine";
 import { availabilityDescription, type CardAvailability } from "../lib/card-availability";
 export const CardRuleSetContext = createContext<"original" | "under-five">("under-five");
@@ -183,7 +184,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
           className={"card-special-action "+action.kind+"-button"} data-hotkey={action.kind}
           aria-label={action.kind.toUpperCase()} aria-description={`Play ${action.count} matching ${action.count===1?"card":"cards"} using ${action.kind.toUpperCase()}.`}
           disabled={action.disabled} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();action.activate();}}>
-          <span aria-hidden="true" className="card-special-sigil">{action.kind==="snap"?"✦":"✹"}</span>
+          <span aria-hidden="true" className="card-special-sigil"><InkGlyph kind={action.kind} className="game-art-action-glyph"/></span>
           {action.kind.toUpperCase()}{action.count>1&&<small aria-hidden="true">×{action.count}</small>}
         </button>)}
       </div>}

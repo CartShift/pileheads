@@ -10,6 +10,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Event } from "../lib/engine";
+import { EffectInk, InkGlyph } from "./game-art";
 import { CardRuleSetContext } from "./card-view";
 import type { BlindReveal } from "../lib/room";
 
@@ -181,27 +182,9 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
       </span>
       <span className="move-story-sigil" aria-hidden="true"
         data-kind={scene.kind} style={{left: scene.at.x, top: scene.at.y}}>
-        {scene.symbol}
+        <InkGlyph kind={scene.counter?"counter":scene.kind} className="game-art-story-glyph"/>
       </span>
-      {motionLevel !== "reduced" && <svg className="arena-move-ink" viewBox="0 0 160 160" aria-hidden="true" focusable="false"
-        style={{left:scene.at.x,top:scene.at.y}} data-kind={scene.kind}>
-        <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-          <path className="arena-ink-ring" d="M80 9a71 71 0 1 1-71 71A71 71 0 0 1 80 9Z" strokeWidth="1.5" strokeDasharray="2 7"/>
-          {scene.kind === "burn" || scene.kind === "slam" ? <>
-            <path d="M16 91Q26 65 18 42Q37 58 40 77M124 84Q140 56 136 29Q155 56 145 92M35 128Q47 141 58 144M108 143Q126 137 132 123" strokeWidth="4"/>
-            <path d="M24 13l9 15M142 109l9 6M66 5l2 13M91 141l-3 13" strokeWidth="3"/>
-          </> : scene.kind === "ghost" ? <>
-            <path d="M11 68Q30 47 53 62T98 62T149 45M11 94Q35 75 58 92T102 92T149 77" strokeWidth="3" strokeDasharray="14 8"/>
-          </> : scene.kind === "dump" || scene.kind === "pickup" ? <>
-            <path d="M10 55h32M3 73h28M11 94h22M119 55h32M127 73h30M124 94h26" strokeWidth="3"/>
-            <path d="M28 117l-12-10 3 18M133 117l12-10-3 18" strokeWidth="3"/>
-          </> : scene.kind === "snap" || scene.kind === "combo" ? <>
-            <path d="M13 18l19 8-7 11 19 13M143 13l-9 22-12-5-10 17M15 139l18-9 4 9 14-17M147 133l-20-10 3-10-17-7" strokeWidth="4"/>
-          </> : <>
-            <path d="M80 5v21M80 134v21M5 80h21M134 80h21M25 25l14 14m82 82 14 14M25 135l14-14m82-82 14-14" strokeWidth="3"/>
-          </>}
-        </g>
-      </svg>}
+      {motionLevel !== "reduced" && <EffectInk kind={scene.counter?"counter":scene.kind} style={{left:scene.at.x,top:scene.at.y}}/>}
       <span className="move-story-impact" data-kind={scene.kind}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true" />
       {scene.reveal && <div className={"move-story-flip theme-" + theme}

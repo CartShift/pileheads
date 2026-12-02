@@ -35,6 +35,7 @@ export function ArenaSurface({children,theme,seatCount}:{children:ReactNode;them
       <path d="M55 92q0-37 37-37h84m648 0h84q37 0 37 37M55 668q0 37 37 37h84m648 0h84q37 0 37-37"/>
       <path d="M83 117l-12-15 12-15 12 15zM917 117l-12-15 12-15 12 15zM83 673l-12-15 12-15 12 15zM917 673l-12-15 12-15 12 15z"/>
     </g>
+    <g stroke="#efc68b" fill="none" strokeLinecap="round" opacity=".24" strokeWidth="2"><path d="M48 180q20-18 40 0m-35 7q15-13 30 0M952 180q-20-18-40 0m35 7q-15-13-30 0M48 580q20 18 40 0m-35-7q15 13 30 0M952 580q-20 18-40 0m35-7q-15 13-30 0"/><path d="M64 380l12-16 12 16-12 16zM912 380l12-16 12 16-12 16zM76 353v-12m0 78v-12m848-54v-12m0 78v-12"/></g>
     <g transform="translate(500 345)" fill="none" stroke="#eac98b" strokeWidth="2.4" opacity=".12"><circle r="104"/><circle r="96" strokeDasharray="2 7"/><path d="M-53-27l29 19L0-44 24-8l29-19-11 60h-84zM-41 22h82"/><path d="M-66 45h132"/></g>
   </svg>
   {children}

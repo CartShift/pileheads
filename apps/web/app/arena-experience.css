@@ -522,3 +522,28 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
  .arena-v2.game-table-shell[data-phase="play"] .arena-board .table-center{padding-block:0}
  .arena-v2.game-table-shell[data-phase="play"] .pile-zone{gap:2px}
 }
+
+/* Illustrated game art: non-interactive, no new layout-bearing layers. */
+.game-art-story-glyph{display:block;width:1em;height:1em;max-width:48px;max-height:48px;margin:auto;color:var(--story-accent,#f2c56b)}
+.move-story-stable .game-art-effect{overflow:visible;filter:drop-shadow(1px 2px #30231b66)}
+.arena-v2 .game-art-action-glyph{display:block;width:13px;height:13px;color:#ffdf83}
+.arena-v2 .snap-button .game-art-action-glyph{color:#fff3c4}
+.arena-v2 .pile-rule-marker[data-rule="under"]{display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.arena-v2 .game-art-rule-glyph{width:13px;height:13px;flex:none;color:#f5cf77}
+.arena-v2 .game-art-pile-stack{display:inline-block;width:10px;height:12px;border:1px solid currentColor;border-radius:2px;box-shadow:-2px 2px currentColor;transform:rotate(-8deg);margin-inline-end:5px;vertical-align:-1px;opacity:.8}
+.arena-v2 .seat-heading .avatar[data-bot-character][data-mood="ready"]{box-shadow:0 0 0 2px #f4cb70,0 2px #40271e}
+.arena-v2 .seat-heading .avatar[data-bot-character][data-mood="alert"]{box-shadow:0 0 0 2px #f09269,0 2px #40271e}
+.arena-v2 .seat-heading .avatar[data-bot-character][data-mood="burdened"]{filter:saturate(.6)}
+.arena-v2 .seat-heading .avatar[data-bot-character][data-mood="finished"]{box-shadow:0 0 0 2px #a9cc8c}
+@media(min-width:321px) and (max-width:380px){
+ .arena-v2 .seat-heading .avatar[data-bot-character]{color:transparent;background-color:#efd198}
+ .arena-v2 .seat-heading .avatar[data-bot-character="hero"]{background-image:url("/stack-media/pile-city/mascot-hero.webp")}
+ .arena-v2 .seat-heading .avatar[data-bot-character="chef"]{background-image:url("/stack-media/pile-city/mascot-chef.webp")}
+ .arena-v2 .seat-heading .avatar[data-bot-character="skater"]{background-image:url("/stack-media/pile-city/mascot-skater.webp")}
+ .arena-v2 .seat-heading .avatar[data-bot-character="zen"]{background-image:url("/stack-media/pile-city/mascot-zen.webp")}
+ .arena-v2 .opponent-seat[data-setup-state="empty"] .avatar{background-image:none;color:#33251b}
+}
+@media(forced-colors:active){
+ .game-art-story-glyph,.game-art-action-glyph,.game-art-rule-glyph,.game-art-pile-stack{display:none!important}
+ .arena-v2 .seat-heading .avatar[data-bot-character]{background:Canvas!important;color:CanvasText!important;filter:none;box-shadow:none!important}
+}
