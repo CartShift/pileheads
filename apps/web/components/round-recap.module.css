@@ -8,3 +8,9 @@
 .stats dt{font-size:10px;font-weight:700;line-height:1.2}
 .stats dd{margin:0;font:italic 900 clamp(22px,4vw,32px)/1.1 var(--brand-display, sans-serif);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stats dd small{font-size:14px}
+
+.edition{margin:8px 0 10px;padding:8px 4px 10px;border-block:2px solid #49372a;text-align:center;background:repeating-linear-gradient(0deg,transparent 0 3px,#8c6b3b09 3px 4px)}
+.masthead{margin:0 0 6px;font-size:10px;font-weight:900;letter-spacing:.07em;color:#49372a}
+.masthead span{font-size:9px;font-weight:700;letter-spacing:.025em}
+.headline{margin:0;color:#8b2f24;font:italic 900 clamp(22px,5vw,36px)/1.02 var(--brand-display,sans-serif);overflow-wrap:anywhere}
+.deckline{margin:4px 0 0;color:#49372a;font-size:12px;font-weight:700}

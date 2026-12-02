@@ -37,9 +37,9 @@ export async function renderResultCard(data:ResultCardData):Promise<Blob>{
   ctx.globalAlpha=1;
   fitImage(ctx,logo,390,103,300,168);
   ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillStyle=ink;fitText(ctx,"ROUND COMPLETE",540,304,850,42);
+  ctx.fillStyle=ink;fitText(ctx,"THE PILEHEAD TIMES",540,304,850,42);
   ctx.fillStyle=ink;fitText(ctx,data.headline[0],540,403,930,142);
-  ctx.fillStyle=accent;fitText(ctx,data.headline[1],540,516,930,data.kind==="first"?66:132);
+  ctx.fillStyle=accent;fitText(ctx,data.headline[1],540,516,930,82);
   ctx.fillStyle="#F6C32C";ctx.beginPath();ctx.arc(540,799,214,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.stroke();
   ctx.save();ctx.translate(540,799);ctx.rotate(-.16);
@@ -56,6 +56,6 @@ export async function renderResultCard(data:ResultCardData):Promise<Blob>{
 }
 export async function downloadResultCard(data:ResultCardData){
  const blob=await renderResultCard(data),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="pileheads-round-result.png";document.body.appendChild(a);a.click();a.remove();
+ a.href=url;a.download="pilehead-times-round-result.png";document.body.appendChild(a);a.click();a.remove();
  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
