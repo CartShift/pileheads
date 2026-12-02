@@ -195,8 +195,11 @@ export default function GameTable() {
   const [dailyDone,setDailyDone]=useState(false);
   useEffect(()=>{
     const refresh=()=>{const next=Daily.challengeFor(Date.now());setDaily(previous=>previous?.date===next.date?previous:next);setDailyDone(Daily.completed(readPreference(Daily.KEY),next.date));};
-    refresh();const timer=window.setInterval(refresh,30000);window.addEventListener("focus",refresh);
-    return()=>{window.clearInterval(timer);window.removeEventListener("focus",refresh);};
+    let timer:number|undefined;
+    const stop=()=>{if(timer!==undefined){window.clearInterval(timer);timer=undefined;}};
+    const visible=()=>{if(document.hidden){stop();return;}refresh();if(timer===undefined)timer=window.setInterval(refresh,30000);};
+    visible();window.addEventListener("focus",visible);document.addEventListener("visibilitychange",visible);
+    return()=>{stop();window.removeEventListener("focus",visible);document.removeEventListener("visibilitychange",visible);};
   },[]);
   const [drillChoice, setDrillChoice] = useState<DrillId>("snap");
   const [mastered,setMastered]=useState<DrillId[]>([]);
