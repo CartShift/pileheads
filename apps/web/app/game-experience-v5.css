@@ -378,3 +378,8 @@
 .game-room-lobby [data-ge5-mode-panel]>h2::after{content:none;display:none}
 :is(.game-room-lobby,.game-world) .game-room-hud .stack-skip-link{position:absolute;z-index:100;top:8px;left:8px;padding:12px 16px;background:#fff2d6;color:#172421;font-weight:800;border:2px solid #172421;border-radius:8px;clip-path:inset(50%);white-space:nowrap}
 :is(.game-room-lobby,.game-world) .game-room-hud .stack-skip-link:focus{clip-path:none;outline:3px solid #12645c;outline-offset:3px}
+
+/* On-demand local diagnostics are independent of install/offline controls. */
+.game-modal .game-room-performance-diagnostics{margin-block:12px;padding:0 12px 8px;border:1px solid currentColor;border-radius:9px}
+.game-modal .game-room-performance-diagnostics summary{min-height:44px;padding:12px 0;font-weight:800;cursor:pointer}
+.game-modal .game-room-performance-diagnostics button{margin:4px 6px 4px 0}

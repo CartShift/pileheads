@@ -37,7 +37,7 @@ export default function PerformanceDiagnostics(){
   const a=document.createElement("a");a.href=url;a.download="pileheads-performance.json";document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- return <details className="game-room-device-settings"><summary>Device performance diagnostics</summary>
+ return <details className="game-room-performance-diagnostics"><summary>Device performance diagnostics</summary>
   <p className="settings-hint">Optional local snapshot of observed page loading, long tasks and sampled interaction timing. Some browsers omit metrics. Not field Core Web Vitals. No URLs, room codes, card contents, identifiers or automatic uploads. Share the downloaded file only if you choose.</p>
   <button type="button" className="secondary-button" disabled={busy} onClick={()=>void capture()}>{busy?"Collecting…":"Collect performance snapshot"}</button>
   {snapshot&&<><p role="status">Local performance snapshot ready.</p><button type="button" className="secondary-button" onClick={download}>Download performance snapshot</button><button type="button" className="secondary-button" onClick={()=>setSnapshot(null)}>Clear snapshot</button></>}
