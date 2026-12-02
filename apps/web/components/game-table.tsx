@@ -24,6 +24,7 @@ import QuickPlayPreview from "./quick-play-preview";
 import LocalTrophyReveal from "./local-trophy-reveal";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
+import { RoundMomentArt } from "./game-art";
 import {resultCardData} from "../lib/result-card";
 const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean }) => {title:string;text:string;url:string} | null };
 import { useGameFeedback } from "../lib/use-game-feedback";
@@ -1275,6 +1276,7 @@ export default function GameTable() {
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
+          {!drill && outcome.kind==="escaped"&&<RoundMomentArt kind="escaped" className="game-art-escaped"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
           </div>

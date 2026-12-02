@@ -1,5 +1,6 @@
 "use client";
 import { useContext } from "react";
+import { RoundMomentArt } from "./game-art";
 import { CardRuleSetContext } from "./card-view";
 import type { Card } from "../lib/engine";
 import type { Room, RoomGame, Reaction } from "../lib/room";
@@ -20,7 +21,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
     } : undefined}
     aria-label={targetable ? `Send the pile to ${name}` : setupState==="empty"?"Empty player seat":`${name}: ${handCount} in hand, ${up.length} face-up, ${downCount} face-down`}>
     <div className="seat-heading">
-      <span className="avatar" data-bot-character={botCharacter} data-mood={botCharacter?(out?"finished":targetable?"alert":active?"ready":handCount>=10?"burdened":"idle"):undefined} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?"+":self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
+      <span className="avatar" data-bot-character={botCharacter} data-mood={botCharacter?(out?"finished":targetable?"alert":active?"ready":handCount>=10?"burdened":"idle"):undefined} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?<RoundMomentArt kind="waiting" className="game-art-waiting"/>:self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
       <div><strong>{setupState==="empty"?"Open seat":name}</strong><small>{out ? "Finished" : setupState==="empty"?"Awaiting invite":presence === "offline" ? "Offline" :
           presence === "away" ? "Away" : setupState==="bot"?"Bot · ready":setupState==="ready"?"Ready":setupState==="arranging"?"Arranging cards":active ? "Playing now" : `${handCount} in hand`}</small></div>
       {active && <span className="turn-dot" aria-label="Current turn" />}

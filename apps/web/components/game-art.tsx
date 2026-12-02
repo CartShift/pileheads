@@ -40,3 +40,27 @@ export function EffectInk({kind,style}:{kind:ArtKind;style:CSSProperties}){
   <g stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round"><path d="M7 79H19M141 79H153M80 5V15M80 145V155"/><path d="M33 8l5 8M127 8l-5 8M33 152l5-8M127 152l-5-8"/></g>
  </svg>;
 }
+
+/** Comic reactions augment approved mascots; the original faces stay intact. */
+export type SeatReactionKind = "delighted" | "surprised" | "frustrated" | "relieved";
+export function SeatReactionInk({kind,style}:{kind:SeatReactionKind;style:CSSProperties}){
+ return <svg className="game-art-seat-reaction" data-reaction={kind} style={style} viewBox="0 0 52 52" aria-hidden="true" focusable="false">
+  <g stroke="#38271e" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">
+   {kind==="delighted"?<><path d="M25 2L30 15L44 16L35 26L39 40L25 33L12 40L16 26L6 16L20 15Z" fill="#ffcc58"/><path d="M3 43L9 39M45 3L47 10M43 40L49 45" stroke="#f8e6bf" strokeWidth="3" fill="none"/></>:null}
+   {kind==="surprised"?<><path d="M18 5Q26 1 32 6L29 32H21Z" fill="#ffdc72"/><circle cx="25" cy="41" r="5.5" fill="#ffdc72"/><path d="M4 13L10 19M43 13L37 19" fill="none" stroke="#fff1cd" strokeWidth="3"/></>:null}
+   {kind==="frustrated"?<><path d="M8 34Q1 27 9 21Q7 11 19 13Q25 4 33 12Q45 10 46 21Q54 30 43 37Q37 43 27 35Q17 44 8 34Z" fill="#f3e3c4"/><path d="M15 23L21 27L27 20L33 27L39 23" fill="none"/><path d="M20 43L17 50M32 43L35 50" fill="none" stroke="#f3e3c4"/></>:null}
+   {kind==="relieved"?<><path d="M6 22Q14 12 23 22Q17 28 11 30Q4 28 6 22ZM24 15Q31 6 41 10Q47 15 42 21Q33 22 24 15Z" fill="#b9ddba"/><path d="M17 37Q29 43 40 33" stroke="#f8e6bf" strokeWidth="4" fill="none"/></>:null}
+  </g>
+ </svg>;
+}
+
+/** Authored small spot illustrations for existing round/seat lifecycle states. */
+export function RoundMomentArt({kind,className=""}:{kind:"waiting"|"deal"|"escaped";className?:string}){
+ return <svg className={className} data-round-art={kind} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <g stroke="#38271e" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+   {kind==="waiting"?<><circle cx="50" cy="50" r="41" fill="#f6e5bb"/><path d="M50 24V76M24 50H76" strokeWidth="9"/><path d="M50 10V17M90 50H83M50 90V83M10 50H17" stroke="#b48b4e"/></>:null}
+   {kind==="deal"?<><path d="M10 25L27 32L19 35L33 48L12 40L17 34Z M90 25L73 32L81 35L67 48L88 40L83 34Z M11 75L30 63L22 63L27 55L8 66L17 68Z M89 75L70 63L78 63L73 55L92 66L83 68Z" fill="#ffd46e"/><path d="M50 2L54 13L65 17L54 21L50 32L46 21L35 17L46 13Z M50 70L54 82L66 86L54 90L50 98L46 90L34 86L46 82Z" fill="#f7e5b9"/></>:null}
+   {kind==="escaped"?<><path d="M29 91L41 8" strokeWidth="7" stroke="#95642f"/><path d="M42 13Q62 5 87 18L76 32L86 46Q61 34 36 42Z" fill="#f3cc63"/><path d="M48 22L57 31L71 17" strokeWidth="5" fill="none"/><path d="M12 37L15 25L20 37L31 40L20 44L15 55L12 44L2 40Z M75 59L78 69L88 72L78 76L75 86L72 76L62 72L72 69Z" fill="#f8e7c2"/><path d="M8 75L22 66M5 86L19 80M44 86L62 87" stroke="#c58e46" fill="none"/></>:null}
+  </g>
+ </svg>;
+}

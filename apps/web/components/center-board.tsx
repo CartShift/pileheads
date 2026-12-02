@@ -1,5 +1,5 @@
 "use client";
-import { InkGlyph } from "./game-art";
+import { InkGlyph, RoundMomentArt } from "./game-art";
 import type { RoomGame } from "../lib/room";
 import { PlayingCard, type DeckTheme } from "./card-view";
 export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, mustTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
@@ -24,6 +24,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
           <div className="pile-zone" data-pile-kind="stock" data-stock-depth={Math.min(g.stockCount, 5)}>
             <span className="pile-title"><span className="game-art-pile-stack" aria-hidden="true"/>Draw</span>
             <div className="pile-slot">
+              <RoundMomentArt kind="deal" className="game-art-deal"/>
               {g.stockCount > 0 ? <PlayingCard hidden theme={deckTheme} /> : <div className="slot-empty">Empty</div>}
               {g.stockCount > 1 && <span className="stack-depth" />}
             </div>

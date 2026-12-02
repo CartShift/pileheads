@@ -10,7 +10,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { Event } from "../lib/engine";
-import { EffectInk, InkGlyph } from "./game-art";
+import { EffectInk, InkGlyph, SeatReactionInk, type SeatReactionKind } from "./game-art";
 import { CardRuleSetContext } from "./card-view";
 import type { BlindReveal } from "../lib/room";
 
@@ -38,6 +38,7 @@ type Scene = {
   erodedTo: Point | null; erodedCount: number;
   count: number; reveal: BlindReveal["card"] | null;
   ashes: Point | null;
+  reactions: {seat:number;point:Point;kind:SeatReactionKind}[];
 };
 type Props = {
   gameKey: string; moveNo: number; phase: string; events: Event[];
@@ -68,6 +69,18 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
   const target = cue.kind === "skip" && cue.skippedSeat !== null ?
     seatPoint(cue.skippedSeat) :
     cue.kind === "dump" && cue.recipient !== null ? seatPoint(cue.recipient) : null;
+  const reactions:Scene["reactions"]=[];
+  // Only public committed events and actual visible bot seats can drive these accents.
+  const react=(seat:number|null,kind:SeatReactionKind)=>{
+    if(seat===null||seat===me||reactions.some(r=>r.seat===seat))return;
+    const point=center(query('.opponent-seat[data-seat="'+seat+'"] .avatar[data-bot-character]'));
+    if(point)reactions.push({seat,point,kind});
+  };
+  if(cue.kind==="dump"){react(cue.recipient,"surprised");react(cue.actor,"delighted");}
+  else if(cue.kind==="pickup"||cue.kind==="reject")react(cue.actor,"frustrated");
+  else if(cue.kind==="skip")react(cue.skippedSeat,"surprised");
+  else if(cue.kind==="burn"||cue.kind==="slam"||cue.kind==="snap")react(cue.actor,"delighted");
+  else if(cue.kind==="reset")react(cue.actor,"relieved");
   const count = cue.transferCount ?? 0;
   const reveal = cue.reveal && blindReveal?.move === cue.move &&
     blindReveal.seat === event.seat ? blindReveal.card : null;
@@ -91,7 +104,7 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     at: pile, from: event.type === "counter-dump" ? seatPoint(event.seat) || pile : pile, to: cue.hasTransfer ? destination : null,
     target, count, erodedCount: cue.erodedCount,
     erodedTo: cue.erodedCount > 0 ? ashes : null,
-    reveal, ashes
+    reveal, ashes, reactions
   };
 }
 function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-five"): CSSProperties {
@@ -176,14 +189,13 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         aria-label={scene.detail} style={{
           left: scene.at.x, top: Math.max(36, scene.at.y - 94)
         }}>
-        {motionLevel!=="reduced"&&(["burn","dump","ghost","snap","slam"] as string[]).includes(scene.kind)&&
-          <span className="arena-cue-character" data-character={scene.kind==="burn"||scene.kind==="slam"?"burn":scene.kind==="ghost"?"ghost":scene.kind==="dump"?"chef":"hero"} aria-hidden="true"/>}
+        <span className="move-story-sigil" aria-hidden="true" data-kind={scene.kind}>
+          <InkGlyph kind={scene.counter?"counter":scene.kind} className="game-art-story-glyph"/>
+        </span>
         <strong>{scene.label}</strong>
       </span>
-      <span className="move-story-sigil" aria-hidden="true"
-        data-kind={scene.kind} style={{left: scene.at.x, top: scene.at.y}}>
-        <InkGlyph kind={scene.counter?"counter":scene.kind} className="game-art-story-glyph"/>
-      </span>
+      {motionLevel!=="reduced"&&scene.reactions.map(reaction=><SeatReactionInk key={reaction.seat} kind={reaction.kind}
+        style={{left:reaction.point.x,top:reaction.point.y}}/> )}
       {motionLevel !== "reduced" && <EffectInk kind={scene.counter?"counter":scene.kind} style={{left:scene.at.x,top:scene.at.y}}/>}
       <span className="move-story-impact" data-kind={scene.kind}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true" />

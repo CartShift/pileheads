@@ -1487,6 +1487,7 @@ async function armMotionCapture(page) {
      key,kind:el.dataset.kind,
      animation:sigil?getComputedStyle(sigil).animationName:"",
      illustrated:!!sigil?.querySelector(".game-art-story-glyph path"),
+     glyphInCaption:!!caption?.contains(sigil),
      caption:caption?.textContent||"",hasTransfer:!!transfer,
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
@@ -1563,6 +1564,7 @@ async function sharedMoveAnimationScenarios(browser) {
      "the committed action card is already on the table");
    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/motion-"+action+"-390.png"),fullPage:true});
    assert.ok(measured.illustrated,"committed effect uses the illustrated glyph");
+   assert.ok(measured.glyphInCaption,"ink glyph does not cover the center pile card");
    assert.match(measured.animation,/stack-stable-(sigil|ghost|reset)/,
      "effect markers should be short and bound to the real table");
    assert.match(measured.caption,action==="under"?/^1–5$/:new RegExp(action.toUpperCase(),"i"));
@@ -2054,7 +2056,9 @@ async function publicLaunch(browser){
         const result=[];
         const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;
         for(const el of document.querySelectorAll("main *")){
-          if(!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
+          // Equipped player-card preview and selectable thumbnails are intentional,
+          // functional reuse, not duplicated editorial decoration.
+          if(el.closest('[data-art-context="functional"]')||!el.getClientRects().length||getComputedStyle(el).visibility==="hidden")continue;
           const values=[el instanceof HTMLImageElement?el.getAttribute("src")||"":"",getComputedStyle(el).backgroundImage];
           for(const pseudo of ["::before","::after"]){
             const style=getComputedStyle(el,pseudo);

@@ -20,3 +20,10 @@ Extend the existing ArenaSurface, MoveTheater, card-native controls and opponent
 - [ ] Run existing integrated build, core and browser acceptance once. Measure input acknowledgement, frame pacing and payload delta. Verify final production SHA after merge.
 
 No added libraries, network dependencies or runtime authority. Inline art remains decorative; text and accessible controls stay intact.
+
+## Second source slice
+- Inspected the canonical seven-mascot atlas. Retain the approved portraits and use original comic reaction accents at the relevant bot seat; no new facial-expression sheets are claimed.
+- Seat accents derive only from committed public events, use the existing MoveTheater cursor, and settle with its lifecycle. They cannot intercept clicks.
+- Move the illustrated action glyph into its caption so the active card remains readable; remove redundant mascot decoration from event captions.
+- Add a small illustrated waiting seat, stock-deal burst tied to the existing round cue, and escaped-result pennant.
+- Fix the editorial portrait ownership assertion to distinguish device-player-card controls from decorative imagery. Identity customization intentionally shows the equipped portrait in preview and choices.
