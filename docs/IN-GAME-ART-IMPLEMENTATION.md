@@ -27,3 +27,6 @@ No added libraries, network dependencies or runtime authority. Inline art remain
 - Move the illustrated action glyph into its caption so the active card remains readable; remove redundant mascot decoration from event captions.
 - Add a small illustrated waiting seat, stock-deal burst tied to the existing round cue, and escaped-result pennant.
 - Fix the editorial portrait ownership assertion to distinguish device-player-card controls from decorative imagery. Identity customization intentionally shows the equipped portrait in preview and choices.
+
+## Editorial art ownership repair
+Browser acceptance exposed public pages borrowing the lobby DJ, hero and homepage Zen portraits. Preserve the unique mascot owners. Deck uses the authentic canonical back; strategy and comparison get distinct explanatory ink SVGs, rather than a duplicated mascot or fabricated deck face. The ownership test now includes the new SVG motifs.
