@@ -6,6 +6,7 @@ import {GameRoomHeader} from "../components/site-header";
 import CampaignPlayLink from "../components/campaign-play-link";
 import DeckWaitlist from "../components/deck-waitlist";
 import MoveExamples from "../components/move-examples";
+import HomeCardFace from "../components/home-card-face";
 import UniverseIllustration from "../components/universe-illustration";
 import {FunnelConsent} from "../components/funnel-provider";
 import {AnalyticsPreferences} from "../components/google-analytics";
@@ -18,7 +19,7 @@ export const metadata = routeMetadata("/");
 const faces = ["1","2","3","4","5","6","7","8","9","10","RESET","GHOST","UNDER","SKIP","BURN","DUMP"];
 function Card({name, className = ""}: {name: string; className?: string}) {
   const index = faces.indexOf(name);
-  return <span role="img" aria-label={name.length > 2 ? name + " action card" : "Number " + name + " card"} className={styles.card + " " + className} style={{backgroundPosition: (index % 4 * 100 / 3) + "% " + (Math.floor(index / 4) * 100 / 3) + "%"}} />;
+  return <HomeCardFace index={index} label={name.length > 2 ? name + " action card" : "Number " + name + " card"} className={styles.card + " " + className}/>;
 }
 function Brand() {
   return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
@@ -45,7 +46,7 @@ export default function HomePage() {
         <div className={scene.spotlight} aria-hidden="true" data-scene-layer="lighting"/>
         <div className={scene.signage} aria-hidden="true"><span className={scene.records}>RECORDS</span><span className={scene.townHall}>PILE CITY<br/>TOWN HALL</span></div>
         <div className={scene.foreground} aria-hidden="true" data-scene-layer="characters">
-          {([["zen",349,359],["ghost",296,192],["skater",350,418],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" draggable={false}/>)}
+          {([["zen",349,359],["ghost",296,192],["skater",350,418],["burn",336,256]] as const).map(([name,width,height])=><img key={name} className={scene.mascot+" "+scene[name]} src={"/stack-media/pile-city/mascot-"+name+".webp"} width={width} height={height} alt="" data-scene-character={name} decoding="async" fetchPriority="low" draggable={false}/>)}
           <div className={scene.cards} data-scene-layer="cards"><span/><span/><span/><span/><span/></div>
         </div>
         <div className={scene.effects} aria-hidden="true" data-scene-layer="effects"><span className={scene.spark}/><span className={scene.spark}/><span className={scene.spark}/></div>

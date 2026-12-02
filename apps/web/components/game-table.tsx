@@ -6,6 +6,7 @@ import PwaInstall from "./pwa-install";
 import OfflineControl, {offlineEnabled} from "./offline-control";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import dynamic from "next/dynamic";
 import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, CardRuleSetContext, type DeckTheme } from "./card-view";
 import OpponentsStrip from "./opponents-strip";
 import CenterBoard from "./center-board";
@@ -14,21 +15,13 @@ import ActionDock from "./action-dock";
 import {ArenaMenu,ArenaSurface} from "./arena-scene";
 import {AnalyticsPreferences} from "./google-analytics";
 import TableStandings from "./table-standings";
-import RoundHistoryConsent from "./round-history-consent";
 import PublicDeadline from "./public-deadline";
-import ResultShare from "./result-share";
-import RoundRecap from "./round-recap";
-import RoundReward from "./round-reward";
 import TrainingAcademy from "./training-academy";
-import QuickPlayPreview from "./quick-play-preview";
-import LocalTrophyReveal from "./local-trophy-reveal";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
 const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean }) => {title:string;text:string;url:string} | null };
 import { useGameFeedback } from "../lib/use-game-feedback";
-import FeedbackSettings from "./feedback-settings";
-import PlaytestInsights from "./playtest-insights";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
@@ -37,6 +30,15 @@ import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
 import { Engine, type Card, type Event, type Game, type Move } from "../lib/engine";
 import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
+
+// Defer optional panels; keep the engine, hand, board, animation and input synchronous.
+const SettingsExtras=dynamic(()=>import("./settings-extras"),{ssr:false,loading:()=> <p role="status">Loading settings…</p>});
+const QuickPlayPreview=dynamic(()=>import("./quick-play-preview"),{ssr:false,loading:()=> <p role="status">Loading online play…</p>});
+const RoundHistoryConsent=dynamic(()=>import("./round-history-consent"),{ssr:false});
+const ResultShare=dynamic(()=>import("./result-share"),{ssr:false});
+const RoundRecap=dynamic(()=>import("./round-recap"),{ssr:false});
+const RoundReward=dynamic(()=>import("./round-reward"),{ssr:false});
+const LocalTrophyReveal=dynamic(()=>import("./local-trophy-reveal"),{ssr:false});
 
 const LocalTable = require("../lib/local-table-core.cjs") as {
   localBotOpportunity:(engine:typeof Engine,game:Game)=>{seat:number;kind:"dump"|"snap"|"slam"|"turn";ids:string}|null;
@@ -1151,8 +1153,7 @@ export default function GameTable() {
           </label>
           {motionSetting}
           {reactionSetting}
-          <FeedbackSettings feedback={feedback} />
-           <PlaytestInsights insights={insights} />
+          <SettingsExtras feedback={feedback} insights={insights}/>
            {!inviteEntry&&mode==="home"&&<details className="game-room-device-settings"><summary>App &amp; offline play</summary><PwaInstall/><OfflineControl/></details>}
            <FunnelConsent/>
           <button className="primary-button" onClick={() => setShowSettings(false)}>Done</button>
@@ -1350,8 +1351,7 @@ export default function GameTable() {
           }}/>}
           {motionSetting}
           {mode==="online"&&reactionSetting}
-          <FeedbackSettings feedback={feedback} />
-           <PlaytestInsights insights={insights} />
+          <SettingsExtras feedback={feedback} insights={insights}/>
            <FunnelConsent/>
           {mode === "local" && practiceMode && <label className="rule-toggle">
             <input type="checkbox" checked={!coachDismissed} onChange={event=>setCoachDismissed(!event.target.checked)} />

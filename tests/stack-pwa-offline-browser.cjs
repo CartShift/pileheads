@@ -63,6 +63,8 @@ async function completeOfflineRound(page){
     Engine.invariant(g);
     if(g.phase==="over"){
       await page.getByRole("region",{name:"Round results"}).waitFor();
+      await page.getByRole("region",{name:"Battle recap"}).waitFor();
+      await page.getByRole("button",{name:"Share result",exact:true}).waitFor();
       assert.equal(await page.locator(".results-standings li").count(),2);
       assert(g.moves>0);return g;
     }
@@ -136,6 +138,11 @@ async function waitReady(){
       await page.goto(BASE+"/play",{waitUntil:"domcontentloaded"});
       await page.getByRole("heading",{name:"You’re offline.",exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Create a room"}).count(),0);
+      // Cold offline document must be able to load newly deferred settings.
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.getByRole("checkbox",{name:/Sound feedback/}).waitFor();
+      await page.getByText("Device performance diagnostics",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Done",exact:true}).click();
       await page.getByRole("button",{name:"Learn with a bot"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:10000});

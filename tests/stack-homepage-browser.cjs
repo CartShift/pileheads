@@ -35,8 +35,11 @@ async function check(browser,width,height){
     const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
-    const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
-    assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
+    const face=page.locator("#the-deck [role=img]").first();
+    const card=await face.evaluate(el=>({background:getComputedStyle(el).backgroundImage,src:el.querySelector("img")?.currentSrc,decoded:el.querySelector("img")?.naturalWidth,rect:el.getBoundingClientRect().width}));
+    assert.equal(card.background,"none","decorative cards must not load a full sprite");
+    assert.match(card.src,/\/stack-media\/cards\/face-14-(140|280)\.webp\?v=production-v123$/,"canonical BURN face");
+    assert.ok(card.decoded>0&&card.rect>0,"responsive face decoded and fits its fan");
     const stage=page.getByTestId("pile-city-stage");
     const facts=stage.getByTestId("hero-facts");
     assert.ok(await facts.isVisible(),"game format and free access are visible in the title screen");

@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {summarize}=require("../apps/web/lib/performance-diagnostics-core.cjs");
+const empty=summarize({});
+assert.equal(empty.lcpMs,null);assert.equal(empty.longTasks,null);assert.equal(empty.sampledInteractions,null);assert.equal(empty.navigation,null);
+const report=summarize({navigation:{name:"https://private.example/?room=SECRET",responseStart:100.4,domContentLoadedEventEnd:400,loadEventEnd:0},resources:[{name:"https://private.example/?token=PRIVATE",initiatorType:"script",encodedBodySize:120,transferSize:150},{initiatorType:"other",encodedBodySize:-1,transferSize:NaN}],observed:{lcp:[{startTime:1200},{startTime:1400}],shifts:[{value:.03,hadRecentInput:false},{value:.5,hadRecentInput:true}],tasks:[{duration:51},{duration:70},{duration:-1}],events:[{interactionId:123,duration:20},{interactionId:123,duration:44},{interactionId:456,duration:28},{interactionId:0,duration:900}]}});
+assert.equal(report.lcpMs,1400);assert.equal(report.observedShiftSum,.03);
+assert.deepEqual(report.navigation,{ttfbMs:100,domContentLoadedMs:400,loadMs:null});
+assert.deepEqual(report.longTasks,{count:2,totalMs:121,maxMs:70});
+assert.deepEqual(report.sampledInteractions,{count:2,p95DurationMs:44,maxDurationMs:44});
+assert.deepEqual(report.resources.script,{count:1,encodedBytes:120,transferBytes:150});
+assert.equal(report.resources.other.encodedBytes,0);
+assert.doesNotMatch(JSON.stringify(report),/SECRET|PRIVATE|private\.example|interactionId/);
+console.log("PASS local performance diagnostics: bounded aggregates, unsupported metrics and private data exclusion");
