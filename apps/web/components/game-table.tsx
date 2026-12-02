@@ -3,7 +3,10 @@
 import Link from "./scene-link";
 import SiteHeader, {BrandLink} from "./site-header";
 import PwaInstall from "./pwa-install";
-import OfflineControl, {offlineEnabled} from "./offline-control";
+import OfflineControl from "./offline-control";
+import { useLobbyNavigation } from "../lib/use-lobby-navigation";
+import { readPreference, writePreference } from "../lib/game-preferences";
+import { isReaction } from "../../../packages/game-protocol/validation.cjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, CardRuleSetContext, type DeckTheme } from "./card-view";
@@ -36,7 +39,7 @@ import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
 import { Engine, type Card, type Event, type Game, type Move } from "../lib/engine";
-import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
+import { backendOrigin, requestRoom, requestReaction, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
 
 const LocalTable = require("../lib/local-table-core.cjs") as {
   localBotOpportunity:(engine:typeof Engine,game:Game)=>{seat:number;kind:"dump"|"snap"|"slam"|"turn";ids:string}|null;
@@ -74,13 +77,6 @@ const THEME_KEY = "stack-next-deck-theme-v1";
 const PRACTICE_KEY = "stack-next-practice-mode-v1";
 const FINAL_DUEL_KEY = "stack-final-duel-default-v1";
 type EndgameRule = "classic" | "final-duel";
-// Persistence is best-effort: a blocked/quota-limited browser must still play.
-function readPreference(key: string): string | null {
-  try { return window.localStorage.getItem(key); } catch { return null; }
-}
-function writePreference(key: string, value: string): boolean {
-  try { window.localStorage.setItem(key, value); return true; } catch { return false; }
-}
 function orderedHand(cards: Card[], mode: HandSort) {
   if (mode === "dealt") return cards;
   const weight = (card: Card) => card.kind === "number" ? card.rank || 0 :
@@ -101,6 +97,7 @@ const ROOM_ERRORS: Record<string,string> = {
   stale_revision: "Someone moved first. The table is syncing.",
   network_unavailable: "The game server is unreachable. Check your connection and try again.",
   request_timeout: "The game server is taking too long to respond. Refreshing is safe.",
+  invalid_response: "The game server returned an unexpected response. Synchronizing the table is safe.",
   service_unavailable: "The game service is temporarily unavailable.",
   online_not_configured: "Online play is not configured on the game server.",
   room_expired: "This room expired. Create a new one to play.",
@@ -136,39 +133,12 @@ function createGame(players: number, endgameRule: EndgameRule,
 export default function GameTable() {
   const {emit:emitFunnel}=useFunnel();
   const [mode, setMode] = useState<Mode>("home");
-  const [offlineNetwork,setOfflineNetwork]=useState(false);
-  useEffect(()=>{
-    if(!offlineEnabled)return;
-    const detect=()=>setOfflineNetwork(!navigator.onLine);
-    detect();
-    window.addEventListener("online",detect);window.addEventListener("offline",detect);
-    return()=>{window.removeEventListener("online",detect);window.removeEventListener("offline",detect);};
-  },[]);
+  const { offlineNetwork, visibleLobbyMode, selectLobbyMode } = useLobbyNavigation();
   const [local, setLocal] = useState<Game | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [name, setName] = useState("Player");
   const [joinCode, setJoinCode] = useState("");
   const [inviteEntry, setInviteEntry] = useState(false);
-  const [lobbyMode,setLobbyMode]=useState<"solo"|"friends"|"online">("solo");
-  const visibleLobbyMode=offlineNetwork?"solo":lobbyMode;
-  // Fragment links remain shareable; invitation URLs still use their own
-  // dedicated form. No navigation or game state changes when switching modes.
-  useEffect(()=>{
-    const sync=()=>{
-      const hash=window.location.hash;
-      if(hash==="#private-table")setLobbyMode("friends");
-      else if(hash==="#online-table")setLobbyMode("online");
-      else if(hash==="#solo-table"||hash==="#practice-drills")setLobbyMode("solo");
-    };
-    sync();
-    window.addEventListener("hashchange",sync);
-    return()=>window.removeEventListener("hashchange",sync);
-  },[]);
-  function selectLobbyMode(next:"solo"|"friends"|"online"){
-    setLobbyMode(next);
-    const hash=next==="friends"?"#private-table":next==="online"?"#online-table":"#solo-table";
-    if(window.location.hash!==hash)history.replaceState(history.state,"",hash);
-  }
   const [players, setPlayers] = useState(4);
   const [onlineHumans, setOnlineHumans] = useState(2);
   const [onlineBots, setOnlineBots] = useState(0);
@@ -418,7 +388,7 @@ export default function GameTable() {
       // A transport failure can occur AFTER the database committed a move.
       // Keep the command locked during one bounded, read-only reconciliation;
       // never replay an unknown-result mutation, including SNAP or SLAM.
-      if ((message === "request_timeout" || message === "network_unavailable") &&
+      if ((message === "request_timeout" || message === "network_unavailable" || message === "invalid_response") &&
           !noAuth && roomRef.current && tokenRef.current) {
         const code = roomRef.current.code, token = tokenRef.current;
         const controller = new AbortController();
@@ -496,8 +466,7 @@ export default function GameTable() {
       return;
     }
     try {
-      const response = await requestRoom({ action: "react", code: roomRef.current.code, kind },
-        tokenRef.current) as unknown as { reaction: Reaction };
+      const response = await requestReaction(roomRef.current.code, kind, tokenRef.current);
       if (response.reaction) applyReaction(response.reaction);
     } catch (error) { setNotice(error instanceof Error ? error.message.replaceAll("_", " ") : "Reaction unavailable"); }
   }
@@ -528,7 +497,7 @@ export default function GameTable() {
           setConnected(true);
           void synchronize(code, token, true, false);
         }
-        if (packet.type === "reaction" && packet.reaction) applyReaction(packet.reaction as Reaction);
+        if (packet.type === "reaction" && isReaction(packet.reaction)) applyReaction(packet.reaction);
         if (packet.type === "reaction-error") setNotice("Reactions are limited. Try again soon.");
         if (packet.type === "invalidate" &&
             (packet.force || packet.revision > (roomRef.current?.revision ?? -1))) {

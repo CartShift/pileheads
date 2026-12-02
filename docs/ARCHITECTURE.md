@@ -1,6 +1,6 @@
 # PILEHEADS: technical architecture
 
-PILEHEADS uses **one shared rules engine, one supported web presentation and one authoritative multiplayer backend**. The same Render Node process serves the Next.js static export and shared physical-game resources, the HTTP room API and authenticated WebSocket connections.
+PILEHEADS uses **one shared rules engine, one supported web presentation and one authoritative multiplayer backend**. Vercel is the primary production target: static Next.js output, Node HTTP functions and the WebSocket server entry at `api/pilehead/live.mjs`. Render provides a fallback single-process runtime, sharing the same API and realtime hub. Both use Neon for authoritative persistence; actual deployment settings and readiness must be verified separately.
 
 ## System overview
 
@@ -11,7 +11,7 @@ React tabletop (Next.js static export)
                 |
        online commands over HTTP
                 |
-                   Node.js 24 / Render
+                   Node.js 24 / Vercel (Render fallback)
                               |
                    /api/pilehead room API
                               |
@@ -48,12 +48,13 @@ In online rooms, the **server** validates legal actions and controls the current
 
 This arrangement is especially important for **SNAP** and **SLAM**, where reactions to previous plays must not freeze the next player's turn.
 
-### One web presentation, one deployment
+### One web presentation, two supported hosting targets
 
 - **Shared resources:** `dist/pilehead/` contains the original card sprites, print/gallery/rules pages and isolated Endgame Lab.
 - **React:** `apps/web/` uses Next.js 16 (App Router static export), React 19, TypeScript and Motion.
 - **Build:** `scripts/build-integrated.mjs` publishes shared resources and the Next export into one static output.
-- **Runtime:** `scripts/render-server.cjs` serves those assets, `/api/pilehead`, `/livez` and `/readyz`.
+- **Primary runtime:** `vercel.json` publishes the static output and routes Node functions under `api/`, including the authenticated realtime entry.
+- **Fallback runtime:** `scripts/render-server.cjs` serves those assets, `/api/pilehead`, `/livez` and `/readyz`.
 - **Data:** Neon PostgreSQL holds multiplayer rooms; no database is required for local games.
 
 A single origin avoids an extra frontend runtime and simplifies cross-origin configuration while redirecting retired Classic routes to `/play` for old invitations and bookmarks.
@@ -72,7 +73,7 @@ See [motion QA and rollback](stack-motion-ux-release.md).
 - **Room privacy and concurrency:** `tests/pilehead-online.cjs`, realtime contract and browser acceptance suites.
 - **React integration:** `tests/stack-single-service.cjs` and `tests/stack-next-browser.cjs`.
 - **UX/visual safeguards:** tabletop interaction and motion tests, plus browser screenshot artifacts in CI.
-- **Production smoke:** `scripts/check-render-production.mjs` compares the serving Render SHA with the released SHA and checks runtime/database/frontend readiness.
+- **Production smoke:** the Vercel live smoke workflow checks the primary deployment; `scripts/check-render-production.mjs` checks fallback Render revision and readiness.
 
 The live environment and real two-device gameplay require their own verification. A unit-test pass must not be described as proof of production availability.
 
@@ -94,4 +95,4 @@ For implementation details, see [online protocol](pilehead-online.md), [Next int
 
 See [mobile implementation plan](MOBILE-IMPLEMENTATION-PLAN.md). Native clients import the shared package; online views remain server-redacted. The initial npm workspace covers packages only; web retains its existing locked install until the Expo workspace migration is validated.
 
-The [shared room protocol](../packages/game-protocol/README.md) contains only seat-redacted DTO types. The Next adapter re-exports these; its fetch, storage and browser lifecycle remain platform-specific. No transport or API contract change is introduced in Phase 1.
+The [shared room protocol](../packages/game-protocol/README.md) contains seat-redacted DTO types and runtime wire guards for room and reaction responses. The Next adapter re-exports these; its fetch, storage and browser lifecycle remain platform-specific. No transport or API contract change is introduced in Phase 1.

@@ -1,11 +1,12 @@
 import type { Move } from "./engine";
-import type { Room, RoomMoveCommand } from "../../../packages/game-protocol";
+import type { Room, RoomMoveCommand, Reaction } from "../../../packages/game-protocol";
+import { isRoom, isReactionResponse } from "../../../packages/game-protocol/validation.cjs";
 export type { Reaction, BlindReveal, PublicSeat, RoomGame, Room, RoomMoveCommand, RoomCommandResult } from "../../../packages/game-protocol";
 
 export const backendOrigin = (process.env.NEXT_PUBLIC_STACK_API_ORIGIN || "").replace(/\/$/, "");
 export class RoomError extends Error {}
-export async function requestRoom<T extends object>(payload: T, token?: string | null,
-  signal?: AbortSignal): Promise<Room> {
+async function request<T extends object, R>(payload: T, validate: (value: unknown) => value is R,
+  token?: string | null, signal?: AbortSignal): Promise<R> {
   // Never retry unknown-result card moves automatically. The caller can fetch
   // a new authoritative snapshot when a request is interrupted.
   const timeout = new AbortController();
@@ -27,15 +28,23 @@ export async function requestRoom<T extends object>(payload: T, token?: string |
       signal: timeout.signal
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.ok)
-      throw new RoomError(result?.error || `HTTP ${response.status}`);
-    return result as Room;
+    if (!response.ok || result?.ok === false)
+      throw new RoomError(typeof result?.error === "string" ? result.error : `HTTP ${response.status}`);
+    if (!validate(result)) throw new RoomError("invalid_response");
+    return result;
   } catch (error) {
     if (error instanceof RoomError) throw error;
     if (error instanceof Error && error.name === "AbortError")
       throw new RoomError("request_timeout");
     throw new RoomError("network_unavailable");
   } finally { clearTimeout(timer); signal?.removeEventListener("abort", cancel); }
+}
+export function requestRoom<T extends object>(payload: T, token?: string | null,
+  signal?: AbortSignal): Promise<Room> {
+  return request(payload, isRoom, token, signal);
+}
+export function requestReaction(code: string, kind: Reaction["kind"], token: string): Promise<{ ok: true; code: string; reaction: Reaction }> {
+  return request({ action: "react", code, kind }, isReactionResponse, token);
 }
 export function sessionKey(code: string) { return `stack-next-room-${code.toUpperCase()}`; }
 export function roomMove(choice: Move, code: string, revision: number): RoomMoveCommand {
