@@ -381,3 +381,7 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
   .pileheads-scene-passage {display:none!important}
 }
 html[data-pileheads-motion="reduced"] .pileheads-scene-passage {display:none!important}
+
+/* Suspend decorative queue pulses only. Never pause turn deadlines, bots,
+   network reconciliation or game-critical motion on hidden documents. */
+html[data-pileheads-document="hidden"] .quick-play-arena [data-queue-phase] :is(.quick-play-state>span,.quick-play-seat-rival){animation-play-state:paused!important}

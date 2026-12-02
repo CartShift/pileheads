@@ -5,7 +5,8 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const {spawn}=require("node:child_process");
 const {chromium}=require("playwright");
-const ROOT=path.resolve(__dirname,".."),BASE="http://127.0.0.1:44294";
+const ROOT=path.resolve(__dirname,"..");
+let BASE="http://127.0.0.1:44294";
 const out=path.join(ROOT,"artifacts/next/launch-performance.json");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function ready(){for(let i=0;i<100;i++){try{if((await fetch(BASE+"/livez")).ok)return}catch{}await sleep(200)}throw Error("integrated server unavailable")}
@@ -69,6 +70,8 @@ async function measure(browser,route,profile){
   }
   const response=await page.goto(BASE+route,{waitUntil:"load",timeout:60000});
   assert.equal(response.status(),200);
+  const navigationEncoding=response.headers()["content-encoding"]||"identity";
+  assert.equal(navigationEncoding,profile.compressed?"br":"identity","separate wire delivery profiles");
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForTimeout(1000);
   const measured=await page.evaluate(()=>{
@@ -76,36 +79,48 @@ async function measure(browser,route,profile){
    const sum=(list,field)=>list.reduce((total,x)=>total+(x[field]||0),0);
    const js=resources.filter(x=>x.initiatorType==="script"||/\.js(?:\?|$)/.test(x.name));
    const metrics=window.__launchMetrics;
+   const cssText=[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].map(rule=>rule.cssText)}catch{return []}}).join("\n");
+   const arenaStyles=cssText.includes("--arena-v2-ready")&&cssText.includes("--ge5-stage-ready");
+   const displayFont=resources.filter(r=>/barlow-condensed-black-italic\.(?:ttf|woff2)(?:\?|$)/.test(r.name)).map(r=>({name:new URL(r.name).pathname,bytes:r.encodedBodySize}));
    const byKind=Object.fromEntries(["script","css","link","img","fetch"].map(kind=>[kind,{count:resources.filter(r=>r.initiatorType===kind).length,encodedBytes:sum(resources.filter(r=>r.initiatorType===kind),"encodedBodySize")}])) ;
    const fullHomeAtlas=resources.filter(r=>/\/stack-home-faces-web-(?:desktop|mobile)\.webp/.test(new URL(r.name).pathname)).map(r=>new URL(r.name).pathname);
-   return {byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
+   return {arenaStyles,displayFont,byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
     ttfbMs:Math.round(nav.responseStart),domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd),loadMs:Math.round(nav.loadEventEnd),
     encodedBytes:nav.encodedBodySize+sum(resources,"encodedBodySize"),transferBytes:nav.transferSize+sum(resources,"transferSize"),javascriptEncodedBytes:sum(js,"encodedBodySize"),requests:resources.length+1,
     horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
   });
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
+  assert.equal(measured.arenaStyles,route==="/play","cold public routes must not load active arena styles; play must");
+  assert.ok(measured.displayFont.some(r=>r.name.endsWith(".woff2")),"display font uses compressed format");
+  assert.ok(!measured.displayFont.some(r=>r.name.endsWith(".ttf")),"no redundant TTF download in supported browsers");
   if(route==="/")assert.deepEqual(measured.fullHomeAtlas,[],"homepage decorative faces must not download the full atlas");
   assert.deepEqual(errors,[],route+" must not have client errors");
   assert.deepEqual([...external],[],route+" must not send pre-consent requests to third parties");
   const selection=route==="/play"?await measureSelection(page,profile):undefined;
   assert.deepEqual(errors,[],route+" must not have interaction errors");
   assert.deepEqual([...external],[],route+" must not send pre-consent requests during interaction");
-  return {route,profile:profile.name,...measured,selection,externalOrigins:[...external],errors};
+  return {route,profile:profile.name,navigationEncoding,...measured,selection,externalOrigins:[...external],errors};
  }finally{await context.close()}
 }
 (async()=>{
  fs.mkdirSync(path.dirname(out),{recursive:true});
- const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:"44294"},stdio:"ignore"});
  let browser;const rows=[];
- try{
-  await ready();browser=await chromium.launch({headless:true});
-  for(const profile of [{name:"desktop-local",mobile:false},{name:"mobile-1.6Mbps-100ms-4xCPU",mobile:true}]){
-   for(const route of ["/","/play","/how-to-play","/deck"]){
-    const row=await measure(browser,route,profile);rows.push(row);console.log("LAUNCH PERF "+JSON.stringify(row));
+ async function run(port,compressed,profiles){
+  BASE="http://127.0.0.1:"+port;
+  const server=spawn(process.execPath,["scripts/render-server.cjs"],{cwd:ROOT,env:{...process.env,PORT:String(port),PILEHEAD_STATIC_COMPRESSION:compressed?"1":"0"},stdio:"ignore"});
+  try{
+   await ready();
+   for(const profile of profiles)for(const route of ["/","/play","/how-to-play","/deck"]){
+    const row=await measure(browser,route,{...profile,compressed});rows.push(row);console.log("LAUNCH PERF "+JSON.stringify(row));
    }
-  }
+  }finally{server.kill("SIGTERM")}
+ }
+ try{
+  browser=await chromium.launch({headless:true});
+  await run(44294,false,[{name:"desktop-local",mobile:false},{name:"mobile-1.6Mbps-100ms-4xCPU",mobile:true}]);
+  await run(44295,true,[{name:"mobile-1.6Mbps-100ms-4xCPU-brotli",mobile:true}]);
  }finally{
-  fs.writeFileSync(out,JSON.stringify({kind:"synthetic lab baseline; not field CWV or production network",browser:"Chromium",lcpTargetMs:2500,clsTarget:.1,inp:"not measured",selectionTargetMs:100,rows},null,2)+"\n");
-  if(browser)await browser.close();server.kill("SIGTERM");
+  fs.writeFileSync(out,JSON.stringify({kind:"synthetic lab; separate uncompressed and compressed static delivery; not field CWV or production network",browser:"Chromium",lcpTargetMs:2500,clsTarget:.1,inp:"not measured",selectionTargetMs:100,rows},null,2)+"\n");
+  if(browser)await browser.close();
  }
 })().catch(error=>{console.error(error);process.exitCode=1});

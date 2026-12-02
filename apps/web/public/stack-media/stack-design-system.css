@@ -1,7 +1,7 @@
 /* PILEHEADS shared visual system, canonical source for marketing, digital table,
  * Classic, experimental table and editorial/print tools. Keep card art,
  * tabletop geometry and physical print dimensions independent of this skin. */
-@font-face{font-family:"PILEHEADS Display";src:url("/stack-media/barlow-condensed-black-italic.ttf") format("truetype");font-style:italic;font-weight:900;font-display:swap}
+@font-face{font-family:"PILEHEADS Display";src:url("/stack-media/barlow-condensed-black-italic.woff2") format("woff2"),url("/stack-media/barlow-condensed-black-italic.ttf") format("truetype");font-style:italic;font-weight:900;font-display:swap}
 :root{
  --brand-paper:#f9ebcb;--brand-paper-light:#fff3d5;--brand-ink:#191b19;--brand-header:#111b1e;
  --brand-yellow:#f6c32c;--brand-red:#ce302d;--brand-teal:#006675;--brand-deep-teal:#075b66;

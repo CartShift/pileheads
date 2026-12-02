@@ -1,3 +1,6 @@
+// Active-table styling is route-local, with the original GE5 overrides after it.
+import "../arena-experience.css";
+import "../arena-ge5.css";
 import GameTable from "../../components/game-table";
 import SeoJsonLd from "../../components/seo-json-ld";
 import {routeMetadata, gameSchema} from "../../lib/seo";

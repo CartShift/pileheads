@@ -191,7 +191,9 @@ async function exerciseChapters(browser, base) {
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
     assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");
+    assert.equal(await page.locator("html").getAttribute("data-pileheads-document"),"hidden","hidden document suppresses decorative queue pulses");
     await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+    assert.equal(await page.locator("html").getAttribute("data-pileheads-document"),"visible","restore visible document decoration");
   } finally { await context.close(); }
 }
 

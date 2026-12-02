@@ -466,6 +466,7 @@ export default function SceneMotion() {
       syncAmbient();
     }
     function onVisibilityChange() {
+      document.documentElement.dataset.pileheadsDocument=document.hidden?"hidden":"visible";
       syncAmbient();
       if (!document.hidden) return;
       cancelAnimations();
@@ -476,6 +477,7 @@ export default function SceneMotion() {
         activeCut.release();
       }
     }
+    document.documentElement.dataset.pileheadsDocument=document.hidden?"hidden":"visible";
     document.addEventListener("visibilitychange", onVisibilityChange);
     // A cold load remains entirely static for first paint/LCP.
     observeGame();

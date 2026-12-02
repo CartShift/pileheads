@@ -65,3 +65,7 @@
    actual card examples instead of repeating lobby or title-screen mascots. */
 .game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero{padding-inline-end:clamp(20px,4vw,48px);padding-bottom:clamp(20px,3vw,32px)}
 .game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero::after{content:none}
+
+@media(max-width:420px) and (max-resolution:1.25dppx){
+ .game-world:is(.game-world-public,.game-world-profile,.game-world-legal)::before{background-image:linear-gradient(180deg,#0b282b80,#103638d9 48%,#103638 90%),url("/stack-media/pile-city/environment-mobile-420.webp")}
+}
