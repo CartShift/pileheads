@@ -115,7 +115,9 @@ async function check(browser,width,height){
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck"}).click();
     await page.waitForURL("**/deck");
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
-    assert.equal(await page.locator(".public-card").count(),17);
+    assert.equal(await page.locator(".public-card").count(),16,"58-card edition has 15 distinct faces and one back");
+    assert.equal(await page.getByRole("img",{name:"Number 5 card",exact:true}).count(),1,"5 DOWN is a numbered card, not an extra action");
+    assert.match(await page.getByRole("img",{name:"Number 5 card",exact:true}).getAttribute("src"),/pileheads-under-five\.webp/,"official Downer Five artwork");
     assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123"))),"all public cards use current versioned assets");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();

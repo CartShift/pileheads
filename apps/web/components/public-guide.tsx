@@ -10,7 +10,7 @@ export const actions=[
  {name:"DUMP",description:"Give the pile to an active opponent. If they already hold DUMP, they can counter or keep it."}
 ] as const;
 export function PublicCard({index,label,eager=false}:{index:number;label:string;eager?:boolean}){
- if(index===4)return <img role="img" alt={label} className="public-card" width={140} height={197} src="/experimental/pileheads-under-five.webp" loading={eager?"eager":"lazy"} decoding="async"/>;
+ if(index===4)return <img role="img" alt={label} className="public-card" width={140} height={197} src="/experimental/pileheads-under-five.webp?v=production-v123" loading={eager?"eager":"lazy"} decoding="async"/>;
  const base="/stack-media/cards/"+(index<0?"back":"face-"+index);
  return <img role="img" alt={label} className={"public-card"+(index<0?" public-back":"")} width={140} height={197} src={base+"-140.webp?v=production-v123"} srcSet={base+"-140.webp?v=production-v123 140w, "+base+"-280.webp?v=production-v123 280w"} sizes="140px" loading={eager?"eager":"lazy"} fetchPriority={eager?"high":"auto"} decoding="async"/>;
 }
