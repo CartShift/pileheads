@@ -63,8 +63,10 @@ async function check(browser,width,height){
       assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
-    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
-    assert.ok(navColors.length===3&&navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation: "+JSON.stringify(navColors));
+    await page.locator(".game-room-menu summary").click();
+    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator("a").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
+    assert.ok(navColors.length===5&&navColors.every(c=>["rgb(41, 35, 26)","rgb(40, 36, 27)"].includes(c)),"dark readable links on game menu: "+JSON.stringify(navColors));
+    await page.locator(".game-room-menu summary").click();
     assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
     const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
     assert.ok(lowerButtons.length>=4&&lowerButtons.every(bg=>bg.includes("/pile-city/button-")),"illustrated CTA family continues below the hero");
@@ -112,11 +114,13 @@ async function check(browser,width,height){
       await demo.getByRole("button",{name:"Reset example"}).click();
       assert.equal(await demo.locator("[data-played]").getAttribute("data-played"),"false");
     }
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck"}).click();
     await page.waitForURL("**/deck");
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
-    assert.equal(await page.locator(".public-card").count(),17);
-    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123"))),"all public cards use current versioned assets");
+    assert.equal(await page.locator(".public-card").count(),16,"15 official faces plus the card back");
+    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123")||el.getAttribute("src")==="/experimental/pileheads-under-five.webp")),"all public cards use official current assets");
+    assert.equal(await page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]').count(),1,"official 5 DOWN artwork appears exactly once");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");

@@ -5,7 +5,7 @@
   html[data-scene-cut]:not([data-pileheads-motion="reduced"]) :is(
     .pileheads-masthead .stack-site-brand img, .game-room-hud .stack-site-brand img, [data-scene-logo]
   ) { view-transition-name: pileheads-brand; }
-  html[data-scene-cut] main[data-testid="official-home"] .pileheads-masthead .stack-site-brand img {
+  html[data-scene-cut] main[data-testid="official-home"] :is(.pileheads-masthead,.game-room-hud) .stack-site-brand img {
     view-transition-name: none;
   }
   html[data-scene-cut]:not([data-pileheads-motion="reduced"]) [data-scene-layer="characters"] {

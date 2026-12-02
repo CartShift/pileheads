@@ -2,7 +2,7 @@ import SeoJsonLd from "../components/seo-json-ld";
 import {websiteSchema} from "../lib/seo";
 import {routeMetadata} from "../lib/seo";
 import Link from "../components/scene-link";
-import SiteHeader from "../components/site-header";
+import {GameRoomHeader} from "../components/site-header";
 import CampaignPlayLink from "../components/campaign-play-link";
 import DeckWaitlist from "../components/deck-waitlist";
 import MoveExamples from "../components/move-examples";
@@ -34,9 +34,9 @@ const benefits = [
 ] as const;
 const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
-  return <main className={styles.home + " " + polish.refined + " " + scene.home} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
+  return <main className={styles.home + " " + polish.refined + " " + scene.home + " game-world game-world-title"} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
     <a href="#main-content" className={styles.skip}>Skip to content</a>
-    <SiteHeader current="/" titleScreen/>
+    <GameRoomHeader current="/"/>
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
       <div className={scene.stage} data-testid="pile-city-stage">
         <div className={scene.scenery} aria-hidden="true" data-scene-layer="environment">

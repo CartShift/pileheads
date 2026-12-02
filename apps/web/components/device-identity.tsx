@@ -21,7 +21,7 @@ export default function DeviceIdentity(){
  function reset(){const next=Core.decode(null,count);setChoice(next);try{localStorage.removeItem(Core.KEY);setMessage("Device player card reset.")}catch{setMessage("Preview reset. Storage is unavailable.")}}
  const portrait=Core.PORTRAITS.find(p=>p.id===choice.portrait)||Core.PORTRAITS[0];
  const title=Core.TITLES.find(t=>t.id===choice.title)||Core.TITLES[0];
- return <section className="hq-panel hq-guest" id="hq-collection" aria-label="Device player card">
+ return <section className="hq-panel hq-guest" id="hq-collection" data-player-portrait-picker="" aria-label="Device player card">
   <div className="hq-label">COLLECTION / DEVICE</div><h3>Make it yours.</h3>
   <div className={styles.preview}><img src={portrait.asset} alt="" width={100} height={100}/><div><strong>{title.name}</strong><small>{portrait.name} · Local player card</small><span>{count} / 9 Academy stamps</span></div></div>
   <p>Practice to collect original PILEHEADS character portraits and titles. This card is private to this browser, not a public profile or competitive rank.</p>

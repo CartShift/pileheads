@@ -1,0 +1,67 @@
+
+/* Shared game world. Public content remains indexable and independently routed.
+   Reuse the Game Room HUD, official environment and paper ticket palette. */
+.game-world{--room-cream:#ffedc5;--room-gold:#e7bd72;--room-ink:#211d18;--room-green:#103d39;--world-panel:var(--brand-grain),linear-gradient(145deg,#fff1d2,#f3ddb0)}
+.game-world .game-room-hud{width:min(1040px,calc(100% - 24px));color:var(--room-cream)}
+.game-world .game-room-hud .stack-site-brand{width:auto;max-width:none;transform:none}
+.game-world .game-room-menu nav a[aria-current="page"]{background:#e8c887;color:#28241b}
+.game-world .game-room-icon[aria-current="page"]{background:#28544a;border-color:var(--room-gold)}
+.game-world .game-world-play{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 13px;border:1px solid #e8be79;border-radius:10px;background:var(--brand-grain),linear-gradient(135deg,#c44c36,#842820);color:#fff0d1;box-shadow:0 3px #251b18;font:italic 900 20px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;text-decoration:none}
+.game-world-play:focus-visible{outline:3px solid #fff4d0;outline-offset:3px}
+.game-world-play:hover{filter:brightness(1.09)}
+.game-world-play:active{translate:0 2px}
+.game-world.game-world-public,.game-world.game-world-profile.game-shell,.game-world.game-world-legal.game-shell{
+  position:relative;isolation:isolate;min-height:100dvh;padding:0 0 24px;background:#103638;color:var(--room-cream);color-scheme:light
+}
+.game-world:is(.game-world-public,.game-world-profile,.game-world-legal)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0b282b92 0%,#103638bf 34%,#103638 85%),url("/stack-media/pile-city/environment-1120.webp") center top/100% auto no-repeat}
+.game-world-public.launch-public .public-main{width:min(1040px,calc(100% - 24px));max-width:none;margin:auto;padding:clamp(16px,3vw,34px) 0}
+.game-world-public.launch-public .public-hero{background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto;border:1px solid #c6a674;border-radius:12px;box-shadow:0 4px #071f21,inset 0 0 0 2px #112c2a70;padding-top:clamp(20px,3vw,32px);padding-bottom:clamp(20px,3vw,32px);margin-bottom:24px;color:var(--room-cream)}
+.game-world-public.launch-public .public-hero h1{font-size:clamp(34px,6.6vw,72px);line-height:.95;text-shadow:2px 3px #0b2728}
+.game-world-public.launch-public .public-hero>p:first-child,.game-world-public.launch-public .public-hero>div>p:first-child{color:#e8bf7b;font-size:11px;letter-spacing:.15em}
+.game-world-public.launch-public .public-main>h2{font-size:clamp(28px,4.2vw,45px);color:var(--room-cream);text-shadow:2px 3px #0b2728;margin-top:30px}
+.game-world-public.launch-public .public-main>h2::after{height:2px;background:#e7bd72;clip-path:none}
+.game-world-public.launch-public .public-main>p{color:#f1ddba}
+.game-world-public.launch-public :is(.public-steps,.public-deck) article{color:#28241b;background:var(--world-panel);background-size:180px 180px,auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #182522,inset 0 0 0 2px #fff2cc80}
+.game-world-public.launch-public :is(.public-steps,.public-deck) article h3{color:#28241b}
+.game-world-public.launch-public .public-main>form{color:#28241b;background:var(--world-panel);background-size:180px 180px,auto;border:1px solid #b68b53;border-radius:12px;padding:18px;box-shadow:0 5px #182522}
+.game-world-public.launch-public .public-footer{width:min(1040px,calc(100% - 24px));margin:12px auto 0;padding:16px 0;border-top:1px solid #e8c48640;background:transparent;color:#f1ddba;gap:8px 18px;font-size:12px}
+.game-world-public.launch-public .public-footer a{display:inline-flex;align-items:center;min-height:44px}
+.game-world-public.launch-public .public-main>p a{color:#ffdc91;text-decoration:underline;text-underline-offset:3px}
+.game-world-public.launch-public .public-cta:focus-visible{outline-color:#fff4d0}
+.game-world-profile.player-hq .hq-content{width:min(1040px,calc(100% - 24px));margin:clamp(16px,3vw,34px) auto 0}
+.game-world-profile.player-hq .hq-title{color:var(--room-cream);font-size:clamp(34px,6.6vw,72px);text-shadow:2px 3px #0b2728}
+.game-world-profile.player-hq .hq-title em{color:#f7c75e}
+.game-world-profile.player-hq :is(.hq-kicker,.hq-footer,.hq-kicker a,.hq-footer a){color:#f1ddba}
+.game-world-profile.player-hq :is(.hq-panel,.hq-hero){border-radius:12px;border:1px solid #b68b53;box-shadow:0 5px #182522,inset 0 0 0 2px #fff2cc35}
+.game-world-profile.player-hq .hq-panel{color:#28241b;background:var(--world-panel);background-size:180px 180px,auto}
+.game-world-title.game-world{background:#103638}
+@media(max-width:600px){
+ .game-world:is(.game-world-public,.game-world-profile,.game-world-legal)::before{background-image:linear-gradient(180deg,#0b282b80,#103638d9 48%,#103638 90%),url("/stack-media/pile-city/environment-mobile-600.webp");background-size:auto,100% auto}
+ .game-world-public.launch-public[data-public-page="/deck"] .public-hero,.game-world-public.launch-public[data-public-page="/strategy"] .public-hero,.game-world-public.launch-public[data-public-page="/guides/shithead-vs-pileheads"] .public-hero{padding-bottom:clamp(116px,38vw,180px)}
+ .game-world .game-room-hud{gap:6px}
+ .game-world .game-room-hud-actions{gap:5px}
+ .game-world .game-world-play{padding-inline:10px;font-size:18px}
+}
+@media(forced-colors:active){
+ .game-world::before{display:none}
+ .game-world.game-world-public,.game-world.game-world-profile.game-shell,.game-world.game-world-legal.game-shell,.game-world-title.game-world{background:Canvas;color:CanvasText}
+ .game-world-public.launch-public :is(.public-hero,.public-steps article,.public-deck article,.public-main>form,.public-footer),.game-world-profile.player-hq .hq-panel,.game-world .game-world-play{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}
+ .game-world-public.launch-public :is(h1,h2,h3,p),.game-world-profile.player-hq :is(.hq-title,.hq-title em,.hq-kicker,.hq-footer){color:CanvasText;text-shadow:none}
+ .game-world .game-room-icon{background:Canvas;color:LinkText;border:1px solid LinkText;box-shadow:none}
+}
+
+/* Keep the HUD above the title scene and all menu controls readable. */
+.game-world .game-room-hud{z-index:20}
+.game-world .game-room-menu nav a{color:#29231a;text-shadow:none}
+.game-world .game-room-hud .stack-site-brand img{max-width:132px}
+.game-world .game-room-hud .game-room-icon{flex:none}
+.game-world .game-room-hud .stack-site-brand{flex:none}
+.game-world .deck-updates-shell{max-width:none}
+.game-world-public.deck-updates-shell .public-main{max-width:760px}
+@media(max-width:600px){.game-world .game-room-hud .stack-site-brand img{max-width:100px}}
+@media(forced-colors:active){.game-world .game-room-menu nav a{color:LinkText}.game-world .game-room-menu nav a[aria-current="page"]{color:HighlightText;background:Highlight}}
+
+/* Lobby mode portraits have one editorial owner. Guide scenes use their own
+   actual card examples instead of repeating lobby or title-screen mascots. */
+.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero{padding-inline-end:clamp(20px,4vw,48px);padding-bottom:clamp(20px,3vw,32px)}
+.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero::after{content:none}
