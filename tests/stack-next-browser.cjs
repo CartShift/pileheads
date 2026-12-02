@@ -1685,7 +1685,10 @@ async function sharedMoveAnimationScenarios(browser) {
  try{
   await page.goto(WEB+"/play");
   await page.getByRole("button",{name:"Resume game"}).click();
-  await page.getByRole("button",{name:/^BURN:/}).click();
+  // The official deck has four BURN cards; this fixture needs one legal hand card.
+  const burn=page.locator(".player-hand").getByRole("button",{name:/^BURN:/}).first();
+  await burn.click();
+  assert.equal(await burn.getAttribute("aria-pressed"),"true","select one physical BURN card");
   await page.getByRole("button",{name:/Play cards/}).click();
   const theater=page.locator('.move-story-overlay[data-kind="burn"]');
   await theater.waitFor({timeout:7000});
