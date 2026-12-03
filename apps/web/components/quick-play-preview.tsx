@@ -106,6 +106,7 @@ export default function QuickPlayPreview(){
    {!error&&state==="assigned"&&<button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>}
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
+  {error&&<div className="button-group"><a className="learn-button" href="#private-table">Play with friends instead</a><a className="learn-button" href="#solo-table">Play against a bot instead</a></div>}
   {(state==="waiting"||state==="offered"||state==="ready")&&<p className="quick-play-format">Cancel or decline before switching modes. If you leave, your ticket expires automatically.</p>}
  </section>;
 }
