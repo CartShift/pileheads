@@ -1176,7 +1176,7 @@ async function specialMoveDrillsScenario(browser) {
     await leave();
     for(const {id} of Drills.DRILLS){
       await startLesson(id);
-      const action=id==="snap"?"SNAP":id==="slam"?"SLAM":id==="counter"?"Counter DUMP":null;
+      const action=id==="snap"?"SNAP":id==="slam"?"SLAM":id==="counter"?/^Return \d+ cards?$/:null;
       if(action){
         const button=page.getByRole("button",{name:action,exact:true});
         await button.waitFor();
@@ -1487,6 +1487,64 @@ async function dumpSeatTargetScenario(browser) {
  }finally{await context.close()}
 }
 
+async function dumpBoomerangScenario(browser) {
+ const E=require("../dist/pilehead/engine.js");
+ const g=E.create({players:2,seed:20261124});
+ E.autoSetup(g,1);E.start(g);g.turn=0;
+ const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
+ const dumps=zones.flat().filter(c=>c.action==="dump");
+ for(let i=0;i<2;i++){
+   const source=zones.find(z=>z.some(c=>c.id===dumps[i].id));
+   const hand=g.people[i].hand;
+   if(source!==hand){
+     const at=source.findIndex(c=>c.id===dumps[i].id);
+     [source[at],hand[0]]=[hand[0],source[at]];
+   }
+ }
+ for(const rank of [3,4,6,7,9,10]){
+   const at=g.stock.findIndex(c=>c.rank===rank);
+   assert.ok(at>=0);
+   g.pile.push(g.stock.splice(at,1)[0]);
+ }
+ g.limit={type:"min",value:10};g.slamOpen=false;
+ E.invariant(g);
+ for(const reduced of [false,true]){
+   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+     reducedMotion:reduced?"reduce":"no-preference"});
+   const page=await context.newPage();
+   try{
+     await page.addInitScript(saved=>{
+       localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game:saved.g}));
+       localStorage.setItem("stack-motion-level-v1",saved.reduced?"reduced":"full");
+     },{g,reduced});
+     await page.goto(WEB+"/play");
+     await page.getByRole("button",{name:"Resume game"}).click();
+     await page.evaluate(()=>{
+       window.__dumpBeats=[];
+       new MutationObserver(()=>{
+         const beat=document.querySelector(".dump-boomerang");
+         if(beat&&!window.__dumpBeats.some(sample=>sample.move===beat.dataset.move))
+           window.__dumpBeats.push({move:beat.dataset.move,returns:beat.dataset.counter,
+             flies:!!beat.querySelector(".dump-flight"),text:beat.querySelector(".dump-receipt")?.textContent,
+             description:beat.querySelector(".dump-receipt")?.getAttribute("aria-label")});
+       }).observe(document.body,{childList:true,subtree:true});
+     });
+     await page.getByRole("button",{name:/^DUMP:/}).first().click();
+     await page.getByRole("button",{name:/Play cards/}).click();
+     await page.waitForFunction(()=>window.__dumpBeats?.length===2,null,{timeout:6500});
+     const beats=await page.evaluate(()=>window.__dumpBeats);
+     assert.deepEqual(beats.map(b=>b.returns),["false","true"]);
+     assert.ok(beats.every(b=>b.flies===!reduced && b.text.includes("+6")));
+     assert.match(beats[0].description,/sent 6 pile cards to Bot 1/);
+     assert.match(beats[1].description,/returned 6 pile cards to /);
+     const state=await readGame(page);
+     assert.equal(state.events.find(ev=>ev.type==="counter-dump").takenCount,6);
+     await page.locator(".dump-boomerang").waitFor({state:"detached"});
+   }finally{await context.close()}
+ }
+ console.log("PASS Next DUMP boomerang: both directions, physical count, fast bot, reduced motion");
+}
+
 async function armMotionCapture(page) {
  await page.evaluate(() => {
   window.__stackMotionSamples=[];
@@ -1494,8 +1552,8 @@ async function armMotionCapture(page) {
    for(const el of document.querySelectorAll(".move-story-overlay")){
     const key=el.dataset.kind+":"+el.dataset.move;
     if(window.__stackMotionSamples.some(x=>x.key===key)) continue;
-    const sigil=el.querySelector(".move-story-sigil");
-    const caption=el.querySelector(".move-story-caption");
+    const sigil=el.querySelector(".move-story-sigil, .dump-kickoff");
+    const caption=el.querySelector(".move-story-caption, .dump-kickoff");
     const transfer=el.querySelector(".move-story-transfer");
     window.__stackMotionSamples.push({
      key,kind:el.dataset.kind,
@@ -1575,7 +1633,7 @@ async function sharedMoveAnimationScenarios(browser) {
    assert.equal(measured.flightCount,0,
      "the committed action card is already on the table");
    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/motion-"+action+"-390.png"),fullPage:true});
-   assert.match(measured.animation,/stack-stable-(sigil|ghost|reset)/,
+   assert.match(measured.animation,action==="dump"?/^dump-kickoff$/:/stack-stable-(sigil|ghost|reset)/,
      "effect markers should be short and bound to the real table");
    assert.match(measured.caption,action==="under"?/^1–5$/:new RegExp(action.toUpperCase(),"i"));
    assert.ok(measured.caption.length<=6,"effect cue contains no instructional prose");
@@ -1583,7 +1641,7 @@ async function sharedMoveAnimationScenarios(browser) {
      assert.ok(measured.hasTransfer,action+" should move the public pile");
      assert.equal(measured.transferBackCount,1,
        "public transfer is an opaque silhouette, not a duplicated played card");
-     assert.match(measured.transferAnimation,/stack-stable-transfer/);
+     assert.match(measured.transferAnimation,action==="dump"?/^dump-boomerang-flight$/:/stack-stable-transfer/);
      assert.ok(measured.transferCount>0,"committed transfer has a positive actual count");
      assert.equal(measured.transferLayers,Math.min(3,measured.transferCount),"transfer uses only as many physical layers as the authoritative count allows");
    }else assert.equal(measured.hasTransfer,false,
@@ -2356,6 +2414,7 @@ async function main() {
         local:()=>localScenarios(browser),
         motion:()=>sharedMoveAnimationScenarios(browser),
         dump:()=>dumpSeatTargetScenario(browser),
+        boomerang:()=>dumpBoomerangScenario(browser),
         online:()=>onlineScenarios(browser,apiProc),
         tournament:()=>privateTournament(browser,apiProc),
         onlineSeats:()=>onlineMixedSeatScenarios(browser),
@@ -2401,6 +2460,7 @@ async function main() {
     await privateTournament(browser, apiProc);
     await onlineMixedSeatScenarios(browser);
     await dumpSeatTargetScenario(browser);
+    await dumpBoomerangScenario(browser);
     await sharedMoveAnimationScenarios(browser);
     await mixedBotScenarios(browser);
     await abandonedRoomScenario(browser);
