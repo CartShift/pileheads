@@ -35,6 +35,7 @@ import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomG
 const SettingsExtras=dynamic(()=>import("./settings-extras"),{ssr:false,loading:()=> <p role="status">Loading settings…</p>});
 const QuickPlayPreview=dynamic(()=>import("./quick-play-preview"),{ssr:false,loading:()=> <p role="status">Loading online play…</p>});
 const RoundHistoryConsent=dynamic(()=>import("./round-history-consent"),{ssr:false});
+const RivalryHub=dynamic(()=>import("./rivalry-hub"),{ssr:false});
 const ResultShare=dynamic(()=>import("./result-share"),{ssr:false});
 const RoundRecap=dynamic(()=>import("./round-recap"),{ssr:false});
 const RoundReward=dynamic(()=>import("./round-reward"),{ssr:false});
@@ -1121,6 +1122,7 @@ export default function GameTable() {
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
+            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby"/>}
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
             <label>Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} /></label>
             <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
@@ -1265,7 +1267,7 @@ export default function GameTable() {
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
-          <div className="arena-action-lip">{actionDock}</div>:actionDock)}
+          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
         {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
@@ -1291,6 +1293,7 @@ export default function GameTable() {
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+          {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
         </section>}

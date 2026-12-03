@@ -11,6 +11,8 @@ on:
       - 'db/owner-redemption-v1.sql'
       - 'db/player-clubs-v1.sql'
       - 'db/player-rivalries-v1.sql'
+      - 'db/player-rivalries-v2.sql'
+      - 'tests/player-rivalries-extended-postgres.cjs'
       - 'tests/player-rivalries-postgres.cjs'
       - 'scripts/player-clubs.cjs'
       - 'tests/player-clubs-postgres.cjs'
@@ -74,3 +76,8 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-rivalries-postgres.cjs
+
+      - name: Verify extended rivalries and challenge access in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/player-rivalries-extended-postgres.cjs
