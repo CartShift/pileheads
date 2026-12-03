@@ -5,3 +5,5 @@ b69fcede271be888907a6d34f70ab200c3b9dd41:tests/stack-ga4-browser.cjs:generic-api
 03e8bd4908adf2552e63714d9af3425174c0e0fe:docs/PLAYER-HQ.md:generic-api-key:13
 # Same verified non-secret documentation line after squash merge of #240.
 3745347727e724634780d369dffb5266ebdb8b1e:docs/PLAYER-HQ.md:generic-api-key:13
+# Historical UX preference: public localStorage namespace, not a credential. Exact introducing line only.
+f833c7937302989c410f03b33b9468c712e01cfe:apps/web/components/game-table.tsx:generic-api-key:82
