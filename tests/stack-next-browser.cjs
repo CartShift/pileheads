@@ -2269,6 +2269,8 @@ async function publicLaunch(browser){
     await skip.focus();
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(()=>document.activeElement?.id),"lobby-choices","keyboard skip reaches game choices");
+    assert.equal(await page.locator('.lobby-mode-switch [aria-current="true"]').getAttribute("data-mode"),"friends","leaving an invitation returns to multiplayer");
+    await page.locator('.lobby-mode-switch [data-mode="solo"]').click();
     const guided=page.locator(".lobby-guided-table");
     await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
     assert.match(await page.locator(".lobby-start-note").innerText(),/One opponent/,"one-click bot mode describes its single opponent");
