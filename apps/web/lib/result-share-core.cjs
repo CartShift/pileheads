@@ -23,4 +23,10 @@ function tournamentShare({rank,players,rounds,final,complete,sharedFirst=false})
  const result=rank===1?(sharedFirst?"Shared first place!":"I won the tournament!"):"I finished #"+rank+" of "+players+".";
  return {title:"PILEHEADS",text:result+" "+rounds+" rounds of PILEHEADS. Challenge me to another table!",url:PUBLIC_PLAY_URL};
 }
-module.exports = {resultShare,tournamentShare,PUBLIC_PLAY_URL};
+// Explicit, optional share: only an allowlisted character name, no events or identifiers.
+function signatureShare(id){
+ const character=require("./card-personality.cjs").characterFor(id);
+ if(!character)return null;
+ return {title:"PILEHEADS",text:"My PILEHEADS round signature: "+character.name+". "+character.quip+" Find your Pilehead!",url:PUBLIC_PLAY_URL};
+}
+module.exports = {resultShare,tournamentShare,signatureShare,PUBLIC_PLAY_URL};
