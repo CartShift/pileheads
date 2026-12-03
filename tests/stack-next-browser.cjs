@@ -1509,8 +1509,9 @@ async function dumpBoomerangScenario(browser) {
  g.limit={type:"min",value:10};g.slamOpen=false;
  E.invariant(g);
  for(const reduced of [false,true]){
+   const capture=!reduced?require("../scripts/social-capture.cjs").recording("boomerang"):null;
    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
-     reducedMotion:reduced?"reduce":"no-preference"});
+     reducedMotion:reduced?"reduce":"no-preference",...capture?.options});
    const page=await context.newPage();
    try{
      await page.addInitScript(saved=>{
@@ -1530,6 +1531,7 @@ async function dumpBoomerangScenario(browser) {
        }).observe(document.body,{childList:true,subtree:true});
      });
      await page.getByRole("button",{name:/^DUMP:/}).first().click();
+     capture?.mark();
      await page.getByRole("button",{name:/Play cards/}).click();
      await page.waitForFunction(()=>window.__dumpBeats?.length===2,null,{timeout:6500});
      const beats=await page.evaluate(()=>window.__dumpBeats);
@@ -1540,7 +1542,8 @@ async function dumpBoomerangScenario(browser) {
      const state=await readGame(page);
      assert.equal(state.events.find(ev=>ev.type==="counter-dump").takenCount,6);
      await page.locator(".dump-boomerang").waitFor({state:"detached"});
-   }finally{await context.close()}
+     if(capture)await capture.complete();
+   }finally{if(capture)await capture.close(context,page);else await context.close()}
  }
  console.log("PASS Next DUMP boomerang: both directions, physical count, fast bot, reduced motion");
 }
@@ -1587,9 +1590,10 @@ async function sharedMoveAnimationScenarios(browser) {
   [source[index],destination[0]]=[destination[0],source[index]];
   g.pile.push(g.stock.pop());
   E.invariant(g);
+  const capture=action==="dump"?null:require("../scripts/social-capture.cjs").recording(action);
   const context=await browser.newContext({
    viewport:{width:390,height:844},isMobile:true,hasTouch:true,
-   reducedMotion:"no-preference"
+   reducedMotion:"no-preference",...capture?.options
   });
   await context.addInitScript(game=>{
    localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game}));
@@ -1607,6 +1611,7 @@ async function sharedMoveAnimationScenarios(browser) {
    const observed=page.waitForFunction(kind =>
      window.__stackMotionSamples?.some(scene => scene.kind === kind),
      action,{timeout:6000});
+   capture?.mark();
    await page.getByRole("button",{name:/Play cards/}).click();
    await observed.catch(async error => {
      const diagnostic = await page.evaluate(() => {
@@ -1657,7 +1662,8 @@ async function sharedMoveAnimationScenarios(browser) {
      console.log("PASS Next motion concurrency: bot move cancels outdated 5 DOWN animation");
    }
    console.log("PASS Next motion: "+action.toUpperCase()+" visible card movement and effect");
-  }finally{await context.close()}
+    if(capture)await capture.complete();
+  }finally{if(capture)await capture.close(context,page);else await context.close()}
  }
  if(process.env.STACK_MOTION_ACTION && process.env.STACK_MOTION_ACTION!=="normal") return;
  // Ordinary plays should update the actual pile without visual replay.
