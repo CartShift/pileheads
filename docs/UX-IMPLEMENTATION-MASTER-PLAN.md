@@ -50,6 +50,12 @@ Status: implementation started, **not release acceptance**. Baseline: main 84a78
 - Public committed BURN face before ash flight, short terminal card beat only on a fresh contiguous final move; immediate authoritative engine/server state, reduced-motion and hydration bypass. Results flow with the page instead of clipping inside the table. Existing regression geometry updated to assert no nested scroll; physical and two-device visual evidence still required.
 - Prior candidate 9026e7e9: all four CI workflows passed. Candidate 3ca6f630: fast, security and social capture passed; full browser result pending when this ledger was updated. No production merge yet.
 
+### Candidate 03: remaining journey polish
+- Correct legacy result centering at the source: previous browser evidence showed a static result translated offscreen by exactly half its width and height. Reset inline geometry and global style; keep real share click and geometry tests.
+- Private room recovery: read-only refresh, interrupted HTTP status, room-full/invalid-code copy and contextual return after tournament withdrawal. No unknown mutation replay.
+- Academy: recommend the next unmastered lesson. Rivalry: filter loaded opponents, distinguish zero streak, recover from empty search. Quick Play: alternatives on failed availability/recovery requests.
+- Automated evidence for f293261: fast, security and social capture passed; full browser acceptance failed due to legacy result translation (x=-175 at 390px width). No merge/deploy. New candidate must pass checks.
+
 ## Acceptance suite
 1. New visitor: home → guided solo → first valid move → complete → rematch.
 2. Returning visitor: saved game from any lobby mode → cancel replacement → resume exactly; intentional replacement.
