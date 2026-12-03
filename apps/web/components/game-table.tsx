@@ -36,6 +36,7 @@ const SettingsExtras=dynamic(()=>import("./settings-extras"),{ssr:false,loading:
 const QuickPlayPreview=dynamic(()=>import("./quick-play-preview"),{ssr:false,loading:()=> <p role="status">Loading online play…</p>});
 const RoundHistoryConsent=dynamic(()=>import("./round-history-consent"),{ssr:false});
 const RivalryHub=dynamic(()=>import("./rivalry-hub"),{ssr:false});
+const TableFriends=dynamic(()=>import("./table-friends"),{ssr:false});
 const RivalrySavePrompt=dynamic(()=>import("./rivalry-save-prompt"),{ssr:false});
 const ResultShare=dynamic(()=>import("./result-share"),{ssr:false});
 const RoundRecap=dynamic(()=>import("./round-recap"),{ssr:false});
@@ -1297,6 +1298,7 @@ export default function GameTable() {
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
+          {mode==="online"&&room?.tableFriendsAvailable&&!g.publicMatch&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }

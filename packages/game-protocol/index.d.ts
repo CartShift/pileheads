@@ -64,6 +64,7 @@ export type Room = {
   historyAvailable?: boolean;
   extendedRivalriesAvailable?: boolean;
   friendshipRivalriesEnabled?: boolean;
+  tableFriendsAvailable?: boolean;
   progressionAvailable?: boolean;
   roundRewardAvailable?: boolean;
   members: { seat: number; name: string; presence: string }[];

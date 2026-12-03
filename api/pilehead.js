@@ -91,6 +91,7 @@ async function view(r,seat,env){const members=await query('SELECT seat,display_n
  status:r.status,expiresAt:r.expires_at,me:seat,host:seat===0,
  ...(env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{extendedRivalriesAvailable:true}:{}),
  ...(env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{friendshipRivalriesEnabled:true}:{}),
+ ...(env.PILEHEAD_TABLE_FRIENDS_ENABLED==='1'&&PrivateHistory.available(r.state,env)&&r.state.version===E.VERSION&&!r.state.publicMatch&&humanCount(r.state)===r.state.people.length?{tableFriendsAvailable:true}:{}),
  historyAvailable:PrivateHistory.available(r.state,env),progressionAvailable:Progression.eligible(r.state,env),
   roundRewardAvailable:Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over',
  members:members.map(m=>({seat:m.seat,name:m.display_name,
