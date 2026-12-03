@@ -1969,7 +1969,7 @@ async function localStarterAndRematchScenario(browser) {
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
     await replay.getByRole("button",{name:"Share result",exact:true}).click();
     const shared = await replay.evaluate(()=>window.__resultShare);
-    assert.deepEqual(shared,{title:"PILEHEADS",text:"I escaped the pile! Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
+    assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
     await replay.evaluate(()=>{
       Object.defineProperty(navigator,"share",{configurable:true,value:undefined});
       Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.__copiedResult=text;}}});

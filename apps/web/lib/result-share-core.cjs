@@ -14,7 +14,7 @@ function resultShare({phase, kind, players, drill = false, moves}) {
   };
   if (!Object.hasOwn(lines,kind)) return null;
   const edition=pileheadEdition(kind,moves);
-  const headline=edition?edition.headline.join(" · ")+". ":lines[kind]+" ";
+  const headline=edition?edition.headline.join(" · ").replace(/([^.!?])$/,"$1.")+" ":lines[kind]+" ";
   return {title:"PILEHEADS",text:headline+(kind==="loss"?"Revenge pending. Challenge me to another game! ":"Think you can beat me? ")+"Good friends. Bad moves. Play PILEHEADS.",url:PUBLIC_PLAY_URL};
 }
 // Share only the caller's final position, never another player's name or room.
