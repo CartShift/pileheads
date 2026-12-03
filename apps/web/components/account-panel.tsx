@@ -47,11 +47,14 @@ export default function AccountPanel(){
   finally{lock.current=false;setBusy(false);}
  }
  useEffect(()=>{
-  setPendingInvite(readPendingInvite());
+  function receiveInvite(){const token=readPendingInvite();if(token)setPendingInvite(token)}
+  receiveInvite();
+  window.addEventListener("hashchange",receiveInvite);
   void update().then(()=>{
    const login=new URLSearchParams(window.location.search).get("login");
    if(login==="failed"||login==="unavailable")setError("Sign-in was not completed. You can try again.");
   });
+  return()=>window.removeEventListener("hashchange",receiveInvite);
  },[]);
  function play(){
   if(!data?.profile)return;

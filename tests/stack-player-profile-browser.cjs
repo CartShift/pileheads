@@ -360,6 +360,9 @@ async function main(){
      await modern.getByRole('heading',{name:"You've been invited!"}).waitFor();
      assert.equal(new URL(page.url()).hash,'');
      assert.equal(friendConnected,false,'opening the invite must not accept it');
+     await page.reload();
+     await modern.getByRole('heading',{name:"You've been invited!"}).waitFor();
+     assert.equal(friendConnected,false,'reloading the invite must not accept it');
      await modern.getByRole('button',{name:'Accept friend & share stats'}).click();
      await modern.getByRole('button',{name:'Stats for Table Friend'}).waitFor();
      assert.equal(friendConnected,true);

@@ -30,7 +30,7 @@ export default function RivalryHub({mode,code,roomToken,round}:Props){
   {mode!=="round"&&<button type="button" className="secondary-button" disabled={busy} onClick={load}>{rivals?"Refresh rivals":"Load rivals"}</button>}
   {mode==="round"&&error&&<button type="button" className="secondary-button" disabled={busy} onClick={load}>Refresh rivalry updates</button>}
   {busy&&<p role="status">Loading rivalries…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  {rivals&&rivals.length===0&&<p>{mode==="round"?"No qualifying shared result for this round.":"No active long-term rivals yet. Connect in your profile and agree to share."}</p>}
+  {rivals&&rivals.length===0&&<p>{mode==="round"?"No qualifying shared result for this round.":"No rivals yet. Add a friend and play together to start keeping score."}</p>}
   {visible.map(r=><article key={r.id}>
    <h4>{r.name}</h4>{mode==="round"&&r.roundResult&&<p><strong>{r.roundResult.higher?"You ranked higher this round.":r.name+" ranked higher this round."}</strong></p>}{mode==="round"?<RivalryScore name={r.name} stats={r.stats}/>:<><p>Pairwise score: {r.stats.higher}–{r.stats.games-r.stats.higher} · {r.stats.games} shared rounds</p><details><summary>View rivalry stats</summary><RivalryScore name={r.name} stats={r.stats}/></details></>}
    {mode==="host"&&!r.outgoing&&!r.challenge&&<button type="button" className="primary-button" disabled={busy} onClick={()=>mutate("challenge",r.id)}>Invite {r.name} to this room</button>}
