@@ -2310,6 +2310,43 @@ async function publicLaunch(browser){
   }finally{await context.close()}
 }
 
+async function multiplayerLobbyMatchmaking(browser) {
+  const offer="12345678-1234-4234-8234-123456789abc";
+  const assigned={state:"assigned",offer,canRelease:false,canRecover:true};
+  const code="ABCDEFGH",session="A".repeat(43);
+  for(const existing of [false,true]){
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
+    try{
+      const page=await context.newPage();
+      const commands=[];
+      let state=existing?assigned:{state:"idle"};
+      await page.route("**/api/matchmaking",async route=>{
+        const action=route.request().method()==="POST"?route.request().postDataJSON().action:"status";
+        commands.push(action);
+        if(action==="join")state={state:"offered",offer,expiresAt:new Date(Date.now()+60000).toISOString(),ownReady:false,rivalReady:true};
+        if(action==="accept")state=assigned;
+        const response={available:true,authorized:true,publicAccess:true,status:state,serverNow:Date.now()};
+        if(action==="recover")response.seat={code,seat:0,session};
+        await route.fulfill({json:response});
+      });
+      await page.goto(WEB+"/play#online-table");
+      if(existing){
+        await page.getByRole("button",{name:"Enter table",exact:true}).waitFor();
+        assert.equal(commands.includes("recover"),false,"existing assignments require an explicit recovery");
+        await page.getByRole("button",{name:"Enter table",exact:true}).click();
+      }else{
+        await page.getByRole("button",{name:"Find opponent",exact:true}).click();
+        await page.getByRole("button",{name:"Accept match",exact:true}).click();
+      }
+      await page.waitForURL("**/play?room="+code);
+      assert.equal(await page.evaluate(code=>localStorage.getItem("stack-next-room-"+code),code),session);
+      assert.equal(commands.filter(a=>a==="recover").length,1,"one seat recovery per entry");
+      assert.equal(commands.filter(a=>a==="accept").length,existing?0:1);
+    }finally{await context.close()}
+  }
+  console.log("PASS Quick Play: fresh ready check auto-enters, existing assignment requires manual recovery");
+}
+
 async function unifiedNavigationScenario(browser) {
   for (const width of [320,390,768,1440]) {
     const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce"});
@@ -2516,6 +2553,7 @@ async function main() {
       const scenarios={
         launch:()=>publicLaunch(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
+        matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
         sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
@@ -2548,6 +2586,7 @@ async function main() {
 
     await publicLaunch(browser);
     await unifiedNavigationScenario(browser);
+    await multiplayerLobbyMatchmaking(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
     await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
