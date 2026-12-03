@@ -24,9 +24,12 @@ function hasQuickPlayReturn(){try{const until=Number(sessionStorage.getItem(QUIC
 function takeQuickPlayReturn(){const pending=hasQuickPlayReturn();clearQuickPlayReturn();return pending}
 function savePlayerName(profile:Profile){try{localStorage.setItem("stack-next-display-name",profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined")}catch{}}
 async function request(action?:Action){
- const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
- if(!res.ok)throw Error("account unavailable");
- return res.json();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{
+  const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",signal:controller.signal,...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
+  if(!res.ok)throw Error("account unavailable");
+  return await res.json();
+ }finally{clearTimeout(timer)}
 }
 function validated(value:Result):Result{
  if(typeof value?.enabled!=="boolean"||(value.profile!==null&&(value.profile?.kind!=="account"||typeof value.profile.name!=="string"||!validDecks.includes(value.profile.deck)||!Number.isFinite(Date.parse(value.profile.expiresAt)))))throw Error("invalid account");
@@ -50,7 +53,7 @@ export default function AccountPanel(){
    }
    const next=validated(response);setData(next);setConfirm(false);
    if(next.profile){setName(next.profile.name);}
-   if(action?.action==="preferences"||action?.action==="import_guest"){setSaved(true);setEditing(false)}
+   if(action?.action==="preferences"||action?.action==="import_guest"){if(next.profile)savePlayerName(next.profile);setSaved(true);setEditing(false)}
    if(!next.profile)setEditing(false);
    if(action?.action==="logout"||action?.action==="delete"){clearInvite();clearQuickPlayReturn()}
    if(!action){
@@ -60,7 +63,7 @@ export default function AccountPanel(){
      savePlayerName(next.profile);window.location.replace(QUICK_PLAY_PATH);return;
     }
    }
-  }catch{setError(action?.action==="import_guest"?"No active guest profile could be imported.":"Account unavailable. You can still play for free.")}
+  }catch{setError(action?.action==="import_guest"?"Could not confirm the guest preference import. Refresh your account before trying again.":action&&action.action!=="login"?"Could not confirm the account change. Refresh your account before trying again.":"Account unavailable. You can still play for free.")}
   finally{lock.current=false;setBusy(false);}
  }
  useEffect(()=>{
