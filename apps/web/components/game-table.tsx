@@ -750,6 +750,10 @@ export default function GameTable() {
   const handCount = handCards.length;
   const {handColumns,handRows,lastRowShift,handLayout} = HandLayout.computeHandLayout(handCount,handArea);
   const lastEvent = g?.events.at(-1);
+  // Keep the board mounted and measurable on the very first terminal render.
+  const previousResult=resultCursor.current;
+  const freshTerminal=previousResult.key===visualGameKey&&previousResult.phase==="play"&&g?.phase==="over"&&previousResult.move+1===g.moves&&lastEvent?.move===g.moves&&["play","followup","slam"].includes(lastEvent.type)&&motionLevel!=="reduced"&&typeof window!=="undefined"&&!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finishBeatActive=finishBeat===visualGameKey||freshTerminal;
   useRoundChoreography({gameKey: visualGameKey, roomCode: room?.code ?? null,
     phase: g?.phase ?? "home", moveNo: g?.moves ?? 0, turn: g?.turn ?? -1,
     freshDeal: freshDealKey.current === visualGameKey, motionLevel});
@@ -1285,7 +1289,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeat===visualGameKey?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1312,8 +1316,8 @@ export default function GameTable() {
         </div>
       </header>
       <section className="game-meta">
-        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
-          <h1>{g.phase === "over" ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
+        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? finishBeatActive?"FINAL MOVE":"ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
+          <h1>{g.phase === "over" ? finishBeatActive?"Final card.":`${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
             g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
@@ -1354,7 +1358,7 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && finishBeat!==visualGameKey && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+        {outcome && !finishBeatActive && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span><span aria-hidden="true">✦</span></div>
