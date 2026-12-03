@@ -139,3 +139,142 @@
 @media(forced-colors:active){
   .arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){box-shadow:none;border-color:CanvasText}
 }
+
+/* DUMP owns two short, non-blocking beats: throw and boomerang. The stack
+   only depicts public motion; the authoritative hand and turn never wait. */
+.dump-boomerang {
+  --dump-ink:#261829;--dump-accent:#ffe08b;--dump-paper:#fff1cf;
+  z-index:95;
+}
+.dump-boomerang[data-counter="true"] {--dump-accent:#ffabc7}
+.dump-boomerang .dump-flight {
+  z-index:82;width:clamp(72px,14vw,112px);
+  animation:dump-boomerang-flight var(--story-ms) cubic-bezier(.27,.59,.31,1) both;
+}
+.dump-boomerang[data-counter="true"] .dump-flight {animation-name:dump-boomerang-return}
+.dump-boomerang .dump-flight .playing-card {
+  box-shadow:0 12px 19px #1a082dcc,0 0 0 2px var(--dump-accent);
+}
+@keyframes dump-boomerang-flight {
+  0% {opacity:0;transform:scale(.88) rotate(-5deg)}
+  15% {opacity:1;transform:translateY(-13px) scale(1.13) rotate(-9deg)}
+  48% {opacity:1;transform:translate3d(calc(var(--move-x)*.47 + 13px),calc(var(--move-y)*.47 - 24px),0) scale(1.05) rotate(9deg)}
+  71% {opacity:1;transform:translate3d(var(--move-x),var(--move-y),0) scale(.72,.58) rotate(-6deg)}
+  81% {opacity:.85;transform:translate3d(var(--move-x),var(--move-y),0) scale(.69,.78)}
+  100% {opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.5)}
+}
+@keyframes dump-boomerang-return {
+  0%,11% {opacity:0;transform:scale(.68) rotate(5deg)}
+  24% {opacity:1;transform:translateY(4px) scale(.85) rotate(-13deg)}
+  50% {opacity:1;transform:translate3d(calc(var(--move-x)*.52 - 25px),calc(var(--move-y)*.48 - 19px),0) scale(1.18) rotate(-12deg)}
+  72% {opacity:1;transform:translate3d(var(--move-x),var(--move-y),0) scale(.79,.62) rotate(5deg)}
+  82% {opacity:.85;transform:translate3d(var(--move-x),var(--move-y),0) scale(.79,.86)}
+  100% {opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.6)}
+}
+.dump-return-card {
+  position:absolute;z-index:83;translate:-50% -50%;width:clamp(46px,10vw,76px);
+  animation:dump-card-strike var(--story-ms) ease-out both;
+}
+.dump-return-card .playing-card {width:100%;height:auto;min-width:0;aspect-ratio:252/355}
+@keyframes dump-card-strike {
+  0% {opacity:0;transform:translate(24px,-17px) rotate(33deg) scale(.72)}
+  12% {opacity:1;transform:translate(18px,-10px) rotate(27deg) scale(1.15)}
+  24% {opacity:1;transform:translate(-3px,4px) rotate(-10deg) scale(.85)}
+  39%,100% {opacity:0;transform:translate(-7px,8px) rotate(-24deg) scale(.65)}
+}
+.dump-kickoff,.dump-receipt {
+  position:absolute;z-index:85;translate:-50% -50%;
+  border:2px solid var(--dump-ink);color:var(--dump-ink);background:var(--dump-accent);
+  box-shadow:3px 4px 0 var(--dump-ink);white-space:nowrap;line-height:1;
+}
+.dump-kickoff {
+  padding:6px 12px 7px;border-radius:4px;
+  font:900 italic clamp(20px,5vw,36px)/1 "Barlow Condensed",Impact,sans-serif;
+  animation:dump-kickoff var(--story-ms) ease-out both;
+}
+@keyframes dump-kickoff {
+  0% {opacity:0;transform:scale(.74) rotate(-8deg)}
+  14%,48% {opacity:1;transform:scale(1) rotate(-4deg)}
+  66%,100% {opacity:0;transform:scale(.88) rotate(-4deg)}
+}
+.dump-receipt {
+  display:flex;align-items:center;gap:6px;max-width:min(208px,85vw);
+  border-radius:6px;padding:4px 7px;background:var(--dump-paper);
+  animation:dump-landing var(--story-ms) ease-out both;
+}
+.dump-receipt strong {color:#61243c;font-size:clamp(17px,4vw,25px);font-weight:950}
+.dump-receipt span {font-weight:850;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dump-receipt small {font-size:9px;font-weight:900;color:#61243c;letter-spacing:.04em}
+@keyframes dump-landing {
+  0%,55% {opacity:0;transform:scale(.77) translateY(8px)}
+  69% {opacity:1;transform:scale(1.11) translateY(-4px)}
+  77%,94% {opacity:1;transform:scale(1)}
+  100% {opacity:0;transform:translateY(-4px)}
+}
+.dump-landing-ring {
+  position:absolute;z-index:80;translate:-50% -50%;
+  width:clamp(72px,15vw,120px);aspect-ratio:1;border:3px dashed var(--dump-accent);
+  border-radius:50%;box-shadow:0 0 12px #ffc7587c;
+  animation:dump-landing-ring var(--story-ms) ease-out both;
+}
+@keyframes dump-landing-ring {
+  0%,57% {opacity:0;transform:scale(.6)}
+  70% {opacity:1;transform:scale(.9)}
+  100% {opacity:0;transform:scale(1.55)}
+}
+.dump-boomerang[data-motion="reduced"] .dump-kickoff {display:none}
+.dump-boomerang[data-motion="reduced"] .dump-receipt {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .dump-boomerang :is(.dump-kickoff,.dump-flight,.dump-return-card,.dump-landing-ring) {display:none!important}
+  .dump-boomerang .dump-receipt {animation:none}
+}
+.arena-v2.game-table-shell .arena-action-lip .dump-counter-choice {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;
+  padding:6px 9px;border:1px solid #ffc8a7;border-radius:9px;background:#3f2333;
+  box-shadow:0 3px #241722;color:#fff0d9;
+}
+.dump-counter-copy {display:flex;align-items:center;gap:8px;text-align:left}
+.dump-counter-copy > span {color:#ffabc7;font-size:24px;line-height:1}
+.arena-v2 .dump-counter-copy p {font-size:12px;margin:2px 0;overflow-wrap:anywhere}
+@media(forced-colors:active) {
+  .dump-kickoff,.dump-receipt,.arena-v2.game-table-shell .arena-action-lip .dump-counter-choice {background:Canvas;color:CanvasText;border-color:CanvasText}
+  .dump-receipt :is(strong,small),.dump-counter-copy > span {color:CanvasText}
+}
+
+/* The turn path lights up the seats it actually passed. Restriction moves
+   pair their signature effect with the consequence at the live rule badge. */
+.move-story-stable:is([data-rule-effect],[data-kind="skip"]) .move-story-caption {
+  animation-duration:var(--story-ms);
+}
+.move-rule-copy-group {display:grid;justify-items:center;gap:2px;white-space:nowrap;line-height:1}
+.move-rule-copy {
+  font-size:11px;font-weight:800;letter-spacing:0;
+  color:#493422;text-transform:none;
+}
+.move-skip-seat,.move-rule-marker-accent {
+  position:absolute;z-index:90;translate:-50% -50%;pointer-events:none;
+  border:2px solid var(--story-accent);border-radius:8px;
+  box-shadow:0 0 12px var(--story-glow);
+  animation:move-consequence-settle var(--story-ms) ease-out both;
+}
+.move-skip-seat {z-index:93;border-style:dashed}
+.move-skip-seat small {
+  position:absolute;left:50%;top:-5px;translate:-50% -50%;
+  padding:2px 6px;border:1px solid #342217;border-radius:4px;
+  background:#ffe293;color:#38251a;white-space:nowrap;
+  font:900 9px/1.1 system-ui,sans-serif;letter-spacing:.055em;
+}
+.move-rule-marker-accent {border-radius:9px}
+@keyframes move-consequence-settle {
+  0% {opacity:.48;transform:scale(.97)}
+  15%,88% {opacity:1;transform:scale(1)}
+  100% {opacity:0}
+}
+.move-story-overlay[data-motion="reduced"] :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .move-story-overlay :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+}
+@media (forced-colors:active) {
+  .move-rule-copy,.move-skip-seat small {color:CanvasText;background:Canvas}
+  .move-skip-seat,.move-rule-marker-accent,.move-skip-seat small {border-color:Highlight;box-shadow:none}
+}

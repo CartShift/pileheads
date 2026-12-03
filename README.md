@@ -2,7 +2,7 @@
 
 **A physical-first card game, brought to life in the browser.**
 
-PILEHEADS is an original, 58-card shedding game for 2–5 players. It combines a printable deck, fast tactical interruptions, bot opponents and private online multiplayer. The browser experience is built to feel like playing with real cards, while the rules engine remains the source of truth.
+PILEHEADS is a 58-card shedding game for 2–5 players inspired by the traditional card game Shithead (also known as Palace). This edition combines a custom illustrated deck, fast tactical interruptions, bot opponents and private online multiplayer. The browser experience is built to feel like playing with real cards, while the rules engine remains the source of truth.
 
 [**Play online**](https://pileheads.com/play) · [**See the deck gallery**](https://pileheads.com/deck) · [**Read the engineering case study**](docs/CASE-STUDY.md)
 
@@ -114,6 +114,8 @@ npm run simulate -- 120 4 20261113  # Reproducible bot simulation
 GitHub Actions additionally exercises browser interactions and integrated HTTP/WebSocket scenarios. **Passing automated checks does not mean a live deployment, accessibility audit or two-device physical playtest has passed.** See the [release runbook](docs/stack-motion-ux-release.md).
 
 ## About the project
+
+The game draws on a traditional rules family; we do not claim to have invented its underlying mechanics. See the [originality audit](docs/ORIGINALITY_AUDIT.md) and [brand positioning](docs/BRAND_POSITIONING.md).
 
 PILEHEADS is an independent game-design and full-stack product-development project by [Yotam](https://github.com/yotamon), exploring how physical game mechanics translate into intuitive, fair and expressive digital multiplayer experiences.
 

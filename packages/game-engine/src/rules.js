@@ -77,7 +77,11 @@ function autoSetup(g,seat){
  p.up=nine.slice(0,3);p.hand=nine.slice(3);return g;
 }
 function next(g,seat){for(let k=1;k<=g.people.length;k++){const i=(seat+k)%g.people.length;if(!g.people[i].out)return i}return seat}
-function advance(g,seat,steps){for(let i=0;i<steps;i++)seat=next(g,seat);return seat}
+function skipTurnPath(g,seat,count){
+ const skippedSeats=[];
+ for(let i=0;i<count;i++){seat=next(g,seat);skippedSeats.push(seat)}
+ return {skippedSeats,nextSeat:next(g,seat)};
+}
 function dumpTargets(g,seat){return g.people.filter(p=>!p.out&&p.seat!==seat).map(p=>p.seat)}
 function botDumpTarget(g,seat){const targets=dumpTargets(g,seat);
  assert(targets.length>0,'No DUMP recipient');
@@ -376,8 +380,14 @@ function move(g,seat,choice){
  g.events.push(event);
  if(dump&&offerCounter(g,seat,forcedTarget,counterIds,counterCardId)){invariant(g);return event}
  const over=finish(g);
+ // Derive the public cue and the new turn from the same authoritative
+ // walk, after finish() has removed any newly eliminated seats.
+ const skipPath=!burned&&!isFollowup&&card.action==='skip'
+  ? over?{skippedSeats:[],nextSeat:null}:skipTurnPath(g,seat,cards.length)
+  : null;
+ if(skipPath)event.skippedSeats=skipPath.skippedSeats;
  if(!over)g.turn=burned||dump?(!p.out?seat:next(g,seat)):
-  isFollowup?previousTurn:card.action==='skip'?advance(g,seat,cards.length+1):next(g,seat);
+  isFollowup?previousTurn:skipPath?skipPath.nextSeat:next(g,seat);
  if(over)g.followUp=null;
  invariant(g);return event;
 }

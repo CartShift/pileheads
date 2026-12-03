@@ -56,6 +56,6 @@ export async function renderResultCard(data:ResultCardData):Promise<Blob>{
 }
 export async function downloadResultCard(data:ResultCardData){
  const blob=await renderResultCard(data),url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="pilehead-times-round-result.png";document.body.appendChild(a);a.click();a.remove();
+ a.href=url;a.download="pileheads-round-result.png";document.body.appendChild(a);a.click();a.remove();
  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }

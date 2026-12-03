@@ -6,7 +6,7 @@
 
 PILEHEADS started from a simple question: **can a physical-first card game preserve its tactile, fast and social feeling when people play remotely?**
 
-The product combines a custom 54-card deck with a browser tabletop. It supports local bots, private multiplayer rooms, multiple card designs, a printable playtest kit, and a newer React-based interface. The physical game and the digital simulator inform each other: the simulator helps test rules, while real tabletop expectations shape the UX.
+Inspired by the traditional card game Shithead (also known as Palace), the product combines a custom 58-card deck with a browser tabletop. It supports local bots, private multiplayer rooms, multiple card designs, a printable playtest kit, and a newer React-based interface. The physical game and the digital simulator inform each other: the simulator helps test rules, while real tabletop expectations shape the UX.
 
 **My role:** product concept and iteration, game-rule design, full-stack implementation, UI/UX direction, integration testing and deployment.
 

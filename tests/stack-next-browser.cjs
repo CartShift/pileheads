@@ -1176,7 +1176,7 @@ async function specialMoveDrillsScenario(browser) {
     await leave();
     for(const {id} of Drills.DRILLS){
       await startLesson(id);
-      const action=id==="snap"?"SNAP":id==="slam"?"SLAM":id==="counter"?"Counter DUMP":null;
+      const action=id==="snap"?"SNAP":id==="slam"?"SLAM":id==="counter"?/^Return \d+ cards?$/:null;
       if(action){
         const button=page.getByRole("button",{name:action,exact:true});
         await button.waitFor();
@@ -1487,6 +1487,147 @@ async function dumpSeatTargetScenario(browser) {
  }finally{await context.close()}
 }
 
+async function dumpBoomerangScenario(browser) {
+ const E=require("../dist/pilehead/engine.js");
+ const g=E.create({players:2,seed:20261124});
+ E.autoSetup(g,1);E.start(g);g.turn=0;
+ const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
+ const dumps=zones.flat().filter(c=>c.action==="dump");
+ for(let i=0;i<2;i++){
+   const source=zones.find(z=>z.some(c=>c.id===dumps[i].id));
+   const hand=g.people[i].hand;
+   if(source!==hand){
+     const at=source.findIndex(c=>c.id===dumps[i].id);
+     [source[at],hand[0]]=[hand[0],source[at]];
+   }
+ }
+ for(const rank of [3,4,6,7,9,10]){
+   const at=g.stock.findIndex(c=>c.rank===rank);
+   assert.ok(at>=0);
+   g.pile.push(g.stock.splice(at,1)[0]);
+ }
+ g.limit={type:"min",value:10};g.slamOpen=false;
+ E.invariant(g);
+ for(const reduced of [false,true]){
+   const capture=!reduced?require("../scripts/social-capture.cjs").recording("boomerang"):null;
+   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+     reducedMotion:reduced?"reduce":"no-preference",...capture?.options});
+   const page=await context.newPage();
+   capture?.begin();
+   try{
+     await page.addInitScript(saved=>{
+       localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game:saved.g}));
+       localStorage.setItem("stack-motion-level-v1",saved.reduced?"reduced":"full");
+     },{g,reduced});
+     await page.goto(WEB+"/play");
+     await page.getByRole("button",{name:"Resume game"}).click();
+     await page.evaluate(()=>{
+       window.__dumpBeats=[];
+       new MutationObserver(()=>{
+         const beat=document.querySelector(".dump-boomerang");
+         if(beat&&!window.__dumpBeats.some(sample=>sample.move===beat.dataset.move))
+           window.__dumpBeats.push({move:beat.dataset.move,returns:beat.dataset.counter,
+             flies:!!beat.querySelector(".dump-flight"),text:beat.querySelector(".dump-receipt")?.textContent,
+             description:beat.querySelector(".dump-receipt")?.getAttribute("aria-label")});
+       }).observe(document.body,{childList:true,subtree:true});
+     });
+     await page.getByRole("button",{name:/^DUMP:/}).first().click();
+     capture?.mark();
+     await page.getByRole("button",{name:/Play cards/}).click();
+     await page.waitForFunction(()=>window.__dumpBeats?.length===2,null,{timeout:6500});
+     const beats=await page.evaluate(()=>window.__dumpBeats);
+     assert.deepEqual(beats.map(b=>b.returns),["false","true"]);
+     assert.ok(beats.every(b=>b.flies===!reduced && b.text.includes("+6")));
+     assert.match(beats[0].description,/sent 6 pile cards to Bot 1/);
+     assert.match(beats[1].description,/returned 6 pile cards to /);
+     const state=await readGame(page);
+     assert.equal(state.events.find(ev=>ev.type==="counter-dump").takenCount,6);
+     await page.locator(".dump-boomerang").waitFor({state:"detached"});
+     if(capture)await capture.complete();
+   }finally{if(capture)await capture.close(context,page);else await context.close()}
+ }
+ console.log("PASS Next DUMP boomerang: both directions, physical count, fast bot, reduced motion");
+}
+
+async function turnConsequenceScenario(browser) {
+ const E=require("../dist/pilehead/engine.js");
+ for(const [layout,motion] of [["mobile","no-preference"],["desktop","no-preference"],["mobile","reduce"],["compact","no-preference"]]){
+  const mobile=layout!=="desktop";
+  const context=await browser.newContext({viewport:layout==="compact"?{width:320,height:720}:mobile?{width:390,height:844}:{width:1280,height:900},
+    isMobile:mobile,hasTouch:mobile,reducedMotion:motion});
+  const page=await context.newPage();
+  try{
+   for(const action of ["skip","reset","ghost"]){
+    const g=E.create({players:layout==="compact"?5:4,seed:43812});
+    for(let i=1;i<g.people.length;i++)E.autoSetup(g,i);
+    E.start(g);g.turn=0;
+    const hand=g.people[0].hand;
+    const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
+    const transfer=(card,to)=>{
+     const source=zones.find(z=>z.some(c=>c.id===card.id));
+     if(source!==to)to.push(source.splice(source.findIndex(c=>c.id===card.id),1)[0]);
+    };
+    const moves=E.effectiveDeck(g).filter(c=>c.action===action).slice(0,action==="skip"?2:1);
+    for(const c of moves)transfer(c,hand);
+    transfer(E.effectiveDeck(g).find(c=>c.rank===7),g.pile);
+    g.limit={type:"min",value:7};E.invariant(g);
+    await page.goto(WEB+"/play");
+    await page.evaluate(game=>localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game})),g);
+    await page.reload();
+    await page.getByRole("button",{name:"Resume game"}).click();
+    for(const c of moves)await page.locator('.player-hand [data-card-id="'+c.id+'"] .card-hit').click();
+    // Read the committed cue before a perfectly valid fast response retires it.
+    const committed=page.waitForFunction(kind=>{
+     const node=document.querySelector('.move-story-overlay[data-kind="'+kind+'"]');
+     if(!node)return false;
+     const marker=node.querySelector('.move-rule-marker-accent,.move-skip-seat');
+     const state=JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game;
+     return {label:node.querySelector(".move-story-caption strong")?.textContent,
+      copy:node.querySelector(".move-rule-copy")?.textContent,
+      description:node.querySelector(".move-story-caption")?.getAttribute("aria-label"),
+      skipped:[...node.querySelectorAll("[data-skipped-seat]")].map(e=>Number(e.dataset.skippedSeat)),
+      animation:marker?getComputedStyle(marker).animationName:null,
+      marker:!!marker,turn:state?.turn,limit:state?.limit};
+    },action,{timeout:3500});
+    await page.getByRole("button",{name:/Play cards/}).click();
+    const seen=await (await committed).jsonValue();
+    if(action==="skip"){
+     assert.equal(seen.label,"SKIP ×2");assert.deepEqual(seen.skipped,[1,2]);
+     assert.match(seen.description,/skipped Bot 1, Bot 2/);assert.equal(seen.turn,3);
+    }else{
+     assert.equal(seen.copy,action==="reset"?"Any number now":"Same rule stays");assert.ok(seen.marker);
+     assert.deepEqual(seen.limit,action==="reset"?null:{type:"min",value:7});
+    }
+    const variant=motion==="reduce"?"reduced":layout;
+    assert.equal(seen.animation,motion==="reduce"?"none":"move-consequence-settle");
+    await page.locator('.move-story-overlay[data-kind="'+action+'"]').evaluate(overlay=>{
+     for(const animation of overlay.getAnimations({subtree:true})){
+      const timing=animation.effect?.getTiming();
+      if(timing&&typeof timing.duration==="number"&&Number.isFinite(timing.duration)){
+       animation.pause();animation.currentTime=Number(timing.delay||0)+timing.duration*.55;
+      }
+     }
+    });
+    if(action==="skip"){
+     const overlap=await page.locator('.move-story-overlay[data-kind="skip"]').evaluate(overlay=>{
+      const caption=overlay.querySelector(".move-story-caption").getBoundingClientRect();
+      return [...overlay.querySelectorAll(".move-skip-seat small")].some(el=>{
+       const chip=el.getBoundingClientRect();
+       return chip.left<caption.right&&chip.right>caption.left&&chip.top<caption.bottom&&chip.bottom>caption.top;
+      });
+     });
+     assert.equal(overlap,false,"the skipped seat stickers must not cover the action headline");
+    }
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/consequence-"+action+"-"+variant+".png")});
+    // Return to the lobby without touching the actual fixture state.
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
+   }
+   console.log("PASS turn consequences:",layout,motion);
+  }finally{await context.close();}
+ }
+}
+
 async function armMotionCapture(page) {
  await page.evaluate(() => {
   window.__stackMotionSamples=[];
@@ -1494,13 +1635,13 @@ async function armMotionCapture(page) {
    for(const el of document.querySelectorAll(".move-story-overlay")){
     const key=el.dataset.kind+":"+el.dataset.move;
     if(window.__stackMotionSamples.some(x=>x.key===key)) continue;
-    const sigil=el.querySelector(".move-story-sigil");
-    const caption=el.querySelector(".move-story-caption");
+    const sigil=el.querySelector(".move-story-sigil, .dump-kickoff");
+    const caption=el.querySelector(".move-story-caption, .dump-kickoff");
     const transfer=el.querySelector(".move-story-transfer");
     window.__stackMotionSamples.push({
      key,kind:el.dataset.kind,
      animation:sigil?getComputedStyle(sigil).animationName:"",
-     caption:caption?.textContent||"",hasTransfer:!!transfer,
+     caption:caption?.querySelector("strong")?.textContent||caption?.textContent||"",hasTransfer:!!transfer,
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
      transferCount:Number(transfer?.dataset.transferCount||0),
@@ -1529,14 +1670,16 @@ async function sharedMoveAnimationScenarios(browser) {
   [source[index],destination[0]]=[destination[0],source[index]];
   g.pile.push(g.stock.pop());
   E.invariant(g);
+  const capture=action==="dump"?null:require("../scripts/social-capture.cjs").recording(action);
   const context=await browser.newContext({
    viewport:{width:390,height:844},isMobile:true,hasTouch:true,
-   reducedMotion:"no-preference"
+   reducedMotion:"no-preference",...capture?.options
   });
   await context.addInitScript(game=>{
    localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game}));
   },g);
   const page=await context.newPage();
+  capture?.begin();
   try{
    await page.goto(WEB+"/play");
    await page.bringToFront();
@@ -1549,6 +1692,7 @@ async function sharedMoveAnimationScenarios(browser) {
    const observed=page.waitForFunction(kind =>
      window.__stackMotionSamples?.some(scene => scene.kind === kind),
      action,{timeout:6000});
+   capture?.mark();
    await page.getByRole("button",{name:/Play cards/}).click();
    await observed.catch(async error => {
      const diagnostic = await page.evaluate(() => {
@@ -1575,7 +1719,7 @@ async function sharedMoveAnimationScenarios(browser) {
    assert.equal(measured.flightCount,0,
      "the committed action card is already on the table");
    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/motion-"+action+"-390.png"),fullPage:true});
-   assert.match(measured.animation,/stack-stable-(sigil|ghost|reset)/,
+   assert.match(measured.animation,action==="dump"?/^dump-kickoff$/:/stack-stable-(sigil|ghost|reset)/,
      "effect markers should be short and bound to the real table");
    assert.match(measured.caption,action==="under"?/^1–5$/:new RegExp(action.toUpperCase(),"i"));
    assert.ok(measured.caption.length<=6,"effect cue contains no instructional prose");
@@ -1583,7 +1727,7 @@ async function sharedMoveAnimationScenarios(browser) {
      assert.ok(measured.hasTransfer,action+" should move the public pile");
      assert.equal(measured.transferBackCount,1,
        "public transfer is an opaque silhouette, not a duplicated played card");
-     assert.match(measured.transferAnimation,/stack-stable-transfer/);
+     assert.match(measured.transferAnimation,action==="dump"?/^dump-boomerang-flight$/:/stack-stable-transfer/);
      assert.ok(measured.transferCount>0,"committed transfer has a positive actual count");
      assert.equal(measured.transferLayers,Math.min(3,measured.transferCount),"transfer uses only as many physical layers as the authoritative count allows");
    }else assert.equal(measured.hasTransfer,false,
@@ -1599,7 +1743,8 @@ async function sharedMoveAnimationScenarios(browser) {
      console.log("PASS Next motion concurrency: bot move cancels outdated 5 DOWN animation");
    }
    console.log("PASS Next motion: "+action.toUpperCase()+" visible card movement and effect");
-  }finally{await context.close()}
+    if(capture)await capture.complete();
+  }finally{if(capture)await capture.close(context,page);else await context.close()}
  }
  if(process.env.STACK_MOTION_ACTION && process.env.STACK_MOTION_ACTION!=="normal") return;
  // Ordinary plays should update the actual pile without visual replay.
@@ -1883,6 +2028,15 @@ async function localInterruptParityScenarios(browser) {
       await exercise(page);
     }finally{await context.close()}
   }
+  const underFive=open(43749);
+  transfer(underFive,rankCards(5)[0].id,underFive.pile);
+  underFive.limit={type:"under"};
+  await runSaved(underFive,async page=>{
+    const marker=page.locator(".pile-rule-marker");
+    assert.equal((await marker.textContent()).trim(),"1–5");
+    assert.match(await page.locator(".tabletop-announcement").textContent(),/Next number: 1–5/,
+      "the live turn announcement must agree with the official 5 DOWN rule and visible badge");
+  });
   const limited=open(2026112300);
   const high=rankCards(10)[0], low=rankCards(2)[0];
   transfer(limited,high.id,limited.pile);
@@ -2356,6 +2510,8 @@ async function main() {
         local:()=>localScenarios(browser),
         motion:()=>sharedMoveAnimationScenarios(browser),
         dump:()=>dumpSeatTargetScenario(browser),
+        boomerang:()=>dumpBoomerangScenario(browser),
+        consequences:()=>turnConsequenceScenario(browser),
         online:()=>onlineScenarios(browser,apiProc),
         tournament:()=>privateTournament(browser,apiProc),
         onlineSeats:()=>onlineMixedSeatScenarios(browser),
@@ -2401,6 +2557,8 @@ async function main() {
     await privateTournament(browser, apiProc);
     await onlineMixedSeatScenarios(browser);
     await dumpSeatTargetScenario(browser);
+    await dumpBoomerangScenario(browser);
+    await turnConsequenceScenario(browser);
     await sharedMoveAnimationScenarios(browser);
     await mixedBotScenarios(browser);
     await abandonedRoomScenario(browser);

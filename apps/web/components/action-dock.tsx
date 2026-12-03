@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import type { Card, Move } from "../lib/engine";
 import type { Room, RoomGame } from "../lib/room";
 
-export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, active, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
+export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, active, rule, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
   g: RoomGame; mode: "home" | "local" | "online"; room: Room | null; ready: boolean; allReady: boolean;
   joined: boolean; busy: boolean; undoAvailable: boolean; undo: () => void; onRematch: () => void; onCancelRematch:()=>void; resultShare?: ReactNode;
   me: number; nameForSeat: (seat: number) => string; playMove: (move: Move) => void;
   liveSeats: number[]; chooseDumpSeat: (seat: number) => void; needsTarget: boolean;
   playSelected: (target?: number) => void; onCancelTarget: () => void; selectedCards: Card[];
-  active: boolean; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
+  active: boolean; rule: string; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
   onInvite?:()=>void; inviteCopied?:boolean;
 }) {
   const requiredHumans=g.players.length-g.botSeats.length;
@@ -21,7 +21,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
     g.pendingCounter ? (g.pendingCounter.seat === me ? `Counter DUMP available. Return ${g.pendingCounter.count} cards or keep them.` : `Waiting for ${nameForSeat(g.pendingCounter.seat)} to resolve DUMP.`) :
     g.pendingDump ? (g.pendingDump.seat === me ? "Choose who takes the pile." : `Waiting for ${nameForSeat(g.pendingDump.seat)} to choose a DUMP target.`) :
     needsTarget ? "Choose an opponent to receive the pile." :
-    `${active ? "Your turn." : `${nameForSeat(g.turn)} is playing.`}${g.followup.length ? " SNAP available." : ""}${g.slam.length ? " SLAM available." : ""}${active ? (g.limit?.type === "under" ? " Next number 1 to 4." : g.limit?.type === "min" ? ` Next number ${g.limit.value} or higher.` : " Any number can follow.") : ""}`;
+    `${active ? "Your turn." : `${nameForSeat(g.turn)} is playing.`}${g.followup.length ? " SNAP available." : ""}${g.slam.length ? " SLAM available." : ""}${active ? ` ${rule}.` : ""}`;
   // Ordinary turns need no visible dock. Keep the live announcement mounted
   // for assistive technology without consuming a grid row.
   if(g.phase==="play"&&!g.pendingDump&&!g.pendingCounter&&!needsTarget)
@@ -55,11 +55,11 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             {resultShare}
           </div>
 
-        </div> : g.pendingCounter ? <div className="setup-controls">
+        </div> : g.pendingCounter ? <div className={g.pendingCounter.seat === me ? "setup-controls dump-counter-choice" : "setup-controls"}>
           {g.pendingCounter.seat === me ? <>
-            <div><strong>COUNTER DUMP</strong><p>Return {g.pendingCounter.count} cards to {nameForSeat(g.pendingCounter.attacker)} and take the next turn.</p></div>
+            <div className="dump-counter-copy"><span aria-hidden="true">↶</span><div><strong>COUNTER DUMP</strong><p>{nameForSeat(g.pendingCounter.attacker)} sent you the pile.</p></div></div>
             <div className="button-group">
-              <button className="primary-button" disabled={busy || !g.legal.some(m => m.type === "counter-dump")} onClick={() => { const m = g.legal.find(m => m.type === "counter-dump"); if (m) playMove(m); }}>Counter DUMP</button>
+              <button className="primary-button" disabled={busy || !g.legal.some(m => m.type === "counter-dump")} onClick={() => { const m = g.legal.find(m => m.type === "counter-dump"); if (m) playMove(m); }}>Return {g.pendingCounter.count} {g.pendingCounter.count === 1 ? "card" : "cards"}</button>
               <button className="secondary-button" disabled={busy} onClick={() => playMove({type:"counter-pass"})}>Keep cards</button>
             </div>
           </> : <div><strong>Waiting for {nameForSeat(g.pendingCounter.seat)}</strong><p>Resolving the DUMP.</p></div>}

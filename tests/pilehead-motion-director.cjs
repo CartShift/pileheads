@@ -44,8 +44,17 @@ assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).des
   "SNAP that completes four actually burns the pile");
 assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).kind,"burn");
 assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).label,"SNAP + BURN");
-assert.equal(cue({action:"skip",target:1}).skippedSeat,1,
-  "SKIP target is skipped, never assumed to play next");
+assert.deepEqual(cue({action:"skip",target:1,count:2}).skippedSeats,[1],
+  "historical SKIP only identifies the seat that the server actually reported");
+assert.equal(cue({action:"skip",target:1,count:2}).label,"SKIP");
+assert.deepEqual(cue({action:"skip",target:1,count:2,skippedSeats:[1,3]}).skippedSeats,[1,3]);
+assert.equal(cue({action:"skip",target:1,count:2,skippedSeats:[1,3]}).label,"SKIP ×2");
+assert.equal(cue({action:"skip",target:1,count:2,skippedSeats:[]}),null,
+  "a round-ending SKIP cannot claim it skipped anyone");
+assert.equal(cue({action:"skip",burned:true,burnedCount:4,skippedSeats:[]}).kind,"burn");
+assert.equal(cue({action:"reset"}).ruleEffect,"opened");
+assert.equal(cue({action:"ghost"}).ruleEffect,"kept");
+assert.equal(cue({action:"ghost",burned:true,burnedCount:4}).ruleEffect,null);
 assert.equal(cue({action:"under"}).hasTransfer,false);
 assert.equal(cue({action:"reset"}).hasTransfer,false);
 assert.equal(cue({type:"blind-fail",takenCount:2}).reveal,true);
@@ -139,3 +148,21 @@ const ended={key:"online:ROOM:1",room:"ROOM",phase:"over",move:42,turn:0};
 assert.equal(advanceRoundCursor(ended,{...setup,gameKey:"online:ROOM:2",roomCode:"ROOM"}).cue,"deal");
 assert.equal(advanceRoundCursor(ended,{...setup,gameKey:"online:OTHER:1",roomCode:"OTHER"}).cue,null);
 console.log("PASS round lifecycle: fresh deals, start, handoff, rematch, reduced motion, no hydration replay");
+
+const { dumpSequenceEvents, isDumpReturn } = require("../apps/web/lib/motion-core.cjs");
+const throwPile=e({move:7,seat:0,action:"dump",reason:"dump",target:1,takenCount:6});
+const returnPile=e({move:8,seat:1,action:"dump",type:"counter-dump",target:0,takenCount:6});
+const frame={gameKey:"local:42",phase:"play",moveNo:8,visible:true,events:[throwPile,returnPile]};
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:6},frame),[throwPile,returnPile],
+  "fresh paired events in one snapshot must land outbound and then return");
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:7},frame),[returnPile],
+  "sequential reply must not start the first beat twice");
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:8},frame),[]);
+assert.deepEqual(dumpSequenceEvents({key:"other",move:6},frame),[]);
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:6},{...frame,visible:false}),[]);
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:7},{...frame,moveNo:6}),[]);
+for(const next of [{...returnPile,target:2},{...returnPile,move:9},{...returnPile,takenCount:5}])
+  assert.equal(isDumpReturn(throwPile,next),false);
+assert.equal(isDumpReturn(throwPile,returnPile),true);
+assert.equal(isDumpReturn({...throwPile,takenCount:0},{...returnPile,takenCount:0}),false);
+console.log("PASS DUMP boomerang: bounded event sequence, authoritative counts and direction, no stale replay");
