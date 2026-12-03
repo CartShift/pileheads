@@ -2,11 +2,13 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import CrewChallenge from "./crew-challenge";
+import PlayerRivalry from "./player-rivalry";
 type Friend={id:string;name:string;connectedAt:string};
 type Action={action:"friend-list";after?:string}|{action:"friend-invite"|"friend-revoke"}|{action:"friend-accept";code:string}|{action:"friend-remove";id:string};
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
-export default function PlayerFriends(){
+export default function PlayerFriends({rivalriesAvailable=false,rivalriesEnabled=false}:{rivalriesAvailable?:boolean;rivalriesEnabled?:boolean}={}){
  const [friends,setFriends]=useState<Friend[]|null>(null),[next,setNext]=useState<string|null>(null),[code,setCode]=useState(""),[invite,setInvite]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+ const [rival,setRival]=useState<string|null>(null);
  const lock=useRef(false),active=useRef(false),abort=useRef<AbortController|null>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;abort.current?.abort()}},[]);
  async function request(action:Action){
@@ -18,8 +20,8 @@ export default function PlayerFriends(){
    if(!active.current)return;
    if(action.action==="friend-invite"){if(!TOKEN.test(data.code||""))throw Error("Invalid invite.");setInvite(data.code);setMessage("Share privately. This code expires in 24 hours and works once.")}
    else if(action.action==="friend-revoke"){setInvite("");setMessage("Invite revoked.")}
-   else if(action.action==="friend-list"){if(!Array.isArray(data.friends)||data.friends.length>50||!data.friends.every((f:Friend)=>typeof f.id==="string"&&typeof f.name==="string"&&f.name.length<=24))throw Error("Invalid friend list.");setFriends(data.friends);setNext(typeof data.next==="string"?data.next:null)}
-   else {setFriends(null);setNext(null);if(action.action==="friend-accept")setCode("");setMessage(action.action==="friend-accept"?"Friend connected. Refresh your list.":"Friend removed.")}
+   else if(action.action==="friend-list"){setRival(null);if(!Array.isArray(data.friends)||data.friends.length>50||!data.friends.every((f:Friend)=>typeof f.id==="string"&&typeof f.name==="string"&&f.name.length<=24))throw Error("Invalid friend list.");setFriends(data.friends);setNext(typeof data.next==="string"?data.next:null)}
+   else {setRival(null);setFriends(null);setNext(null);if(action.action==="friend-accept")setCode("");setMessage(action.action==="friend-accept"?"Friend connected. Refresh your list.":"Friend removed.")}
   }catch(e){if(active.current)setError(e instanceof Error&&e.name!=="AbortError"?e.message:"Request interrupted.")}
   finally{clearTimeout(timer);lock.current=false;if(active.current)setBusy(false)}
  }
@@ -28,7 +30,7 @@ export default function PlayerFriends(){
  {invite&&<div className="hq-edit"><label>Private friend code<input readOnly value={invite} onFocus={e=>e.target.select()}/></label><button className="hq-secondary" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(invite);setMessage("Code copied. Share privately.")}catch{setMessage("Select the code above to copy it manually.")}}}>Copy friend code</button></div>}
  <form className="hq-edit" onSubmit={e=>{e.preventDefault();if(TOKEN.test(code.trim()))void request({action:"friend-accept",code:code.trim()})}}><label>Enter a friend's code<input value={code} onChange={e=>setCode(e.target.value)} maxLength={43} autoComplete="off"/></label><button className="hq-primary" disabled={busy||!TOKEN.test(code.trim())}>Connect friend</button></form>
  <button className="hq-secondary" disabled={busy} onClick={()=>void request({action:"friend-list"})}>Load friends</button>
- {friends!==null&&(friends.length?<ul>{friends.map(f=><li key={f.id}>{f.name} <button type="button" className="learn-button" disabled={busy} onClick={()=>void request({action:"friend-remove",id:f.id})}>Remove {f.name}</button></li>)}</ul>:<p>No connections on this page.</p>)}
+ {friends!==null&&(friends.length?<ul>{friends.map(f=><li key={f.id}>{f.name} <button type="button" className="learn-button" disabled={busy} onClick={()=>void request({action:"friend-remove",id:f.id})}>Remove {f.name}</button>{rivalriesAvailable&&<><button type="button" className="hq-secondary" aria-expanded={rival===f.id} disabled={busy} onClick={()=>setRival(rival===f.id?null:f.id)}>{rival===f.id?"Close rivalry":"Rivalry"} with {f.name}</button>{rival===f.id&&<PlayerRivalry key={f.id} friend={f} enabled={rivalriesEnabled}/>}</>}</li>)}</ul>:<p>No connections on this page.</p>)}
  {next&&<button className="hq-secondary" disabled={busy} onClick={()=>void request({action:"friend-list",after:next})}>Next friends</button>}
  <p><Link href="/play#private-table">Create a private room and share its invitation →</Link></p><CrewChallenge/>
  {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}</section>;

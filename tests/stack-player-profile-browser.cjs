@@ -144,7 +144,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false;const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false;const rivalryActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -156,7 +156,15 @@ async function main(){
        {playedAt:new Date(Date.now()-86400000).toISOString(),round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
        {playedAt:new Date(Date.now()-2*86400000).toISOString(),round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
-      if(input.action.startsWith('friend-')){
+      if(input.action.startsWith('rivalry-')){
+        assert.ok(account&&friendConnected);assert.equal(input.id,friendId);rivalryActions.push(input.action);
+        if(input.action==='rivalry-enable')rivalOptedIn=true;
+        else if(input.action==='rivalry-disable'){rivalOptedIn=false;rivalMutual=false;}
+        else assert.equal(input.action,'rivalry-status');
+        const active=rivalOptedIn&&rivalMutual;
+        return route.fulfill({json:{ok:true,active,optedIn:rivalOptedIn,...(active?{windowDays:90,stats:{games:5,wins:3,losses:2,streak:2,recent:['W','W','L','W','L']}}:{})}});
+       }
+       if(input.action.startsWith('friend-')){
        assert.ok(account);friendActions.push(input.action);
        if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
        if(input.action==='friend-revoke')return route.fulfill({json:{ok:true}});
@@ -172,7 +180,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -281,6 +289,24 @@ async function main(){
      await crew.getByRole('button',{name:'Connect friend'}).click();
      await crew.getByText('Friend connected. Refresh your list.').waitFor();
      await crew.getByRole('button',{name:'Load friends'}).click();
+     await crew.getByRole('button',{name:'Rivalry with Table Friend'}).click();
+     const rivalry=crew.getByRole('region',{name:'Rivalry with Table Friend'});
+     await rivalry.getByRole('button',{name:'Load rivalry'}).click();
+     await rivalry.getByText('Both players need to choose to share rivalry results.').waitFor();
+     await rivalry.getByRole('button',{name:'Agree to share rivalry stats'}).click();
+     await rivalry.getByText('Waiting for your friend to opt in.').waitFor();
+     rivalMutual=true;
+     await rivalry.getByRole('button',{name:'Refresh rivalry'}).click();
+     await rivalry.getByText('60% win rate · 5 rounds').waitFor();
+     await rivalry.getByText('On a 2-win streak!').waitFor();
+     assert.equal(await rivalry.getByRole('link',{name:'Challenge again'}).getAttribute('href'),'/play#private-table');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'rivalry panel fits viewport');
+     await page.screenshot({path:path.join(shots,'player-rivalry-'+width+'.png'),fullPage:true,animations:'disabled'});
+     await rivalry.getByRole('button',{name:'Stop sharing rivalry'}).click();
+     await rivalry.getByRole('button',{name:'Confirm stop sharing'}).click();
+     await rivalry.getByText('Both players need to choose to share rivalry results.').waitFor();
+     assert.equal(await rivalry.getByText('60% win rate · 5 rounds').count(),0);
+     assert.deepEqual(rivalryActions,['rivalry-status','rivalry-enable','rivalry-status','rivalry-disable']);
      await crew.getByRole('button',{name:'Remove Table Friend'}).click();
      await crew.getByText('Friend removed.').waitFor();
      assert.deepEqual(friendActions,['friend-invite','friend-revoke','friend-accept','friend-list','friend-remove']);

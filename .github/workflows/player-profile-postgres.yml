@@ -10,6 +10,8 @@ on:
       - 'scripts/owner-redemption.cjs'
       - 'db/owner-redemption-v1.sql'
       - 'db/player-clubs-v1.sql'
+      - 'db/player-rivalries-v1.sql'
+      - 'tests/player-rivalries-postgres.cjs'
       - 'scripts/player-clubs.cjs'
       - 'tests/player-clubs-postgres.cjs'
       - 'scripts/player-retention.cjs'
@@ -67,3 +69,8 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/round-rewards-postgres.cjs
+
+      - name: Verify private rivalries in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/player-rivalries-postgres.cjs

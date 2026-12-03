@@ -9,6 +9,8 @@ const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_his
  COALESCE(to_jsonb(pileheads_product_settings)->>'clubs'='true',false) AS clubs,
  (to_regprocedure('public.pileheads_club_action(text,text,uuid,text)') IS NOT NULL AND to_regclass('public.pileheads_clubs') IS NOT NULL AND to_regclass('public.pileheads_club_members') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS clubs_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'rivalries'='true',false) AS rivalries,
+ (to_regprocedure('public.pileheads_rivalry_action(text,text,uuid)') IS NOT NULL AND to_regclass('public.pileheads_rivalry_consents') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS rivalries_ready,
  (to_regclass('public.pileheads_friendships') IS NOT NULL AND to_regclass('public.pileheads_friend_invites') IS NOT NULL) AS friends_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'public_quick_play'='true',false) AS public_quick_play,
  COALESCE(to_jsonb(pileheads_product_settings)->>'moderation'='true',false) AS moderation,
@@ -54,6 +56,8 @@ function effective(e,room,player){
  flag('PILEHEAD_FRIENDS_ENABLED',accountOn&&ready('friends_ready')&&on('friends'));
  flag('PILEHEAD_ACCOUNT_ENABLED',accountOn);flag('PILEHEAD_ACCOUNT_OPEN_REGISTRATION',accountOn);
  const receiptOn=receipts&&privacy&&on('round_history'),historyOn=history&&accountOn&&receiptOn&&on('private_history');
+ flag('PILEHEAD_RIVALRIES_SCHEMA_READY',history&&ready('friends_ready')&&ready('rivalries_ready'));
+ flag('PILEHEAD_RIVALRIES_ENABLED',historyOn&&ready('friends_ready')&&on('friends')&&ready('rivalries_ready')&&on('rivalries'));
  flag('PILEHEAD_ROUND_HISTORY_ENABLED',receiptOn);flag('PILEHEAD_PRIVATE_HISTORY_ENABLED',historyOn);flag('PILEHEAD_PROGRESSION_ENABLED',progress&&historyOn&&on('progression'));
  flag('PILEHEAD_MATCHMAKING_SCHEMA_READY',ready('matchmaking_ready'));
  const publicQueue=on('public_quick_play')&&ready('moderation_ready')&&on('moderation');
