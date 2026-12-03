@@ -24,6 +24,8 @@ export default function QuickPlayPreview(){
  async function request(action?:Action){
   if(lock.current||backendOrigin)return;
   lock.current=true;setBusy(true);
+  if(action?.action==="accept")acceptedOffer.current=action.offer;
+  if(action?.action==="cancel"||action?.action==="release"||action?.action==="join")acceptedOffer.current=null;
   const c=new AbortController();controller.current=c;
   let timedOut=false;
   const timer=setTimeout(()=>{timedOut=true;c.abort()},10000);
@@ -46,9 +48,9 @@ export default function QuickPlayPreview(){
    failures.current=0;retryAt.current=0;
    if(mounted.current){
     timeAnchor.current={server:typeof data.serverNow==="number"&&Number.isFinite(data.serverNow)?data.serverNow:Date.now(),local:performance.now()};
-    if(data.status?.state==="ready"&&data.status.ownReady&&data.status.offer)acceptedOffer.current=data.status.offer;
-    if(action?.action==="accept"&&data.status?.offer===action.offer&&(data.status.ownReady||data.status.state==="assigned"))acceptedOffer.current=action.offer;
-    if(data.status?.state==="idle"||data.status?.state==="expired"||data.status?.state==="waiting")acceptedOffer.current=null;
+    // Only a ready check explicitly accepted in this mounted panel can
+    // auto-enter. An existing assignment from another device or reload stays manual.
+    if(!data.authorized||!data.available||!data.status?.offer||data.status.offer!==acceptedOffer.current)acceptedOffer.current=null;
     setResult(data);setClock(currentClock());setError("");
    }
   }catch(e){if(mounted.current&&(!c.signal.aborted||timedOut)){
@@ -74,10 +76,10 @@ export default function QuickPlayPreview(){
  // A failed mutation may already have committed. Do not send another mutation
  // from a stale UI until an authoritative GET or status POST succeeds.
  useEffect(()=>{
-  if(busy||error||state!=="assigned"||!s?.offer||s.canRelease||s.canRecover===false||acceptedOffer.current!==s.offer||autoEntered.current===s.offer)return;
+  if(busy||error||!result?.available||!result.authorized||state!=="assigned"||!s?.offer||s.canRelease||s.canRecover===false||acceptedOffer.current!==s.offer||autoEntered.current===s.offer)return;
   autoEntered.current=s.offer;
   void request({action:"recover"});
- },[busy,error,state,s?.offer,s?.canRelease,s?.canRecover]);
+ },[busy,error,result?.available,result?.authorized,state,s?.offer,s?.canRelease,s?.canRecover]);
  const mutationDisabled=busy||Boolean(error);
  const queueStep=state==="assigned"?3:state==="offered"||state==="ready"?2:1;
  const phase=backendOrigin||result?.available===false?"closed":!result?"checking":!result.authorized?"sign-in":state||"idle";
@@ -101,7 +103,7 @@ export default function QuickPlayPreview(){
    {(s?.state==="offered"||s?.state==="ready")&&<><h3>Match found</h3><p role="status">{s.ownReady?"You are ready":"Confirm that you are ready"} · {s.rivalReady?"Opponent ready":"Waiting for opponent"}</p>{seconds!==null&&<p role="timer" aria-label="Ready check time remaining">{seconds}s remaining</p>}{!s.ownReady&&<button className="cta" disabled={mutationDisabled||seconds===0} onClick={()=>void request({action:"accept",offer:s.offer!})}>Accept match</button>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",offer:s.offer!})}>Decline match</button></>}
    {s?.state==="assigned"&&<><h3>{s.canRelease?"Your match has ended":"Your table is ready"}</h3><p>{s.canRelease?"Review your result or leave to find another rival.":busy?"Opening your table…":"Continue to your reserved seat."}</p>{s.canRecover!==false&&<button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"recover"})}>Enter table</button>}{s.canRecover===false&&<p>This room has expired. Leave the assignment to search again.</p>}{s.canRelease&&<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"release",offer:s.offer!})}>Leave completed match</button>}</>}
    {result.moderationAvailable===true&&<QuickPlaySafety key={s?.state==="assigned"?s.offer:"no-assignment"} offer={s?.state==="assigned"?s.offer:undefined} disabled={mutationDisabled}/>}
-   {(error||state==="assigned")&&<button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>}
+   {!error&&state==="assigned"&&<button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>}
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
   {(state==="waiting"||state==="offered"||state==="ready")&&<p className="quick-play-format">Cancel or decline before switching modes. If you leave, your ticket expires automatically.</p>}
