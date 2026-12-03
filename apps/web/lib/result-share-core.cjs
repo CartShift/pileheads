@@ -1,10 +1,11 @@
 "use strict";
 
+const {pileheadEdition}=require("./pilehead-edition.cjs");
 const PUBLIC_PLAY_URL = "https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result";
 
 // Construct a small allowlisted payload. Never serialize the room or game,
 // display names, hidden cards, seed, round identifier or current location.
-function resultShare({phase, kind, players, drill = false}) {
+function resultShare({phase, kind, players, drill = false, moves}) {
   if (drill || phase !== "over" || !Number.isInteger(players) || players < 2 || players > 5) return null;
   const lines = {
     first: "First out! The pile didn't get me.",
@@ -12,7 +13,9 @@ function resultShare({phase, kind, players, drill = false}) {
     loss: "I'm the PILEHEAD. Rematch, anyone?"
   };
   if (!Object.hasOwn(lines,kind)) return null;
-  return {title:"PILEHEADS",text:lines[kind]+" Good friends. Bad moves. Play PILEHEADS.",url:PUBLIC_PLAY_URL};
+  const edition=pileheadEdition(kind,moves);
+  const headline=edition?edition.headline.join(" · ")+". ":lines[kind]+" ";
+  return {title:"PILEHEADS",text:headline+(kind==="loss"?"Revenge pending. Challenge me to another game! ":"Think you can beat me? ")+"Good friends. Bad moves. Play PILEHEADS.",url:PUBLIC_PLAY_URL};
 }
 // Share only the caller's final position, never another player's name or room.
 function tournamentShare({rank,players,rounds,final,complete,sharedFirst=false}){

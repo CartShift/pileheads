@@ -48,6 +48,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
         ) : g.phase === "over" ? <div className="setup-controls">
           <div><strong>{g.roundLimit&&g.round>=g.roundLimit?"Tournament complete":g.roundLimit?"Next round":"Round complete"}</strong>{g.roundLimit&&g.round<g.roundLimit&&<p role="status">{g.rematchReady?.filter(Boolean).length??0}/{g.humanCount??g.players.length-g.botSeats.length} humans ready for round {g.round+1}</p>}</div>
           <div className="button-group">
+            {mode==="online"&&!g.publicMatch&&!g.roundLimit&&g.botSeats.length===0&&g.loser===me&&<p className="standings-personal">Revenge pending. Same table, fresh cards.</p>}
             {!(g.roundLimit && g.round>=g.roundLimit) && (g.roundLimit&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
               onClick={onRematch}>Play another round</button>)}
             {mode === "local" && undoAvailable &&

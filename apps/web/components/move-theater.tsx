@@ -343,6 +343,7 @@ function DumpBeat({scene, theme, motionLevel}: {scene: Scene; theme: Props["them
       <strong>{scene.count ? `+${scene.count}` : scene.label}</strong>
       {scene.count > 0 && <span>{scene.recipientName}</span>}
       {scene.counter && scene.count > 0 && <small>RETURNED</small>}
+      {motionLevel==="full"&&<small aria-hidden="true">{characterQuip("dump",scene.label)}</small>}
     </span>
   </div>,document.body);
 }
