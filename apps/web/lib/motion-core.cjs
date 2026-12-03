@@ -14,10 +14,10 @@ const EFFECTS = Object.freeze({
   dump:   { label: "DUMP",  symbol: "➜",  duration: 620, accent: "pink" },
   pickup: { label: "TAKE",  symbol: "↑",  duration: 500, accent: "gold" },
   reject: { label: "NO",    symbol: "×",  duration: 1330, accent: "red" },
-  reset:  { label: "RESET", symbol: "↺",  duration: 460, accent: "blue" },
-  ghost:  { label: "GHOST", symbol: "◌",  duration: 430, accent: "violet" },
+  reset:  { label: "RESET", symbol: "↺",  duration: 800, accent: "blue" },
+  ghost:  { label: "GHOST", symbol: "◌",  duration: 800, accent: "violet" },
   under:  { label: "1–4",   symbol: "1–4",duration: 480, accent: "mint" },
-  skip:   { label: "SKIP",  symbol: "»",  duration: 440, accent: "yellow" },
+  skip:   { label: "SKIP",  symbol: "»",  duration: 820, accent: "yellow" },
   snap:   { label: "SNAP",  symbol: "✦",  duration: 460, accent: "lime" },
   slam:   { label: "SLAM",  symbol: "✹",  duration: 620, accent: "ember" },
   combo:  { label: "COMBO", symbol: "✦",  duration: 410, accent: "lime" }
@@ -73,17 +73,27 @@ function fromCommittedEvent(event, ruleSet) {
   const erodedCount = (kind === "dump" || kind === "pickup" || kind === "reject")
     ? (validCount(event.erodedCount) ?? 0) : 0;
 
+  // Historical online saves only report the first skipped seat. Do not
+  // infer other affected seats from a card count or a later room snapshot.
+  const isSeat = seat => Number.isSafeInteger(seat) && seat >= 0;
+  let skippedSeats = [];
+  if (kind === "skip") {
+    if (Array.isArray(event.skippedSeats)) {
+      skippedSeats = event.skippedSeats.filter(isSeat);
+      if (skippedSeats.length === 0) return null;
+    } else if (isSeat(event.target)) skippedSeats = [event.target];
+  }
+  const ruleEffect = kind === "reset" ? "opened" : kind === "ghost" ? "kept" : null;
   return Object.freeze({
-    kind, label: event.type === "counter-dump" ? "COUNTER DUMP" : snapBurn ? "SNAP + BURN" : spec.label, symbol: spec.symbol,
+    kind, label: event.type === "counter-dump" ? "COUNTER DUMP" : snapBurn ? "SNAP + BURN" :
+      skippedSeats.length > 1 ? `SKIP ×${skippedSeats.length}` : spec.label, symbol: spec.symbol,
     // The top-card erosion must visibly finish BEFORE the remaining pile
     // moves. Longer presentation never postpones turns, and a newer move
     // can safely dismiss the older effect.
     duration: erodedCount > 0 ? Math.max(900, spec.duration) : spec.duration,
     accent: spec.accent, actor: event.seat,
     recipient: Number.isSafeInteger(recipient) ? recipient : null,
-    // event.target for SKIP is the seat *being skipped*, not the new turn.
-    skippedSeat: kind === "skip" && Number.isSafeInteger(event.target)
-      ? event.target : null,
+    skippedSeats, ruleEffect,
     destination, transferCount,
     hasTransfer: destination !== null && transferCount !== null && transferCount > 0,
     erodedCount,
