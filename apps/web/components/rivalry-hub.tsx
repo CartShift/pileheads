@@ -30,7 +30,7 @@ export default function RivalryHub({mode,code,roomToken,round}:Props){
   {mode!=="round"&&<button type="button" className="secondary-button" disabled={busy} onClick={load}>{rivals?"Refresh rivals":"Load rivals"}</button>}
   {mode==="round"&&error&&<button type="button" className="secondary-button" disabled={busy} onClick={load}>Refresh rivalry updates</button>}
   {busy&&<p role="status">Loading rivalries…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
-  {rivals&&rivals.length===0&&<p>{mode==="round"?"No qualifying shared result for this round.":"No active long-term rivals yet. Connect in your profile and agree to share."}</p>}
+  {rivals&&rivals.length===0&&<p>{mode==="round"?"No qualifying shared result for this round.":"No rivals yet. Add a friend and play together to start keeping score."}</p>}
   {visible.map(r=><article key={r.id}>
    <h4>{r.name}</h4>{mode==="round"&&r.roundResult&&<p><strong>{r.roundResult.higher?"You ranked higher this round.":r.name+" ranked higher this round."}</strong></p>}{mode==="round"?<RivalryScore name={r.name} stats={r.stats}/>:<><p>Pairwise score: {r.stats.higher}–{r.stats.games-r.stats.higher} · {r.stats.games} shared rounds</p><details><summary>View rivalry stats</summary><RivalryScore name={r.name} stats={r.stats}/></details></>}
    {mode==="host"&&!r.outgoing&&!r.challenge&&<button type="button" className="primary-button" disabled={busy} onClick={()=>mutate("challenge",r.id)}>Invite {r.name} to this room</button>}
@@ -38,6 +38,6 @@ export default function RivalryHub({mode,code,roomToken,round}:Props){
    {mode==="lobby"&&r.challenge&&<><a className="primary-button" href={"/play?room="+encodeURIComponent(r.challenge)}>Join {r.name}'s challenge</a><button type="button" className="secondary-button" disabled={busy} onClick={()=>mutate("dismiss",r.id)}>Dismiss challenge</button></>}
   </article>)}
   {mode!=="round"&&sorted.length>5&&<button type="button" className="secondary-button" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show fewer rivals":"Show all loaded rivals ("+sorted.length+")"}</button>}
-  {mode==="lobby"&&<Link href="/profile">Manage rivalries in your profile</Link>}
+  {mode==="lobby"&&<Link href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
  </section>;
 }

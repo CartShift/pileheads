@@ -7,6 +7,8 @@ import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
 import PlayerProgression from "./player-progression";
 import PlayerFriends from "./player-friends";
+import FriendsHub from "./friends-hub";
+import {readPendingInvite,clearPendingInvite} from "../lib/friend-invite-client";
 import PlayerClubs from "./player-clubs";
 import OwnerCollection from "./owner-collection";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
@@ -24,6 +26,8 @@ function validated(value:Result):Result{
 }
 export default function AccountPanel(){
  const router=useRouter(),lock=useRef(false);
+ const [pendingInvite,setPendingInvite]=useState<string|null>(null);
+ function clearInvite(){clearPendingInvite();setPendingInvite(null)}
  const [data,setData]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[name,setName]=useState(""),[confirm,setConfirm]=useState(false),[saved,setSaved]=useState(false),[editing,setEditing]=useState(false);
  async function update(action?:Action){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setSaved(false);
@@ -38,14 +42,19 @@ export default function AccountPanel(){
    if(next.profile){setName(next.profile.name);}
    if(action?.action==="preferences"||action?.action==="import_guest"){setSaved(true);setEditing(false)}
    if(!next.profile)setEditing(false);
+   if(action?.action==="logout"||action?.action==="delete")clearInvite();
   }catch{setError(action?.action==="import_guest"?"No active guest profile could be imported.":"Account unavailable. You can still play for free.")}
   finally{lock.current=false;setBusy(false);}
  }
  useEffect(()=>{
+  function receiveInvite(){const token=readPendingInvite();if(token)setPendingInvite(token)}
+  receiveInvite();
+  window.addEventListener("hashchange",receiveInvite);
   void update().then(()=>{
    const login=new URLSearchParams(window.location.search).get("login");
    if(login==="failed"||login==="unavailable")setError("Sign-in was not completed. You can try again.");
   });
+  return()=>window.removeEventListener("hashchange",receiveInvite);
  },[]);
  function play(){
   if(!data?.profile)return;
@@ -60,6 +69,7 @@ export default function AccountPanel(){
     <div className="hq-stamp">{data?.profile?"MEMBER / SIGNED IN":data?"PLAY YOUR WAY":"PLAYER CLUB"}</div>
     <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
     <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
+    {pendingInvite&&!data?.profile&&<p role="status">A friend invited you to PILEHEADS. Sign in to accept.</p>}
     {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>Play with account preferences <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
     {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
     {!data?.profile&&<small>Always free to play. No account required.</small>}
@@ -72,7 +82,7 @@ export default function AccountPanel(){
   {data&&!data.enabled&&!data.profile&&<p role="status">Sign-in is not available yet. Account preferences, saved rounds and optional XP will be available when enabled. You can still play for free.</p>}
   </div>
   {data?.profile&&<>
-   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a><a href="#hq-account-settings">Settings</a></nav>
+   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a>{data.friendsAvailable&&data.friendshipRivalriesEnabled&&<a href="#hq-friends">Friends</a>}<a href="#hq-account-settings">Settings</a></nav>
    <div className="hq-dashboard">
     <section className="hq-panel hq-identity" id="hq-identity" tabIndex={-1} aria-label="Account preferences">
      <div className="hq-panel-top"><div><div className="hq-label">01 / IDENTITY</div><h3>Your player card</h3></div><span className="hq-status">Account</span></div>
@@ -84,7 +94,7 @@ export default function AccountPanel(){
     <PlayerProgression/>
     {data.ownerCollectionAvailable===true&&<OwnerCollection/>}
     <SavedRoundHistory/>
-    {data.friendsAvailable===true&&<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true} automaticRivalries={data.friendshipRivalriesEnabled===true}/>}
+    {data.friendsAvailable===true&&(data.friendshipRivalriesEnabled===true?<FriendsHub pending={pendingInvite} onClear={clearInvite}/>:<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true} automaticRivalries={false}/>)}
      {data.clubsAvailable===true&&<PlayerClubs/>}
    </div>
    <section className="hq-panel hq-settings" id="hq-account-settings" tabIndex={-1} aria-label="Account settings">
