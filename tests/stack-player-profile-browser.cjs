@@ -69,6 +69,64 @@ async function main(){
    authorized=false;await page.reload();await page.getByText('An authorized Google account is required.').waitFor();
    console.log('PASS production admin UI: unauthorized routes, authorized Control Center and token-free Growth');
   }finally{await staffContext.close();}
+  // Two real browser seats, simulated account service; the SQL test covers the actual authority.
+  const tableContexts=await Promise.all([0,1].map(()=>browser.newContext({viewport:{width:360,height:844},isMobile:true,hasTouch:true})));
+  try{
+   const [host,guest]=await Promise.all(tableContexts.map(c=>c.newPage()));
+   let offered=false,connected=false;const mutations=[];
+   for(let seat=0;seat<2;seat++){
+    const ctx=tableContexts[seat];
+    await ctx.route('**/api/pilehead',async route=>{
+     const response=await route.fetch(),value=await response.json();
+     if(value.game)value.tableFriendsAvailable=true;
+     await route.fulfill({response,json:value});
+    });
+    await ctx.route('**/api/account',async route=>{
+     if(route.request().method()==='GET')return route.fulfill({json:{enabled:true,profile:{kind:'account',name:seat===0?'Table Host':'Table Guest',deck:'refined',expiresAt:new Date(Date.now()+3600000).toISOString()}}});
+     const b=route.request().postDataJSON();
+     assert.match(b.roomToken,/^[A-Za-z0-9_-]{43}$/);assert.equal(b.round,1);
+     if(b.action==='friend-room-status')return route.fulfill({json:{ok:true,seats:[{seat:1-seat,state:connected?'connected':offered?(seat===0?'sent':'received'):'available'}]}});
+     assert.equal(b.seat,1-seat);mutations.push([seat,b.action]);
+     if(b.action==='friend-room-send'){assert.equal(seat,0);offered=true}
+     else if(b.action==='friend-room-accept'){assert.equal(seat,1);assert.ok(offered);connected=true}
+     else throw Error('unexpected friend request action');
+     return route.fulfill({json:{ok:true}});
+    });
+   }
+   await host.goto(base+'/play');
+   await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
+   await host.getByRole('textbox',{name:'Your name'}).fill('Table Host');
+   await host.getByRole('button',{name:/Create a room/}).click();
+   await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
+   const code=new URL(host.url()).searchParams.get('room');
+   await guest.goto(base+'/play?room='+code);
+   await guest.getByRole('textbox',{name:'Your name'}).fill('Table Guest');
+   await guest.getByRole('button',{name:'Join',exact:true}).click();
+   await guest.getByRole('button',{name:"I'm ready"}).waitFor();
+   await host.getByRole('button',{name:"I'm ready"}).click();
+   await guest.getByRole('button',{name:"I'm ready"}).click();
+   await host.getByRole('button',{name:'Start round'}).click();
+   await host.locator('.game-table-shell[data-phase="play"]').waitFor();
+   assert.equal(await host.getByRole('region',{name:'Add friends from this table'}).count(),0);
+   server.send({type:'finish',code});
+   const from=host.getByRole('region',{name:'Add friends from this table'}),to=guest.getByRole('region',{name:'Add friends from this table'});
+   await from.getByRole('button',{name:/Add friends/}).click();
+   await from.getByRole('button',{name:'Add Table Guest'}).waitFor();
+   assert.deepEqual(mutations,[]);
+   await from.getByRole('button',{name:'Add Table Guest'}).click();
+   await from.getByText('Request sent',{exact:true}).waitFor();
+   await to.getByRole('button',{name:/Add friends|Friend requests/}).click();
+   await to.getByRole('button',{name:'Accept Table Host'}).waitFor();
+   assert.equal(connected,false);
+   await to.getByRole('button',{name:'Accept Table Host'}).click();
+   await to.getByText('Friends',{exact:true}).waitFor();
+   await from.getByRole('button',{name:'Refresh requests'}).click();
+   await from.getByText('Friends',{exact:true}).waitFor();
+   assert.deepEqual(mutations,[[0,'friend-room-send'],[1,'friend-room-accept']]);
+   assert.ok(await host.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'table friend panel fits mobile');
+   await host.screenshot({path:path.join(shots,'table-friends-mobile.png'),fullPage:true,animations:'disabled'});
+   console.log('PASS post-round friends: targeted request, explicit recipient acceptance, no in-game prompt');
+  }finally{await Promise.all(tableContexts.map(c=>c.close()))}
   for(const width of [320,360,390,768,1280]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
    try{

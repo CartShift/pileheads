@@ -6,6 +6,7 @@ const Runtime=require('./runtime-config.cjs');
 const PrivateHistory=require('./private-history.cjs');
 const Progression=require('./player-progression.cjs');
 const Friends=require('./player-friends.cjs');
+const TableFriends=require('./table-friends.cjs');
 const Rivalries=require('./player-rivalries.cjs');
 const ExtendedRivalries=require('./player-rivalries-extended.cjs');
 const Clubs=require('./player-clubs.cjs');
@@ -32,6 +33,7 @@ function validAction(input){
  if(['login','admin_login','logout','import_guest','history','progression'].includes(input.action))return n===1;
  if(typeof input.action==='string'&&input.action.startsWith('rivalry-extended-'))return ExtendedRivalries.validAction(input);
  if(typeof input.action==='string'&&input.action.startsWith('rivalry-'))return Rivalries.validAction(input);
+ if(typeof input.action==='string'&&input.action.startsWith('friend-room-'))return TableFriends.validAction(input);
  if(typeof input.action==='string'&&input.action.startsWith('friend-'))return Friends.validAction(input);
  if(typeof input.action==='string'&&input.action.startsWith('club-'))return Clubs.validAction(input);
  if(input.action==='owner_batch_summary')return n===1;
@@ -70,7 +72,7 @@ function configuration(env){
  const enabled=configured&&(openRegistration||pilotReady)&&Boolean(privacyUrl)&&env.PILEHEAD_ACCOUNT_ENABLED==='1'&&Boolean(clientId&&clientSecret&&flowSecret?.length>=32);
  return {configured,enabled,origin,privacyUrl,clientId,clientSecret,flowSecret,adminEmailHashes:Admin.hashes(env),openRegistration,pilotEmails:!openRegistration&&pilotValid?pilotEmails:[],pilotEmailHashes:!openRegistration&&hashValid?pilotEmailHashes:[]};
 }
-function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,friends=async()=>({ok:false}),friendsEnabled=false,friendshipRivalriesEnabled=false,rivalries=async()=>({ok:false}),rivalriesReady=false,rivalriesEnabled=false,extendedRivalries=async()=>({ok:false}),extendedRivalriesReady=false,extendedRivalriesEnabled=false,clubs=async()=>({ok:false}),clubsEnabled=false,ownerRedemption=null,ownerRedemptionEnabled=false,ownerRedemptionReady=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
+function createHandlers({config,store,history=async()=>[],historyConfigured=false,progression=async()=>null,progressionConfigured=false,friends=async()=>({ok:false}),friendsEnabled=false,friendshipRivalriesEnabled=false,tableFriends=async()=>({ok:false}),tableFriendsEnabled=false,rivalries=async()=>({ok:false}),rivalriesReady=false,rivalriesEnabled=false,extendedRivalries=async()=>({ok:false}),extendedRivalriesReady=false,extendedRivalriesEnabled=false,clubs=async()=>({ok:false}),clubsEnabled=false,ownerRedemption=null,ownerRedemptionEnabled=false,ownerRedemptionReady=false,exchange=OIDC.exchangeGoogle,allowRead=limiter(300),allowWrite=limiter(90),allowLogin=limiter(30),now=Date.now}){
  const result=(row,req)=>({enabled:Boolean(config.enabled),privacyUrl:config.privacyUrl??null,profile:publicAccount(row),friendsAvailable:Boolean(row&&config.enabled&&friendsEnabled),...(row&&config.enabled&&friendsEnabled&&friendshipRivalriesEnabled?{friendshipRivalriesEnabled:true}:{}),...(row&&extendedRivalriesReady?{extendedRivalriesAvailable:true,extendedRivalriesEnabled:Boolean(config.enabled&&extendedRivalriesEnabled)}:{}),...(row&&rivalriesReady&&friendsEnabled?{rivalriesAvailable:true,rivalriesEnabled:Boolean(config.enabled&&rivalriesEnabled)}:{}),...(row&&config.enabled&&clubsEnabled?{clubsAvailable:true}:{}),...(row&&config.enabled&&ownerRedemptionReady?{ownerCollectionAvailable:true}:{}),admin:Boolean(row&&req&&Admin.valid(config,req.headers.cookie,session(req),now()))});
  const session=req=>{const value=cookie(req.headers.cookie,SESSION);return TOKEN.test(value||'')?value:null};
  async function api(req,res){
@@ -144,6 +146,11 @@ function createHandlers({config,store,history=async()=>[],historyConfigured=fals
      if(!await store.find(raw))return reply(res,401,{ok:false});
      const result=await clubs(raw,b);return reply(res,result.ok?200:409,result);
     }
+    if(b.action.startsWith('friend-room-')){
+     if(!tableFriendsEnabled||!friendshipRivalriesEnabled)return reply(res,503,{ok:false});
+     if(!await store.find(raw))return reply(res,401,{ok:false});
+     const result=await tableFriends(raw,b);return reply(res,result.ok?200:409,result);
+    }
     if(b.action.startsWith('friend-')){
     if(!friendsEnabled)return reply(res,503,{ok:false});
     if(!await store.find(raw))return reply(res,401,{ok:false});
@@ -196,13 +203,14 @@ const progression=async raw=>{
  db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);
  return Progression.snapshot((await db.query(Progression.SQL.read,[key]))[0]);
 };
+const tableFriends=TableFriends.createTableFriends((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const friends=Friends.createFriends((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const rivalries=Rivalries.createRivalries((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const extendedRivalries=ExtendedRivalries.createExtendedRivalries((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const clubs=Clubs.createClubs((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const ownerRedemption=Owner.createRedemption((sql,args)=>{db??=require('@neondatabase/serverless').neon(process.env.PILEHEAD_PLAYER_DATABASE_URL);return db.query(sql,args)});
 const rates={allowRead:limiter(300),allowWrite:limiter(90),allowLogin:limiter(30)};
-function handlersFor(env){return createHandlers({config:configuration(env),store,history,historyConfigured:PrivateHistory.configured(env),progression,progressionConfigured:Progression.configured(env),friends,friendsEnabled:env.PILEHEAD_FRIENDS_ENABLED==='1'&&env.PILEHEAD_FRIENDS_SCHEMA_READY==='1',friendshipRivalriesEnabled:env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&env.PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY==='1'&&env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.enabled(env),rivalries,rivalriesReady:env.PILEHEAD_RIVALRIES_SCHEMA_READY==='1',rivalriesEnabled:env.PILEHEAD_RIVALRIES_ENABLED==='1'&&env.PILEHEAD_RIVALRIES_SCHEMA_READY==='1'&&PrivateHistory.enabled(env)&&env.PILEHEAD_FRIENDS_ENABLED==='1',extendedRivalries,extendedRivalriesReady:env.PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY==='1',extendedRivalriesEnabled:env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&env.PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY==='1'&&env.PILEHEAD_RIVALRIES_ENABLED==='1'&&PrivateHistory.enabled(env),clubs,clubsEnabled:env.PILEHEAD_CLUBS_ENABLED==='1'&&env.PILEHEAD_CLUBS_SCHEMA_READY==='1',ownerRedemption,ownerRedemptionReady:env.PILEHEAD_OWNER_REDEMPTION_SCHEMA_READY==='1',ownerRedemptionEnabled:env.PILEHEAD_OWNER_REDEMPTION_ENABLED==='1'&&env.PILEHEAD_OWNER_REDEMPTION_SCHEMA_READY==='1',...rates})}
+function handlersFor(env){return createHandlers({config:configuration(env),store,history,historyConfigured:PrivateHistory.configured(env),progression,progressionConfigured:Progression.configured(env),friends,friendsEnabled:env.PILEHEAD_FRIENDS_ENABLED==='1'&&env.PILEHEAD_FRIENDS_SCHEMA_READY==='1',friendshipRivalriesEnabled:env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&env.PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY==='1'&&env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.enabled(env),tableFriends,tableFriendsEnabled:env.PILEHEAD_TABLE_FRIENDS_ENABLED==='1'&&env.PILEHEAD_TABLE_FRIENDS_SCHEMA_READY==='1',rivalries,rivalriesReady:env.PILEHEAD_RIVALRIES_SCHEMA_READY==='1',rivalriesEnabled:env.PILEHEAD_RIVALRIES_ENABLED==='1'&&env.PILEHEAD_RIVALRIES_SCHEMA_READY==='1'&&PrivateHistory.enabled(env)&&env.PILEHEAD_FRIENDS_ENABLED==='1',extendedRivalries,extendedRivalriesReady:env.PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY==='1',extendedRivalriesEnabled:env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&env.PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY==='1'&&env.PILEHEAD_RIVALRIES_ENABLED==='1'&&PrivateHistory.enabled(env),clubs,clubsEnabled:env.PILEHEAD_CLUBS_ENABLED==='1'&&env.PILEHEAD_CLUBS_SCHEMA_READY==='1',ownerRedemption,ownerRedemptionReady:env.PILEHEAD_OWNER_REDEMPTION_SCHEMA_READY==='1',ownerRedemptionEnabled:env.PILEHEAD_OWNER_REDEMPTION_ENABLED==='1'&&env.PILEHEAD_OWNER_REDEMPTION_SCHEMA_READY==='1',...rates})}
 const handlers={
  api:async(req,res)=>handlersFor(await Runtime.load()).api(req,res),
  callback:async(req,res)=>handlersFor(await Runtime.load()).callback(req,res)
