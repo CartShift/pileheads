@@ -20,7 +20,8 @@ const QUICK_PLAY_PATH="/play#online-table";
 function wantsQuickPlay(){return new URLSearchParams(window.location.search).get("next")==="quick-play"}
 function clearQuickPlayReturn(){try{sessionStorage.removeItem(QUICK_PLAY_RETURN)}catch{}}
 function rememberQuickPlayReturn(){try{sessionStorage.setItem(QUICK_PLAY_RETURN,String(Date.now()+15*60*1000))}catch{}}
-function takeQuickPlayReturn(){try{const until=Number(sessionStorage.getItem(QUICK_PLAY_RETURN));clearQuickPlayReturn();return Number.isFinite(until)&&until>Date.now()}catch{return false}}
+function hasQuickPlayReturn(){try{const until=Number(sessionStorage.getItem(QUICK_PLAY_RETURN));return Number.isFinite(until)&&until>Date.now()}catch{return false}}
+function takeQuickPlayReturn(){const pending=hasQuickPlayReturn();clearQuickPlayReturn();return pending}
 function savePlayerName(profile:Profile){try{localStorage.setItem("stack-next-display-name",profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined")}catch{}}
 async function request(action?:Action){
  const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
@@ -44,7 +45,7 @@ export default function AccountPanel(){
    if(action?.action==="login"){
     const url=new URL(response.url);
     if(url.origin!=="https://accounts.google.com"||url.pathname!=="/o/oauth2/v2/auth")throw Error("invalid sign-in destination");
-    if(wantsQuickPlay()&&!readPendingInvite())rememberQuickPlayReturn();else clearQuickPlayReturn();
+    if((wantsQuickPlay()||returnToQuickPlay)&&!readPendingInvite())rememberQuickPlayReturn();else clearQuickPlayReturn();
     window.location.assign(url.href);return;
    }
    const next=validated(response);setData(next);setConfirm(false);
@@ -65,7 +66,7 @@ export default function AccountPanel(){
  useEffect(()=>{
   function receiveInvite(){const token=readPendingInvite();if(token)setPendingInvite(token)}
   receiveInvite();
-  setReturnToQuickPlay(wantsQuickPlay());
+  setReturnToQuickPlay(!readPendingInvite()&&(wantsQuickPlay()||hasQuickPlayReturn()));
   window.addEventListener("hashchange",receiveInvite);
   void update().then(()=>{
    const login=new URLSearchParams(window.location.search).get("login");
@@ -91,7 +92,7 @@ export default function AccountPanel(){
     <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
     <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
     {pendingInvite&&!data?.profile&&<p role="status">A friend invited you to PILEHEADS. Sign in to accept.</p>}
-    {returnToQuickPlay&&!data?.profile&&<p>Sign in to return to Quick Play and find a real opponent.</p>}
+    {returnToQuickPlay&&!data?.profile&&<><p>Sign in to return to Quick Play and find a real opponent.</p><Link className="hq-play-guest" href={QUICK_PLAY_PATH}>Back to Quick Play</Link></>}
     {data?.enabled&&!data.profile&&!pendingInvite&&!returnToQuickPlay&&<p>Sign in to add friends, challenge rivals and keep score together.</p>}
     {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>{returnToQuickPlay?"Back to Quick Play":"Play with account preferences"} <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
     {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
