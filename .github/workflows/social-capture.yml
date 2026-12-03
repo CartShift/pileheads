@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/social-capture.cjs'
+      - 'scripts/social-batch.cjs'
+      - 'scripts/verify-social-review.cjs'
+      - 'tests/pilehead-social-batch.cjs'
       - 'scripts/creative-video*.cjs'
       - 'tests/pilehead-social-capture.cjs'
       - 'tests/stack-next-browser.cjs'
@@ -41,8 +44,6 @@ jobs:
           node tests/pilehead-social-capture.cjs
           work="$(mktemp -d "$RUNNER_TEMP/social-capture-XXXXXX")"
           trap 'rm -rf "$work"' EXIT
-          for action in boomerang burn under reset ghost; do
-            node scripts/social-capture.cjs "$action" "$work/$action"
-            node scripts/verify-social-review.cjs "$work/$action/$action/review"
-          done
+          node tests/pilehead-social-batch.cjs
+          node scripts/social-batch.cjs "$work/batch"
       # Never upload review assets to artifacts on the public repository.
