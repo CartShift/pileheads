@@ -12,8 +12,8 @@ const player='pileheads_player_runtime_access',roomRole='pileheads_runtime_acces
 psql('CREATE DATABASE '+db+';','postgres');
 psql("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pileheads_runtime_access') THEN CREATE ROLE pileheads_runtime_access NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pileheads_player_runtime_access') THEN CREATE ROLE pileheads_player_runtime_access NOLOGIN; END IF; END $$;");
 for(const path of ['db/player-profiles-v1.sql','db/player-accounts-v1.sql','db/room-schema-development.sql','db/room-round-receipts.sql','db/room-private-history.sql','db/product-runtime-settings.sql','db/player-friends-v1.sql'])psql(fs.readFileSync(path,'utf8'));
-psql('CREATE TABLE public.pileheads_match_blocks(account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,blocked_account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,PRIMARY KEY(account_id,blocked_account_id));');
-for(const path of ['db/player-rivalries-v1.sql','db/player-rivalries-v2.sql','db/player-rivalries-v3.sql','db/player-table-friends.sql'])psql(fs.readFileSync(path,'utf8'));
+for(const path of ['db/room-matchmaking-queue.sql','db/room-matchmaking-assignment.sql'])psql(fs.readFileSync(path,'utf8'));
+for(const path of ['db/player-rivalries-v1.sql','db/player-rivalries-v2.sql','db/player-rivalries-v3.sql','db/player-table-friends.sql','db/player-public-table-friends.sql'])psql(fs.readFileSync(path,'utf8'));
 psql('GRANT USAGE ON SCHEMA public TO '+player+','+roomRole+'; GRANT SELECT,INSERT,UPDATE,DELETE ON pilehead_rooms,pilehead_members TO '+roomRole+'; GRANT SELECT,INSERT ON pileheads_round_receipts TO '+roomRole+';');
 const [a,b,c]=Array.from({length:3},()=>({id:crypto.randomUUID(),key:crypto.randomBytes(32).toString('hex')}));
 for(const actor of [a,b,c])psql("INSERT INTO pileheads_accounts(id,provider,provider_subject) VALUES("+q(actor.id)+",'google',"+q(actor.id)+"); INSERT INTO pileheads_account_sessions(account_id,token_hash) VALUES("+q(actor.id)+","+q(actor.key)+");");
@@ -96,4 +96,40 @@ assert.equal(request(a,'send',direct.tokens[0],1).ok,true,'already connected is 
 assert.throws(()=>psql('SELECT * FROM pileheads_table_friend_requests;',db,player),/permission denied/i);
 table([a,d],'{1,2}');assert.equal(status(a,'status',pair).stats.games,1);
 console.log('PASS seat-targeted friendship requests and future automatic records');
+// Public match friendship: actual assignment identity AND seat credential,
+// final completed round only, no public seat binding or automatic history.
+const e={id:crypto.randomUUID(),key:hash()};psql("INSERT INTO pileheads_accounts(id,provider,provider_subject) VALUES("+q(e.id)+",'google',"+q(e.id)+"); INSERT INTO pileheads_account_sessions(account_id,token_hash) VALUES("+q(e.id)+","+q(e.key)+");");
+function publicTable(x,y,round=3,assigned=true){
+ const id=crypto.randomUUID(),code='QUICK'+String(++index).padStart(3,'2'),ta=hash(),tb=hash();
+ const state=phase=>JSON.stringify({roomInstanceId:id,round,roundLimit:3,phase,publicMatch:true,humanCount:2,people:[{seat:0},{seat:1}]});
+ exec(L.CREATE_ROOM_SQL,[code,2,state('setup'),'Player 1',ta],roomRole);
+ exec(L.JOIN_ROOM_SQL,[code,'Player 2',tb,2],roomRole);
+ psql("UPDATE pilehead_rooms SET state="+q(state('play'))+",status='playing' WHERE code="+q(code)+";");
+ if(assigned)psql("INSERT INTO pileheads_match_offers(id,account_a,account_b,ready_a,ready_b,room_code,seat_key_version,expires_at) VALUES("+[crypto.randomUUID(),x.id,y.id,true,true,code,'v1'].map(q).join(',')+",now()+interval '1 hour');");
+ exec(R.ARCHIVE_ROUND_SQL,[state('over'),'finished',code,0,id,round,'pilehead-1.8.0','classic',3,2,2,'{1,2}',20],roomRole);
+ return (actor,kind,token,seat=null)=>JSON.parse(exec('SELECT public.pileheads_table_friend_action($1::text,$2::text,$3::text,$4::text,$5::integer,$6::integer)',[actor.key,kind,code,token===0?ta:token===1?tb:token,round,seat],player));
+}
+const early=publicTable(a,e,1);assert.equal(early(a,'send',0,1).ok,false);
+const unassigned=publicTable(a,e,3,false);assert.equal(unassigned(a,'send',0,1).ok,false);
+const quick=publicTable(a,e);
+assert.equal(quick(a,'send',1,0).ok,false,'wrong assigned seat');
+assert.equal(quick(c,'status',0).ok,false,'unassigned account');
+assert.equal(quick(a,'send',0,1).ok,true);
+assert.deepEqual(quick(e,'status',1).seats,[{seat:0,state:'received'}]);
+assert.equal(quick(e,'decline',1,0).ok,true);
+assert.deepEqual(quick(a,'status',0).seats,[]);
+assert.equal(quick(a,'send',0,1).ok,false,'decline prevents repeat request');
+const nextQuick=publicTable(a,e);
+assert.equal(nextQuick(a,'send',0,1).ok,true);
+assert.equal(nextQuick(e,'accept',1,0).ok,true);
+assert.deepEqual(nextQuick(a,'status',0).seats,[{seat:1,state:'connected'}]);
+const publicPair=psql('SELECT id FROM pileheads_friendships WHERE account_a=least('+q(a.id)+'::uuid,'+q(e.id)+'::uuid) AND account_b=greatest('+q(a.id)+'::uuid,'+q(e.id)+'::uuid);');
+assert.equal(status(a,'status',publicPair).stats.games,0);
+assert.equal(psql("SELECT count(*) FROM pilehead_members WHERE code LIKE 'QUICK%' AND rivalry_account_id IS NOT NULL;"),'0');
+table([a,e],'{1,2}');assert.equal(status(a,'status',publicPair).stats.games,1,'future private games count');
+const blocked=publicTable(c,e);
+psql('INSERT INTO pileheads_match_blocks VALUES('+[e.id,c.id].map(q).join(',')+');');
+assert.equal(blocked(c,'send',0,1).ok,false);
+assert.deepEqual(blocked(e,'status',1).seats,[]);
+console.log('PASS Quick Play friendship: verified assignment, completed match only, decline, block, no public stats');
 console.log('PASS friendship rivalry: versioned mutual invitation, no round opt-in, authenticated seats, no retroactive or duplicate/bot outcomes, block and deletion');
