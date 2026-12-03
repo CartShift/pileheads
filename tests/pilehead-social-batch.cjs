@@ -1,0 +1,17 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {selectActions,candidate}=require("../scripts/social-batch.cjs");
+const {makeBrief}=require("../scripts/social-capture.cjs");
+assert.deepEqual(selectActions([]),["boomerang","burn","under","reset","ghost"]);
+assert.deepEqual(selectActions(["under","burn"]),["under","burn"]);
+assert.throws(()=>selectActions(["burn","burn"]));
+assert.throws(()=>selectActions(["../bad"]));
+const m={state:"REVIEW",brief:makeBrief("under",0,"abcdef123456"),fingerprint:"a".repeat(64)};
+const c=candidate("under",m);
+assert.equal(c.state,"NEEDS_VISUAL_REVIEW");
+assert.equal(c.media,"under/under/review/vertical.mp4");
+assert.deepEqual(c.channels,[]);
+assert.throws(()=>candidate("burn",m));
+assert.throws(()=>candidate("under",{...m,state:"APPROVED"}));
+assert.throws(()=>candidate("under",{...m,approval:{}}));
+console.log("PASS private batch selection and review-only metadata");
