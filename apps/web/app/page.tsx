@@ -24,9 +24,9 @@ function Card({name, className = ""}: {name: string; className?: string}) {
 function Brand() {
   return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
 }
-function Button({href, children, kind = "red"}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow"}) {
+function Button({href, children, kind = "red", resumeWhenSaved=false}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow";resumeWhenSaved?:boolean}) {
   const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[kind==="yellow"?"goldFrame":`${kind}Frame`];
-  return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href}>{children}</CampaignPlayLink> : href.startsWith("/") && !href.includes("#") ? <Link className={cls} href={href}>{children}</Link> : <a className={cls} href={href}>{children}</a>;
+  return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href} resumeWhenSaved={resumeWhenSaved}>{children}</CampaignPlayLink> : href.startsWith("/") && !href.includes("#") ? <Link className={cls} href={href}>{children}</Link> : <a className={cls} href={href}>{children}</a>;
 }
 const benefits = [
   {title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",number:"01"},
@@ -56,7 +56,7 @@ export default function HomePage() {
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
           <p className={scene.description}>The chaotic card game for friends and rivals.</p>
           <p className={scene.heroFacts} data-testid="hero-facts">2–5 players · Free online · No account required</p>
-          <div className={scene.actions}><Button href="/play">Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
+          <div className={scene.actions}><Button href="/play" resumeWhenSaved>Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
 
         </div>
         <label className={scene.motionControl} title="Pause or resume scene motion">
