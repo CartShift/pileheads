@@ -15,6 +15,13 @@ type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
 type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;rivalriesAvailable?:boolean;rivalriesEnabled?:boolean;extendedRivalriesAvailable?:boolean;extendedRivalriesEnabled?:boolean;friendshipRivalriesEnabled?:boolean;clubsAvailable?:boolean;ownerCollectionAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
+const QUICK_PLAY_RETURN="pileheads.quick-play-return.v1";
+const QUICK_PLAY_PATH="/play#online-table";
+function wantsQuickPlay(){return new URLSearchParams(window.location.search).get("next")==="quick-play"}
+function clearQuickPlayReturn(){try{sessionStorage.removeItem(QUICK_PLAY_RETURN)}catch{}}
+function rememberQuickPlayReturn(){try{sessionStorage.setItem(QUICK_PLAY_RETURN,String(Date.now()+15*60*1000))}catch{}}
+function takeQuickPlayReturn(){try{const until=Number(sessionStorage.getItem(QUICK_PLAY_RETURN));clearQuickPlayReturn();return Number.isFinite(until)&&until>Date.now()}catch{return false}}
+function savePlayerName(profile:Profile){try{localStorage.setItem("stack-next-display-name",profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined")}catch{}}
 async function request(action?:Action){
  const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
  if(!res.ok)throw Error("account unavailable");
@@ -27,6 +34,7 @@ function validated(value:Result):Result{
 export default function AccountPanel(){
  const router=useRouter(),lock=useRef(false);
  const [pendingInvite,setPendingInvite]=useState<string|null>(null);
+ const [returnToQuickPlay,setReturnToQuickPlay]=useState(false);
  function clearInvite(){clearPendingInvite();setPendingInvite(null)}
  const [data,setData]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[name,setName]=useState(""),[confirm,setConfirm]=useState(false),[saved,setSaved]=useState(false),[editing,setEditing]=useState(false);
  async function update(action?:Action){
@@ -36,19 +44,28 @@ export default function AccountPanel(){
    if(action?.action==="login"){
     const url=new URL(response.url);
     if(url.origin!=="https://accounts.google.com"||url.pathname!=="/o/oauth2/v2/auth")throw Error("invalid sign-in destination");
+    if(wantsQuickPlay()&&!readPendingInvite())rememberQuickPlayReturn();else clearQuickPlayReturn();
     window.location.assign(url.href);return;
    }
    const next=validated(response);setData(next);setConfirm(false);
    if(next.profile){setName(next.profile.name);}
    if(action?.action==="preferences"||action?.action==="import_guest"){setSaved(true);setEditing(false)}
    if(!next.profile)setEditing(false);
-   if(action?.action==="logout"||action?.action==="delete")clearInvite();
+   if(action?.action==="logout"||action?.action==="delete"){clearInvite();clearQuickPlayReturn()}
+   if(!action){
+    const login=new URLSearchParams(window.location.search).get("login");
+    if(login==="failed"||login==="unavailable")clearQuickPlayReturn();
+    else if(next.profile&&takeQuickPlayReturn()&&!readPendingInvite()){
+     savePlayerName(next.profile);window.location.replace(QUICK_PLAY_PATH);return;
+    }
+   }
   }catch{setError(action?.action==="import_guest"?"No active guest profile could be imported.":"Account unavailable. You can still play for free.")}
   finally{lock.current=false;setBusy(false);}
  }
  useEffect(()=>{
   function receiveInvite(){const token=readPendingInvite();if(token)setPendingInvite(token)}
   receiveInvite();
+  setReturnToQuickPlay(wantsQuickPlay());
   window.addEventListener("hashchange",receiveInvite);
   void update().then(()=>{
    const login=new URLSearchParams(window.location.search).get("login");
@@ -56,21 +73,27 @@ export default function AccountPanel(){
   });
   return()=>window.removeEventListener("hashchange",receiveInvite);
  },[]);
+ useEffect(()=>{
+  if(!data||window.location.hash!=="#hq-friends")return;
+  const frame=requestAnimationFrame(()=>{const target=document.getElementById("hq-friends");target?.scrollIntoView({block:"start"});target?.focus({preventScroll:true})});
+  return()=>cancelAnimationFrame(frame);
+ },[data]);
  function play(){
   if(!data?.profile)return;
-  try{localStorage.setItem("stack-next-display-name",data.profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined");}
-  catch{/* Storage is optional; the lobby accepts a nickname directly. */}
-  router.push("/play");
+  savePlayerName(data.profile);
+  router.push(returnToQuickPlay?QUICK_PLAY_PATH:"/play");
  }
 
  return <section className="hq-account" aria-label="Persistent account">
-  <div className="hq-hero">
+  <div className="hq-hero" id={!data?.profile?"hq-friends":undefined} tabIndex={!data?.profile?-1:undefined}>
    <div className="hq-hero-copy">
     <div className="hq-stamp">{data?.profile?"MEMBER / SIGNED IN":data?"PLAY YOUR WAY":"PLAYER CLUB"}</div>
     <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
     <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
     {pendingInvite&&!data?.profile&&<p role="status">A friend invited you to PILEHEADS. Sign in to accept.</p>}
-    {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>Play with account preferences <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
+    {returnToQuickPlay&&!data?.profile&&<p>Sign in to return to Quick Play and find a real opponent.</p>}
+    {!data?.profile&&!pendingInvite&&!returnToQuickPlay&&<p>Sign in to add friends, challenge rivals and keep score together.</p>}
+    {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>{returnToQuickPlay?"Back to Quick Play":"Play with account preferences"} <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
     {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
     {!data?.profile&&<small>Always free to play. No account required.</small>}
    </div>
@@ -82,7 +105,7 @@ export default function AccountPanel(){
   {data&&!data.enabled&&!data.profile&&<p role="status">Sign-in is not available yet. Account preferences, saved rounds and optional XP will be available when enabled. You can still play for free.</p>}
   </div>
   {data?.profile&&<>
-   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a>{data.friendsAvailable&&data.friendshipRivalriesEnabled&&<a href="#hq-friends">Friends</a>}<a href="#hq-account-settings">Settings</a></nav>
+   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a>{<a href="#hq-friends">Friends</a>}<a href="#hq-account-settings">Settings</a></nav>
    <div className="hq-dashboard">
     <section className="hq-panel hq-identity" id="hq-identity" tabIndex={-1} aria-label="Account preferences">
      <div className="hq-panel-top"><div><div className="hq-label">01 / IDENTITY</div><h3>Your player card</h3></div><span className="hq-status">Account</span></div>
@@ -94,7 +117,7 @@ export default function AccountPanel(){
     <PlayerProgression/>
     {data.ownerCollectionAvailable===true&&<OwnerCollection/>}
     <SavedRoundHistory/>
-    {data.friendsAvailable===true&&(data.friendshipRivalriesEnabled===true?<FriendsHub pending={pendingInvite} onClear={clearInvite}/>:<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true} automaticRivalries={false}/>)}
+    {data.friendsAvailable===true?(data.friendshipRivalriesEnabled===true?<FriendsHub pending={pendingInvite} onClear={clearInvite}/>:<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true} automaticRivalries={false}/>):<section id="hq-friends" tabIndex={-1} className="hq-panel" aria-label="Friends"><h3>Friends &amp; rivals</h3><p>Friend connections are not available right now. You can still invite friends to a private table.</p><Link className="hq-secondary" href="/play#private-table">Play with friends →</Link></section>}
      {data.clubsAvailable===true&&<PlayerClubs/>}
    </div>
    <section className="hq-panel hq-settings" id="hq-account-settings" tabIndex={-1} aria-label="Account settings">
