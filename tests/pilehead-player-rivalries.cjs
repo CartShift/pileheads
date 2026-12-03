@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),R=require('../scripts/player-rivalries.cjs'),A=require('../scripts/account-api.cjs'),Runtime=require('../scripts/runtime-config.cjs');
+const id='4c0c6815-e56b-4e6f-a6e3-000000000001',raw='a'.repeat(43);
+(async()=>{
+ for(const action of ['rivalry-status','rivalry-enable','rivalry-disable'])assert.equal(A.validAction({action,id}),true);
+ for(const body of [{action:'rivalry-status',id,accountId:id},{action:'rivalry-enable',id:'bad'},{action:'rivalry-other',id}])assert.equal(A.validAction(body),false);
+ const stats={games:3,wins:2,losses:1,recent:['W','W','L'],streak:2};
+ const result={ok:true,active:true,optedIn:true,windowDays:90,stats,privateId:'secret'};
+ let calls=0;
+ const service=R.createRivalries(async(sql,args)=>{calls++;assert.equal(sql,R.SQL);assert.equal(args[0].length,64);assert.equal(args[1],'status');assert.equal(args[2],id);return [{result}]});
+ assert.deepEqual(await service(raw,{action:'rivalry-status',id}),{ok:true,active:true,optedIn:true,windowDays:90,stats});
+ assert.deepEqual(await service('invalid',{action:'rivalry-status',id}),{ok:false});assert.equal(calls,1);
+ assert.deepEqual(R.project({...result,stats:{...stats,losses:9}}),{ok:false});
+ assert.deepEqual(R.project({ok:true,active:false,optedIn:true,stats}),{ok:true,active:false,optedIn:true});
+ const db={database_id:id,privacy_reviewed:true,player_ready:true,account_ready:true,receipts_ready:true,history_ready:true,accounts:true,round_history:true,private_history:true,friends:true,friends_ready:true,rivalries:true,rivalries_ready:true};
+ const env={VERCEL_ENV:'production',PILEHEAD_GOOGLE_CLIENT_ID:'id',PILEHEAD_GOOGLE_CLIENT_SECRET:'secret',PILEHEAD_ACCOUNT_FLOW_SECRET:'x'.repeat(32)};
+ assert.equal(Runtime.effective(env,db,db).PILEHEAD_RIVALRIES_ENABLED,'1');
+ assert.equal(Runtime.effective(env,db,{...db,rivalries:false}).PILEHEAD_RIVALRIES_ENABLED,undefined);
+ assert.equal(Runtime.effective(env,db,{...db,rivalries_ready:false}).PILEHEAD_RIVALRIES_SCHEMA_READY,undefined);
+ assert.equal(Runtime.effective(env,db,{...db,private_history:false}).PILEHEAD_RIVALRIES_ENABLED,undefined);
+ console.log('PASS rivalry API projection, validation and dual runtime gates');
+})().catch(e=>{console.error(e);process.exitCode=1});
