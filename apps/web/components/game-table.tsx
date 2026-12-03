@@ -36,6 +36,7 @@ const SettingsExtras=dynamic(()=>import("./settings-extras"),{ssr:false,loading:
 const QuickPlayPreview=dynamic(()=>import("./quick-play-preview"),{ssr:false,loading:()=> <p role="status">Loading online play…</p>});
 const RoundHistoryConsent=dynamic(()=>import("./round-history-consent"),{ssr:false});
 const RivalryHub=dynamic(()=>import("./rivalry-hub"),{ssr:false});
+const RivalrySavePrompt=dynamic(()=>import("./rivalry-save-prompt"),{ssr:false});
 const ResultShare=dynamic(()=>import("./result-share"),{ssr:false});
 const RoundRecap=dynamic(()=>import("./round-recap"),{ssr:false});
 const RoundReward=dynamic(()=>import("./round-reward"),{ssr:false});
@@ -1267,7 +1268,11 @@ export default function GameTable() {
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
-          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
+          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
+            if(roomRef.current?.code!==room.code||!tokenRef.current)return;
+            void synchronize(room.code,tokenRef.current,true,false);
+            if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
+          }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
         {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
@@ -1350,7 +1355,7 @@ export default function GameTable() {
               permanently burns its visible top card. Disabled by default. {g.roundLimit ? "Tournament rules are fixed at room creation." : ""}
             </small></span>
           </label>
-          {room?.historyAvailable&&tokenRef.current&&!backendOrigin&&<RoundHistoryConsent key={room.code+":"+g.round} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} onChanged={()=>{
+          {room?.historyAvailable&&tokenRef.current&&!backendOrigin&&<RoundHistoryConsent key={room.code+":"+g.round} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable={room.extendedRivalriesAvailable} onChanged={()=>{
             if(roomRef.current?.code!==room.code||!tokenRef.current)return;
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
