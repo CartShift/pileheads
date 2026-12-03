@@ -810,7 +810,7 @@ async function onlineScenarios(browser, server) {
     assert.equal(invite, WEB + "/play?room=" + code + "&utm_source=player_share&utm_medium=referral&utm_campaign=playtest", "invite URL is shareable and categorized");
     await guest.goto(WEB + "/play?room=" + code);
     await guest.getByRole("textbox", { name: "Your name" }).fill("Guest");
-    await guest.getByRole("button", { name: "Join" }).click();
+    await guest.getByRole("button", { name: "Join table" }).click();
     await guest.getByRole("button", { name: "I'm ready" }).waitFor();
     // Settings are server-owned, host-only during setup, and off by default.
     await host.locator(".arena-menu summary").click();
@@ -1067,6 +1067,7 @@ async function onlineMixedSeatScenarios(browser) {
       await host.goto(WEB+"/play");
       await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
       await host.getByRole("textbox",{name:"Your name"}).fill("Host "+seats);
+      if((await host.locator(".lobby-table-options").getAttribute("open"))===null)await host.locator(".lobby-table-options summary").click();
       await host.getByRole("combobox",{name:"Humans"}).selectOption("2");
       await host.getByRole("combobox",{name:"Bots"}).selectOption(String(seats-2));
       await host.getByRole("button",{name:/Create a room/}).click();
@@ -1074,7 +1075,7 @@ async function onlineMixedSeatScenarios(browser) {
       const code=new URL(host.url()).searchParams.get("room");
       await guest.goto(WEB+"/play?room="+code);
       await guest.getByRole("textbox",{name:"Your name"}).fill("Guest "+seats);
-      await guest.getByRole("button",{name:"Join"}).click();
+      await guest.getByRole("button",{name:"Join table"}).click();
       await guest.getByRole("button",{name:"I'm ready"}).waitFor({timeout:12000});
       await host.getByRole("button",{name:"I'm ready"}).click();
       await guest.getByRole("button",{name:"I'm ready"}).click();
@@ -1419,6 +1420,7 @@ async function mixedBotScenarios(browser) {
     await page.goto(WEB + "/play");
     await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", {name:"Your name"}).fill("Solo with bot");
+    if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
     await page.getByRole("combobox", {name:"Humans"}).selectOption("1");
     await page.getByRole("combobox", {name:"Bots"}).selectOption("1");
     await page.getByRole("button", {name:/Create a room/}).click();
@@ -1883,6 +1885,7 @@ async function abandonedRoomScenario(browser) {
     await page.goto(WEB + "/play");
     await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole("textbox", { name: "Your name" }).fill("Network race");
+    if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
     await page.getByRole("combobox", { name: "Humans" }).selectOption("1");
     await page.getByRole("combobox", { name: "Bots" }).selectOption("1");
     await page.getByRole("button", { name: /Create a room/ }).click();
@@ -2121,7 +2124,9 @@ async function privateTournament(browser,server){
   await page.goto(WEB+"/play");
   await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
   await page.getByRole("textbox",{name:"Your name"}).fill("Tournament host");
+  if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
   await page.getByRole("combobox",{name:"Humans"}).selectOption("2");
+  if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
   await page.getByRole("combobox",{name:"Table format"}).selectOption("3");
   await page.getByRole("button",{name:/Create a room/}).click();
   await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
@@ -2132,7 +2137,7 @@ async function privateTournament(browser,server){
   assert.deepEqual(Object.keys(invite).sort(),["text","title","url"]);
   await guest.goto(invite.url);
   await guest.getByRole("textbox",{name:"Your name"}).fill("Tournament guest");
-  await guest.getByRole("button",{name:"Join",exact:true}).click();
+  await guest.getByRole("button",{name:"Join table",exact:true}).click();
   await guest.getByRole("button",{name:"I'm ready"}).waitFor();
   for(let round=1;round<=3;round++){
    await page.getByText("Tournament · "+round+"/3",{exact:true}).waitFor();
@@ -2166,12 +2171,15 @@ async function privateTournament(browser,server){
     await score.getByRole("heading",{name:"Tournament host wins!"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Play another round"}).count(),0);
     await page.getByRole("button",{name:"Back to lobby"}).click();
+    if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
     await page.getByRole("combobox",{name:"Table format"}).waitFor();
    }
   }
   // A new room is a separate tournament. A real user can explicitly withdraw,
   // but no withdrawal is inferred from a reload or an ordinary disconnect.
+  if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
   await page.getByRole("combobox",{name:"Humans"}).selectOption("1");
+  if((await page.locator(".lobby-table-options").getAttribute("open"))===null)await page.locator(".lobby-table-options summary").click();
   await page.getByRole("combobox",{name:"Table format"}).selectOption("3");
   await page.getByRole("button",{name:/Create a room/}).click();
   await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
@@ -2253,7 +2261,7 @@ async function publicLaunch(browser){
     }
     await page.goto(WEB+"/play?room=ABCD1234");
     await page.getByRole("heading",{name:"Room ABCD1234"}).waitFor();
-    assert.equal(await page.getByRole("button",{name:"Join",exact:true}).count(),1);
+    assert.equal(await page.getByRole("button",{name:"Join table",exact:true}).count(),1);
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
     await page.getByRole("button",{name:"Back to all tables"}).click();
     assert.equal(new URL(page.url()).search,"");
@@ -2277,6 +2285,9 @@ async function publicLaunch(browser){
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
     assert.equal(await joinForm.getByRole("button",{name:"Join",exact:true}).isEnabled(),false,"incomplete code cannot submit");
+    assert.equal(await page.locator(".lobby-table-options").getAttribute("open"),null,"advanced options are collapsed by default");
+    assert.equal(await page.getByRole("button",{name:/Create a room/}).isVisible(),true,"default room can be created without customization");
+    await page.locator(".lobby-table-options summary").click();
     const humans=page.getByRole("combobox",{name:"Humans"});
     const bots=page.getByRole("combobox",{name:"Bots"});
     await humans.selectOption("5");
@@ -2432,7 +2443,7 @@ async function unknownResultRecoveryScenario(browser) {
     const code=new URL(host.url()).searchParams.get("room");
     await guest.goto(WEB+"/play?room="+code);
     await guest.getByRole("textbox",{name:"Your name"}).fill("Recovery guest");
-    await guest.getByRole("button",{name:"Join",exact:true}).click();
+    await guest.getByRole("button",{name:"Join table",exact:true}).click();
     await guest.getByRole("button",{name:"I'm ready"}).waitFor();
     await host.getByRole("button",{name:"I'm ready"}).click();
     await guest.getByRole("button",{name:"I'm ready"}).click();
