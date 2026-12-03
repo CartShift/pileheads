@@ -101,7 +101,7 @@ async function main(){
    const code=new URL(host.url()).searchParams.get('room');
    await guest.goto(base+'/play?room='+code);
    await guest.getByRole('textbox',{name:'Your name'}).fill('Table Guest');
-   await guest.getByRole('button',{name:'Join',exact:true}).click();
+   await guest.getByRole('button',{name:'Join table',exact:true}).click();
    await guest.getByRole('button',{name:"I'm ready"}).waitFor();
    await host.getByRole('button',{name:"I'm ready"}).click();
    await guest.getByRole('button',{name:"I'm ready"}).click();
@@ -550,8 +550,12 @@ async function main(){
     await page.getByRole('button',{name:'Accept match'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Accept match'}).isEnabled(),true,'ready check uses server clock even when device clock is ahead');
     await page.getByRole('button',{name:'Accept match'}).click();
+    await page.waitForURL('**/play?room=ABCD2345');
+    assert.equal(queueActions.filter(a=>a==='recover').length,1,'fresh acceptance automatically recovers one seat');
+    await page.goto(base+'/play#online-table');
     await page.getByRole('button',{name:'Enter table'}).waitFor();
     await page.reload();await page.getByRole('button',{name:'Enter table'}).waitFor();
+    assert.equal(queueActions.filter(a=>a==='recover').length,1,'existing assignments remain explicit after reload');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'queue fits viewport');
     assert.ok(queueActions.includes('cancel')&&queueActions.includes('accept'));
     const safety=page.getByRole('region',{name:'Player safety'});
