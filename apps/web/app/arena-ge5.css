@@ -289,8 +289,8 @@
 .arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect::after{left:22px}
 .arena-v2 .pile-zone[data-public-reveal="true"] .pile-layer[data-pile-top="true"]{z-index:5}
 .arena-v2.game-table-shell[data-result-ready="true"] .arena-surface,.arena-v2.game-table-shell[data-result-ready="true"] .game-meta{display:none}
-.arena-v2.game-table-shell.game-shell[data-result-ready="true"]{height:auto;min-height:100dvh;max-height:none;overflow:visible;align-content:start;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-.arena-v2.game-table-shell .results-overlay.round-result-screen{position:relative;inset:auto;translate:none;transform:none;grid-column:1/-1;width:min(100% - 16px,590px);max-width:590px;max-height:none;height:auto;overflow:visible;margin:12px auto 20px;padding:clamp(12px,3vw,24px);box-sizing:border-box;animation:none}
+.arena-v2.game-table-shell.game-shell[data-result-ready="true"]{display:block;position:relative;height:auto;min-height:100dvh;max-height:none;overflow:visible;align-content:start;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.arena-v2.game-table-shell .results-overlay.round-result-screen{position:relative;inset:auto;translate:none;transform:none;grid-column:1/-1;width:min(calc(100% - 16px),590px);max-width:590px;max-height:none;height:auto;overflow:visible;margin:12px auto 20px;padding:clamp(12px,3vw,24px);box-sizing:border-box;animation:none}
 .arena-v2 .round-result-screen .ge5-result-hero{padding:0}
 .arena-v2 .round-result-screen .ge5-result-hero .universe-round-result{width:auto;max-width:100%;height:clamp(58px,13vh,108px);max-height:108px;margin:0 auto;object-fit:contain}
 .arena-v2.game-table-shell .round-result-screen .ge5-result-hero h2{font-size:clamp(30px,5vw,46px);margin:3px 0 4px;line-height:1.05}
@@ -307,7 +307,7 @@
 .arena-v2 .round-result-screen .results-standings li strong{min-width:0;overflow-wrap:anywhere}
 .arena-v2 .round-result-screen .results-standings li.results-loser{background:#f4d3c8;color:#6c2620;border-color:#ad5547}
 .arena-v2 .round-result-screen .results-standings li.results-loser :is(strong,small){color:#6c2620}
-.arena-v2 .round-result-details{display:grid;text-align:left;border-top:1px solid #9a784b;margin-top:10px;padding-top:4px;min-width:0}
+.arena-v2 .round-result-details{display:block;text-align:left;border-top:1px solid #9a784b;margin-top:10px;padding-top:4px;min-width:0}
 .arena-v2 .round-result-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:#24564d;font-weight:800;font-size:13px;cursor:pointer;list-style:none}
 .arena-v2 .round-result-details>summary::after{content:"+";font-size:20px}
 .arena-v2 .round-result-details[open]>summary::after{content:"−"}
@@ -316,3 +316,11 @@
 @media(forced-colors:active){.arena-v2 .pile-side-actions .pile-collect-button,.arena-v2.game-table-shell .round-result-screen button:is(.primary-button,.secondary-button){background:ButtonFace;color:ButtonText;border-color:ButtonText}.arena-v2 .round-result-details>summary{color:LinkText}}
 
 @media(max-width:440px){.arena-v2 .pile-side-actions .pile-collect-button svg{display:none}.arena-v2 .pile-side-actions .pile-collect-button{flex:1 1 auto;padding-inline:3px}}
+
+/* Round results are a document, not a bounded game viewport. Instant native
+   scrolling also avoids competing smooth-scroll animations during focus/click. */
+html:has(.game-table-shell[data-result-ready="true"]){scroll-behavior:auto;overflow-y:auto;height:auto}
+body:has(.game-table-shell[data-result-ready="true"]){height:auto;max-height:none;overflow:visible}
+.arena-v2.game-table-shell[data-result-ready="true"] .round-result-screen{display:block;position:relative;inset:auto;translate:none;transform:none;max-height:none;overflow:visible;scroll-margin-block:12px}
+.arena-v2 .round-result-details[open]::details-content{overflow:visible;content-visibility:visible}
+.arena-v2 .round-result-details button{max-width:100%;scroll-margin-block:16px}

@@ -1976,7 +1976,15 @@ async function localStarterAndRematchScenario(browser) {
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
     await replay.locator(".round-result-details > summary").click();
-    await replay.getByRole("button",{name:"Share result",exact:true}).click();
+    const shareButton=replay.getByRole("button",{name:"Share result",exact:true});
+    await shareButton.scrollIntoViewIfNeeded();
+    await replay.waitForFunction(()=>{
+      const button=[...document.querySelectorAll(".round-result-details button")].find(el=>el.textContent==="Share result");
+      if(!button)return false;
+      const r=button.getBoundingClientRect();
+      return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1;
+    });
+    await shareButton.click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
     await replay.evaluate(()=>{
