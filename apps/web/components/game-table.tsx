@@ -1268,7 +1268,7 @@ export default function GameTable() {
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
-          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
+          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&!room.friendshipRivalriesEnabled&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
             if(roomRef.current?.code!==room.code||!tokenRef.current)return;
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
@@ -1355,7 +1355,7 @@ export default function GameTable() {
               permanently burns its visible top card. Disabled by default. {g.roundLimit ? "Tournament rules are fixed at room creation." : ""}
             </small></span>
           </label>
-          {room?.historyAvailable&&tokenRef.current&&!backendOrigin&&<RoundHistoryConsent key={room.code+":"+g.round} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable={room.extendedRivalriesAvailable} onChanged={()=>{
+          {room?.historyAvailable&&tokenRef.current&&!backendOrigin&&<RoundHistoryConsent key={room.code+":"+g.round} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable={room.extendedRivalriesAvailable} friendshipRivalriesEnabled={room.friendshipRivalriesEnabled} onChanged={()=>{
             if(roomRef.current?.code!==room.code||!tokenRef.current)return;
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}

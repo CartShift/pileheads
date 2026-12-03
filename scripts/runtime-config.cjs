@@ -11,6 +11,8 @@ const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_his
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
  COALESCE(to_jsonb(pileheads_product_settings)->>'rivalries'='true',false) AS rivalries,
  COALESCE(to_jsonb(pileheads_product_settings)->>'rivalry_extended'='true',false) AS rivalry_extended,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'friendship_rivalries'='true',false) AS friendship_rivalries,
+ (to_regclass('public.pileheads_friend_stats_invites') IS NOT NULL AND to_regprocedure('public.pileheads_friend_stats_action(text,text,text)') IS NOT NULL AND to_regprocedure('public.pileheads_friend_stats_account(text)') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.pileheads_round_receipts') AND tgname='pileheads_capture_friendship_round' AND tgenabled='O') AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.pileheads_match_blocks') AND tgname='pileheads_remove_blocked_friendship' AND tgenabled='O') AND (SELECT count(*) FROM pg_attribute WHERE attrelid=to_regclass('public.pilehead_members') AND attname IN ('rivalry_account_id','rivalry_room_instance_id','rivalry_bound_at') AND NOT attisdropped)=3 AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pileheads_friendships') AND attname='stats_since' AND NOT attisdropped)) AS friendship_rivalries_ready,
  (to_regprocedure('public.pileheads_rivalry_extended_action(text,text,uuid,text,text,integer)') IS NOT NULL AND to_regclass('public.pileheads_rivalry_extended_consent') IS NOT NULL AND to_regclass('public.pileheads_rivalry_encounters') IS NOT NULL AND to_regclass('public.pileheads_rivalry_challenges') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.pileheads_player_rounds') AND tgname='pileheads_capture_rivalry' AND tgenabled='O') AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.pileheads_match_blocks') AND tgname='pileheads_revoke_blocked_rivalry' AND tgenabled='O')) AS rivalry_extended_ready,
  (to_regprocedure('public.pileheads_rivalry_action(text,text,uuid)') IS NOT NULL AND to_regclass('public.pileheads_rivalry_consents') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS rivalries_ready,
  (to_regclass('public.pileheads_friendships') IS NOT NULL AND to_regclass('public.pileheads_friend_invites') IS NOT NULL) AS friends_ready,
@@ -63,6 +65,9 @@ function effective(e,room,player){
  const extendedReady=history&&ready('friends_ready')&&ready('rivalries_ready')&&ready('rivalry_extended_ready');
  flag('PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY',extendedReady);
  flag('PILEHEAD_RIVALRY_EXTENDED_ENABLED',extendedReady&&historyOn&&on('friends')&&on('rivalries')&&on('rivalry_extended'));
+ const friendshipReady=extendedReady&&ready('friendship_rivalries_ready');
+ flag('PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY',friendshipReady);
+ flag('PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED',friendshipReady&&historyOn&&on('friends')&&on('rivalries')&&on('rivalry_extended')&&on('friendship_rivalries'));
  flag('PILEHEAD_ROUND_HISTORY_ENABLED',receiptOn);flag('PILEHEAD_PRIVATE_HISTORY_ENABLED',historyOn);flag('PILEHEAD_PROGRESSION_ENABLED',progress&&historyOn&&on('progression'));
  flag('PILEHEAD_MATCHMAKING_SCHEMA_READY',ready('matchmaking_ready'));
  const publicQueue=on('public_quick_play')&&ready('moderation_ready')&&on('moderation');

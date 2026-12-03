@@ -12,6 +12,8 @@ on:
       - 'db/player-clubs-v1.sql'
       - 'db/player-rivalries-v1.sql'
       - 'db/player-rivalries-v2.sql'
+      - 'db/player-rivalries-v3.sql'
+      - 'tests/player-friendship-rivalries-postgres.cjs'
       - 'tests/player-rivalries-extended-postgres.cjs'
       - 'tests/player-rivalries-postgres.cjs'
       - 'scripts/player-clubs.cjs'
@@ -81,3 +83,8 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-rivalries-extended-postgres.cjs
+
+      - name: Verify friendship-based automatic rivalries in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/player-friendship-rivalries-postgres.cjs

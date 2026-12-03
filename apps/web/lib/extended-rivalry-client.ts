@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 export type ExtendedStats={games:number;higher:number;duels:number;duelWins:number;groupGames:number;groupHigher:number;streak:number;recent:("W"|"L")[]};
 export type Rival={id:string;name:string;stats:ExtendedStats;challenge:string|null;outgoing:boolean;roundResult?:{higher:boolean;players:number}};
-export type Reply={ok:true;active?:boolean;optedIn?:boolean;stats?:ExtendedStats|null;rivals?:Rival[]};
+export type Reply={ok:true;active?:boolean;optedIn?:boolean;automatic?:boolean;stats?:ExtendedStats|null;rivals?:Rival[]};
 export async function extendedRequest(action:string,fields:Record<string,unknown>,signal:AbortSignal):Promise<Reply>{
  const res=await fetch("/api/account",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({action:"rivalry-extended-"+action,...fields}),signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
  const data=await res.json();if(!res.ok||data?.ok!==true)throw Error("unavailable");return data as Reply;

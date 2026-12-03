@@ -24,7 +24,7 @@ function project(x,a){
  if(x?.ok!==true)return {ok:false};
  if(a==='status'||a==='enable'){
   if(typeof x.active!=='boolean'||typeof x.optedIn!=='boolean'||(x.active&&!x.optedIn))return {ok:false};
-  const s=x.active?stats(x.stats):null;return x.active&&!s?{ok:false}:{ok:true,active:x.active,optedIn:x.optedIn,stats:s};
+  const s=x.active?stats(x.stats):null;return x.active&&!s?{ok:false}:{ok:true,active:x.active,optedIn:x.optedIn,stats:s,...(typeof x.automatic==='boolean'?{automatic:x.automatic}:{})};
  }
  if(a==='list'||a==='round'){
   if(!Array.isArray(x.rivals)||x.rivals.length>50)return {ok:false};

@@ -10,7 +10,7 @@ import PlayerFriends from "./player-friends";
 import PlayerClubs from "./player-clubs";
 import OwnerCollection from "./owner-collection";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
-type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;rivalriesAvailable?:boolean;rivalriesEnabled?:boolean;extendedRivalriesAvailable?:boolean;extendedRivalriesEnabled?:boolean;clubsAvailable?:boolean;ownerCollectionAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
+type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;rivalriesAvailable?:boolean;rivalriesEnabled?:boolean;extendedRivalriesAvailable?:boolean;extendedRivalriesEnabled?:boolean;friendshipRivalriesEnabled?:boolean;clubsAvailable?:boolean;ownerCollectionAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
 async function request(action?:Action){
@@ -84,7 +84,7 @@ export default function AccountPanel(){
     <PlayerProgression/>
     {data.ownerCollectionAvailable===true&&<OwnerCollection/>}
     <SavedRoundHistory/>
-    {data.friendsAvailable===true&&<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true}/>}
+    {data.friendsAvailable===true&&<PlayerFriends rivalriesAvailable={data.rivalriesAvailable===true} rivalriesEnabled={data.rivalriesEnabled===true} extendedAvailable={data.extendedRivalriesAvailable===true} extendedEnabled={data.extendedRivalriesEnabled===true} automaticRivalries={data.friendshipRivalriesEnabled===true}/>}
      {data.clubsAvailable===true&&<PlayerClubs/>}
    </div>
    <section className="hq-panel hq-settings" id="hq-account-settings" tabIndex={-1} aria-label="Account settings">
