@@ -79,7 +79,7 @@ const SAVE_KEY = "stack-next-local-save-v1";
 const THEME_KEY = "stack-next-deck-theme-v1";
 const PRACTICE_KEY = "stack-next-practice-mode-v1";
 const FINAL_DUEL_KEY = "stack-final-duel-default-v1";
-const HAND_SORT_KEY = "pileheads.hand-sort.v1";
+const HAND_SORT_STORAGE = "pileheads.hand-sort.v1";
 type EndgameRule = "classic" | "final-duel";
 // Persistence is best-effort: a blocked/quota-limited browser must still play.
 function readPreference(key: string): string | null {
@@ -399,7 +399,7 @@ export default function GameTable() {
     setResumeGame(loadSavedGame());
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
-    const savedSort=readPreference(HAND_SORT_KEY);
+    const savedSort=readPreference(HAND_SORT_STORAGE);
     if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
     if(!params.has("room"))return;
     if(!code||!/^[A-Z0-9]{8}$/.test(code)){
@@ -796,7 +796,7 @@ export default function GameTable() {
   }
 
   function chooseSweptCards(anchor:Card,ids:number[]) {
-    if(g?.phase!=="play"||busy)return;
+    if(g?.phase!=="play"||busy||needsTarget)return;
     const hand=current?.hand||[],up=current?.up||[];
     const isHand=hand.some(card=>card.id===anchor.id);
     if(isHand?stage!=="hand"||(!active&&!g.followup.length):!active||(stage!=="up"&&!canBridge(anchor)))return;
@@ -1313,7 +1313,7 @@ export default function GameTable() {
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile}
            busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
-          onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_KEY,next);}}
+          onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_STORAGE,next);}}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
