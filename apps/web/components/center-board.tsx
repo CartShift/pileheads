@@ -1,16 +1,18 @@
 "use client";
 import type { RoomGame } from "../lib/room";
+import type { Card } from "../lib/engine";
 import { PlayingCard, type DeckTheme } from "./card-view";
-export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, mustTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect}: {
+export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, mustTake, active, selectedCount, busy, playSelected, takePile, freshBlindMove, rule, onInspect, revealCards}: {
   g: RoomGame; theme: DeckTheme; canPlay: boolean; canTake:boolean; mustTake:boolean; active:boolean; selectedCount:number; busy: boolean;
-  playSelected: () => void; takePile:()=>void; freshBlindMove: number | null; rule: string; onInspect: () => void;
+  playSelected: () => void; takePile:()=>void; freshBlindMove: number | null; rule: string; onInspect: () => void; revealCards?: Card[] | null;
 }) {
   // Selecting a legal group changes the pile to a tap-to-play target.
   // Clear the selection to voluntarily collect instead. Dragging still uses
   // the same drop target and engine-provided legal move groups.
   const offerPlay=active&&canPlay&&selectedCount>0;
   const offerTake=active&&canTake&&!offerPlay;
-  const visiblePile=g.pile.slice(-5);
+  const presentedPile=revealCards??g.pile;
+  const visiblePile=presentedPile.slice(-5);
   // Keep the readable top card centered. Older public cards retain a modest,
   // deterministic offset instead of fanning the entire stack on every move.
   const stackPose=(index:number, id:number)=>{
@@ -28,7 +30,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
             </div>
             <span className="pile-counter">{g.stockCount} cards</span>
           </div>
-          <div className="pile-zone is-main" data-pile-kind="played" data-pile-size={g.pile.length}>
+          <div className="pile-zone is-main" data-pile-kind="played" data-pile-size={g.pile.length} data-public-reveal={!!revealCards}>
             <span className="pile-title">The pile</span>
             <div className={"pile-slot played " + (offerPlay && !busy ? "is-drop-ready" : "")}
               data-drop-target="pile" data-pile-action={offerPlay?"play":offerTake?"take":"none"}>
@@ -36,16 +38,14 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
                   className={"pile-layer" + (freshBlindMove === g.moves && g.pile.at(-1)?.id === card.id ? " is-blind-reveal" : "")} style={{ transform: stackPose(i,card.id) }}>
                   <PlayingCard card={card} theme={deckTheme} />
                 </div>)}
-              {!g.pile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
+              {!presentedPile.length && <div className="slot-empty city-pile-empty"><svg viewBox="0 0 48 36" aria-hidden="true" focusable="false"><path d="M3 7l12 9L24 2l9 14L45 7l-6 24H9z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/><path d="M10 26h28" stroke="currentColor" strokeWidth="2"/></svg><span>Pile clear</span></div>}
               {offerPlay?<button type="button" className="pile-direct-action pile-play-action" data-hotkey="play"
-                disabled={busy} onClick={()=>playSelected()}><span>Play cards ({selectedCount})</span></button>:
-                offerTake&&mustTake?<button type="button" className="pile-direct-action pile-take-action pile-take-required" data-hotkey="take"
-                  disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
+                disabled={busy} onClick={()=>playSelected()}><span>Play cards ({selectedCount})</span></button>:null}
             </div>
             <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
-              <span className="pile-counter">{g.pile.length} cards</span>
+              <span className="pile-counter">{presentedPile.length} cards</span>
              <div className="pile-side-actions">
-              {offerTake&&!mustTake&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}
+              {offerTake&&<button type="button" className={"pile-take-optional pile-collect-button"+(mustTake?" is-required":"")} data-hotkey="take" disabled={busy} onClick={takePile}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v9H4zM8 4h8M12 9v5m-3-3 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span>Take pile</span></button>}
               <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
                onClick={() => onInspect()}>Inspect pile</button>
              </div>

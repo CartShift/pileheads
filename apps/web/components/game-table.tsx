@@ -27,6 +27,7 @@ import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
 import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
+import { usePublicMoveReveal } from "../lib/use-public-move-reveal";
 import { useRoundChoreography } from "../lib/use-round-choreography";
 import { Engine, type Card, type Event, type Game, type Move } from "../lib/engine";
 import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
@@ -644,7 +645,7 @@ export default function GameTable() {
   const localBotSchedule = mode === "local" && local && local.phase === "play" &&
     !(drill && local.moves === drill.startMove) ? LocalTable.localBotSchedule(Engine,local) : null;
   const localBotKey = localBotSchedule?.key;
-  const localBotDelay = localBotSchedule?.delayMs;
+  const localBotDelay = localBotSchedule ? Math.max(localBotSchedule.delayMs, local?.events.at(-1)?.burned ? 850 : 0) : undefined;
   useEffect(() => {
     if (!localBotKey || localBotDelay === undefined) return;
     const timer = window.setTimeout(() => {
@@ -732,6 +733,9 @@ export default function GameTable() {
   const handCount = handCards.length;
   const {handColumns,handRows,lastRowShift,handLayout} = HandLayout.computeHandLayout(handCount,handArea);
   const lastEvent = g?.events.at(-1);
+  const publicReveal=usePublicMoveReveal(visualGameKey,g?.moves??0,g?.phase??"home",g?.pile??[],g?.events??[]);
+  const visiblePhase=publicReveal.delayResult?"play":g?.phase;
+  const resultReady=g?.phase==="over"&&!publicReveal.delayResult;
   useRoundChoreography({gameKey: visualGameKey, roomCode: room?.code ?? null,
     phase: g?.phase ?? "home", moveNo: g?.moves ?? 0, turn: g?.turn ?? -1,
     freshDeal: freshDealKey.current === visualGameKey, motionLevel});
@@ -741,15 +745,15 @@ export default function GameTable() {
     phase:g?.phase??"home",event:lastEvent,me,loser:g?.loser??null,
     roomCode:room?.code??null,turn:g?.turn??-1,freshDeal:freshDealKey.current===visualGameKey});
   useEffect(() => {
-    const phase=g?.phase??"home", previous=resultCursor.current;
+    const phase=visiblePhase??"home", previous=resultCursor.current;
     resultCursor.current={key:visualGameKey,phase};
     if(previous.key===visualGameKey && previous.phase==="play" && phase==="over" &&
         !document.querySelector('[role="dialog"]'))
       resultTitleRef.current?.focus({preventScroll:true});
-  },[visualGameKey,g?.phase]);
+  },[visualGameKey,visiblePhase]);
   const stage = current ? current.handCount || g?.stockCount ? "hand" :
     current.up.length ? "up" : current.downCount ? "down" : "out" : "out";
-  const active = g?.phase === "play" && g.turn === me && !g.pendingDump && !g.pendingCounter;
+  const active = !publicReveal.lockMove && g?.phase === "play" && g.turn === me && !g.pendingDump && !g.pendingCounter;
   // Match Classic: bridge only when the full final hand is homogeneous and
   // matching face-up cards exist. No other face-up selection is legal.
   const bridgeCard = active && g?.stockCount === 0 && stage === "hand" && current?.hand?.length &&
@@ -805,6 +809,7 @@ export default function GameTable() {
   }
 
   function playMove(move: Move) {
+    if(publicReveal.lockMove)return;
     setNotice("");
     if (mode === "local") commitLocal(game => { Engine.move(game, me, move); }, true);
     else if (room) {
@@ -1217,7 +1222,7 @@ export default function GameTable() {
   const finalDuel = g.endgameRule === "final-duel" && g.phase === "play" &&
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
   const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction});
-  const outcome = Coach.roundOutcome(g,me);
+  const outcome = resultReady ? Coach.roundOutcome(g,me) : null;
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
   const ready = !!g.setupReady[me];
@@ -1226,7 +1231,7 @@ export default function GameTable() {
 
   const actionDock = (<ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
           undoAvailable={undoAvailable} undo={undo} onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
-           resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
+           me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
           selectedCards={selectedCards} active={active} rule={rule}
@@ -1236,7 +1241,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={visiblePhase} data-result-ready={resultReady} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1263,8 +1268,8 @@ export default function GameTable() {
         </div>
       </header>
       <section className="game-meta">
-        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
-          <h1>{g.phase === "over" ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
+        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : resultReady ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
+          <h1>{resultReady ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` : publicReveal.delayResult ? "Final card." :
             g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
@@ -1278,7 +1283,7 @@ export default function GameTable() {
 
       <MoveTheater gameKey={mode === "local" ? "local:" + local?.seed :
         "online:" + room?.code + ":" + g.round}
-        moveNo={g.moves} phase={g.phase} events={g.events} blindReveal={g.blindReveal} me={me}
+        moveNo={publicReveal.delayBurn?Math.max(0,g.moves-1):g.moves} phase={visiblePhase??g.phase} events={g.events} blindReveal={g.blindReveal} me={me}
         theme={deckTheme} nameForSeat={nameForSeat} motionLevel={motionLevel} />
       <ArenaSurface theme={deckTheme} seatCount={g.players.length}>
         <div className="arena-board">
@@ -1286,7 +1291,7 @@ export default function GameTable() {
           choosingDumpTarget={choosingDumpTarget} chooseDumpSeat={chooseDumpSeat} onInspect={setInspectSeat}
           newestReactions={newestReactions} reactionSymbols={reactionSymbols} />
         <CenterBoard g={g} theme={deckTheme} canPlay={canPlay} canTake={canTake} mustTake={mustTake} active={active&&!needsTarget}
-          selectedCount={selectedCards.length} busy={busy} playSelected={playSelected}
+          selectedCount={selectedCards.length} busy={busy||publicReveal.lockMove} playSelected={playSelected} revealCards={publicReveal.revealCards}
           takePile={()=>playMove({type:"take"})} freshBlindMove={freshBlindMove} rule={rule} onInspect={() => setPileOpen(true)} />
         </div>
         {finalDuel && <div className="duel-banner" role="status">
@@ -1295,7 +1300,7 @@ export default function GameTable() {
         <PlayerHandArea g={g} current={current} theme={deckTheme} ready={ready} active={active} stage={stage}
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile}
-           busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
+           busy={busy||publicReveal.lockMove} specialEnabled={!needsTarget&&!publicReveal.lockMove} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
@@ -1305,7 +1310,8 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+      </ArenaSurface>
+        {outcome && <section className="results-overlay round-result-screen" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
@@ -1314,12 +1320,8 @@ export default function GameTable() {
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
           </div>
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
-            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
+            <button className={mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?"primary-button result-back":"secondary-button result-back"} onClick={leaveTable}>Back to lobby</button>
           </section>
-          {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
-            {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
-            <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
-          </nav>}
           <ol className="results-standings">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1327,6 +1329,12 @@ export default function GameTable() {
                 <small>{seat === g.loser ? "PILEHEAD" : index === 0 ? "First out" : "Escaped"}</small>
               </li>)}
           </ol>
+          <details className="round-result-details"><summary>More results, sharing &amp; friends</summary>
+          {sharePayload&&<ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/>}
+          {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
+            {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
+            <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
+          </nav>}
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
@@ -1334,8 +1342,8 @@ export default function GameTable() {
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
+          </details>
         </section>}
-      </ArenaSurface>
 
       {inspectedOpponent && <div className="react-pile-backdrop"
         onClick={() => setInspectSeat(null)}>
