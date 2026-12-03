@@ -1329,7 +1329,7 @@ export default function GameTable() {
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
-          {mode==="online"&&room?.tableFriendsAvailable&&!g.publicMatch&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
+          {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
