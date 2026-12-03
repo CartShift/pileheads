@@ -1,31 +1,35 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {growthPost,growthStatus} from "../lib/growth-api";
 export default function DeckWaitlist(){
   const [notice,setNotice]=useState<{privacyUrl:string;noticeVersion:string}|null>(null);
-  const [email,setEmail]=useState("");
-  const [consent,setConsent]=useState(false);
-  const [pending,setPending]=useState(false);
-  const [message,setMessage]=useState("");
-  useEffect(()=>{let active=true;growthStatus().then(s=>{if(active&&s.waitlist&&s.privacyUrl&&s.noticeVersion)setNotice({privacyUrl:s.privacyUrl,noticeVersion:s.noticeVersion});}).catch(()=>{});return()=>{active=false;};},[]);
-  if(!notice)return null;
+  const [email,setEmail]=useState(""),[consent,setConsent]=useState(false),[pending,setPending]=useState(false);
+  const [message,setMessage]=useState(""),[failed,setFailed]=useState(false),[statusError,setStatusError]=useState(false),[retry,setRetry]=useState(0),[submitted,setSubmitted]=useState(false);
+  const lock=useRef(false);
+  useEffect(()=>{
+    let active=true;setStatusError(false);
+    growthStatus().then(s=>{if(active&&s.waitlist&&s.privacyUrl&&s.noticeVersion)setNotice({privacyUrl:s.privacyUrl,noticeVersion:s.noticeVersion});}).catch(()=>{if(active)setStatusError(true)});
+    return()=>{active=false};
+  },[retry]);
+  if(!notice)return statusError?<p role="status">Could not check deck update availability. <button className="secondary-button" type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></p>:null;
   async function submit(event:React.FormEvent){
     event.preventDefault();
-    if(pending||!consent||!notice)return;
-    setPending(true);setMessage("");
+    if(lock.current||!consent||!notice||!email.trim())return;
+    lock.current=true;setPending(true);setMessage("");setFailed(false);
     try{
       await growthPost({action:"waitlist_request",email,consent:true,noticeVersion:notice.noticeVersion});
-      setEmail("");setConsent(false);
+      setEmail("");setConsent(false);setSubmitted(true);
       setMessage("If confirmation is needed, check your inbox (and spam folder) for a confirmation link. Your subscription is not active until confirmed.");
-    }catch{setMessage("We couldn't process the request right now. Please try again later.");}
-    finally{setPending(false);}
+    }catch{setFailed(true);setMessage("Could not confirm your request. Check your inbox before trying again.");}
+    finally{lock.current=false;setPending(false);}
   }
-  return <form onSubmit={submit} style={{display:"grid",gap:12,maxWidth:440,marginTop:20}}>
+  if(submitted)return <section aria-label="Deck update request"><h3>Check your inbox.</h3><p role="status">{message}</p><button className="secondary-button" type="button" onClick={()=>{setSubmitted(false);setMessage("")}}>Use another email address</button></section>;
+  return <form onSubmit={submit} aria-label="Physical deck updates" aria-busy={pending} style={{display:"grid",gap:12,maxWidth:440,marginTop:20}}>
     <h3>Get physical deck updates.</h3>
     <p>One email address, only for updates about the physical PILEHEADS deck. Confirm by email; unsubscribe anytime. This is not a preorder. <a href={notice.privacyUrl} target="_blank" rel="noreferrer">Privacy notice.</a></p>
-    <label>Email address <input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} style={{width:"100%",padding:10,color:"#1a2520",background:"#fffdf4",border:"1px solid currentColor",borderRadius:6}} /></label>
-    <label style={{display:"flex",gap:8,alignItems:"start"}}><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)}/>I agree to receive physical deck updates by email.</label>
-    <button className="secondary-button" disabled={pending||!consent} type="submit">{pending?"Requesting…":"Notify me"}</button>
-    <p role="status">{message}</p>
+    <label>Email address <input type="email" autoComplete="email" disabled={pending} required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} style={{width:"100%",padding:10,color:"#1a2520",background:"#fffdf4",border:"1px solid currentColor",borderRadius:6}} /></label>
+    <label style={{display:"flex",gap:8,alignItems:"start"}}><input type="checkbox" disabled={pending} required checked={consent} onChange={e=>setConsent(e.target.checked)}/>I agree to receive physical deck updates by email.</label>
+    <button className="secondary-button" disabled={pending||!consent||!email.trim()} type="submit">{pending?"Requesting…":"Notify me"}</button>
+    <p role={failed?"alert":"status"}>{message}</p>
   </form>;
 }
