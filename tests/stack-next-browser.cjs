@@ -1369,6 +1369,7 @@ async function roundChoreographyScenario(browser) {
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("dialog",{name:"Replace saved game"}).getByRole("button",{name:"Replace saved game"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses deal");
     await page.getByRole("button",{name:"Start round"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses start");
@@ -2305,6 +2306,15 @@ async function publicLaunch(browser){
     await page.goto(WEB+"/play");
     await page.getByRole("button",{name:"Resume game"}).waitFor();
     await page.getByText("Starting a new bot game replaces your saved local match.",{exact:false}).waitFor();
+    const savedBefore=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
+    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+    const replace=page.getByRole("dialog",{name:"Replace saved game"});
+    await replace.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),savedBefore,"cancel preserves the unfinished game");
+    await modes.locator('[data-mode="friends"]').click();
+    assert.ok(await page.getByRole("button",{name:"Resume game"}).isVisible(),"active save is discoverable in any lobby mode");
+    await page.getByRole("link",{name:"Add friends & manage rivalries",exact:true}).waitFor();
+    await modes.locator('[data-mode="solo"]').click();
     assert.equal(await page.getByRole("button",{name:"Quick play",exact:true}).count(),0,"reserve Quick Play name for real opponents");
     await page.getByRole("button",{name:"Resume game"}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
@@ -2373,7 +2383,7 @@ async function unifiedNavigationScenario(browser) {
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
@@ -2384,7 +2394,7 @@ async function unifiedNavigationScenario(browser) {
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
           const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
           assert.equal(await current.getAttribute("href"),route);
           assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
@@ -2414,6 +2424,8 @@ async function unifiedNavigationScenario(browser) {
       await page.waitForURL("**/play#online-table");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Find opponent",exact:true}).count(),0,"disabled queue cannot be entered");
+      await page.getByRole("link",{name:"Play against a bot",exact:true}).click();
+      await page.locator('.ge5-lobby[data-play-mode="solo"]').waitFor();
       await page.goto(WEB+"/deck-updates");
       await page.locator(".game-room-menu summary").click();
       assert.equal(await page.getByRole("navigation",{name:"Main navigation"}).count(),1);
