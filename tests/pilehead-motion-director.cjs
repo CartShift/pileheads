@@ -44,8 +44,17 @@ assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).des
   "SNAP that completes four actually burns the pile");
 assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).kind,"burn");
 assert.equal(cue({type:"followup",reason:"snap",burned:true,burnedCount:10}).label,"SNAP + BURN");
-assert.equal(cue({action:"skip",target:1}).skippedSeat,1,
-  "SKIP target is skipped, never assumed to play next");
+assert.deepEqual(cue({action:"skip",target:1,count:2}).skippedSeats,[1],
+  "historical SKIP only identifies the seat that the server actually reported");
+assert.equal(cue({action:"skip",target:1,count:2}).label,"SKIP");
+assert.deepEqual(cue({action:"skip",target:1,count:2,skippedSeats:[1,3]}).skippedSeats,[1,3]);
+assert.equal(cue({action:"skip",target:1,count:2,skippedSeats:[1,3]}).label,"SKIP ×2");
+assert.equal(cue({action:"skip",target:1,count:2,skippedSeats:[]}),null,
+  "a round-ending SKIP cannot claim it skipped anyone");
+assert.equal(cue({action:"skip",burned:true,burnedCount:4,skippedSeats:[]}).kind,"burn");
+assert.equal(cue({action:"reset"}).ruleEffect,"opened");
+assert.equal(cue({action:"ghost"}).ruleEffect,"kept");
+assert.equal(cue({action:"ghost",burned:true,burnedCount:4}).ruleEffect,null);
 assert.equal(cue({action:"under"}).hasTransfer,false);
 assert.equal(cue({action:"reset"}).hasTransfer,false);
 assert.equal(cue({type:"blind-fail",takenCount:2}).reveal,true);

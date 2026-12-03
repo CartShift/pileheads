@@ -15,12 +15,14 @@ import { CardRuleSetContext } from "./card-view";
 import type { BlindReveal } from "../lib/room";
 
 type Point = { x: number; y: number };
+type Bounds = Point & { width: number; height: number };
 type Kind = "burn" | "dump" | "pickup" | "reject" | "reset" | "ghost" |
   "under" | "skip" | "snap" | "slam" | "combo";
 export type MotionLevel = "balanced" | "full" | "reduced";
 type Cue = {
   kind: Kind; label: string; symbol: string; duration: number;
-  actor: number; recipient: number | null; skippedSeat: number | null;
+  actor: number; recipient: number | null; skippedSeats: number[];
+  ruleEffect: "opened" | "kept" | null;
   destination: "ashes" | "hand" | null; transferCount: number | null;
   hasTransfer: boolean; erodedCount: number; move: number; reveal: boolean;
 };
@@ -42,6 +44,9 @@ type Scene = {
   count: number; reveal: BlindReveal["card"] | null;
   ashes: Point | null;
   recipientName: string | null;
+  skipped: {seat: number; at: Bounds}[];
+  ruleEffect: Cue["ruleEffect"];
+  ruleMarker: Bounds | null;
 };
 type Props = {
   gameKey: string; moveNo: number; phase: string; events: Event[];
@@ -50,28 +55,31 @@ type Props = {
   blindReveal?: BlindReveal | null;
 };
 const ACTIONS = ["reset", "ghost", "under", "skip", "burn", "dump"];
-function center(element: Element | null): Point | null {
+function bounds(element: Element | null): Bounds | null {
   if (!element) return null;
   const rect = element.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, width: rect.width, height: rect.height };
 }
 function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
   nameForSeat: (seat: number) => string, blindReveal?: BlindReveal | null): Scene | null {
   const table = document.querySelector(".tabletop");
   if (!table) return null;
   const query = (selector: string) => table.querySelector(selector);
-  const pile = center(query(".pile-slot.played"));
+  const pile = bounds(query(".pile-slot.played"));
   if (!pile) return null;
-  const ashes = center(query(".pile-slot.burned"));
-  const seatPoint = (seat: number) => seat === me ? center(query(".hand-stage")) :
-    center(query('.opponent-seat[data-seat="' + seat + '"] .opponent-card-stack')) ||
-    center(query('.opponent-seat[data-seat="' + seat + '"]'));
+  const ashes = bounds(query(".pile-slot.burned"));
+  const seatPoint = (seat: number) => seat === me ? bounds(query(".hand-stage")) :
+    bounds(query('.opponent-seat[data-seat="' + seat + '"] .opponent-card-stack')) ||
+    bounds(query('.opponent-seat[data-seat="' + seat + '"]'));
   const destination = cue.destination === "ashes" ? ashes :
     cue.destination === "hand" && cue.recipient !== null ? seatPoint(cue.recipient) : null;
-  const target = cue.kind === "skip" && cue.skippedSeat !== null ?
-    seatPoint(cue.skippedSeat) :
-    cue.kind === "dump" && cue.recipient !== null ? seatPoint(cue.recipient) : null;
+  const target = cue.kind === "dump" && cue.recipient !== null ? seatPoint(cue.recipient) : null;
+  const skipped = [...new Set(cue.skippedSeats)].flatMap(seat => {
+    const at = bounds(query(seat === me ? ".hand-stage" : '.opponent-seat[data-seat="' + seat + '"]'));
+    return at ? [{seat, at}] : [];
+  });
+  const ruleMarker = cue.ruleEffect ? bounds(query(".pile-rule-marker")) : null;
   const count = cue.transferCount ?? 0;
   const reveal = cue.reveal && blindReveal?.move === cue.move &&
     blindReveal.seat === event.seat ? blindReveal.card : null;
@@ -83,8 +91,10 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     cue.kind === "burn" || cue.kind === "slam" ||
     (cue.kind === "snap" && cue.destination === "ashes") ?
     actor + " burned the pile" :
-    cue.kind === "skip" && cue.skippedSeat !== null ?
-    actor + " skipped " + nameForSeat(cue.skippedSeat) :
+    cue.kind === "skip" && cue.skippedSeats.length > 0 ?
+    actor + " skipped " + [...new Set(cue.skippedSeats)].map(nameForSeat).join(", ") :
+    cue.ruleEffect === "opened" ? actor + " played RESET. Any number can follow." :
+    cue.ruleEffect === "kept" ? actor + " played GHOST. The current rule stays in effect." :
     actor + " played " + cue.label;
   return {
     key: gameKey + ":" + cue.move,
@@ -95,7 +105,7 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     at: pile, from: event.type === "counter-dump" ? seatPoint(event.seat) || pile : pile, to: cue.hasTransfer ? destination : null,
     target, count, erodedCount: cue.erodedCount,
     erodedTo: cue.erodedCount > 0 ? ashes : null,
-    reveal, ashes, recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
+    reveal, ashes, skipped, ruleEffect: cue.ruleEffect, ruleMarker, recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
   };
 }
 function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-five"): CSSProperties {
@@ -219,7 +229,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
   return <>{dump}{createPortal(
     <div className={`move-story-overlay move-story-stable theme-${theme}`} key={scene.key}
       data-move={scene.move} data-kind={scene.kind} data-motion={motionLevel}
-      data-eroded={scene.erodedCount > 0} data-counter={scene.counter}
+      data-eroded={scene.erodedCount > 0} data-counter={scene.counter} data-rule-effect={scene.ruleEffect ?? undefined}
       style={{ "--story-ms": scene.duration + "ms" } as CSSProperties}>
       <span className="move-story-caption" role="status" aria-live="polite"
         aria-label={scene.detail} style={{
@@ -227,7 +237,10 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         }}>
         {motionLevel!=="reduced"&&(["burn","dump","ghost","snap","slam"] as string[]).includes(scene.kind)&&
           <span className="arena-cue-character" data-character={scene.kind==="burn"||scene.kind==="slam"?"burn":scene.kind==="ghost"?"ghost":scene.kind==="dump"?"chef":"hero"} aria-hidden="true"/>}
-        <strong>{scene.label}</strong>
+        {scene.ruleEffect ? <span className="move-rule-copy-group">
+          <strong>{scene.label}</strong>
+          <small className="move-rule-copy">{scene.ruleEffect === "opened" ? "Any number now" : "Same rule stays"}</small>
+        </span> : <strong>{scene.label}</strong>}
       </span>
       <span className="move-story-sigil" aria-hidden="true"
         data-kind={scene.kind} style={{left: scene.at.x, top: scene.at.y}}>
@@ -280,8 +293,15 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
       {scene.kind === "dump" && !scene.counter && scene.ashes && <span className="move-story-spent"
         style={{ left: scene.ashes.x, top: scene.ashes.y }} aria-hidden="true">✕</span>}
       {scene.target && <span className="move-story-recipient"
-        data-target-kind={scene.kind === "skip" ? "skipped" : "recipient"}
+        data-target-kind="recipient"
         style={{left: scene.target.x, top: scene.target.y}} aria-hidden="true" />}
+      {scene.skipped.map(({seat, at}) => <span className="move-skip-seat" key={seat} data-skipped-seat={seat}
+        aria-hidden="true" style={{left: at.x, top: at.y, width: at.width, height: at.height}}>
+        <small>SKIPPED</small>
+      </span>)}
+      {scene.ruleMarker && <span className="move-rule-marker-accent" aria-hidden="true" style={{
+        left: scene.ruleMarker.x, top: scene.ruleMarker.y, width: scene.ruleMarker.width + 10, height: scene.ruleMarker.height + 8
+      }} />}
     </div>, document.body
   )}</>;
 }

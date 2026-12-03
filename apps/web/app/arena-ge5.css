@@ -240,3 +240,41 @@
   .dump-kickoff,.dump-receipt,.arena-v2.game-table-shell .arena-action-lip .dump-counter-choice {background:Canvas;color:CanvasText;border-color:CanvasText}
   .dump-receipt :is(strong,small),.dump-counter-copy > span {color:CanvasText}
 }
+
+/* The turn path lights up the seats it actually passed. Restriction moves
+   pair their signature effect with the consequence at the live rule badge. */
+.move-story-stable:is([data-rule-effect],[data-kind="skip"]) .move-story-caption {
+  animation-duration:var(--story-ms);
+}
+.move-rule-copy-group {display:grid;justify-items:center;gap:2px;white-space:nowrap;line-height:1}
+.move-rule-copy {
+  font-size:11px;font-weight:800;letter-spacing:0;
+  color:#493422;text-transform:none;
+}
+.move-skip-seat,.move-rule-marker-accent {
+  position:absolute;z-index:90;translate:-50% -50%;pointer-events:none;
+  border:2px solid var(--story-accent);border-radius:8px;
+  box-shadow:0 0 12px var(--story-glow);
+  animation:move-consequence-settle var(--story-ms) ease-out both;
+}
+.move-skip-seat {z-index:93;border-style:dashed}
+.move-skip-seat small {
+  position:absolute;left:50%;top:-5px;translate:-50% -50%;
+  padding:2px 6px;border:1px solid #342217;border-radius:4px;
+  background:#ffe293;color:#38251a;white-space:nowrap;
+  font:900 9px/1.1 system-ui,sans-serif;letter-spacing:.055em;
+}
+.move-rule-marker-accent {border-radius:9px}
+@keyframes move-consequence-settle {
+  0% {opacity:.48;transform:scale(.97)}
+  15%,88% {opacity:1;transform:scale(1)}
+  100% {opacity:0}
+}
+.move-story-overlay[data-motion="reduced"] :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .move-story-overlay :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+}
+@media (forced-colors:active) {
+  .move-rule-copy,.move-skip-seat small {color:CanvasText;background:Canvas}
+  .move-skip-seat,.move-rule-marker-accent,.move-skip-seat small {border-color:Highlight;box-shadow:none}
+}

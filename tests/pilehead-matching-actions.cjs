@@ -60,7 +60,9 @@ test('DUMP pair burns both action cards, gives existing pile only, and repeats t
 test('SKIP pair skips two active players',()=>{
  for(const players of [3,4,5]){
   const {g,two}=fixture('skip',players);
-  E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+  const ev=E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+  assert.deepEqual(ev.skippedSeats,[1,2],"event names both actual skipped seats");
+  assert.equal(ev.target,1,"legacy first target is unchanged");
   assert.equal(g.turn,3%players);E.invariant(g);
  }
 });
@@ -72,8 +74,20 @@ test('single SKIP skips one active player',()=>{
 test('SKIP pair ignores players already out',()=>{
  const {g,two}=fixture('skip',5),p=g.people[1];
  g.ashes.push(...p.hand.splice(0),...p.up.splice(0),...p.down.splice(0));p.out=true;g.finishedOrder.push(1);
- E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
- assert.equal(g.turn,4);E.invariant(g);
+ const ev=E.move(g,0,{type:'play',source:'hand',ids:two.map(c=>c.id)});
+ assert.deepEqual(ev.skippedSeats,[2,3]);assert.equal(g.turn,4);E.invariant(g);
+});
+test('SKIP lists the actual turn path when it wraps, and a four-card burn does not skip',()=>{
+ const {g,two,p}=fixture('skip',3);
+ p.hand.push(get(g,'skip'));
+ const ev=E.move(g,0,{type:'play',source:'hand',ids:p.hand.map(c=>c.id)});
+ assert.deepEqual(ev.skippedSeats,[1,2,0]);assert.equal(g.turn,1);
+ const burn=E.create({seed:63812,players:4});E.start(burn);
+ const hand=burn.people[0].hand;
+ burn.stock.push(...hand.splice(0));
+ hand.push(...Array.from({length:4},()=>get(burn,'skip')));
+ const four=E.move(burn,0,{type:'play',source:'hand',ids:hand.map(c=>c.id)});
+ assert.ok(four.burned);assert.equal(four.skippedSeats,undefined);assert.equal(burn.turn,0);
 });
 test('historical 54-card UNDER pair still applies 1–4 once',()=>{
  const {g,two}=fixture('under');
