@@ -2,10 +2,11 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "./scene-link";
 import styles from "./player-rivalry.module.css";
+import ExtendedRivalryConsent from "./extended-rivalry-consent";
 type Stats={games:number;wins:number;losses:number;streak:number;recent:("W"|"L")[]};
 type State={ok:true;active:boolean;optedIn:boolean;windowDays?:number;stats?:Stats};
 type Action="rivalry-status"|"rivalry-enable"|"rivalry-disable";
-export default function PlayerRivalry({friend,enabled}:{friend:{id:string;name:string};enabled:boolean}){
+export default function PlayerRivalry({friend,enabled,extendedAvailable=false,extendedEnabled=false}:{friend:{id:string;name:string};enabled:boolean;extendedAvailable?:boolean;extendedEnabled?:boolean}){
  const [state,setState]=useState<State|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[confirm,setConfirm]=useState(false);
  const lock=useRef<AbortController|null>(null),mounted=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;lock.current?.abort();lock.current=null}},[]);
@@ -34,6 +35,7 @@ export default function PlayerRivalry({friend,enabled}:{friend:{id:string;name:s
   {enabled&&state&&!state.active&&!state.optedIn&&<button type="button" className="hq-primary" disabled={busy} onClick={()=>void request("rivalry-enable")}>Agree to share rivalry stats</button>}
   {enabled&&state&&<button type="button" className="hq-secondary" disabled={busy} onClick={()=>void request("rivalry-status")}>Refresh rivalry</button>}
   {confirm?<div><p>Stop sharing? Both views reset and both players must opt in again.</p><button type="button" className="hq-secondary" disabled={busy} onClick={()=>void request("rivalry-disable")}>Confirm stop sharing</button> <button type="button" className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel</button></div>:<button type="button" className="hq-secondary" disabled={busy} onClick={()=>setConfirm(true)}>Stop sharing rivalry</button>}
+  {extendedAvailable&&(state?.active||!extendedEnabled)&&<ExtendedRivalryConsent key={friend.id} friend={friend} enabled={extendedEnabled}/>}
   {busy&&<p role="status">Updating rivalry…</p>}{error&&<p role="alert">{error}</p>}
  </section>;
 }

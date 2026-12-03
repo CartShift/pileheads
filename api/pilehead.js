@@ -89,6 +89,8 @@ async function view(r,seat,env){const members=await query('SELECT seat,display_n
  return {ok:true,code:r.code,revision:r.revision,capacity:r.capacity,
  humanCount:humanCount(r.state),botCount:botSeats(r.state).length,
  status:r.status,expiresAt:r.expires_at,me:seat,host:seat===0,
+ ...(env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{extendedRivalriesAvailable:true}:{}),
+ ...(env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{friendshipRivalriesEnabled:true}:{}),
  historyAvailable:PrivateHistory.available(r.state,env),progressionAvailable:Progression.eligible(r.state,env),
   roundRewardAvailable:Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over',
  members:members.map(m=>({seat:m.seat,name:m.display_name,
@@ -113,6 +115,9 @@ async function loadAuthenticated(id,req){
  if(!Number.isInteger(seat)||seat<0||seat>=humanCount(r.state))fail(403,'not_member');
  return {r,seat};
 }
+function rivalrySession(req,env,game){
+ return env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&env.PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY==='1'&&PrivateHistory.available(game,env)&&game.publicMatch!==true&&game.version===E.VERSION&&humanCount(game)===game.people.length&&PrivateHistory.sameOrigin(req.headers,env)?PrivateHistory.accountDigest(req.headers.cookie):null;
+}
 async function create(req,b,env){
  await quota(req,'create',15);
  const nick=name(b.name);
@@ -132,7 +137,7 @@ async function create(req,b,env){
  for(let tries=0;tries<4;tries++){const id=makeCode(),game=freshGame({players:cap,humans,bots,endgameRule,roundLimit,ruleSet});
   game.roomInstanceId=crypto.randomUUID();
   let created;
-  try{created=await query(Lifecycle.CREATE_ROOM_SQL,[id,cap,JSON.stringify(game),nick,h(t)])}
+  try{const account=rivalrySession(req,env,game);created=await query(account?Lifecycle.CREATE_RIVALRY_ROOM_SQL:Lifecycle.CREATE_ROOM_SQL,[id,cap,JSON.stringify(game),nick,h(t),...(account?[account]:[])])}
   catch(e){if(e.code==='23505')continue;throw e}
   if(created.length!==1)fail(503,'room_create_failed');
   return {...await view(validateLoaded(created[0]),0,env),session:t};}
@@ -142,7 +147,8 @@ async function join(req,b,env){await quota(req,'join',60);const id=code(b.code),
  if(r.status!=='lobby')fail(409,'already_started');
  // Contended ON CONFLICT DO NOTHING can miss a different free seat; retry.
  for(let attempt=0;attempt<4;attempt++){
-  const rows=await query(Lifecycle.JOIN_ROOM_SQL,[id,nick,h(t),humanCount(r.state)]);
+  const account=rivalrySession(req,env,r.state);
+  const rows=await query(account?Lifecycle.JOIN_RIVALRY_ROOM_SQL:Lifecycle.JOIN_ROOM_SQL,[id,nick,h(t),humanCount(r.state),...(account?[account]:[])]);
   if(rows.length)return {...await view(validateLoaded(rows[0]),Number(rows[0].joined_seat),env),session:t};
   // A state change (including withdrawal/expiry) is not a full room.
   const current=await load(id);

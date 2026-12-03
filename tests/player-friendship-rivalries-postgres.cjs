@@ -1,0 +1,76 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto'),{spawnSync}=require('node:child_process'),L=require('../scripts/room-lifecycle.cjs'),R=require('../scripts/round-receipts.cjs');
+const container=process.env.PG_TEST_CONTAINER,db='friendship_rivalry_acceptance';
+assert.match(container||'',/^[a-f0-9]{12,64}$/);
+function psql(input,database=db,role=null){
+ const r=spawnSync('docker',['exec','-i',container,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d',database],{input:(role?'SET ROLE '+role+';\n':'')+input+'\n',encoding:'utf8',timeout:30000});
+ if(r.error)throw r.error;if(r.status!==0)throw Error(r.stderr);return r.stdout.trim();
+}
+const q=v=>v===null?'NULL':"'"+String(v).replaceAll("'","''")+"'";
+const exec=(sql,args,role=null)=>psql('PREPARE stmt AS '+sql+'; EXECUTE stmt('+args.map(q).join(',')+');',db,role);
+const player='pileheads_player_runtime_access',roomRole='pileheads_runtime_access';
+psql('CREATE DATABASE '+db+';','postgres');
+psql("DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pileheads_runtime_access') THEN CREATE ROLE pileheads_runtime_access NOLOGIN; END IF; IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='pileheads_player_runtime_access') THEN CREATE ROLE pileheads_player_runtime_access NOLOGIN; END IF; END $$;");
+for(const path of ['db/player-profiles-v1.sql','db/player-accounts-v1.sql','db/room-schema-development.sql','db/room-round-receipts.sql','db/room-private-history.sql','db/product-runtime-settings.sql','db/player-friends-v1.sql'])psql(fs.readFileSync(path,'utf8'));
+psql('CREATE TABLE public.pileheads_match_blocks(account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,blocked_account_id uuid NOT NULL REFERENCES public.pileheads_accounts(id) ON DELETE CASCADE,PRIMARY KEY(account_id,blocked_account_id));');
+for(const path of ['db/player-rivalries-v1.sql','db/player-rivalries-v2.sql','db/player-rivalries-v3.sql'])psql(fs.readFileSync(path,'utf8'));
+psql('GRANT USAGE ON SCHEMA public TO '+player+','+roomRole+'; GRANT SELECT,INSERT,UPDATE,DELETE ON pilehead_rooms,pilehead_members TO '+roomRole+'; GRANT SELECT,INSERT ON pileheads_round_receipts TO '+roomRole+';');
+const [a,b,c]=Array.from({length:3},()=>({id:crypto.randomUUID(),key:crypto.randomBytes(32).toString('hex')}));
+for(const actor of [a,b,c])psql("INSERT INTO pileheads_accounts(id,provider,provider_subject) VALUES("+q(actor.id)+",'google',"+q(actor.id)+"); INSERT INTO pileheads_account_sessions(account_id,token_hash) VALUES("+q(actor.id)+","+q(actor.key)+");");
+const hash=()=>crypto.randomBytes(32).toString('hex');
+const action=(actor,kind,token=null)=>JSON.parse(exec('SELECT public.pileheads_friend_stats_action($1::text,$2::text,$3::text)',[actor.key,kind,token],player));
+const status=(actor,kind='status',id=null,code=null,token=null,round=null)=>JSON.parse(exec('SELECT public.pileheads_rivalry_extended_action($1::text,$2::text,$3::uuid,$4::text,$5::text,$6::integer)',[actor.key,kind,id,code,token,round],player));
+assert.equal(action(a,'invite',hash()).ok,false);
+psql("UPDATE pileheads_product_settings SET privacy_reviewed=true,accounts=true,round_history=true,private_history=true,friends=true,rivalries=true,rivalry_extended=true,friendship_rivalries=true;");
+const legacy=hash();
+psql('INSERT INTO pileheads_friend_invites(owner_id,token_hash) VALUES('+[a.id,legacy].map(q).join(',')+');');
+assert.equal(action(b,'accept',legacy).ok,false);
+const old=psql('INSERT INTO pileheads_friendships(account_a,account_b) VALUES(least('+q(a.id)+'::uuid,'+q(b.id)+'::uuid),greatest('+q(a.id)+'::uuid,'+q(b.id)+'::uuid)) RETURNING id;');
+assert.equal(psql('SELECT count(*) FROM pileheads_rivalry_extended_consent;'),'0','migration did not silently opt in old friendships');
+assert.equal(exec('SELECT public.pileheads_friend_stats_account($1::text)',[a.key],roomRole),'');
+let index=0;
+function table(seats,placements,{humans=seats.length,version='pilehead-1.8.0',finish=true}={}){
+ const id=crypto.randomUUID(),code='RIVAL'+String(++index).padStart(3,'2'),tokens=seats.map(hash),n=seats.length;
+ const state=phase=>JSON.stringify({roomInstanceId:id,round:1,phase,humanCount:humans,people:Array.from({length:n},(_,seat)=>({seat}))});
+ exec(L.CREATE_RIVALRY_ROOM_SQL,[code,n,state('setup'),'A',tokens[0],seats[0]?.key??null],roomRole);
+ for(let i=1;i<humans;i++)exec(L.JOIN_RIVALRY_ROOM_SQL,[code,'P'+i,tokens[i],humans,seats[i]?.key??null],roomRole);
+ function terminal(){
+  psql("UPDATE pilehead_rooms SET state="+q(state('play'))+",status='playing' WHERE code="+q(code)+";");
+  const args=[state('over'),'finished',code,0,id,1,version,'classic',null,n,humans,placements,20];
+  for(let i=0;i<2;i++)exec(R.ARCHIVE_ROUND_SQL,args,roomRole);
+ }
+ if(finish)terminal();
+ return {id,code,tokens,terminal};
+}
+const pre=table([a,b],'{1,2}',{finish:false});
+let code=hash();assert.equal(action(a,'invite',code).ok,true);
+assert.equal(action(a,'accept',code).ok,false,'self acceptance denied');
+assert.equal(action(b,'accept',code).ok,true);
+assert.equal(action(c,'accept',code).ok,false,'one use');
+assert.equal(status(a,'status',old).automatic,true);assert.equal(status(b,'status',old).active,true);
+pre.terminal();assert.equal(status(a,'status',old).stats.games,0,'old seats cannot become retrospective records');
+const duel=table([a,b],'{1,2}'),group=table([a,b,c],'{2,3,1}');
+table([a,b],'{2,1}');table([a,null],'{1,2}');table([a,a,b],'{1,2,3}');table([a,b,null],'{1,2,3}',{humans:2});table([a,b],'{1,2}',{version:'pilehead-1.7.0'});
+const expected={games:3,higher:2,duels:2,duelWins:1,groupGames:1,groupHigher:1,streak:-1,recent:['L','W','W']};
+assert.deepEqual(status(a,'status',old).stats,expected);
+assert.equal(status(b,'status',old).stats.higher,1);
+assert.equal(psql('SELECT count(*) FROM pileheads_player_rounds;'),'0','no personal history was required');
+assert.deepEqual(status(a,'round',null,group.code,group.tokens[0],1).rivals[0].roundResult,{higher:true,players:3});
+assert.deepEqual(status(b,'round',null,group.code,group.tokens[0],1).rivals,[]);
+assert.deepEqual(status(c,'round',null,group.code,group.tokens[2],1).rivals,[]);
+psql('DELETE FROM pileheads_round_receipts WHERE room_instance_id='+q(duel.id)+';');
+assert.deepEqual(status(a,'status',old).stats,expected);
+assert.throws(()=>psql('SELECT * FROM pileheads_friend_stats_invites;',db,player),/permission denied/i);
+psql('INSERT INTO pileheads_match_blocks VALUES('+[b.id,a.id].map(q).join(',')+');');
+assert.equal(psql('SELECT count(*) FROM pileheads_friendships;'),'0');
+assert.equal(psql('SELECT count(*) FROM pileheads_rivalry_encounters;'),'0');
+code=hash();assert.equal(action(a,'invite',code).ok,true);assert.equal(action(b,'accept',code).ok,false);
+psql('DELETE FROM pileheads_match_blocks;');
+assert.equal(action(a,'revoke').ok,true);assert.equal(action(b,'accept',code).ok,false);
+code=hash();action(a,'invite',code);action(b,'accept',code);table([a,b],'{1,2}');
+assert.equal(psql('SELECT count(*) FROM pileheads_rivalry_encounters;'),'1');
+psql('DELETE FROM pileheads_friendships;');assert.equal(psql('SELECT count(*) FROM pileheads_rivalry_encounters;'),'0');
+code=hash();action(a,'invite',code);action(b,'accept',code);table([a,b],'{1,2}');
+psql('DELETE FROM pileheads_accounts WHERE id='+q(b.id)+';');
+assert.equal(psql('SELECT count(*) FROM pileheads_rivalry_encounters;'),'0');
+console.log('PASS friendship rivalry: versioned mutual invitation, no round opt-in, authenticated seats, no retroactive or duplicate/bot outcomes, block and deletion');

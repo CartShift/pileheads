@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),R=require('../scripts/player-rivalries-extended.cjs'),A=require('../scripts/account-api.cjs'),Runtime=require('../scripts/runtime-config.cjs');
+const id='4c0c6815-e56b-4e6f-a6e3-000000000001',raw='a'.repeat(43),roomToken='b'.repeat(43),code='ABCDEFGH';
+const s={games:3,higher:2,duels:1,duelWins:1,groupGames:2,groupHigher:1,streak:1,recent:['W','L','W']};
+(async()=>{
+ assert.equal(A.validAction({action:'rivalry-extended-list'}),true);
+ assert.equal(A.validAction({action:'rivalry-extended-round',code,roomToken,round:1}),true);
+ assert.equal(A.validAction({action:'rivalry-extended-round',code,roomToken,round:0}),false);
+ assert.equal(A.validAction({action:'rivalry-extended-challenge',id,code,roomToken}),true);
+ assert.equal(A.validAction({action:'rivalry-extended-challenge',id,code,roomToken,accountId:id}),false);
+ assert.equal(R.stats({...s,higher:4}),null);
+ let calls=0;
+ const service=R.createExtendedRivalries(async(sql,args)=>{calls++;assert.equal(sql,R.SQL);assert.equal(args[0].length,64);assert.equal(args[4].length,64);assert.ok(!args.includes(roomToken));return [{result:{ok:true,rivals:[{id,name:'Rival',stats:s,challenge:code,room_id:'secret',roundResult:{higher:true,players:3}}]}}]});
+ const result=await service(raw,{action:'rivalry-extended-round',code,roomToken,round:1});
+ assert.deepEqual(result,{ok:true,rivals:[{id,name:'Rival',stats:s,challenge:null,outgoing:false,roundResult:{higher:true,players:3}}]});
+ assert.equal(calls,1);
+ const db={database_id:id,privacy_reviewed:true,player_ready:true,account_ready:true,receipts_ready:true,history_ready:true,accounts:true,round_history:true,private_history:true,friends:true,friends_ready:true,rivalries:true,rivalries_ready:true,rivalry_extended:true,rivalry_extended_ready:true};
+ const env={VERCEL_ENV:'production',PILEHEAD_GOOGLE_CLIENT_ID:'id',PILEHEAD_GOOGLE_CLIENT_SECRET:'secret',PILEHEAD_ACCOUNT_FLOW_SECRET:'x'.repeat(32)};
+ assert.equal(Runtime.effective(env,db,db).PILEHEAD_RIVALRY_EXTENDED_ENABLED,'1');
+ assert.equal(Runtime.effective(env,db,{...db,rivalry_extended:false}).PILEHEAD_RIVALRY_EXTENDED_ENABLED,undefined);
+ console.log('PASS extended rivalry validation, minimal projection, hashed room token and runtime gates');
+})().catch(e=>{console.error(e);process.exitCode=1});

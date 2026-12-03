@@ -144,7 +144,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false;const rivalryActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -156,7 +156,18 @@ async function main(){
        {playedAt:new Date(Date.now()-86400000).toISOString(),round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
        {playedAt:new Date(Date.now()-2*86400000).toISOString(),round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
-      if(input.action.startsWith('rivalry-')){
+      if(input.action.startsWith('rivalry-extended-')){
+        assert.ok(account&&friendConnected);extendedActions.push(input.action);
+        const stats={games:7,higher:4,duels:3,duelWins:2,groupGames:4,groupHigher:2,streak:1,recent:['W','L','W','W','L']};
+        if(input.action==='rivalry-extended-list')return route.fulfill({json:{ok:true,rivals:extendedOptedIn&&extendedMutual?[{id:friendId,name:'Table Friend',stats,challenge:'CHALLNG2',outgoing:false}]:[]}});
+        assert.equal(input.id,friendId);
+        if(input.action==='rivalry-extended-enable')extendedOptedIn=true;
+        else if(input.action==='rivalry-extended-disable'){extendedOptedIn=false;extendedMutual=false;return route.fulfill({json:{ok:true}})}
+        else assert.equal(input.action,'rivalry-extended-status');
+        const active=extendedOptedIn&&extendedMutual;
+        return route.fulfill({json:{ok:true,active,optedIn:extendedOptedIn,stats:active?stats:null}});
+       }
+       if(input.action.startsWith('rivalry-')){
         assert.ok(account&&friendConnected);assert.equal(input.id,friendId);rivalryActions.push(input.action);
         if(input.action==='rivalry-enable')rivalOptedIn=true;
         else if(input.action==='rivalry-disable'){rivalOptedIn=false;rivalMutual=false;}
@@ -180,7 +191,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),extendedRivalriesAvailable:Boolean(account),extendedRivalriesEnabled:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -302,6 +313,28 @@ async function main(){
      assert.equal(await rivalry.getByRole('link',{name:'Challenge again'}).getAttribute('href'),'/play#private-table');
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'rivalry panel fits viewport');
      await page.screenshot({path:path.join(shots,'player-rivalry-'+width+'.png'),fullPage:true,animations:'disabled'});
+     const longTerm=rivalry.getByRole('region',{name:'Long-term rivalry'});
+     await longTerm.getByRole('button',{name:'Load long-term rivalry'}).click();
+     await longTerm.getByText('Both players must agree to keep long-term results.').waitFor();
+     await longTerm.getByRole('button',{name:'Agree to long-term rivalry'}).click();
+     await longTerm.getByText('Waiting for your rival to agree.').waitFor();
+     extendedMutual=true;
+     await longTerm.getByRole('button',{name:'Load long-term rivalry'}).click();
+     await longTerm.getByText('57% of shared rounds ranked higher · 7 encounters').waitFor();
+     await longTerm.getByText('ranked higher 2 of 4',{exact:false}).waitFor();
+     const lobby=await context.newPage();
+     try{
+      await lobby.goto(base+'/play#private-table');
+      const rivals=lobby.getByRole('region',{name:'Your rivals'});
+      await rivals.getByText('Pairwise score: 4–3 · 7 shared rounds').waitFor();
+      assert.equal(await rivals.getByRole('link',{name:"Join Table Friend's challenge"}).getAttribute('href'),'/play?room=CHALLNG2');
+      await lobby.screenshot({path:path.join(shots,'extended-rivalries-lobby-'+width+'.png'),fullPage:true,animations:'disabled'});
+      assert.ok(await lobby.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'rival lobby fits viewport');
+     }finally{await lobby.close()}
+     await longTerm.getByRole('button',{name:'Stop long-term sharing'}).click();
+     await longTerm.getByRole('button',{name:'Confirm delete long-term record'}).click();
+     await longTerm.getByText('Both players must agree to keep long-term results.').waitFor();
+     assert.deepEqual(extendedActions,['rivalry-extended-status','rivalry-extended-enable','rivalry-extended-status','rivalry-extended-list','rivalry-extended-disable']);
      await rivalry.getByRole('button',{name:'Stop sharing rivalry'}).click();
      await rivalry.getByRole('button',{name:'Confirm stop sharing'}).click();
      await rivalry.getByText('Both players need to choose to share rivalry results.').waitFor();

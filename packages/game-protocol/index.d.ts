@@ -62,6 +62,8 @@ export type Room = {
   botCount?: number;
   expiresAt?: string;
   historyAvailable?: boolean;
+  extendedRivalriesAvailable?: boolean;
+  friendshipRivalriesEnabled?: boolean;
   progressionAvailable?: boolean;
   roundRewardAvailable?: boolean;
   members: { seat: number; name: string; presence: string }[];
