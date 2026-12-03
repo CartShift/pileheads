@@ -995,32 +995,32 @@ async function onlineScenarios(browser, server) {
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,"newly finished round focuses its result");
+    await host.locator(".round-result-toggle").click();
     const recap=host.getByRole("region",{name:"Battle recap"});
     await recap.getByText("Your place",{exact:true}).waitFor();
     assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Cards burned",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Private · human table",{exact:true}).count(),1);
     assert.equal(await host.locator(".results-standings li[data-self=\"true\"]").count(),1);
-    assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,
-      "newly finished round focuses the result without stealing focus during hydration");
+    await host.locator(".round-result-toggle").click();
     await host.waitForFunction(()=>{
       const el=document.querySelector(".results-overlay");
       return el&&Number(getComputedStyle(el).opacity)>=.99&&!document.querySelector(".move-story-overlay");
     },null,{timeout:4000});
     assert.ok(await host.locator(".results-overlay h2").isVisible(),"result heading is visible before evidence capture");
     const resultsGeometry = await host.evaluate(() => {
-      const table = document.querySelector(".tabletop").getBoundingClientRect();
-      const result = document.querySelector(".results-overlay").getBoundingClientRect();
-      return {
-        deltaX: Math.abs((result.left + result.width / 2) - (table.left + table.width / 2)),
-        deltaY: Math.abs((result.top + result.height / 2) - (table.top + table.height / 2)),
-        resultWidth: result.width, tableWidth: table.width
-      };
+      const result=document.querySelector(".results-overlay");
+      const rect=result.getBoundingClientRect();
+      const primary=result.querySelector(".arena-round-actions .primary-button").getBoundingClientRect();
+      return {left:rect.left,right:rect.right,width:innerWidth,primaryBottom:primary.bottom,height:innerHeight,
+        overflow:getComputedStyle(result).overflow,scrollHeight:result.scrollHeight,clientHeight:result.clientHeight};
     });
-    assert.ok(resultsGeometry.deltaX < 10 && resultsGeometry.deltaY < 30,
-      "round results must be centered in the table: " + JSON.stringify(resultsGeometry));
-    assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
-      "round results must fit in mobile table");
+    assert.ok(resultsGeometry.left>=0&&resultsGeometry.right<=resultsGeometry.width+1,
+      "round results must fit the viewport horizontally");
+    assert.ok(resultsGeometry.primaryBottom<=resultsGeometry.height,
+      "the primary rematch action must be visible without scrolling");
+    assert.equal(resultsGeometry.overflow,"visible","result screen uses page flow, not an internal scroller");
     await host.screenshot({
       path:path.resolve(ROOT, "artifacts/next/online-results.png"),fullPage:true
     });
@@ -1696,6 +1696,11 @@ async function sharedMoveAnimationScenarios(browser) {
      action,{timeout:6000});
    capture?.mark();
    await page.getByRole("button",{name:/Play cards/}).click();
+   if(action==="burn"){
+     await page.locator('[data-pile-kind="played"][data-public-reveal="true"] [data-pile-top="true"]').waitFor({timeout:4000});
+     assert.equal(await theater.count(),0,"the public BURN face precedes the burn effect");
+     await page.locator('[data-pile-kind="played"][data-public-reveal="true"]').waitFor({state:"hidden",timeout:4000});
+   }
    await observed.catch(async error => {
      const diagnostic = await page.evaluate(() => {
        const saved = JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game;
@@ -1970,7 +1975,22 @@ async function localStarterAndRematchScenario(browser) {
     await replay.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
-    await replay.getByRole("button",{name:"Share result",exact:true}).click();
+    const shareButton=replay.getByRole("button",{name:"Share result",exact:true});
+    await shareButton.scrollIntoViewIfNeeded();
+    const shareGeometry=await shareButton.evaluate(button=>{
+      const chain=[];
+      for(let el=button;el;el=el.parentElement){
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        chain.push({tag:el.tagName,cls:el.className,top:r.top,bottom:r.bottom,left:r.left,right:r.right,
+          position:s.position,display:s.display,overflow:s.overflow,transform:s.transform,translate:s.translate,
+          scrollHeight:el.scrollHeight,clientHeight:el.clientHeight});
+      }
+      return {width:innerWidth,height:innerHeight,scrollY,visualViewport:{height:visualViewport?.height,width:visualViewport?.width,offsetTop:visualViewport?.offsetTop},chain};
+    });
+    console.log("Round result share geometry",JSON.stringify(shareGeometry));
+    const r=shareGeometry.chain[0];
+    assert.ok(r.top>=-1&&r.bottom<=shareGeometry.height+1&&r.left>=-1&&r.right<=shareGeometry.width+1,"share action must be inside the viewport");
+    await shareButton.click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
     await replay.evaluate(()=>{
@@ -2586,6 +2606,7 @@ async function main() {
       return;
     }
 
+    await localStarterAndRematchScenario(browser);
     await publicLaunch(browser);
     await unifiedNavigationScenario(browser);
     await multiplayerLobbyMatchmaking(browser);
@@ -2603,7 +2624,6 @@ async function main() {
     await playtestInsightsScenario(browser);
     await consentedFunnelScenario(browser);
     await specialMoveDrillsScenario(browser);
-    await localStarterAndRematchScenario(browser);
     await localInterruptParityScenarios(browser);
     await onlineScenarios(browser, apiProc);
     await privateTournament(browser, apiProc);

@@ -39,7 +39,18 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --log-opts="--all" --exit-code 23 --redact=100 --no-banner . >"$report" 2>&1 || scan_status=$?
           case "$scan_status" in
             0) echo "Secret history scan passed." ;;
-            23) echo "::error::Potential credential detected. Inspect privately and revoke confirmed secrets; do not publish findings."; exit 1 ;;
+            23)
+              # Report only scope, never finding contents, paths or fingerprints.
+              # Keep the original all-ref history gate fully enforced.
+              head_status=0
+              "$RUNNER_TEMP/gitleaks" git --log-opts="HEAD" --exit-code 23 --redact=100 --no-banner . >"$report" 2>&1 || head_status=$?
+              case "$head_status" in
+                0) echo "Scope diagnostic: checked-out commit ancestry clean; finding is on another fetched ref." ;;
+                23) echo "Scope diagnostic: checked-out commit ancestry contains a finding." ;;
+                *) echo "Scope diagnostic: ancestry scan could not complete." ;;
+              esac
+              echo "::error::Potential credential detected. Inspect privately and revoke confirmed secrets; do not publish findings."
+              exit 1 ;;
             *) echo "::error::Secret scanner execution failed (exit $scan_status). Inspect privately; do not publish scanner output."; exit 1 ;;
           esac
   dependency-audit:
