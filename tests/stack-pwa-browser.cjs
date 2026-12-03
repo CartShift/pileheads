@@ -77,7 +77,7 @@ async function waitReady(){
       server=startServer();await waitReady();
       await context.setOffline(false);
       await page.getByRole("link",{name:"Try again"}).click();
-      await page.getByRole("heading",{name:/Choose your table/i}).waitFor();
+      await page.getByRole("heading",{name:/Let.s play/i}).waitFor();
     }finally{await context.close();}
     const installed=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     try{
