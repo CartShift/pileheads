@@ -1941,6 +1941,15 @@ async function localInterruptParityScenarios(browser) {
       await exercise(page);
     }finally{await context.close()}
   }
+  const underFive=open(43749);
+  transfer(underFive,rankCards(5)[0].id,underFive.pile);
+  underFive.limit={type:"under"};
+  await runSaved(underFive,async page=>{
+    const marker=page.locator(".pile-rule-marker");
+    assert.equal((await marker.textContent()).trim(),"1–5");
+    assert.match(await page.locator(".tabletop-announcement").textContent(),/Next number: 1–5/,
+      "the live turn announcement must agree with the official 5 DOWN rule and visible badge");
+  });
   const limited=open(2026112300);
   const high=rankCards(10)[0], low=rankCards(2)[0];
   transfer(limited,high.id,limited.pile);

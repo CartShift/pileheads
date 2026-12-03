@@ -1194,7 +1194,7 @@ export default function GameTable() {
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
-          selectedCards={selectedCards} active={active}
+          selectedCards={selectedCards} active={active} rule={rule}
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
           onStart={() => { if (mode === "local") commitLocal(game => Engine.start(game));
             else if (room) void submit({action:"start",code:room.code,revision:room.revision}); }}
