@@ -11,7 +11,9 @@ type Profile={kind:"guest";name:string;deck:DeckTheme;expiresAt:string};
 type Result={enabled:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"create"|"delete"}|{action:"preferences";name:string;deck:DeckTheme};
 async function request(action?:Action):Promise<Result>{
- const response=await fetch("/api/player",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ try{
+ const response=await fetch("/api/player",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",signal:controller.signal,
   ...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
  if(!response.ok)throw Error("profile_unavailable");
  const data=await response.json();
@@ -19,6 +21,7 @@ async function request(action?:Action):Promise<Result>{
   (data.profile?.kind!=="guest"||typeof data.profile.name!=="string"||!validDecks.includes(data.profile.deck)||!Number.isFinite(Date.parse(data.profile.expiresAt)))))
   throw Error("invalid_profile");
  return data;
+ }finally{clearTimeout(timer)}
 }
 export default function PlayerProfile(){
  const router=useRouter();
