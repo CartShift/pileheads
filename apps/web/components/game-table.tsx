@@ -231,7 +231,7 @@ export default function GameTable() {
     writePreference(Academy.KEY,Academy.encode(next));
   },[mode,drill,drillPassed,mastered]);
   const [coachDismissed, setCoachDismissed] = useState(false);
-  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|null>(null);
+  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|"online-table"|null>(null);
   useEffect(()=>{
     if(mode!=="home"||!lobbyDestination)return;
     const target=document.getElementById(lobbyDestination);
@@ -401,7 +401,15 @@ export default function GameTable() {
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
     const savedSort=readPreference(HAND_SORT_STORAGE);
     if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
-    if(!params.has("room"))return;
+    if(!params.has("room")){
+      if(window.location.hash==="#resume-local"){
+        history.replaceState(history.state,"","/play");
+        const saved=loadSavedGame();
+        if(saved&&saved.phase!=="over")resumeLocal();
+        else setNotice("Your saved match is no longer available. Start a new game to keep playing.");
+      }
+      return;
+    }
     if(!code||!/^[A-Z0-9]{8}$/.test(code)){
       setLobbyMode("friends");setNotice("This invitation link is incomplete or invalid. Enter a room code or create a new room.");return;
     }
@@ -948,9 +956,9 @@ export default function GameTable() {
     history.replaceState(null, "", "/play");
   }
 
-  function returnToLobby(destination:"private-table"|"practice-drills") {
+  function returnToLobby(destination:"private-table"|"practice-drills"|"online-table") {
     leaveTable();
-    setLobbyMode(destination==="private-table"?"friends":"solo");
+    selectLobbyMode(destination==="private-table"?"friends":destination==="online-table"?"online":"solo");
     setLobbyDestination(destination);
   }
 
@@ -963,7 +971,7 @@ export default function GameTable() {
     freshDealKey.current = null;
     setMode("home"); setInviteEntry(false); setLocal(null); setRoom(null); roomRef.current = null;
     tokenRef.current = null; setBusy(false); inFlight.current = false;
-    setConnected(false); setConfirmRestart(false); setShowRules(false); setPileOpen(false);
+    setConnected(false); setConfirmRestart(false); setShowRules(false); setPileOpen(false);setInspectSeat(null);
     setShowSettings(false); setPendingRule(null); setCopiedInvite(false);
     setSelection([]); setSwapHand(null);setNeedsTarget(false);setNewLocalRequest(null);setNotice("");
     history.replaceState(null, "", "/play");
@@ -1331,8 +1339,9 @@ export default function GameTable() {
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
           </div>
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
-            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
+            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
           </section>
+          {mode==="online"&&!offlineNetwork&&room?.tableFriendsAvailable&&<nav className="result-next-steps" aria-label="Your connections"><Link href="/profile#hq-friends" target="_blank" rel="noopener noreferrer">Friends &amp; rivalries <span aria-hidden="true">↗</span></Link></nav>}
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
             {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
             <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
