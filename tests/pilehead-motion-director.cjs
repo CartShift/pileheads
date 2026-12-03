@@ -139,3 +139,21 @@ const ended={key:"online:ROOM:1",room:"ROOM",phase:"over",move:42,turn:0};
 assert.equal(advanceRoundCursor(ended,{...setup,gameKey:"online:ROOM:2",roomCode:"ROOM"}).cue,"deal");
 assert.equal(advanceRoundCursor(ended,{...setup,gameKey:"online:OTHER:1",roomCode:"OTHER"}).cue,null);
 console.log("PASS round lifecycle: fresh deals, start, handoff, rematch, reduced motion, no hydration replay");
+
+const { dumpSequenceEvents, isDumpReturn } = require("../apps/web/lib/motion-core.cjs");
+const throwPile=e({move:7,seat:0,action:"dump",reason:"dump",target:1,takenCount:6});
+const returnPile=e({move:8,seat:1,action:"dump",type:"counter-dump",target:0,takenCount:6});
+const frame={gameKey:"local:42",phase:"play",moveNo:8,visible:true,events:[throwPile,returnPile]};
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:6},frame),[throwPile,returnPile],
+  "fresh paired events in one snapshot must land outbound and then return");
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:7},frame),[returnPile],
+  "sequential reply must not start the first beat twice");
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:8},frame),[]);
+assert.deepEqual(dumpSequenceEvents({key:"other",move:6},frame),[]);
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:6},{...frame,visible:false}),[]);
+assert.deepEqual(dumpSequenceEvents({key:"local:42",move:7},{...frame,moveNo:6}),[]);
+for(const next of [{...returnPile,target:2},{...returnPile,move:9},{...returnPile,takenCount:5}])
+  assert.equal(isDumpReturn(throwPile,next),false);
+assert.equal(isDumpReturn(throwPile,returnPile),true);
+assert.equal(isDumpReturn({...throwPile,takenCount:0},{...returnPile,takenCount:0}),false);
+console.log("PASS DUMP boomerang: bounded event sequence, authoritative counts and direction, no stale replay");

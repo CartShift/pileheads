@@ -117,6 +117,25 @@ function advanceCursor(previous, input) {
   return { cursor: { key, move }, cue, clear: true };
 }
 
+// The DUMP boomerang is the only two-move presentation. It may read one
+// adjacent committed event when polling delivered both halves together.
+function isDumpReturn(out, back) {
+  return !!out && !!back && out.type !== "counter-dump" && out.type !== "dump-pending" &&
+    chooseKind(out) === "dump" && back.type === "counter-dump" &&
+    back.move === out.move + 1 && out.target === back.seat && back.target === out.seat &&
+    validCount(out.takenCount) > 0 && out.takenCount === back.takenCount;
+}
+
+function dumpSequenceEvents(previous, input) {
+  if (previous?.key !== input.gameKey || input.visible === false ||
+      !["play", "over"].includes(input.phase) || !(input.moveNo > previous.move)) return [];
+  const latest = input.events?.findLast?.(event => event?.move === input.moveNo);
+  if (chooseKind(latest) !== "dump") return [];
+  const prior = input.events.findLast(event => event?.move === input.moveNo - 1);
+  return prior && prior.move > previous.move && isDumpReturn(prior, latest)
+    ? [prior, latest] : [latest];
+}
+
 /**
  * Sound uses the exact same committed-move identity as presentation, but
  * still plays the subtle "play" sound for ordinary (non-cinematic) moves.
@@ -161,5 +180,5 @@ function advanceRoundCursor(previous, input) {
 }
 
 module.exports = {
-  EFFECTS, chooseKind, fromCommittedEvent, advanceCursor, advanceSoundCursor, advanceRoundCursor
+  EFFECTS, chooseKind, fromCommittedEvent, advanceCursor, advanceSoundCursor, advanceRoundCursor, dumpSequenceEvents, isDumpReturn
 };

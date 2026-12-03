@@ -55,11 +55,11 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             {resultShare}
           </div>
 
-        </div> : g.pendingCounter ? <div className="setup-controls">
+        </div> : g.pendingCounter ? <div className={g.pendingCounter.seat === me ? "setup-controls dump-counter-choice" : "setup-controls"}>
           {g.pendingCounter.seat === me ? <>
-            <div><strong>COUNTER DUMP</strong><p>Return {g.pendingCounter.count} cards to {nameForSeat(g.pendingCounter.attacker)} and take the next turn.</p></div>
+            <div className="dump-counter-copy"><span aria-hidden="true">↶</span><div><strong>COUNTER DUMP</strong><p>{nameForSeat(g.pendingCounter.attacker)} sent you the pile.</p></div></div>
             <div className="button-group">
-              <button className="primary-button" disabled={busy || !g.legal.some(m => m.type === "counter-dump")} onClick={() => { const m = g.legal.find(m => m.type === "counter-dump"); if (m) playMove(m); }}>Counter DUMP</button>
+              <button className="primary-button" disabled={busy || !g.legal.some(m => m.type === "counter-dump")} onClick={() => { const m = g.legal.find(m => m.type === "counter-dump"); if (m) playMove(m); }}>Return {g.pendingCounter.count} {g.pendingCounter.count === 1 ? "card" : "cards"}</button>
               <button className="secondary-button" disabled={busy} onClick={() => playMove({type:"counter-pass"})}>Keep cards</button>
             </div>
           </> : <div><strong>Waiting for {nameForSeat(g.pendingCounter.seat)}</strong><p>Resolving the DUMP.</p></div>}
