@@ -2354,6 +2354,7 @@ async function quickPlayAccountReturn(browser){
     await page.evaluate(()=>sessionStorage.setItem("pileheads.quick-play-return.v1",String(Date.now()+600000)));
     await page.goto(WEB+"/profile?login=failed");
     await page.getByText("Sign-in was not completed. You can try again.",{exact:false}).waitFor();
+    await page.getByRole("link",{name:"Back to Quick Play",exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>sessionStorage.getItem("pileheads.quick-play-return.v1")),null);
     await page.goto(WEB+"/profile#hq-friends");
     await page.getByText("Sign in to add friends, challenge rivals and keep score together.",{exact:true}).waitFor();
