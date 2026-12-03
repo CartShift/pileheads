@@ -68,8 +68,9 @@ async function check(browser,width,height){
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
     await page.locator(".game-room-menu summary").click();
+    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"Friends & rivals",exact:true}).waitFor();
     const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator("a").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
-    assert.ok(navColors.length===5&&navColors.every(c=>["rgb(41, 35, 26)","rgb(40, 36, 27)"].includes(c)),"dark readable links on game menu: "+JSON.stringify(navColors));
+    assert.ok(navColors.length===6&&navColors.every(c=>["rgb(41, 35, 26)","rgb(40, 36, 27)"].includes(c)),"dark readable links on game menu: "+JSON.stringify(navColors));
     await page.locator(".game-room-menu summary").click();
     assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
     const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
