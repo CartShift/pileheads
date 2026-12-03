@@ -30,6 +30,7 @@ import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
 import { Engine, type Card, type Event, type Game, type Move } from "../lib/engine";
 import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
+import {extendedRequest,type Rival} from "../lib/extended-rivalry-client";
 
 // Defer optional panels; keep the engine, hand, board, animation and input synchronous.
 const SettingsExtras=dynamic(()=>import("./settings-extras"),{ssr:false,loading:()=> <p role="status">Loading settings…</p>});
@@ -154,6 +155,10 @@ export default function GameTable() {
   const [name, setName] = useState("Player");
   const [joinCode, setJoinCode] = useState("");
   const [inviteEntry, setInviteEntry] = useState(false);
+  const [selectedRival,setSelectedRival]=useState<string|null>(null);
+  const [challengeNotice,setChallengeNotice]=useState<{code:string;text:string}|null>(null);
+  const challengeFlight=useRef(false);
+  const [creatingChallenge,setCreatingChallenge]=useState(false);
   const [lobbyMode,setLobbyMode]=useState<"solo"|"friends"|"online">("solo");
   const visibleLobbyMode=offlineNetwork?"solo":lobbyMode;
   // Fragment links remain shareable; invitation URLs still use their own
@@ -161,6 +166,8 @@ export default function GameTable() {
   useEffect(()=>{
     const sync=()=>{
       const hash=window.location.hash;
+      const rival=hash.match(/^#rival=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i)?.[1];
+      if(rival){setSelectedRival(rival);setLobbyMode("friends");history.replaceState(history.state,"","#private-table");return}
       if(hash==="#private-table")setLobbyMode("friends");
       else if(hash==="#online-table")setLobbyMode("online");
       else if(hash==="#solo-table"||hash==="#practice-drills")setLobbyMode("solo");
@@ -419,6 +426,7 @@ export default function GameTable() {
       if (payload.action !== "advance") {
         setSelection([]); setSwapHand(null); setNeedsTarget(false);
       }
+      return next;
     } catch (err) {
       if (epoch !== roomEpoch.current) return;
       const message = err instanceof Error ? err.message : "network_unavailable";
@@ -1064,6 +1072,25 @@ export default function GameTable() {
       endgameRule, roundLimit }, true);
   }
 
+  async function createRivalChallenge(rival:Rival){
+    if(challengeFlight.current||inFlight.current||offlineNetwork||!name.trim()||mode!=="home")return;
+    challengeFlight.current=true;setCreatingChallenge(true);setChallengeNotice(null);
+    try{
+      writePreference("stack-next-display-name",name);
+      const next=await submit({action:"create",name,humans:2,bots:0,endgameRule,roundLimit:null},true);
+      if(!next||!next.host||next.game.phase!=="setup"||roomRef.current?.code!==next.code)return;
+      const token=tokenRef.current;
+      if(!token||!next.extendedRivalriesAvailable){setChallengeNotice({code:next.code,text:"Table ready. Share the room link to invite your friend."});return}
+      const controller=new AbortController();
+      try{
+        await extendedRequest("challenge",{id:rival.id,code:next.code,roomToken:token},controller.signal);
+        if(roomRef.current?.code===next.code)setChallengeNotice({code:next.code,text:"Challenge sent to "+rival.name+". Your friend can join from their Friends lobby."});
+      }catch{
+        if(roomRef.current?.code===next.code)setChallengeNotice({code:next.code,text:"Table ready, but the challenge could not be confirmed. Check your rival list or share the room link."});
+      }
+    }finally{challengeFlight.current=false;setCreatingChallenge(false);setSelectedRival(null)}
+  }
+
   async function joinOnlineRoom() {
     if(offlineNetwork){setNotice("Reconnect to join an online room.");return;}
     writePreference("stack-next-display-name", name);
@@ -1124,14 +1151,14 @@ export default function GameTable() {
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
             <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
             <p>Create a table and share the invite, or join your friends with a room code.</p>
-            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby"/>}
+            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
             <label>Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} /></label>
-            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
+            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
               <div className="lobby-join-label">Have a room code?</div>
               <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
                 value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
-                <button type="submit" disabled={busy || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
+                <button type="submit" disabled={busy || creatingChallenge || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
             </form>
             <div className="lobby-create-heading">Or create a new room</div>
             <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
@@ -1141,7 +1168,7 @@ export default function GameTable() {
             </select></label></div>
             <p className="lobby-table-summary" aria-live="polite">{onlineHumans} human {onlineHumans===1?"seat":"seats"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {onlineHumans+onlineBots} total</p>
             <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
-            <button className="cta" disabled={busy || !name.trim()} onClick={() => void createOnlineRoom()}>
+            <button className="cta" disabled={busy || creatingChallenge || !name.trim()} onClick={() => void createOnlineRoom()}>
               {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
 
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
@@ -1269,7 +1296,7 @@ export default function GameTable() {
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
-          <div className="arena-action-lip">{actionDock}{room?.extendedRivalriesAvailable&&!room.friendshipRivalriesEnabled&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
+          <div className="arena-action-lip">{actionDock}{room&&g.phase==="setup"&&challengeNotice?.code===room.code&&<p className="lobby-inline-notice" role="status">{challengeNotice.text}</p>}{room?.extendedRivalriesAvailable&&!room.friendshipRivalriesEnabled&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
             if(roomRef.current?.code!==room.code||!tokenRef.current)return;
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}

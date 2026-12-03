@@ -202,7 +202,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null,physicalOwner=false,claimsEnabled=true,modernFriends=false;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true,modernFriends=false;const accountActions=[],friendActions=[];let friendConnected=false,challengeSent=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -217,8 +217,9 @@ async function main(){
       if(input.action.startsWith('rivalry-extended-')){
         assert.ok(account&&friendConnected);extendedActions.push(input.action);
         const stats={games:7,higher:4,duels:3,duelWins:2,groupGames:4,groupHigher:2,streak:1,recent:['W','L','W','W','L']};
-        if(input.action==='rivalry-extended-list')return route.fulfill({json:{ok:true,rivals:extendedOptedIn&&extendedMutual?[{id:friendId,name:'Table Friend',stats,challenge:'CHALLNG2',outgoing:false}]:[]}});
+        if(input.action==='rivalry-extended-list')return route.fulfill({json:{ok:true,rivals:extendedOptedIn&&extendedMutual?[{id:friendId,name:'Table Friend',stats,challenge:modernFriends?null:'CHALLNG2',outgoing:modernFriends&&challengeSent}]:[]}});
         assert.equal(input.id,friendId);
+        if(input.action==='rivalry-extended-challenge'){assert.ok(modernFriends);assert.match(input.code,/^[A-HJ-NP-Z2-9]{8}$/);assert.match(input.roomToken,/^[A-Za-z0-9_-]{43}$/);challengeSent=true;return route.fulfill({json:{ok:true}})}
         if(input.action==='rivalry-extended-enable')extendedOptedIn=true;
         else if(input.action==='rivalry-extended-disable'){extendedOptedIn=false;extendedMutual=false;return route.fulfill({json:{ok:true}})}
         else assert.equal(input.action,'rivalry-extended-status');
@@ -237,7 +238,7 @@ async function main(){
        assert.ok(account);friendActions.push(input.action);
        if(input.action==='friend-invite'||input.action==='friend-invite-stats')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
        if(input.action==='friend-revoke'||input.action==='friend-revoke-stats')return route.fulfill({json:{ok:true}});
-       if(input.action==='friend-accept'||input.action==='friend-accept-stats'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
+       if(input.action==='friend-accept'||input.action==='friend-accept-stats'){assert.equal(input.code,friendCode);friendConnected=true;if(modernFriends){extendedOptedIn=true;extendedMutual=true;}return route.fulfill({json:{ok:true}})}
        if(input.action==='friend-list')return route.fulfill({json:{ok:true,friends:friendConnected?[{id:friendId,name:'Table Friend',connectedAt:'2026-11-29T00:00:00Z'}]:[],next:null}});
        if(input.action==='friend-remove'){assert.equal(input.id,friendId);friendConnected=false;return route.fulfill({json:{ok:true}})}
        throw Error('unexpected friend action');
@@ -424,9 +425,32 @@ async function main(){
      await modern.getByRole('button',{name:'Accept friend & share stats'}).click();
      await modern.getByRole('button',{name:'Stats for Table Friend'}).waitFor();
      assert.equal(friendConnected,true);
+     assert.equal(await modern.getByText('1 friend',{exact:true}).count(),1);
      assert.equal(friendActions.filter(a=>a==='friend-accept-stats').length,1);
      await page.screenshot({path:path.join(shots,'friends-hub-'+width+'.png'),fullPage:true,animations:'disabled'});
-     modernFriends=false;friendConnected=false;await page.reload();
+     const challengePage=await context.newPage();
+     try{
+      await challengePage.addInitScript(()=>{
+       Object.defineProperty(AbortSignal,'any',{configurable:true,value:undefined});
+       Object.defineProperty(AbortSignal,'timeout',{configurable:true,value:undefined});
+      });
+      await challengePage.route('**/api/pilehead',async route=>{
+       const response=await route.fetch(),value=await response.json();
+       if(value.game)value.extendedRivalriesAvailable=true;
+       await route.fulfill({response,json:value});
+      });
+      await challengePage.goto(base+'/play#rival='+friendId);
+      const rivals=challengePage.getByRole('region',{name:'Your rivals'});
+      await rivals.getByRole('button',{name:'Challenge Table Friend'}).waitFor();
+      assert.equal(new URL(challengePage.url()).hash,'#private-table');
+      assert.equal(challengeSent,false,'profile link must not create a room or send an invitation');
+      await rivals.getByRole('button',{name:'Challenge Table Friend'}).click();
+      await challengePage.getByText('Challenge sent to Table Friend. Your friend can join from their Friends lobby.').waitFor();
+      assert.equal(challengeSent,true);
+      assert.match(new URL(challengePage.url()).searchParams.get('room'),/^[A-HJ-NP-Z2-9]{8}$/);
+      await challengePage.screenshot({path:path.join(shots,'direct-rival-challenge.png'),fullPage:true,animations:'disabled'});
+     }finally{await challengePage.close()}
+     modernFriends=false;friendConnected=false;extendedOptedIn=false;extendedMutual=false;await page.reload();
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'friends panel fits viewport');
     if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-in-'+width+'.png'),fullPage:true,animations:'disabled'});
