@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import Link from "./scene-link";
 import {useExtendedRequest,type Rival} from "../lib/extended-rivalry-client";
 import RivalryScore from "./rivalry-score";
 import styles from "./player-rivalry.module.css";
@@ -43,6 +42,6 @@ export default function RivalryHub({mode,code,roomToken,round,selectedRival,onCh
   </article>)}
   {mode!=="round"&&sorted.length>3&&<button type="button" className="secondary-button" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show fewer rivals":"Show all loaded rivals ("+sorted.length+")"}</button>}
   {mode!=="round"&&rivals&&<button type="button" className="learn-button" disabled={busy||creating} onClick={load}>Refresh rivals</button>}
-  {mode==="lobby"&&<Link href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
+
  </section>;
 }
