@@ -291,9 +291,9 @@
 /* Replace the height-clipped nested scroller with a result scene in normal
    document flow. Keep the completed table mounted for authoritative state
    but remove non-actionable cards from the visible/focusable result scene. */
-.arena-v2.game-table-shell .arena-surface:has(>.results-overlay){align-content:center;min-height:0}
+.arena-v2.game-table-shell.game-shell .arena-surface:has(>.results-overlay){display:block;height:auto;min-height:0;max-height:none;overflow:visible;padding-block:12px;align-content:normal}
 .arena-v2 .arena-surface:has(>.results-overlay)>:is(.arena-board,.player-zones,.duel-banner){display:none}
-.arena-v2.game-table-shell .results-overlay{position:relative;grid-column:1/-1;justify-self:center;top:auto;left:auto;translate:none;transform:none;width:min(620px,100%);max-height:none;overflow:visible;min-width:0;padding:clamp(12px,3vw,24px);box-sizing:border-box;backdrop-filter:none}
+.arena-v2.game-table-shell .results-overlay{position:static;inset:auto;translate:none;transform:none;width:min(620px,100%);height:auto;max-height:none;overflow:visible;min-width:0;margin:0 auto;padding:clamp(12px,3vw,24px);box-sizing:border-box;backdrop-filter:none}
 .arena-v2 .results-overlay .results-standings li{min-width:0}
 .arena-v2 .results-overlay .results-standings li strong{min-width:0;overflow-wrap:anywhere}
 .arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:#fff0d4}
@@ -306,3 +306,14 @@
 .arena-v2 .pile-side-actions .pile-take-optional{min-height:44px;color:#fff2d6;font-weight:800;text-underline-offset:4px}
 @media(max-width:720px){.arena-v2.game-table-shell .results-overlay{width:100%;padding:12px}.arena-v2 .results-overlay .universe-round-result{max-height:78px}.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{font-size:clamp(28px,8vw,40px)}}
 @media(forced-colors:active){.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:ButtonFace;color:ButtonText;box-shadow:none}.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:CanvasText}}
+
+/* End-of-round controls must be real document-flow boxes, even with legacy
+   skin declarations and mobile scroll restoration. Avoid transforms on the
+   result container (a transformed ancestor can alter scroll geometry). */
+html:has(.arena-v2 .results-overlay){scroll-behavior:auto;overflow-y:auto}
+body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.results-overlay){height:auto;max-height:none;overflow:visible}
+.arena-v2.game-table-shell .results-overlay .control-panel{position:static;inset:auto;transform:none;translate:none;width:100%;max-width:100%;overflow:visible}
+.arena-v2 .results-overlay .setup-controls,.arena-v2 .results-overlay .button-group{min-width:0;max-width:100%;overflow:visible}
+.arena-v2 .results-overlay .button-group>div{min-width:0;max-width:100%}
+@keyframes result-flow-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]){animation:result-flow-enter 180ms ease-out both}}
