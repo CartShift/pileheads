@@ -278,5 +278,9 @@
  .game-room-lobby .lobby-mode-switch small{font-size:11px;line-height:1.15}
  .game-room-lobby .game-room-mode-art,.game-room-lobby .game-room-mode-arrow{display:none}
  .game-room-lobby .game-room-mode-copy{gap:4px}
- .game-room-lobby .quick-play-matchup{max-height:96px;overflow:hidden}
+ .game-room-lobby .quick-play-matchup{padding:8px 10px;gap:9px}
+ .game-room-lobby .quick-play-seat-art{width:38px}
+ .game-room-lobby .quick-play-seat strong{font-size:13px}
+ .game-room-lobby .quick-play-versus{font-size:30px}
+ .game-room-lobby .quick-play-seat{gap:4px}
 }
