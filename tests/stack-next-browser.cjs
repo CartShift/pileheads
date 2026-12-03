@@ -1513,6 +1513,7 @@ async function dumpBoomerangScenario(browser) {
    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
      reducedMotion:reduced?"reduce":"no-preference",...capture?.options});
    const page=await context.newPage();
+   capture?.begin();
    try{
      await page.addInitScript(saved=>{
        localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game:saved.g}));
@@ -1599,6 +1600,7 @@ async function sharedMoveAnimationScenarios(browser) {
    localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game}));
   },g);
   const page=await context.newPage();
+  capture?.begin();
   try{
    await page.goto(WEB+"/play");
    await page.bringToFront();

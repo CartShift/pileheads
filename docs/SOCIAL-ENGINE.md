@@ -28,3 +28,6 @@ The existing Creative Studio provides artwork and reviewable assets. The Social 
 
 ## Limitations
 Browser acceptance and rendered footage must be verified on a runner with the actual built game, Playwright and FFmpeg. These five formats cover special action spotlights; SNAP, SLAM, ordinary turns, endgame and branded static content are additional candidates, not claimed as captured by this script.
+
+## Focused acceptance
+The social-capture workflow runs on a standard GitHub-hosted runner, builds once and validates all five actual game captures. It checks hashes, state, source revision, H.264/AAC format, duration and cover dimensions, then removes all temporary footage. No media artifacts are uploaded from this public repository. A successful CI run verifies technical output, not creative quality; actual private exports must still be inspected in the production workspace before approval.

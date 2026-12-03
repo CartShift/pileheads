@@ -1,0 +1,48 @@
+name: Social capture acceptance
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/social-capture.cjs'
+      - 'scripts/creative-video*.cjs'
+      - 'tests/pilehead-social-capture.cjs'
+      - 'tests/stack-next-browser.cjs'
+      - '.github/workflows/social-capture.yml'
+permissions:
+  contents: read
+concurrency:
+  group: social-capture-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26'
+      - name: Install locked game dependencies and build once
+        run: |
+          npm run ci:install
+          npm run ci:build
+      - name: Install browser and FFmpeg
+        run: |
+          npm run ci:browser-setup
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Validate contract and capture all five real game scenarios
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/pilehead-social-capture.cjs
+          work="$(mktemp -d "$RUNNER_TEMP/social-capture-XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          for action in boomerang burn under reset ghost; do
+            node scripts/social-capture.cjs "$action" "$work/$action"
+            node scripts/verify-social-review.cjs "$work/$action/$action/review"
+          done
+      # Never upload review assets to artifacts on the public repository.
