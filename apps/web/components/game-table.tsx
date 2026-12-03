@@ -1286,7 +1286,7 @@ export default function GameTable() {
         "online:" + room?.code + ":" + g.round}
         moveNo={publicReveal.delayBurn?Math.max(0,g.moves-1):g.moves} phase={visiblePhase??g.phase} events={g.events} blindReveal={g.blindReveal} me={me}
         theme={deckTheme} nameForSeat={nameForSeat} motionLevel={motionLevel} />
-      <ArenaSurface theme={deckTheme} seatCount={g.players.length}>
+      {!resultReady&&<ArenaSurface theme={deckTheme} seatCount={g.players.length}>
         <div className="arena-board">
         <OpponentsStrip g={g} me={me} theme={deckTheme} room={room} nameForSeat={nameForSeat}
           choosingDumpTarget={choosingDumpTarget} chooseDumpSeat={chooseDumpSeat} onInspect={setInspectSeat}
@@ -1311,7 +1311,7 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-      </ArenaSurface>
+      </ArenaSurface>}
         {outcome && <section className="results-overlay round-result-screen" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
@@ -1323,6 +1323,7 @@ export default function GameTable() {
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
             <button className={mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?"primary-button result-back":"secondary-button result-back"} onClick={leaveTable}>Back to lobby</button>
           </section>
+          {sharePayload&&<div className="round-result-share"><ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/></div>}
           <ol className="results-standings">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1332,7 +1333,6 @@ export default function GameTable() {
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
-          {sharePayload&&<div className="round-result-share"><ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/></div>}
           <div className="round-result-details"><button type="button" className="round-result-toggle" aria-expanded={resultDetailsKey===visualGameKey} aria-controls="round-result-extra" onClick={()=>setResultDetailsKey(old=>old===visualGameKey?null:visualGameKey)}>Battle recap &amp; more</button>
           <div id="round-result-extra" hidden={resultDetailsKey!==visualGameKey}>
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">

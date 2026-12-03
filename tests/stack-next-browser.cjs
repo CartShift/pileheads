@@ -1977,12 +1977,19 @@ async function localStarterAndRematchScenario(browser) {
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
     const shareButton=replay.getByRole("button",{name:"Share result",exact:true});
     await shareButton.scrollIntoViewIfNeeded();
-    await replay.waitForFunction(()=>{
-      const button=[...document.querySelectorAll(".round-result-share button")].find(el=>el.textContent==="Share result");
-      if(!button)return false;
-      const r=button.getBoundingClientRect();
-      return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1;
+    const shareGeometry=await shareButton.evaluate(button=>{
+      const chain=[];
+      for(let el=button;el;el=el.parentElement){
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        chain.push({tag:el.tagName,cls:el.className,top:r.top,bottom:r.bottom,left:r.left,right:r.right,
+          position:s.position,display:s.display,overflow:s.overflow,transform:s.transform,translate:s.translate,
+          scrollHeight:el.scrollHeight,clientHeight:el.clientHeight});
+      }
+      return {width:innerWidth,height:innerHeight,scrollY,visualViewport:{height:visualViewport?.height,width:visualViewport?.width,offsetTop:visualViewport?.offsetTop},chain};
     });
+    console.log("Round result share geometry",JSON.stringify(shareGeometry));
+    const r=shareGeometry.chain[0];
+    assert.ok(r.top>=-1&&r.bottom<=shareGeometry.height+1&&r.left>=-1&&r.right<=shareGeometry.width+1,"share action must be inside the viewport");
     await shareButton.click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
@@ -2599,6 +2606,7 @@ async function main() {
       return;
     }
 
+    await localStarterAndRematchScenario(browser);
     await publicLaunch(browser);
     await unifiedNavigationScenario(browser);
     await multiplayerLobbyMatchmaking(browser);
@@ -2616,7 +2624,6 @@ async function main() {
     await playtestInsightsScenario(browser);
     await consentedFunnelScenario(browser);
     await specialMoveDrillsScenario(browser);
-    await localStarterAndRematchScenario(browser);
     await localInterruptParityScenarios(browser);
     await onlineScenarios(browser, apiProc);
     await privateTournament(browser, apiProc);
