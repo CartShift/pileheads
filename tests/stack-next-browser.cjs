@@ -2022,6 +2022,14 @@ async function localStarterAndRematchScenario(browser) {
     await replay.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
+    const resultLayout=await replay.locator(".results-overlay").evaluate(el=>{
+      const bounds=node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return {x:r.x,y:r.y,width:r.width,height:r.height,position:s.position,overflow:s.overflow,scrollHeight:node.scrollHeight,clientHeight:node.clientHeight}};
+      const button=Array.from(el.querySelectorAll("button")).find(b=>b.textContent==="Share result");
+      return {result:bounds(el),table:bounds(el.closest(".tabletop")),button:button?bounds(button):null,page:bounds(document.documentElement),viewport:{w:innerWidth,h:innerHeight}};
+    });
+    console.log("Result flow geometry",JSON.stringify(resultLayout));
+    assert.equal(resultLayout.result.position,"static","result panel belongs to normal document flow");
+    assert.ok(resultLayout.result.scrollHeight-resultLayout.result.clientHeight<=2,"no hidden result content");
     await replay.getByRole("button",{name:"Share result",exact:true}).click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
