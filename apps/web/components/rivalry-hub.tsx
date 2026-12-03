@@ -38,6 +38,6 @@ export default function RivalryHub({mode,code,roomToken,round}:Props){
    {mode==="lobby"&&r.challenge&&<><a className="primary-button" href={"/play?room="+encodeURIComponent(r.challenge)}>Join {r.name}'s challenge</a><button type="button" className="secondary-button" disabled={busy} onClick={()=>mutate("dismiss",r.id)}>Dismiss challenge</button></>}
   </article>)}
   {mode!=="round"&&sorted.length>5&&<button type="button" className="secondary-button" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show fewer rivals":"Show all loaded rivals ("+sorted.length+")"}</button>}
-  {mode==="lobby"&&<Link href="/profile">Manage rivalries in your profile</Link>}
+  {mode==="lobby"&&<Link href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
  </section>;
 }

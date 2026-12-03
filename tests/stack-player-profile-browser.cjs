@@ -144,7 +144,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true,modernFriends=false;const accountActions=[],friendActions=[];let friendConnected=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -177,9 +177,9 @@ async function main(){
        }
        if(input.action.startsWith('friend-')){
        assert.ok(account);friendActions.push(input.action);
-       if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
-       if(input.action==='friend-revoke')return route.fulfill({json:{ok:true}});
-       if(input.action==='friend-accept'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
+       if(input.action==='friend-invite'||input.action==='friend-invite-stats')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
+       if(input.action==='friend-revoke'||input.action==='friend-revoke-stats')return route.fulfill({json:{ok:true}});
+       if(input.action==='friend-accept'||input.action==='friend-accept-stats'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
        if(input.action==='friend-list')return route.fulfill({json:{ok:true,friends:friendConnected?[{id:friendId,name:'Table Friend',connectedAt:'2026-11-29T00:00:00Z'}]:[],next:null}});
        if(input.action==='friend-remove'){assert.equal(input.id,friendId);friendConnected=false;return route.fulfill({json:{ok:true}})}
        throw Error('unexpected friend action');
@@ -191,7 +191,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),extendedRivalriesAvailable:Boolean(account),extendedRivalriesEnabled:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),extendedRivalriesAvailable:Boolean(account),extendedRivalriesEnabled:Boolean(account),friendshipRivalriesEnabled:Boolean(account)&&modernFriends,ownerCollectionAvailable:Boolean(account)&&width===360})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -343,6 +343,29 @@ async function main(){
      await crew.getByRole('button',{name:'Remove Table Friend'}).click();
      await crew.getByText('Friend removed.').waitFor();
      assert.deepEqual(friendActions,['friend-invite','friend-revoke','friend-accept','friend-list','friend-remove']);
+    }
+    if(width===360){
+     modernFriends=true;friendActions.length=0;await page.reload();
+     const modern=section.getByRole('region',{name:'Friends'});
+     await modern.getByText('Invite your first rival and start keeping score.').waitFor();
+     assert.deepEqual(friendActions,['friend-list']);
+     assert.equal(await modern.getByLabel("Friend's invite link or code").isVisible(),false);
+     await modern.getByRole('button',{name:'Add friend'}).click();
+     await modern.getByRole('button',{name:'Create invite link'}).click();
+     await modern.getByRole('button',{name:'Share invite link'}).waitFor();
+     await modern.getByText('Link details',{exact:true}).click();
+     const url=await modern.getByLabel('Private invitation link').inputValue();
+     assert.equal(url,base+'/profile#friend='+friendCode);
+     await page.goto(url);
+     await modern.getByRole('heading',{name:"You've been invited!"}).waitFor();
+     assert.equal(new URL(page.url()).hash,'');
+     assert.equal(friendConnected,false,'opening the invite must not accept it');
+     await modern.getByRole('button',{name:'Accept friend & share stats'}).click();
+     await modern.getByRole('button',{name:'Stats for Table Friend'}).waitFor();
+     assert.equal(friendConnected,true);
+     assert.equal(friendActions.filter(a=>a==='friend-accept-stats').length,1);
+     await page.screenshot({path:path.join(shots,'friends-hub-'+width+'.png'),fullPage:true,animations:'disabled'});
+     modernFriends=false;friendConnected=false;await page.reload();
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'friends panel fits viewport');
     if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-in-'+width+'.png'),fullPage:true,animations:'disabled'});
