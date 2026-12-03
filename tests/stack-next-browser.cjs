@@ -1014,11 +1014,15 @@ async function onlineScenarios(browser, server) {
       return {
         deltaX: Math.abs((result.left + result.width / 2) - (table.left + table.width / 2)),
         deltaY: Math.abs((result.top + result.height / 2) - (table.top + table.height / 2)),
-        resultWidth: result.width, tableWidth: table.width
+        resultWidth: result.width, tableWidth: table.width,
+        innerScroll:document.querySelector(".results-overlay").scrollHeight-document.querySelector(".results-overlay").clientHeight,
+        overflow:getComputedStyle(document.querySelector(".results-overlay")).overflowY
       };
     });
-    assert.ok(resultsGeometry.deltaX < 10 && resultsGeometry.deltaY < 30,
-      "round results must be centered in the table: " + JSON.stringify(resultsGeometry));
+    assert.ok(resultsGeometry.deltaX < 10,
+      "round results must be horizontally centered in the table: " + JSON.stringify(resultsGeometry));
+    assert.equal(resultsGeometry.overflow,"visible","results use document scroll, not a nested scroller");
+    assert.ok(resultsGeometry.innerScroll<=2,"all result sections participate in normal flow");
     assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
       "round results must fit in mobile table");
     await host.screenshot({
@@ -1855,6 +1859,8 @@ async function sharedMoveAnimationScenarios(browser) {
   await page.getByRole("button",{name:/Play cards/}).click();
   const theater=page.locator('.move-story-overlay[data-kind="burn"]');
   await theater.waitFor({timeout:7000});
+  assert.equal(await theater.getAttribute("data-burn-face"),"true","the committed public BURN card is shown before the ashes transfer");
+  assert.equal(await theater.locator(".move-story-burn-face").count(),1);
   const style=await theater.evaluate(el=>({
    caption:getComputedStyle(el.querySelector(".move-story-caption")).opacity,
    flying:getComputedStyle(el.querySelector(".move-story-transfer")).display
