@@ -2029,6 +2029,7 @@ async function localStarterAndRematchScenario(browser) {
     });
     console.log("Result flow geometry",JSON.stringify(resultLayout));
     assert.equal(resultLayout.result.position,"static","result panel belongs to normal document flow");
+    assert.ok(resultLayout.result.x>=-1&&resultLayout.result.x+resultLayout.result.width<=resultLayout.viewport.w+2,"result panel is horizontally reachable: "+JSON.stringify(resultLayout));
     assert.ok(resultLayout.result.scrollHeight-resultLayout.result.clientHeight<=2,"no hidden result content");
     await replay.getByRole("button",{name:"Share result",exact:true}).click();
     const shared = await replay.evaluate(()=>window.__resultShare);
