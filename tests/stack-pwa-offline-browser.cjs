@@ -63,7 +63,7 @@ async function completeOfflineRound(page){
     Engine.invariant(g);
     if(g.phase==="over"){
       await page.getByRole("region",{name:"Round results"}).waitFor();
-      await page.locator(".round-result-details > summary").click();
+      await page.locator(".round-result-toggle").click();
       await page.getByRole("region",{name:"Battle recap"}).waitFor();
       await page.getByRole("button",{name:"Share result",exact:true}).waitFor();
       assert.equal(await page.locator(".results-standings li").count(),2);

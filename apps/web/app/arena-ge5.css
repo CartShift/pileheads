@@ -308,12 +308,12 @@
 .arena-v2 .round-result-screen .results-standings li.results-loser{background:#f4d3c8;color:#6c2620;border-color:#ad5547}
 .arena-v2 .round-result-screen .results-standings li.results-loser :is(strong,small){color:#6c2620}
 .arena-v2 .round-result-details{display:block;text-align:left;border-top:1px solid #9a784b;margin-top:10px;padding-top:4px;min-width:0}
-.arena-v2 .round-result-details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:#24564d;font-weight:800;font-size:13px;cursor:pointer;list-style:none}
-.arena-v2 .round-result-details>summary::after{content:"+";font-size:20px}
-.arena-v2 .round-result-details[open]>summary::after{content:"−"}
-.arena-v2 .round-result-details[open]>*:not(summary){margin-block:8px;min-width:0}
+.arena-v2 .round-result-details>.round-result-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:#24564d;font-weight:800;font-size:13px;cursor:pointer;list-style:none}
+.arena-v2 .round-result-details>.round-result-toggle::after{content:"+";font-size:20px}
+.arena-v2 .round-result-details>.round-result-toggle[aria-expanded="true"]::after{content:"−"}
+.arena-v2 .round-result-details #round-result-extra>*{margin-block:8px;min-width:0}
 @media(max-height:500px) and (orientation:landscape){.arena-v2 .round-result-screen .ge5-result-hero .universe-round-result{display:none}.arena-v2.game-table-shell .results-overlay.round-result-screen{margin:4px auto 12px;padding:10px}}
-@media(forced-colors:active){.arena-v2 .pile-side-actions .pile-collect-button,.arena-v2.game-table-shell .round-result-screen button:is(.primary-button,.secondary-button){background:ButtonFace;color:ButtonText;border-color:ButtonText}.arena-v2 .round-result-details>summary{color:LinkText}}
+@media(forced-colors:active){.arena-v2 .pile-side-actions .pile-collect-button,.arena-v2.game-table-shell .round-result-screen button:is(.primary-button,.secondary-button){background:ButtonFace;color:ButtonText;border-color:ButtonText}.arena-v2 .round-result-details>.round-result-toggle{color:LinkText}}
 
 @media(max-width:440px){.arena-v2 .pile-side-actions .pile-collect-button svg{display:none}.arena-v2 .pile-side-actions .pile-collect-button{flex:1 1 auto;padding-inline:3px}}
 
@@ -322,5 +322,11 @@
 html:has(.game-table-shell[data-result-ready="true"]){scroll-behavior:auto;overflow-y:auto;height:auto}
 body:has(.game-table-shell[data-result-ready="true"]){height:auto;max-height:none;overflow:visible}
 .arena-v2.game-table-shell[data-result-ready="true"] .round-result-screen{display:block;position:relative;inset:auto;translate:none;transform:none;max-height:none;overflow:visible;scroll-margin-block:12px}
-.arena-v2 .round-result-details[open]::details-content{overflow:visible;content-visibility:visible}
+.arena-v2 .round-result-details #round-result-extra[hidden]{display:none}
 .arena-v2 .round-result-details button{max-width:100%;scroll-margin-block:16px}
+
+.arena-v2 .round-result-details>.round-result-toggle{width:100%;padding:6px 0;background:none;border:0;text-align:left;box-shadow:none}
+.arena-v2 .round-result-share{margin:8px 0;text-align:left;min-width:0}
+.arena-v2 .round-result-share>div{justify-content:center}
+.arena-v2 .round-result-share button{flex:1 1 120px;max-width:100%;min-width:0;padding:8px 10px}
+.arena-v2 .round-result-share [role="status"]:empty{display:none}

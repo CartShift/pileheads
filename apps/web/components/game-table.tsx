@@ -244,6 +244,7 @@ export default function GameTable() {
     const target=document.getElementById("practice-drills");
     if(target instanceof HTMLDetailsElement){target.open=true;target.scrollIntoView({block:"start"});}
   },[mode]);
+  const [resultDetailsKey,setResultDetailsKey]=useState<string|null>(null);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
   const resultCursor = useRef({key:"",phase:"home"});
   const [showRules, setShowRules] = useState(false);
@@ -1331,8 +1332,9 @@ export default function GameTable() {
           </ol>
           {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
-          <details className="round-result-details"><summary>Stats, friends &amp; sharing</summary>
-          {sharePayload&&<ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/>}
+          {sharePayload&&<div className="round-result-share"><ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/></div>}
+          <div className="round-result-details"><button type="button" className="round-result-toggle" aria-expanded={resultDetailsKey===visualGameKey} aria-controls="round-result-extra" onClick={()=>setResultDetailsKey(old=>old===visualGameKey?null:visualGameKey)}>Battle recap &amp; more</button>
+          <div id="round-result-extra" hidden={resultDetailsKey!==visualGameKey}>
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
             {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
             <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
@@ -1342,7 +1344,7 @@ export default function GameTable() {
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
-          </details>
+          </div></div>
         </section>}
 
       {inspectedOpponent && <div className="react-pile-backdrop"

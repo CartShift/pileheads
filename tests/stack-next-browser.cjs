@@ -996,14 +996,14 @@ async function onlineScenarios(browser, server) {
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
     assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,"newly finished round focuses its result");
-    await host.locator(".round-result-details > summary").click();
+    await host.locator(".round-result-toggle").click();
     const recap=host.getByRole("region",{name:"Battle recap"});
     await recap.getByText("Your place",{exact:true}).waitFor();
     assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Cards burned",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Private · human table",{exact:true}).count(),1);
     assert.equal(await host.locator(".results-standings li[data-self=\"true\"]").count(),1);
-    await host.locator(".round-result-details > summary").click();
+    await host.locator(".round-result-toggle").click();
     await host.waitForFunction(()=>{
       const el=document.querySelector(".results-overlay");
       return el&&Number(getComputedStyle(el).opacity)>=.99&&!document.querySelector(".move-story-overlay");
@@ -1975,11 +1975,10 @@ async function localStarterAndRematchScenario(browser) {
     await replay.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
-    await replay.locator(".round-result-details > summary").click();
     const shareButton=replay.getByRole("button",{name:"Share result",exact:true});
     await shareButton.scrollIntoViewIfNeeded();
     await replay.waitForFunction(()=>{
-      const button=[...document.querySelectorAll(".round-result-details button")].find(el=>el.textContent==="Share result");
+      const button=[...document.querySelectorAll(".round-result-share button")].find(el=>el.textContent==="Share result");
       if(!button)return false;
       const r=button.getBoundingClientRect();
       return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1;
