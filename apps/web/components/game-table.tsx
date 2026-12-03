@@ -191,6 +191,7 @@ export default function GameTable() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resumeGame, setResumeGame] = useState<Game | null>(null);
+  const [newLocalRequest,setNewLocalRequest]=useState<{coach:boolean;auto:boolean}|null>(null);
   const deckTheme: DeckTheme = "refined";
   const [handSort, setHandSort] = useState<HandSort>("dealt");
   const handStageRef = useRef<HTMLDivElement | null>(null);
@@ -397,7 +398,10 @@ export default function GameTable() {
     setResumeGame(loadSavedGame());
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
-    if (!code || !/^[A-Z0-9]{8}$/.test(code)) return;
+    if (!code) return;
+    if(!/^[A-Z0-9]{8}$/.test(code)){
+      setLobbyMode("friends");setNotice("This invitation link is incomplete or invalid. Enter a room code or create a new room.");return;
+    }
     setInviteEntry(true);
     setJoinCode(code);
     const token = readPreference(sessionKey(code));
@@ -909,6 +913,12 @@ export default function GameTable() {
     setLocal(game); setRoom(null); setMode("local"); setSelection([]); setNotice("");
   }
 
+  function requestLocalGame(coach:boolean,auto=false){
+    const saved=loadSavedGame();
+    if(saved&&saved.phase!=="over"){setNewLocalRequest({coach,auto});return;}
+    startLocalGame(coach,null,auto?2:null,auto);
+  }
+
   function newRound() {
     if (drill) { startDrill(drill.id,drill.dailyDate); return; }
     if(room?.game.roundLimit&&room.game.round>=room.game.roundLimit)return;
@@ -959,16 +969,16 @@ export default function GameTable() {
       if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
         if (inspectSeat !== null) return;
-        if (showRules || showSettings || confirmRestart || pileOpen) {
+        if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest) {
           event.preventDefault();
-          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false);
+          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNewLocalRequest(null);
         } else if (needsTarget || selection.length) {
           event.preventDefault();
           setNeedsTarget(false); setSelection([]);
         }
         return;
       }
-      if (showRules || showSettings || confirmRestart || pileOpen || inspectSeat !== null || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest || inspectSeat !== null || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
       const target = event.target;
       if (target instanceof HTMLElement &&
           target.closest("input,textarea,select,[contenteditable=true]")) return;
@@ -982,10 +992,10 @@ export default function GameTable() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showRules, showSettings, confirmRestart, pileOpen, inspectSeat, needsTarget, selection.length]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat, needsTarget, selection.length]);
 
   useEffect(() => {
-    if (!showRules && !showSettings && !confirmRestart && !pileOpen) return;
+    if (!showRules && !showSettings && !confirmRestart && !pileOpen && !newLocalRequest) return;
     const previous = document.activeElement as HTMLElement | null;
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     // Include native inputs, selects, links and any enabled custom control.
@@ -1013,7 +1023,7 @@ export default function GameTable() {
     };
     dialog?.addEventListener("keydown", trap);
     return () => { dialog?.removeEventListener("keydown", trap); previous?.focus?.(); };
-  }, [showRules, showSettings, confirmRestart, pileOpen]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest]);
 
   async function shareInvite(){
     if(!room)return;
@@ -1114,7 +1124,7 @@ export default function GameTable() {
                   event.preventDefault();selectLobbyMode(item.id);
                 }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
-          {resumeGame && visibleLobbyMode==="solo" && <div className="resume-panel">
+          {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
               <p>{resumeGame.phase === "over" ? "Last round finished" : `${resumeGame.moves} moves · ${resumeGame.people.length} players`}</p>
@@ -1125,10 +1135,10 @@ export default function GameTable() {
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
             <p>Practice or challenge up to four bots.</p>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
+            <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
             <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
             <div className="lobby-guided-table">
-              <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
+              <button type="button" className="learn-button" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
               <small>New here? Choose your opening cards and learn each move as you play.</small>
             </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
@@ -1136,7 +1146,7 @@ export default function GameTable() {
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
-            <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
+            <button className="cta" onClick={() => requestLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
             {daily&&<section className="drill-picker" aria-label="Daily challenge">
               <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
@@ -1173,13 +1183,15 @@ export default function GameTable() {
                 value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/>
                 <button type="submit" disabled={busy||creatingChallenge||joinCode.length!==8||!name.trim()}>{busy?"Joining…":"Join"}</button></div>
             </form>
+            {!backendOrigin&&<Link className="secondary-button" href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
             {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
-      {notice && offlineNetwork && !inviteEntry && <div className="alert" role="status">{notice}</div>}
+      {notice && (offlineNetwork||visibleLobbyMode!=="friends") && !inviteEntry && <div className="alert" role="status">{notice}</div>}
+      {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,next.auto?2:null,next.auto)}}>Replace saved game</button></div></section></div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
           onClick={event => event.stopPropagation()}>
