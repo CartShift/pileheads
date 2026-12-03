@@ -1940,6 +1940,51 @@ async function abandonedRoomScenario(browser) {
  * Inject full valid engine states via localStorage, not synthetic UI events.
  */
 
+async function finalCardPresentationScenario(browser) {
+  const E=require("../dist/pilehead/engine.js");
+  const game=E.create({players:2,seed:2026120307,ruleSet:"under-five"});
+  E.autoSetup(game,1);E.start(game);
+  const player=game.people[0];
+  const card=player.hand.find(c=>c.kind==="number"&&c.rank!==5)||player.up.find(c=>c.kind==="number"&&c.rank!==5)||player.down.find(c=>c.kind==="number"&&c.rank!==5);
+  assert.ok(card,"fixture contains a normal last card");
+  const remaining=[...player.hand,...player.up,...player.down].filter(c=>c.id!==card.id);
+  player.hand=[card];player.up=[];player.down=[];
+  game.ashes.push(...remaining,...game.stock.splice(0),...game.pile.splice(0));
+  game.turn=0;game.limit=null;game.followUp=null;
+  E.invariant(game);
+  for(const reducedMotion of ["no-preference","reduce"]){
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion});
+    try{
+      await context.addInitScript(saved=>localStorage.setItem("stack-next-local-save-v1",saved),JSON.stringify({version:1,game}));
+      const page=await context.newPage();
+      await page.goto(WEB+"/play");
+      await page.getByRole("button",{name:"Resume game"}).click();
+      await page.locator(".player-hand .card-hit").click();
+      await page.evaluate(()=>{
+        window.__finishPresentation=[];
+        const observer=new MutationObserver(()=>{
+          const shell=document.querySelector(".game-table-shell");
+          if(shell?.getAttribute("data-phase")!=="over")return;
+          const beat=shell.getAttribute("data-finish-beat")==="true";
+          const result=!!shell.querySelector(".results-overlay");
+          const pile=shell.querySelector(".pile-layer[data-pile-top] .playing-card");
+          window.__finishPresentation.push({beat,result,face:pile?.getAttribute("data-card-face")});
+          if(result)observer.disconnect();
+        });
+        observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-phase","data-finish-beat"]});
+      });
+      await page.getByRole("button",{name:/Play cards/}).click();
+      await page.getByRole("region",{name:"Round results"}).waitFor();
+      const frames=await page.evaluate(()=>window.__finishPresentation);
+      assert.equal((await readGame(page)).phase,"over","the real engine commits the final move");
+      if(reducedMotion==="reduce")assert.ok(frames.every(f=>!f.beat),"reduced motion does not delay results");
+      else assert.ok(frames.some(f=>f.beat&&!f.result&&f.face==="n:"+card.rank),"final public card remains visible before results");
+      assert.ok(frames.some(f=>f.result),"result appears after the committed move");
+      console.log("PASS final card presentation: "+reducedMotion);
+    }finally{await context.close()}
+  }
+}
+
 async function localStarterAndRematchScenario(browser) {
   const E=require("../dist/pilehead/engine.js");
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -2635,6 +2680,7 @@ async function main() {
         viewport:()=>viewportResilienceScenarios(browser),
         hand:()=>adaptiveHandFitScenarios(browser),
         rematch:()=>localStarterAndRematchScenario(browser),
+        finalCard:()=>finalCardPresentationScenario(browser),
         round:()=>roundChoreographyScenario(browser),
         feedback:()=>feedbackSettingsScenario(browser),
         playtestInsights:()=>playtestInsightsScenario(browser),
@@ -2670,6 +2716,7 @@ async function main() {
     await consentedFunnelScenario(browser);
     await specialMoveDrillsScenario(browser);
     await localStarterAndRematchScenario(browser);
+    await finalCardPresentationScenario(browser);
     await localInterruptParityScenarios(browser);
     await onlineScenarios(browser, apiProc);
     await privateTournament(browser, apiProc);
