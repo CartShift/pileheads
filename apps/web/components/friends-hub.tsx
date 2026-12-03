@@ -44,7 +44,7 @@ export default function FriendsHub({pending,onClear}:{pending:string|null;onClea
  }
  const token=friendInvite(paste);
  const sorted=[...(friends??[])].sort((a,b)=>a.name.localeCompare(b.name));
- return <section ref={root} id="hq-friends" className="hq-panel hq-history hq-friends" aria-label="Friends">
+ return <section ref={root} id="hq-friends" tabIndex={-1} className="hq-panel hq-history hq-friends" aria-label="Friends">
   <div className="hq-panel-top"><div><div className="hq-label">04 / YOUR CREW</div><h3>Friends &amp; rivals</h3>{friends&&<p className="crew-count">{friends.length}{next?"+":""} {friends.length===1&&!next?"friend":"friends"}</p>}</div><button type="button" className="hq-primary" aria-expanded={add} onClick={()=>setAdd(v=>!v)}>{add?"Close":"＋ Add friend"}</button></div>
   {pending&&<div className="crew-invite"><h4>You've been invited!</h4><p>{TERMS}</p><p><Link href="/privacy">Privacy details</Link></p><button className="hq-primary" type="button" disabled={busy} onClick={()=>void request({action:"friend-accept-stats",code:pending})}>Accept friend &amp; share stats</button><button type="button" className="hq-secondary" disabled={busy} onClick={onClear}>Decline</button></div>}
   {add&&<div className="crew-invite"><h4>Bring a friend to the table.</h4><p>{TERMS} <Link href="/privacy">Details</Link>.</p>
