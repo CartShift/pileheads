@@ -741,7 +741,7 @@ export default function GameTable() {
     freshDeal: freshDealKey.current === visualGameKey, motionLevel});
   useCommittedCardTravel({ gameKey: visualGameKey, moveNo: g?.moves ?? 0,
     phase: g?.phase ?? "setup", pile: g?.pile ?? [], event: lastEvent, me, motionLevel });
-  const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:publicReveal.delayResult?Math.max(0,(g?.moves??0)-1):g?.moves??0,
+  const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:publicReveal.delayResult||publicReveal.delayBurn?Math.max(0,(g?.moves??0)-1):g?.moves??0,
     phase:visiblePhase??"home",event:lastEvent,me,loser:g?.loser??null,
     roomCode:room?.code??null,turn:g?.turn??-1,freshDeal:freshDealKey.current===visualGameKey});
   useEffect(() => {

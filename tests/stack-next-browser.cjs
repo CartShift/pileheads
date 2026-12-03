@@ -1696,6 +1696,11 @@ async function sharedMoveAnimationScenarios(browser) {
      action,{timeout:6000});
    capture?.mark();
    await page.getByRole("button",{name:/Play cards/}).click();
+   if(action==="burn"){
+     await page.locator('[data-pile-kind="played"][data-public-reveal="true"] [data-pile-top="true"]').waitFor({timeout:4000});
+     assert.equal(await theater.count(),0,"the public BURN face precedes the burn effect");
+     await page.locator('[data-pile-kind="played"][data-public-reveal="true"]').waitFor({state:"hidden",timeout:4000});
+   }
    await observed.catch(async error => {
      const diagnostic = await page.evaluate(() => {
        const saved = JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game;
@@ -1970,6 +1975,7 @@ async function localStarterAndRematchScenario(browser) {
     await replay.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
+    await replay.locator(".round-result-details > summary").click();
     await replay.getByRole("button",{name:"Share result",exact:true}).click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
