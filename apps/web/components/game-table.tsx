@@ -20,7 +20,7 @@ import TrainingAcademy from "./training-academy";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
-const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean }) => {title:string;text:string;url:string} | null };
+const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean; moves?:number }) => {title:string;text:string;url:string} | null };
 import { useGameFeedback } from "../lib/use-game-feedback";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
@@ -1183,7 +1183,7 @@ export default function GameTable() {
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
   const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction});
   const outcome = Coach.roundOutcome(g,me);
-  const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill});
+  const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
   const ready = !!g.setupReady[me];
   const allReady = g.setupReady.every(Boolean);
@@ -1288,7 +1288,7 @@ export default function GameTable() {
                 <small>{seat === g.loser ? "PILEHEAD" : index === 0 ? "First out" : "Escaped"}</small>
               </li>)}
           </ol>
-          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
+          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }

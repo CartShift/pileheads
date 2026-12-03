@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {headToHead}=require("../apps/web/lib/table-rivalry.cjs");
+const score={trackedFrom:1,completedRounds:3,seats:[{seat:0,wins:2},{seat:1,wins:1}]};
+assert.deepEqual(headToHead(score,0),{ownWins:2,otherWins:1,rounds:3,status:"You're ahead"});
+assert.equal(headToHead(score,1).status,"Time for a comeback");
+assert.equal(headToHead({...score,completedRounds:2,seats:[{seat:0,wins:1},{seat:1,wins:1}]},1).status,"All square");
+for(const invalid of [{trackedFrom:2},{completedRounds:1},{completedRounds:4},{seats:[{seat:0,wins:3},{seat:0,wins:0}]},{seats:[{seat:0,wins:3}]},{seats:[{seat:0,wins:-1},{seat:1,wins:4}]}])assert.equal(headToHead({...score,...invalid},0),null);
+assert.equal(headToHead(score,2),null);assert.equal(headToHead(null,0),null);
+console.log("PASS private table head-to-head projection");

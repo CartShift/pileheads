@@ -14,6 +14,7 @@ import type { Event } from "../lib/engine";
 import { CardRuleSetContext } from "./card-view";
 import type { BlindReveal } from "../lib/room";
 
+const {characterQuip}=require("../lib/card-personality.cjs") as {characterQuip:(kind:string,label:string)=>string|null};
 type Point = { x: number; y: number };
 type Bounds = Point & { width: number; height: number };
 type Kind = "burn" | "dump" | "pickup" | "reject" | "reset" | "ghost" |
@@ -226,6 +227,8 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
   const dump = dumpScene && <DumpBeat key={dumpScene.key} scene={dumpScene} theme={theme} motionLevel={motionLevel} />;
   if (!scene) return dump;
   const showTransfer = !!scene.to && scene.count > 0;
+  // Flavor is optional and never replaces an actionable rule or factual label.
+  const quip=motionLevel==="full"&&!scene.ruleEffect?characterQuip(scene.kind,scene.label):null;
   return <>{dump}{createPortal(
     <div className={`move-story-overlay move-story-stable theme-${theme}`} key={scene.key}
       data-move={scene.move} data-kind={scene.kind} data-motion={motionLevel}
@@ -240,7 +243,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         {scene.ruleEffect ? <span className="move-rule-copy-group">
           <strong>{scene.label}</strong>
           <small className="move-rule-copy">{scene.ruleEffect === "opened" ? "Any number now" : "Same rule stays"}</small>
-        </span> : <strong>{scene.label}</strong>}
+        </span> : quip?<span className="move-rule-copy-group"><strong>{scene.label}</strong><small className="move-rule-copy" aria-hidden="true">{quip}</small></span>:<strong>{scene.label}</strong>}
       </span>
       <span className="move-story-sigil" aria-hidden="true"
         data-kind={scene.kind} style={{left: scene.at.x, top: scene.at.y}}>
@@ -340,6 +343,7 @@ function DumpBeat({scene, theme, motionLevel}: {scene: Scene; theme: Props["them
       <strong>{scene.count ? `+${scene.count}` : scene.label}</strong>
       {scene.count > 0 && <span>{scene.recipientName}</span>}
       {scene.counter && scene.count > 0 && <small>RETURNED</small>}
+      {motionLevel==="full"&&<small aria-hidden="true">{characterQuip("dump",scene.label)}</small>}
     </span>
   </div>,document.body);
 }
