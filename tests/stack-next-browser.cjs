@@ -1547,15 +1547,15 @@ async function dumpBoomerangScenario(browser) {
 
 async function turnConsequenceScenario(browser) {
  const E=require("../dist/pilehead/engine.js");
- for(const [layout,motion] of [["mobile","no-preference"],["desktop","no-preference"],["mobile","reduce"]]){
-  const mobile=layout==="mobile";
-  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:900},
+ for(const [layout,motion] of [["mobile","no-preference"],["desktop","no-preference"],["mobile","reduce"],["compact","no-preference"]]){
+  const mobile=layout!=="desktop";
+  const context=await browser.newContext({viewport:layout==="compact"?{width:320,height:720}:mobile?{width:390,height:844}:{width:1280,height:900},
     isMobile:mobile,hasTouch:mobile,reducedMotion:motion});
   const page=await context.newPage();
   try{
    for(const action of ["skip","reset","ghost"]){
-    const g=E.create({players:4,seed:43812});
-    for(let i=1;i<4;i++)E.autoSetup(g,i);
+    const g=E.create({players:layout==="compact"?5:4,seed:43812});
+    for(let i=1;i<g.people.length;i++)E.autoSetup(g,i);
     E.start(g);g.turn=0;
     const hand=g.people[0].hand;
     const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
@@ -1604,6 +1604,16 @@ async function turnConsequenceScenario(browser) {
       }
      }
     });
+    if(action==="skip"){
+     const overlap=await page.locator('.move-story-overlay[data-kind="skip"]').evaluate(overlay=>{
+      const caption=overlay.querySelector(".move-story-caption").getBoundingClientRect();
+      return [...overlay.querySelectorAll(".move-skip-seat small")].some(el=>{
+       const chip=el.getBoundingClientRect();
+       return chip.left<caption.right&&chip.right>caption.left&&chip.top<caption.bottom&&chip.bottom>caption.top;
+      });
+     });
+     assert.equal(overlap,false,"the skipped seat stickers must not cover the action headline");
+    }
     await page.screenshot({path:path.resolve(ROOT,"artifacts/next/consequence-"+action+"-"+variant+".png")});
     // Return to the lobby without touching the actual fixture state.
     await page.locator(".arena-menu summary").click();

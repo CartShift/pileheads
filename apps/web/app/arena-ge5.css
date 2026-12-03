@@ -259,7 +259,7 @@
 }
 .move-skip-seat {z-index:93;border-style:dashed}
 .move-skip-seat small {
-  position:absolute;left:50%;bottom:-8px;translate:-50% 0;
+  position:absolute;left:50%;top:-5px;translate:-50% -50%;
   padding:2px 6px;border:1px solid #342217;border-radius:4px;
   background:#ffe293;color:#38251a;white-space:nowrap;
   font:900 9px/1.1 system-ui,sans-serif;letter-spacing:.055em;
