@@ -79,6 +79,7 @@ const SAVE_KEY = "stack-next-local-save-v1";
 const THEME_KEY = "stack-next-deck-theme-v1";
 const PRACTICE_KEY = "stack-next-practice-mode-v1";
 const FINAL_DUEL_KEY = "stack-final-duel-default-v1";
+const HAND_SORT_KEY = "pileheads.hand-sort.v1";
 type EndgameRule = "classic" | "final-duel";
 // Persistence is best-effort: a blocked/quota-limited browser must still play.
 function readPreference(key: string): string | null {
@@ -398,8 +399,10 @@ export default function GameTable() {
     setResumeGame(loadSavedGame());
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
-    if (!code) return;
-    if(!/^[A-Z0-9]{8}$/.test(code)){
+    const savedSort=readPreference(HAND_SORT_KEY);
+    if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
+    if(!params.has("room"))return;
+    if(!code||!/^[A-Z0-9]{8}$/.test(code)){
       setLobbyMode("friends");setNotice("This invitation link is incomplete or invalid. Enter a room code or create a new room.");return;
     }
     setInviteEntry(true);
@@ -771,6 +774,7 @@ export default function GameTable() {
   }, [mode, room]);
 
   function chooseCard(card: Card) {
+    if(busy||needsTarget)return;
     feedback.select();
     setNotice("");
     setSelection(prev => {
@@ -809,6 +813,7 @@ export default function GameTable() {
   }
 
   function playMove(move: Move) {
+    if(busy)return;
     setNotice("");
     if (mode === "local") commitLocal(game => { Engine.move(game, me, move); }, true);
     else if (room) {
@@ -871,7 +876,7 @@ export default function GameTable() {
   }
 
   function clickBlind(index: number) {
-    if (!active || stage !== "down") return;
+    if (busy || !active || stage !== "down") return;
     if (mode === "local" && local) {
       const card = local.people[me].down[index];
       if (card) playMove({ type: "play", source: "down", ids: [card.id] });
@@ -879,8 +884,8 @@ export default function GameTable() {
   }
 
   function swap(card: Card, zone: "hand" | "up") {
-    if (!g || !current) return;
-    if (zone === "hand") { setSwapHand(card.id); return; }
+    if (!g || !current || busy || g.phase!=="setup" || g.setupReady[me]) return;
+    if (zone === "hand") { setNotice("");setSwapHand(previous=>previous===card.id?null:card.id); return; }
     if (swapHand === null) return setNotice("Select a card in your hand first.");
     if (mode === "local") commitLocal(game => Engine.swap(game, me, swapHand, card.id));
     else if (room) void submit({ action: "swap", code: room.code, revision: room.revision,
@@ -910,7 +915,7 @@ export default function GameTable() {
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
     undoRef.current = null; setUndoAvailable(false);
-    setLocal(game); setRoom(null); setMode("local"); setSelection([]); setNotice("");
+    setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
   }
 
   function requestLocalGame(coach:boolean,auto=false){
@@ -939,7 +944,7 @@ export default function GameTable() {
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(saved.endgameRule === "final-duel" ? "final-duel" : "classic");
     setCoachDismissed(false);
-    setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setNotice("");
+    setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
     history.replaceState(null, "", "/play");
   }
 
@@ -960,7 +965,7 @@ export default function GameTable() {
     tokenRef.current = null; setBusy(false); inFlight.current = false;
     setConnected(false); setConfirmRestart(false); setShowRules(false); setPileOpen(false);
     setShowSettings(false); setPendingRule(null); setCopiedInvite(false);
-    setSelection([]); setNotice("");
+    setSelection([]); setSwapHand(null);setNeedsTarget(false);setNewLocalRequest(null);setNotice("");
     history.replaceState(null, "", "/play");
   }
 
@@ -1308,7 +1313,7 @@ export default function GameTable() {
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile}
            busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
-          onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
+          onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_KEY,next);}}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
