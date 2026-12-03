@@ -2319,7 +2319,8 @@ async function publicLaunch(browser){
     await page.getByRole("link",{name:"Add friends & manage rivalries",exact:true}).waitFor();
     await modes.locator('[data-mode="solo"]').click();
     assert.equal(await page.getByRole("button",{name:"Quick play",exact:true}).count(),0,"reserve Quick Play name for real opponents");
-    await page.getByRole("button",{name:"Resume game"}).click();
+    await page.goto(WEB+"/");
+    await page.getByRole("link",{name:"Resume game",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     console.log("PASS public launch: public routes, invite, constrained seats and one-click guided play");
   }finally{await context.close()}
