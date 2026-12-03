@@ -48,6 +48,7 @@ type Scene = {
   skipped: {seat: number; at: Bounds}[];
   ruleEffect: Cue["ruleEffect"];
   ruleMarker: Bounds | null;
+  burnFace: boolean;
 };
 type Props = {
   gameKey: string; moveNo: number; phase: string; events: Event[];
@@ -101,12 +102,12 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     key: gameKey + ":" + cue.move,
     move: cue.move, kind: cue.kind, label: cue.label, symbol: event.type === "counter-dump" ? "↩" : cue.symbol,
     counter: event.type === "counter-dump",
-    duration: cue.duration,
+    duration: event.action==="burn"&&cue.destination==="ashes"?900:cue.duration,
     detail: cue.erodedCount ? detail + ". The visible top card was burned first" : detail,
     at: pile, from: event.type === "counter-dump" ? seatPoint(event.seat) || pile : pile, to: cue.hasTransfer ? destination : null,
     target, count, erodedCount: cue.erodedCount,
     erodedTo: cue.erodedCount > 0 ? ashes : null,
-    reveal, ashes, skipped, ruleEffect: cue.ruleEffect, ruleMarker, recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
+    reveal, ashes, skipped, ruleEffect: cue.ruleEffect, ruleMarker, burnFace:event.action==="burn"&&cue.destination==="ashes", recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
   };
 }
 function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-five"): CSSProperties {
@@ -232,7 +233,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
   return <>{dump}{createPortal(
     <div className={`move-story-overlay move-story-stable theme-${theme}`} key={scene.key}
       data-move={scene.move} data-kind={scene.kind} data-motion={motionLevel}
-      data-eroded={scene.erodedCount > 0} data-counter={scene.counter} data-rule-effect={scene.ruleEffect ?? undefined}
+      data-eroded={scene.erodedCount > 0} data-counter={scene.counter} data-rule-effect={scene.ruleEffect ?? undefined} data-burn-face={scene.burnFace?"true":undefined}
       style={{ "--story-ms": scene.duration + "ms" } as CSSProperties}>
       <span className="move-story-caption" role="status" aria-live="polite"
         aria-label={scene.detail} style={{
@@ -270,6 +271,7 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
       </svg>}
       <span className="move-story-impact" data-kind={scene.kind}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true" />
+      {scene.burnFace && <div className="move-story-burn-face" style={{left:scene.at.x,top:scene.at.y}} aria-hidden="true"><div className={"playing-card theme-"+theme}><div className="card-art" style={cardFaceStyle({kind:"action",action:"burn"},ruleSet)}/></div></div>}
       {scene.reveal && <div className={"move-story-flip theme-" + theme}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true">
         <div className={"playing-card theme-" + theme}>
