@@ -278,3 +278,31 @@
   .move-rule-copy,.move-skip-seat small {color:CanvasText;background:Canvas}
   .move-skip-seat,.move-rule-marker-accent,.move-skip-seat small {border-color:Highlight;box-shadow:none}
 }
+
+/* UX release: a public committed BURN face rests on the pile before the
+   ash transfer. The engine does not wait; subsequent moves cancel the cue. */
+.move-story-burn-face{position:absolute;z-index:89;translate:-50% -50%;width:clamp(64px,10vw,104px);aspect-ratio:252/355;pointer-events:none;animation:public-burn-face 310ms linear both}
+.move-story-burn-face .playing-card{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:252/355;margin:0!important;box-shadow:0 3px 12px #28120d8a}
+@keyframes public-burn-face{0%,82%{opacity:1}100%{opacity:0}}
+.move-story-stable[data-burn-face="true"] .move-story-transfer{animation-delay:310ms;animation-duration:520ms}
+.move-story-stable[data-burn-face="true"] :is(.move-story-impact,.move-story-sigil,.arena-move-ink){animation-delay:280ms;animation-duration:500ms}
+.move-story-stable[data-burn-face="true"][data-motion="reduced"] .move-story-burn-face{animation:none}
+@media(prefers-reduced-motion:reduce){.move-story-stable[data-burn-face="true"] .move-story-burn-face{animation:none}.move-story-stable[data-burn-face="true"] .move-story-sigil{visibility:hidden}}
+/* Replace the height-clipped nested scroller with a result scene in normal
+   document flow. Keep the completed table mounted for authoritative state
+   but remove non-actionable cards from the visible/focusable result scene. */
+.arena-v2.game-table-shell .arena-surface:has(>.results-overlay){align-content:center;min-height:0}
+.arena-v2 .arena-surface:has(>.results-overlay)>:is(.arena-board,.player-zones,.duel-banner){display:none}
+.arena-v2.game-table-shell .results-overlay{position:relative;grid-column:1/-1;justify-self:center;top:auto;left:auto;translate:none;transform:none;width:min(620px,100%);max-height:none;overflow:visible;min-width:0;padding:clamp(12px,3vw,24px);box-sizing:border-box;backdrop-filter:none}
+.arena-v2 .results-overlay .results-standings li{min-width:0}
+.arena-v2 .results-overlay .results-standings li strong{min-width:0;overflow-wrap:anywhere}
+.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:#fff0d4}
+.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:#f4ce70;color:#30241a;border:2px solid #593c29;box-shadow:0 3px #593c29;font-weight:900}
+.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back):disabled{opacity:.7}
+.arena-v2 .results-overlay .result-next-steps a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#18554d;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 8px}
+.arena-v2 .results-overlay :is(button,a):focus-visible{outline:3px solid #18554d;outline-offset:3px}
+.arena-v2 .results-overlay .universe-round-result{max-height:112px;width:auto;object-fit:contain}
+.arena-v2 .pile-slot.played .pile-take-required>span{background:#f4d394;color:#34261a;border:2px solid #5f3b26;box-shadow:0 2px #5f3b26;font-weight:900}
+.arena-v2 .pile-side-actions .pile-take-optional{min-height:44px;color:#fff2d6;font-weight:800;text-underline-offset:4px}
+@media(max-width:720px){.arena-v2.game-table-shell .results-overlay{width:100%;padding:12px}.arena-v2 .results-overlay .universe-round-result{max-height:78px}.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{font-size:clamp(28px,8vw,40px)}}
+@media(forced-colors:active){.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:ButtonFace;color:ButtonText;box-shadow:none}.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:CanvasText}}
