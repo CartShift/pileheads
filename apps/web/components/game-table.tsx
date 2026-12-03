@@ -4,7 +4,7 @@ import Link from "./scene-link";
 import SiteHeader, {BrandLink, GameRoomHeader} from "./site-header";
 import PwaInstall from "./pwa-install";
 import OfflineControl, {offlineEnabled} from "./offline-control";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, CardRuleSetContext, type DeckTheme } from "./card-view";
@@ -246,7 +246,10 @@ export default function GameTable() {
     if(target instanceof HTMLDetailsElement){target.open=true;target.scrollIntoView({block:"start"});}
   },[mode]);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
-  const resultCursor = useRef({key:"",phase:"home"});
+  const resultCursor = useRef({key:"",phase:"home",move:0});
+  const [finishBeat,setFinishBeat]=useState<string|null>(null);
+  const resultFocusPending=useRef(false);
+  const finishTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const [showRules, setShowRules] = useState(false);
   const [pileOpen, setPileOpen] = useState(false);
   const [inspectSeat, setInspectSeat] = useState<number | null>(null);
@@ -755,13 +758,34 @@ export default function GameTable() {
   const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:g?.moves??0,
     phase:g?.phase??"home",event:lastEvent,me,loser:g?.loser??null,
     roomCode:room?.code??null,turn:g?.turn??-1,freshDeal:freshDealKey.current===visualGameKey});
-  useEffect(() => {
-    const phase=g?.phase??"home", previous=resultCursor.current;
-    resultCursor.current={key:visualGameKey,phase};
-    if(previous.key===visualGameKey && previous.phase==="play" && phase==="over" &&
-        !document.querySelector('[role="dialog"]'))
-      resultTitleRef.current?.focus({preventScroll:true});
-  },[visualGameKey,g?.phase]);
+  // The terminal snapshot remains authoritative immediately. Only reveal
+  // its results UI after a newly committed final card has had a visible beat.
+  // Hydration, skipped revisions and reduced-motion users never wait.
+  useLayoutEffect(()=>{
+    const phase=g?.phase??"home",move=g?.moves??0,previous=resultCursor.current;
+    resultCursor.current={key:visualGameKey,phase,move};
+    if(finishTimer.current!==null){clearTimeout(finishTimer.current);finishTimer.current=null;}
+    setFinishBeat(null);
+    const finished=previous.key===visualGameKey&&previous.phase==="play"&&phase==="over";
+    resultFocusPending.current=finished;
+    const reduced=motionLevel==="reduced"||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(!finished||previous.move+1!==move||lastEvent?.move!==move||
+       !["play","followup","slam"].includes(lastEvent.type)||reduced||document.hidden)return;
+    setFinishBeat(visualGameKey);
+    const settle=()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;setFinishBeat(null);};
+    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"?900:lastEvent.burned?650:480);
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hidden=()=>{if(document.hidden)settle()};
+    const preference=()=>{if(media.matches)settle()};
+    document.addEventListener("visibilitychange",hidden);media.addEventListener("change",preference);
+    return()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;document.removeEventListener("visibilitychange",hidden);media.removeEventListener("change",preference)};
+  },[visualGameKey,g?.phase,g?.moves,motionLevel]);
+  useEffect(()=>{
+    if(resultFocusPending.current&&!finishBeat&&finishTimer.current===null&&resultTitleRef.current&&!document.querySelector('[role="dialog"]')){
+      resultFocusPending.current=false;
+      resultTitleRef.current.focus({preventScroll:true});
+    }
+  },[visualGameKey,g?.phase,finishBeat]);
   const stage = current ? current.handCount || g?.stockCount ? "hand" :
     current.up.length ? "up" : current.downCount ? "down" : "out" : "out";
   const active = g?.phase === "play" && g.turn === me && !g.pendingDump && !g.pendingCounter;
@@ -1261,7 +1285,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeat===visualGameKey?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1330,10 +1354,10 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+        {outcome && finishBeat!==visualGameKey && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results">
           <div className="ge5-result-hero">
-          <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
+          <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span><span aria-hidden="true">✦</span></div>
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
