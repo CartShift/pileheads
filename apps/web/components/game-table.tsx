@@ -113,6 +113,8 @@ const ROOM_ERRORS: Record<string,string> = {
   room_expired: "This room expired. Create a new one to play.",
   not_member: "This browser no longer owns a seat in this room.",
   room_not_found: "We couldn't find that room.",
+  room_full: "This table is full. Ask your friend for a new invitation or create a room.",
+  invalid_code: "Enter the eight-character room code from your invitation.",
   room_rules_changed: "This room uses old rules and can no longer be opened.",
   already_started: "The round has already started.",
   waiting_for_players: "Everyone must join and be ready before starting.",
@@ -270,6 +272,8 @@ export default function GameTable() {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [undoAvailable, setUndoAvailable] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [httpSyncFailed,setHttpSyncFailed]=useState(false);
+  const [manualSync,setManualSync]=useState(false);
   const [connectionRetry, setConnectionRetry] = useState(0);
   // Retry generation triggers a new socket; failure count is reset on auth.
   const reconnectAttempts = useRef(0);
@@ -351,6 +355,7 @@ export default function GameTable() {
     }
     roomRef.current = next;
     setRoom(next);
+    setHttpSyncFailed(false);
     lastSyncAt.current = Date.now();
     setMode("online");
     history.replaceState(null, "", `/play?room=${encodeURIComponent(next.code)}`);
@@ -384,6 +389,7 @@ export default function GameTable() {
           if (!silent) setNotice("");
         } catch (err) {
           if (epoch !== roomEpoch.current) return;
+          setHttpSyncFailed(true);
           if (!silent) setNotice(messageForError(err instanceof Error ? err.message : "network_unavailable"));
         }
         options = flight.queued;
@@ -999,7 +1005,7 @@ export default function GameTable() {
     freshDealKey.current = null;
     setMode("home"); setInviteEntry(false); setLocal(null); setRoom(null); roomRef.current = null;
     tokenRef.current = null; setBusy(false); inFlight.current = false;
-    setConnected(false); setConfirmRestart(false); setShowRules(false); setPileOpen(false);setInspectSeat(null);
+    setConnected(false); setHttpSyncFailed(false);setManualSync(false);setConfirmRestart(false); setShowRules(false); setPileOpen(false);setInspectSeat(null);
     setShowSettings(false); setPendingRule(null); setCopiedInvite(false);
     setSelection([]); setSwapHand(null);setNeedsTarget(false);setNewLocalRequest(null);setNotice("");
     history.replaceState(null, "", "/play");
@@ -1143,12 +1149,13 @@ export default function GameTable() {
   }
 
   async function joinOnlineRoom() {
+    if(!/^[A-Z0-9]{8}$/.test(joinCode.trim().toUpperCase())){setNotice("Enter the eight-character room code from your invitation.");return}
     if(offlineNetwork){setNotice("Reconnect to join an online room.");return;}
     writePreference("stack-next-display-name", name);
     await submit({ action: "join", name, code: joinCode.trim().toUpperCase() }, true);
   }
 
-  if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={leaveTable}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
+  if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
 
   if (!g || !current) return (
     <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
@@ -1298,11 +1305,12 @@ export default function GameTable() {
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
             <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
           {room&&!g.publicMatch&&nativeShareAvailable&&<button className="exit-button" onClick={()=>void shareInvite()} aria-label="Share room invitation">Share invite</button>}
-          {mode === "online" && <span className={`connection-chip ${connected ? "is-online" : "is-offline"}`}
+          {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
-            role="status">{connected ? "Live" : "Reconnecting"}</span>}
+            role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}
           <ArenaMenu>
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
+          {mode==="online"&&room&&<button className="exit-button" disabled={busy||manualSync} onClick={async()=>{const token=tokenRef.current;if(!token)return;setManualSync(true);try{await synchronize(room.code,token,false,true)}finally{setManualSync(false)}}}>{manualSync?"Refreshing table…":"Refresh table"}</button>}
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
           {g.phase==="play"&&mode==="local"&&undoAvailable&&<button type="button" className="exit-button" data-hotkey="undo" onClick={undo}>Undo</button>}
           {g.phase==="play"&&mode==="online"&&<div className="arena-menu-reactions" role="group" aria-label="Choose a reaction">
@@ -1359,7 +1367,7 @@ export default function GameTable() {
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
         {outcome && !finishBeatActive && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
-          role="region" aria-label="Round results">
+          role="region" aria-label="Round results" style={{position:"static",inset:"auto",translate:"none",transform:"none",maxHeight:"none",overflow:"visible"}}>
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span><span aria-hidden="true">✦</span></div>
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
