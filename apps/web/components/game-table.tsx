@@ -1104,17 +1104,17 @@ export default function GameTable() {
       <GameRoomHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices" onSettings={()=>setShowSettings(true)}/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}>
-          <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Choose your <em>table.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"One pile. One loser."}</p></div></div>
-          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Connecting…":"Join"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("solo");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
+          <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"Choose how to play."}</p></div></div>
+          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Joining…":"Join table"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("friends");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
-            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find an online rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Private room"}] as const).map(item=>
+            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
                 aria-controls={item.target} onClick={event=>{
                   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
                   event.preventDefault();selectLobbyMode(item.id);
                 }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
-          {resumeGame && <div className="resume-panel">
+          {resumeGame && visibleLobbyMode==="solo" && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
               <p>{resumeGame.phase === "over" ? "Last round finished" : `${resumeGame.moves} moves · ${resumeGame.people.length} players`}</p>
@@ -1149,27 +1149,31 @@ export default function GameTable() {
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
           </div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
-            <div className="eyebrow">02 · WITH FRIENDS</div><h2>Private room</h2>
-            <p>Create a table and share the invite, or join your friends with a room code.</p>
-            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
+            <div className="eyebrow">PRIVATE MULTIPLAYER</div><h2>Play with friends</h2>
+            <p>Start a table and send your friends a link. They can join directly.</p>
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
-            <label>Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e => setName(e.target.value)} /></label>
+            <label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
+            <div className="lobby-create-primary">
+              <button className="cta" disabled={busy||creatingChallenge||!name.trim()} onClick={()=>void createOnlineRoom()}>
+                {busy?"Connecting…":"Create a room"} <span aria-hidden>→</span></button>
+              <p className="lobby-table-summary" aria-live="polite">{onlineHumans} {onlineHumans===1?"player":"players"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {roundLimit?roundLimit+" rounds":"No round limit"}</p>
+              <details className="lobby-table-options">
+                <summary>Customize table</summary>
+                <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e=>{const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
+                  {[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}
+                </select></label><label>Bots <select value={onlineBots} onChange={e=>setOnlineBots(Number(e.target.value))}>
+                  {[0,1,2,3,4].filter(n=>onlineHumans+n>=2&&onlineHumans+n<=5).map(n=><option key={n}>{n}</option>)}
+                </select></label></div>
+                <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
+              </details>
+            </div>
             <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
-              <div className="lobby-join-label">Have a room code?</div>
+              <div className="lobby-join-label">Joining a friend's table?</div>
               <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
-                value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} />
-                <button type="submit" disabled={busy || creatingChallenge || joinCode.length !== 8 || !name.trim()}>{busy?"Connecting…":"Join"}</button></div>
+                value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/>
+                <button type="submit" disabled={busy||creatingChallenge||joinCode.length!==8||!name.trim()}>{busy?"Joining…":"Join"}</button></div>
             </form>
-            <div className="lobby-create-heading">Or create a new room</div>
-            <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e => {const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
-              {[1, 2, 3, 4, 5].map(n => <option key={n}>{n}</option>)}
-            </select></label><label>Bots <select value={onlineBots} onChange={e => setOnlineBots(Number(e.target.value))}>
-              {[0, 1, 2, 3, 4].filter(n=>onlineHumans+n>=2&&onlineHumans+n<=5).map(n => <option key={n}>{n}</option>)}
-            </select></label></div>
-            <p className="lobby-table-summary" aria-live="polite">{onlineHumans} human {onlineHumans===1?"seat":"seats"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {onlineHumans+onlineBots} total</p>
-            <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
-            <button className="cta" disabled={busy || creatingChallenge || !name.trim()} onClick={() => void createOnlineRoom()}>
-              {busy ? "Connecting…" : "Create a room"} <span aria-hidden>→</span></button>
+            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>

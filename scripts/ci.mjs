@@ -32,7 +32,8 @@ const stages = {
   ],
   'browser-setup': [
     npm('install', '--no-save', '--no-audit', '--no-fund', 'playwright@' + playwrightVersion),
-    npm('exec', '--', 'playwright', 'install', ...(process.platform === 'linux' ? ['--with-deps'] : []), '--only-shell', 'chromium'),
+    npm('exec', '--', 'playwright', 'install', '--only-shell', 'chromium'),
+    'browser-dependencies',
   ],
   'browser-test': [
     node('tests/stack-homepage-browser.cjs'),
@@ -72,6 +73,22 @@ for (const step of stages[mode]) {
   if (args.includes('--plan')) continue;
   if (step === 'shared-boundaries') {
     checkSharedBoundaries();
+    continue;
+  }
+  if (step === 'browser-dependencies') {
+    // Hosted runners normally include Chromium libraries. Avoid an unconditional
+    // apt update (slow/unavailable mirrors), but never skip a real launch check.
+    const probe = () => spawnSync(process.execPath, ['-e',
+      'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch({headless:true});await b.close()})().catch(e=>{console.error(e);process.exitCode=1})'
+    ], {cwd:root,stdio:'inherit',timeout:30000});
+    let result=probe();
+    if (result.status !== 0 && process.platform === 'linux') {
+      const [cmd,...argv]=npm('exec','--','playwright','install-deps','chromium');
+      const install=spawnSync(cmd,argv,{cwd:root,stdio:'inherit'});
+      if (install.status!==0) process.exit(install.status??1);
+      result=probe();
+    }
+    if(result.status!==0) process.exit(result.status??1);
     continue;
   }
   const [command, ...commandArgs] = step;

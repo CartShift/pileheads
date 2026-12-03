@@ -16,7 +16,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
   const joinedHumans=room?.members.length??0;
   const readyHumans=room?.members.filter(member=>g.setupReady[member.seat]).length??0;
   const missingHumans=Math.max(0,requiredHumans-joinedHumans);
-  const announcement = g.phase === "setup" ? (ready ? "Ready. Waiting for the round to start." : "Choose three face-up cards.") :
+  const announcement = g.phase === "setup" ? (mode==="online"&&!joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. Invite friends or arrange your cards.` : ready ? "Ready. Waiting for the round to start." : "Choose three face-up cards.") :
     g.phase === "over" ? `Round complete. ${nameForSeat(g.finishedOrder[0] ?? -1)} finished first.` :
     g.pendingCounter ? (g.pendingCounter.seat === me ? `Counter DUMP available. Return ${g.pendingCounter.count} cards or keep them.` : `Waiting for ${nameForSeat(g.pendingCounter.seat)} to resolve DUMP.`) :
     g.pendingDump ? (g.pendingDump.seat === me ? "Choose who takes the pile." : `Waiting for ${nameForSeat(g.pendingDump.seat)} to choose a DUMP target.`) :
@@ -32,16 +32,16 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
           <div className="setup-controls" data-setup-state={mode==="online"?!joined?"waiting":allReady?"ready":"arranging":"local"}>
             <div><strong>{mode === "online" ? !joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready` : "Set up your cards"}</strong>
               <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. You can arrange cards while waiting.` : ready ?
-                allReady ? room?.host ? "Everyone is ready." : "Waiting for the host." : "Waiting for other players." :
+                allReady ? room?.host ? "Everyone is ready. Start the round!" : "Everyone is ready. Waiting for the host to start." : "You’re ready. Waiting for other players." :
                 "Choose the three cards to leave face-up."}</p></div>
             {mode === "local" ? <div className="button-group">
               <button className="secondary-button" onClick={onAutoArrange}>Auto arrange</button>
               <button className="primary-button" onClick={onStart}>Start round</button></div> :
               <div className="button-group">
-                {!joined&&onInvite&&<button type="button" className="secondary-button lobby-invite-action" onClick={onInvite}>{inviteCopied?"Invite copied":"Invite friends"}</button>}
-                <button className="secondary-button" disabled={busy}
+                {!joined&&onInvite&&<button type="button" className="primary-button lobby-invite-action" onClick={onInvite}>{inviteCopied?"Invite copied":"Invite friends"}</button>}
+                <button className={joined&&!ready?"primary-button":"secondary-button"} disabled={busy}
                   onClick={onReady}>{ready ? "Change cards" : "I'm ready"}</button>
-                {room?.host && <button className="primary-button" disabled={busy || !allReady || !joined}
+                {room?.host&&allReady&&joined&&<button className="primary-button" disabled={busy}
                   onClick={onStart}>Start round</button>}
               </div>}
           </div>
