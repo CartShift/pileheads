@@ -995,32 +995,32 @@ async function onlineScenarios(browser, server) {
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,"newly finished round focuses its result");
+    await host.locator(".round-result-details > summary").click();
     const recap=host.getByRole("region",{name:"Battle recap"});
     await recap.getByText("Your place",{exact:true}).waitFor();
     assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Cards burned",{exact:true}).count(),1);
     assert.equal(await recap.getByText("Private · human table",{exact:true}).count(),1);
     assert.equal(await host.locator(".results-standings li[data-self=\"true\"]").count(),1);
-    assert.equal(await host.locator(".results-overlay h2").evaluate(el=>document.activeElement===el),true,
-      "newly finished round focuses the result without stealing focus during hydration");
+    await host.locator(".round-result-details > summary").click();
     await host.waitForFunction(()=>{
       const el=document.querySelector(".results-overlay");
       return el&&Number(getComputedStyle(el).opacity)>=.99&&!document.querySelector(".move-story-overlay");
     },null,{timeout:4000});
     assert.ok(await host.locator(".results-overlay h2").isVisible(),"result heading is visible before evidence capture");
     const resultsGeometry = await host.evaluate(() => {
-      const table = document.querySelector(".tabletop").getBoundingClientRect();
-      const result = document.querySelector(".results-overlay").getBoundingClientRect();
-      return {
-        deltaX: Math.abs((result.left + result.width / 2) - (table.left + table.width / 2)),
-        deltaY: Math.abs((result.top + result.height / 2) - (table.top + table.height / 2)),
-        resultWidth: result.width, tableWidth: table.width
-      };
+      const result=document.querySelector(".results-overlay");
+      const rect=result.getBoundingClientRect();
+      const primary=result.querySelector(".arena-round-actions .primary-button").getBoundingClientRect();
+      return {left:rect.left,right:rect.right,width:innerWidth,primaryBottom:primary.bottom,height:innerHeight,
+        overflow:getComputedStyle(result).overflow,scrollHeight:result.scrollHeight,clientHeight:result.clientHeight};
     });
-    assert.ok(resultsGeometry.deltaX < 10 && resultsGeometry.deltaY < 30,
-      "round results must be centered in the table: " + JSON.stringify(resultsGeometry));
-    assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
-      "round results must fit in mobile table");
+    assert.ok(resultsGeometry.left>=0&&resultsGeometry.right<=resultsGeometry.width+1,
+      "round results must fit the viewport horizontally");
+    assert.ok(resultsGeometry.primaryBottom<=resultsGeometry.height,
+      "the primary rematch action must be visible without scrolling");
+    assert.equal(resultsGeometry.overflow,"visible","result screen uses page flow, not an internal scroller");
     await host.screenshot({
       path:path.resolve(ROOT, "artifacts/next/online-results.png"),fullPage:true
     });

@@ -284,9 +284,9 @@
 .arena-v2 .pile-side-actions .pile-collect-button svg{width:15px;height:15px;flex:none}
 .arena-v2 .pile-side-actions .pile-collect-button.is-required{background:#ffcf53;color:#30251d;border-color:#35251c}
 .arena-v2 .pile-side-actions .pile-collect-button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
-.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect{flex:0 0 32px;width:32px;min-width:32px}
-.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect::before{left:8px}
-.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect::after{left:18px}
+.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect{flex:0 0 44px;width:44px;min-width:44px}
+.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect::before{left:12px}
+.arena-v2 .pile-side-actions:has(.pile-collect-button) .react-pile-inspect::after{left:22px}
 .arena-v2 .pile-zone[data-public-reveal="true"] .pile-layer[data-pile-top="true"]{z-index:5}
 .arena-v2.game-table-shell[data-result-ready="true"] .arena-surface,.arena-v2.game-table-shell[data-result-ready="true"] .game-meta{display:none}
 .arena-v2.game-table-shell.game-shell[data-result-ready="true"]{height:auto;min-height:100dvh;max-height:none;overflow:visible;align-content:start;padding-bottom:max(16px,env(safe-area-inset-bottom))}
@@ -314,3 +314,5 @@
 .arena-v2 .round-result-details[open]>*:not(summary){margin-block:8px;min-width:0}
 @media(max-height:500px) and (orientation:landscape){.arena-v2 .round-result-screen .ge5-result-hero .universe-round-result{display:none}.arena-v2.game-table-shell .results-overlay.round-result-screen{margin:4px auto 12px;padding:10px}}
 @media(forced-colors:active){.arena-v2 .pile-side-actions .pile-collect-button,.arena-v2.game-table-shell .round-result-screen button:is(.primary-button,.secondary-button){background:ButtonFace;color:ButtonText;border-color:ButtonText}.arena-v2 .round-result-details>summary{color:LinkText}}
+
+@media(max-width:440px){.arena-v2 .pile-side-actions .pile-collect-button svg{display:none}.arena-v2 .pile-side-actions .pile-collect-button{flex:1 1 auto;padding-inline:3px}}

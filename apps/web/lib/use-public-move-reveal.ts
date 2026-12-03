@@ -20,6 +20,19 @@ function publicFace(event:Event):Card|null {
   return null;
 }
 
+function nextBeat(before:Frame,key:string,move:number,phase:string,events:Event[]):Beat|null {
+  if(before.key!==key||move<=before.move||!["play","over"].includes(phase))return null;
+  const event=events.findLast(e=>e.move===move);
+  if(!event||!["play","slam","followup"].includes(event.type))return null;
+  const burn=event.burned===true, final=phase==="over"&&before.phase==="play";
+  if(!burn&&!final)return null;
+  const face=publicFace(event);
+  if(!face)return null;
+  const transient=burn||event.action==="dump";
+  const cards=transient?[...(before.move===move-1?before.pile:[]),...Array.from({length:Math.min(4,Math.max(1,event.count??1))},(_,i)=>({...face,id:face.id*8-i}))]:[];
+  return {key,move,burn,final,cards};
+}
+
 export function usePublicMoveReveal(key:string, move:number, phase:string, pile:Card[], events:Event[]) {
   const cursor=useRef<Frame>({key,move,phase,pile});
   const [beat,setBeat]=useState<Beat|null>(null);
@@ -34,25 +47,23 @@ export function usePublicMoveReveal(key:string, move:number, phase:string, pile:
     }
     if(move<=before.move)return;
     clearTimers();setBeat(null);setRevealing(false);
-    const event=events.findLast(e=>e.move===move);
-    if(!event||!["play","slam","followup"].includes(event.type))return;
-    const burn=event.burned===true, final=phase==="over"&&before.phase==="play";
-    if(!burn&&!final)return;
-    const face=publicFace(event);
-    if(!face)return;
-    const transient=burn||event.action==="dump";
-    const cards=transient?[...(before.move===move-1?before.pile:[]),...Array.from({length:Math.min(4,Math.max(1,event.count??1))},(_,i)=>({...face,id:face.id*8-i}))]:[];
-    setBeat({key,move,burn,final,cards});
-    setRevealing(transient);
-    if(transient)timers.current.push(setTimeout(()=>setRevealing(false),REVEAL_MS));
-    timers.current.push(setTimeout(()=>setBeat(null),final?(burn?FINAL_BURN_MS:FINAL_MS):REVEAL_MS));
+    const next=nextBeat(before,key,move,phase,events);
+    if(!next)return;
+    setBeat(next);
+    setRevealing(next.cards.length>0);
+    if(next.cards.length)timers.current.push(setTimeout(()=>setRevealing(false),REVEAL_MS));
+    timers.current.push(setTimeout(()=>setBeat(null),next.final?(next.burn?FINAL_BURN_MS:FINAL_MS):REVEAL_MS));
   },[key,move,phase,pile,events]);
   useLayoutEffect(()=>()=>clearTimers(),[]);
-  const current=beat?.key===key&&beat.move===move?beat:null;
+  // Derive a newly received beat on the first render, before child effects
+  // can start burn effects or mount the finished screen.
+  const pending=nextBeat(cursor.current,key,move,phase,events);
+  const current=pending??(beat?.key===key&&beat.move===move?beat:null);
+  const show=!!pending||revealing;
   return {
-    revealCards:current&&revealing&&current.cards.length?current.cards:null,
-    delayBurn:!!(current?.burn&&revealing),
+    revealCards:current&&show&&current.cards.length?current.cards:null,
+    delayBurn:!!(current?.burn&&show),
     delayResult:!!current?.final,
-    lockMove:!!(current?.burn&&revealing)
+    lockMove:!!(current?.burn&&show)
   };
 }

@@ -737,12 +737,12 @@ export default function GameTable() {
   const visiblePhase=publicReveal.delayResult?"play":g?.phase;
   const resultReady=g?.phase==="over"&&!publicReveal.delayResult;
   useRoundChoreography({gameKey: visualGameKey, roomCode: room?.code ?? null,
-    phase: g?.phase ?? "home", moveNo: g?.moves ?? 0, turn: g?.turn ?? -1,
+    phase: visiblePhase ?? "home", moveNo: g?.moves ?? 0, turn: g?.turn ?? -1,
     freshDeal: freshDealKey.current === visualGameKey, motionLevel});
   useCommittedCardTravel({ gameKey: visualGameKey, moveNo: g?.moves ?? 0,
     phase: g?.phase ?? "setup", pile: g?.pile ?? [], event: lastEvent, me, motionLevel });
-  const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:g?.moves??0,
-    phase:g?.phase??"home",event:lastEvent,me,loser:g?.loser??null,
+  const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:publicReveal.delayResult?Math.max(0,(g?.moves??0)-1):g?.moves??0,
+    phase:visiblePhase??"home",event:lastEvent,me,loser:g?.loser??null,
     roomCode:room?.code??null,turn:g?.turn??-1,freshDeal:freshDealKey.current===visualGameKey});
   useEffect(() => {
     const phase=visiblePhase??"home", previous=resultCursor.current;
@@ -1329,15 +1329,15 @@ export default function GameTable() {
                 <small>{seat === g.loser ? "PILEHEAD" : index === 0 ? "First out" : "Escaped"}</small>
               </li>)}
           </ol>
-          <details className="round-result-details"><summary>More results, sharing &amp; friends</summary>
+          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
+          {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
+          <details className="round-result-details"><summary>Stats, friends &amp; sharing</summary>
           {sharePayload&&<ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")}/>}
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
             {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
             <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>
           </nav>}
-          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
 
-          {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
