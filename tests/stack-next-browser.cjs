@@ -2260,6 +2260,9 @@ async function publicLaunch(browser){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"public page has no horizontal overflow");
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/public-"+route.slice(1).replaceAll("/","-")+".png"),fullPage:true,animations:"disabled"});
     }
+    await page.goto(WEB+"/play?room=bad");
+    await page.getByText("This invitation link is incomplete or invalid.",{exact:false}).waitFor();
+    assert.ok(await page.getByRole("form",{name:"Join an existing room"}).isVisible(),"invalid invitation offers a recovery path");
     await page.goto(WEB+"/play?room=ABCD1234");
     await page.getByRole("heading",{name:"Room ABCD1234"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Join table",exact:true}).count(),1);
@@ -2319,6 +2322,47 @@ async function publicLaunch(browser){
     await page.getByRole("button",{name:"Resume game"}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     console.log("PASS public launch: public routes, invite, constrained seats and one-click guided play");
+  }finally{await context.close()}
+}
+
+
+async function quickPlayAccountReturn(browser){
+  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  try{
+    const page=await context.newPage();
+    let signedIn=false;
+    await page.route("**/api/account",route=>{
+      if(route.request().method()!=="GET")return route.continue();
+      return route.fulfill({json:{enabled:true,profile:signedIn?{kind:"account",name:"Test rival",deck:"refined",expiresAt:new Date(Date.now()+86400000).toISOString()}:null,friendsAvailable:false}});
+    });
+    await page.route("**/api/matchmaking",route=>route.fulfill({json:{available:true,publicAccess:true,authorized:signedIn,...(signedIn?{status:{state:"idle"}}:{})}}));
+    await page.goto(WEB+"/play#online-table");
+    const signIn=page.getByRole("link",{name:"Sign in",exact:true});
+    await signIn.waitFor();
+    assert.equal(await signIn.getAttribute("href"),"/profile?next=quick-play");
+    await signIn.click();
+    await page.getByText("Sign in to return to Quick Play and find a real opponent.",{exact:true}).waitFor();
+    // Simulate the same-tab callback, not a real provider login. No network credentials.
+    await page.evaluate(()=>sessionStorage.setItem("pileheads.quick-play-return.v1",String(Date.now()+600000)));
+    signedIn=true;
+    await page.goto(WEB+"/profile");
+    await page.waitForURL("**/play#online-table");
+    await page.getByRole("button",{name:"Find opponent",exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("pileheads.quick-play-return.v1")),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-display-name")),"Test rival");
+    signedIn=false;
+    await page.evaluate(()=>sessionStorage.setItem("pileheads.quick-play-return.v1",String(Date.now()+600000)));
+    await page.goto(WEB+"/profile?login=failed");
+    await page.getByText("Sign-in was not completed. You can try again.",{exact:false}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("pileheads.quick-play-return.v1")),null);
+    await page.goto(WEB+"/profile#hq-friends");
+    await page.getByText("Sign in to add friends, challenge rivals and keep score together.",{exact:true}).waitFor();
+    assert.equal(await page.locator("#hq-friends").count(),1);
+    signedIn=true;
+    await page.reload();
+    await page.getByText("Friend connections are not available right now.",{exact:false}).waitFor();
+    assert.equal(await page.locator("#hq-friends").count(),1);
+    console.log("PASS account journey: Quick Play intent, successful and failed callback, friends discovery");
   }finally{await context.close()}
 }
 
@@ -2568,6 +2612,7 @@ async function main() {
         launch:()=>publicLaunch(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
         matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
+        accountJourney:()=>quickPlayAccountReturn(browser),
         sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
@@ -2601,6 +2646,7 @@ async function main() {
     await publicLaunch(browser);
     await unifiedNavigationScenario(browser);
     await multiplayerLobbyMatchmaking(browser);
+    await quickPlayAccountReturn(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
     await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
