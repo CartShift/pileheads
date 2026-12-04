@@ -112,7 +112,8 @@ async function endgameSettingsAndBridge(browser) {
   const regular=await standard.newPage();
   try {
     await regular.goto(WEB + "/play");
-    await regular.getByRole("button",{name:"Game settings"}).click();
+    const settingsTrigger=regular.getByRole("button",{name:"Game settings"});
+    await settingsTrigger.click();
     const settings=regular.getByRole("dialog",{name:"Game settings"});
     const input=settings.getByRole("checkbox",{name:/Final Duel/i});
     // A real keyboard user must reach the rule toggle and select box,
@@ -131,6 +132,19 @@ async function endgameSettingsAndBridge(browser) {
     await regular.keyboard.press("Shift+Tab");
     assert.equal(await done.evaluate(el=>document.activeElement===el),true,
       "Shift+Tab cycles from first control to last modal action");
+    await settingsTrigger.focus();
+    await regular.keyboard.press("Tab");
+    assert.equal(await input.evaluate(el=>document.activeElement===el),true,
+      "Tab recovers focus if it escapes the modal");
+    await settingsTrigger.focus();
+    await regular.keyboard.press("Shift+Tab");
+    assert.equal(await done.evaluate(el=>document.activeElement===el),true,
+      "Shift+Tab recovers focus to last control");
+    await regular.keyboard.press("Escape");
+    await settings.waitFor({state:"detached"});
+    assert.equal(await settingsTrigger.evaluate(el=>document.activeElement===el),true,
+      "Escape restores focus to the settings opener");
+    await settingsTrigger.click();
     await input.focus();
     assert.equal(await input.isChecked(),false,"Final Duel defaults OFF in clean local storage");
     await input.check();

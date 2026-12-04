@@ -1051,8 +1051,9 @@ export default function GameTable() {
     const focusables = () => [...(dialog?.querySelectorAll<HTMLElement>(
       'a[href],button:not(:disabled),input:not(:disabled),select:not(:disabled),' +
       'textarea:not(:disabled),summary,[tabindex]:not([tabindex="-1"])') || [])]
-      .filter(el => el.getClientRects().length > 0 &&
-        el.getAttribute("aria-hidden") !== "true");
+      .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0 &&
+        getComputedStyle(el).visibility === "visible" &&
+        !el.closest('[inert],[aria-hidden="true"]'));
     focusables()[0]?.focus();
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
@@ -1068,8 +1069,17 @@ export default function GameTable() {
         event.preventDefault(); first.focus();
       }
     };
-    dialog?.addEventListener("keydown", trap);
-    return () => { dialog?.removeEventListener("keydown", trap); previous?.focus?.(); };
+    // Listen at document scope so Tab is recovered even if focus was moved
+    // outside the dialog (e.g. by the browser or assistive technology).
+    if (!dialog) return;
+    document.addEventListener("keydown", trap, true);
+    return () => {
+      document.removeEventListener("keydown", trap, true);
+      if (previous?.isConnected) {
+        if (previous.getClientRects().length > 0) previous.focus({preventScroll:true});
+        else previous.closest("details")?.querySelector("summary")?.focus({preventScroll:true});
+      }
+    };
   }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest]);
 
   async function shareInvite(){
