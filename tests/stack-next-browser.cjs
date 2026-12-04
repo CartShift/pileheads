@@ -2428,6 +2428,59 @@ async function quickPlayAccountReturn(browser){
   }finally{await context.close()}
 }
 
+
+async function rivalryDataAcceptance(browser){
+  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  try{
+    const page=await context.newPage();
+    const id="4c0c6815-e56b-4e6f-a6e3-000000000001";
+    const friend={id,name:"Casey",connectedAt:"2026-12-01T10:00:00Z"};
+    const stats={games:3,higher:2,duels:2,duelWins:1,groupGames:1,groupHigher:1,streak:-1,recent:["L","W","W"]};
+    const round={playedAt:"2026-12-02T10:00:00Z",round:1,players:2,humans:2,place:1,rulesVersion:"pilehead-1.8.0",endgameRule:"classic",roundLimit:null};
+    let statusCalls=0;
+    await page.route("**/api/account",route=>{
+      const req=route.request();
+      if(req.method()==="GET")return route.fulfill({json:{enabled:true,profile:{kind:"account",name:"Test player",deck:"refined",expiresAt:new Date(Date.now()+86400000).toISOString()},friendsAvailable:true,extendedRivalriesEnabled:true,friendshipRivalriesEnabled:true}});
+      const action=req.postDataJSON()?.action;
+      if(action==="friend-list")return route.fulfill({json:{ok:true,friends:[friend],next:null}});
+      if(action==="rivalry-extended-list")return route.fulfill({json:{ok:true,rivals:[{id,name:friend.name,stats,challenge:null,outgoing:false}]}});
+      if(action==="rivalry-extended-status"){
+        statusCalls++;
+        return route.fulfill({json:{ok:true,active:true,automatic:true,stats:statusCalls===1?{...stats,higher:99}:stats}});
+      }
+      if(action==="history")return route.fulfill({json:{available:true,rounds:[round,{...round,players:3,humans:1,place:3}]}});
+      return route.continue();
+    });
+    await page.goto(WEB+"/profile#hq-friends");
+    const crew=page.getByRole("region",{name:"Friends",exact:true});
+    await crew.getByText("2–1 · 3 rounds",{exact:true}).waitFor();
+    await crew.getByRole("button",{name:"Stats for Casey",exact:true}).click();
+    const rivalry=crew.getByRole("region",{name:"Rivalry with Casey",exact:true});
+    await rivalry.getByRole("alert").waitFor();
+    assert.equal(await rivalry.getByText("99",{exact:true}).count(),0,"invalid shared score must not render");
+    await rivalry.getByRole("button",{name:"Retry loading stats"}).click();
+    await rivalry.getByText("67% of shared rounds ranked higher · 3 encounters",{exact:true}).waitFor();
+    await rivalry.getByText("Casey finished ahead last time.",{exact:true}).waitFor();
+    const recent=rivalry.getByLabel("Recent pairwise results, newest first");
+    assert.deepEqual(await recent.locator("span").allTextContents(),["↓","↑","↑"]);
+    assert.match(await rivalry.innerText(),/Head-to-head:\s*1 wins \/ 1 losses/);
+    assert.match(await rivalry.innerText(),/Group games:\s*ranked higher 1 of 1/);
+    assert.equal(await rivalry.getByRole("link",{name:"Challenge again"}).getAttribute("href"),"/play#rival="+id);
+    assert.equal(statusCalls,2);
+    const history=page.getByRole("region",{name:"Saved round history",exact:true});
+    await history.getByText("Scores shared with friends are separate from this optional personal history.",{exact:false}).waitFor();
+    assert.equal(await history.locator(".history-round-list li").count(),2);
+    await history.getByText("1 human · 2 bots",{exact:true}).waitFor();
+    await history.getByRole("button",{name:"Pilehead",exact:true}).click();
+    assert.equal(await history.locator(".history-round-list li").count(),1);
+    await history.getByText("1 human · 2 bots",{exact:true}).waitFor();
+    await rivalry.getByText("67% of shared rounds ranked higher · 3 encounters",{exact:true}).waitFor();
+    await history.getByRole("button",{name:"All rounds",exact:true}).click();
+    assert.equal(await history.locator(".history-round-list li").count(),2);
+    console.log("PASS rivalry data: malformed score retry, pairwise/group/duel/streak presentation, separate bot-inclusive personal history");
+  }finally{await context.close()}
+}
+
 async function multiplayerLobbyMatchmaking(browser) {
   const offer="12345678-1234-4234-8234-123456789abc";
   const assigned={state:"assigned",offer,canRelease:false,canRecover:true};
@@ -2675,6 +2728,7 @@ async function main() {
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
         matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
         accountJourney:()=>quickPlayAccountReturn(browser),
+        rivalryData:()=>rivalryDataAcceptance(browser),
         sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
@@ -2710,6 +2764,7 @@ async function main() {
     await unifiedNavigationScenario(browser);
     await multiplayerLobbyMatchmaking(browser);
     await quickPlayAccountReturn(browser);
+    await rivalryDataAcceptance(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
     await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
