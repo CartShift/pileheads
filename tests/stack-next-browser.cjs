@@ -1365,6 +1365,77 @@ async function consentedFunnelScenario(browser) {
   }finally{await context.close();}
 }
 
+async function deckWaitlistScenario(browser) {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+  const page=await context.newPage(),posts=[];
+  let status="unavailable",failPost=true,releasePost;
+  const responseGate=new Promise(resolve=>{releasePost=resolve});
+  try{
+    await page.route("**/api/growth**",async route=>{
+      const req=route.request();
+      if(req.method()==="POST"){
+        posts.push(req.postDataJSON());
+        if(failPost){await route.fulfill({status:503,json:{ok:false}});return}
+        await responseGate;
+        await route.fulfill({status:200,json:{ok:true}});
+      }else if(status==="unavailable"){
+        await route.fulfill({status:503,json:{ok:false}});
+      }else{
+        await route.fulfill({status:200,json:{ok:true,reports:false,funnel:false,waitlist:status==="enabled",privacyUrl:"https://pileheads.com/privacy",noticeVersion:"test-waitlist-v1"}});
+      }
+    });
+    await page.goto(WEB+"/shop");
+    await page.getByText("Could not check deck update availability.",{exact:false}).waitFor();
+    const form=page.getByRole("form",{name:"Physical deck updates"});
+    assert.equal(await form.count(),0,"unavailable feature cannot expose collection");
+    assert.equal(posts.length,0);
+    status="enabled";
+    await page.getByRole("button",{name:"Try again",exact:true}).click();
+    await form.waitFor();
+    const email=form.getByRole("textbox",{name:"Email address"});
+    const consent=form.getByRole("checkbox",{name:/I agree to receive physical deck updates/});
+    const submit=form.getByRole("button",{name:"Notify me"});
+    await email.fill("fixture@example.test");
+    assert.equal(await submit.isDisabled(),true,"email alone cannot authorize collection");
+    assert.equal(posts.length,0);
+    await consent.check();
+    await submit.click();
+    await form.getByRole("alert").getByText("Could not confirm your request.",{exact:false}).waitFor();
+    assert.equal(posts.length,1);
+    assert.equal(await email.inputValue(),"fixture@example.test");
+    assert.equal(await consent.isChecked(),true);
+    failPost=false;
+    await submit.click();
+    await form.getByRole("button",{name:"Requesting…"}).waitFor();
+    assert.equal(await email.isDisabled(),true);
+    assert.equal(await consent.isDisabled(),true);
+    await form.dispatchEvent("submit",{bubbles:true,cancelable:true});
+    releasePost();
+    const confirmation=page.getByRole("region",{name:"Deck update request"});
+    await confirmation.waitFor();
+    assert.equal(posts.length,2,"one failed attempt and one retry, never duplicate a pending request");
+    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1"});
+    const heading=confirmation.getByRole("heading",{name:"Check your inbox."});
+    await heading.waitFor();
+    await page.waitForFunction(()=>document.activeElement?.textContent==="Check your inbox.");
+    await confirmation.getByText("Your subscription is not active until confirmed.",{exact:false}).waitFor();
+    await confirmation.getByRole("button",{name:"Use another email address"}).click();
+    await form.waitFor();
+    await page.waitForFunction(()=>document.activeElement?.getAttribute("type")==="email");
+    assert.equal(await email.inputValue(),"");
+    assert.equal(await consent.isChecked(),false);
+    status="disabled";
+    const disabledStatus=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/growth"&&new URL(response.url()).searchParams.get("status")==="1"&&response.request().method()==="GET"&&response.ok());
+    await page.reload({waitUntil:"domcontentloaded"});
+    const disabledResponse=await disabledStatus;
+    assert.equal((await disabledResponse.json()).waitlist,false,"disabled status returned by the mocked endpoint");
+    await page.getByRole("heading",{name:"Bring the pile to your table."}).waitFor();
+    assert.equal(await form.count(),0,"disabled collection has no form");
+    assert.equal(posts.length,2,"no collection on reload");
+    console.log("PASS deck waitlist: availability, explicit consent, failure/retry, duplicate guard, confirmation and focus");
+  }finally{releasePost();await context.close()}
+}
+
 async function roundChoreographyScenario(browser) {
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"no-preference"});
   const page=await context.newPage();
@@ -2777,6 +2848,7 @@ async function main() {
         feedback:()=>feedbackSettingsScenario(browser),
         playtestInsights:()=>playtestInsightsScenario(browser),
         consentedFunnel:()=>consentedFunnelScenario(browser),
+        deckWaitlist:()=>deckWaitlistScenario(browser),
         drills:()=>specialMoveDrillsScenario(browser),
         interrupts:()=>localInterruptParityScenarios(browser),
         mixed:()=>mixedBotScenarios(browser),
@@ -2807,6 +2879,7 @@ async function main() {
     await feedbackSettingsScenario(browser);
     await playtestInsightsScenario(browser);
     await consentedFunnelScenario(browser);
+    await deckWaitlistScenario(browser);
     await specialMoveDrillsScenario(browser);
     await localStarterAndRematchScenario(browser);
     await finalCardPresentationScenario(browser);
