@@ -1425,7 +1425,7 @@ async function deckWaitlistScenario(browser) {
     assert.equal(await email.inputValue(),"");
     assert.equal(await consent.isChecked(),false);
     status="disabled";
-    const disabledStatus=page.waitForResponse(response=>response.url().endsWith("/api/growth")&&response.request().method()==="GET"&&response.ok());
+    const disabledStatus=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/growth"&&new URL(response.url()).searchParams.get("status")==="1"&&response.request().method()==="GET"&&response.ok());
     await page.reload({waitUntil:"domcontentloaded"});
     const disabledResponse=await disabledStatus;
     assert.equal((await disabledResponse.json()).waitlist,false,"disabled status returned by the mocked endpoint");
