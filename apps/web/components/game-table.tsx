@@ -1476,14 +1476,14 @@ export default function GameTable() {
         <section className="game-modal" role="dialog" aria-modal="true" aria-label="PILEHEADS quick rules"
           onClick={e => e.stopPropagation()}>
           <div className="eyebrow">HOW TO PLAY</div><h2>One pile. One loser.</h2>
-          <p>Play a number equal to or higher than the current restriction (or 1–{g.ruleSet==="under-five"?5:4} while UNDER is active), or play any special card.
+          <p>Play a number equal to or higher than the current restriction (or 1–{g.ruleSet==="under-five"?5:4} while {g.ruleSet==="under-five"?"5 DOWN":"UNDER"} is active), or play any special card.
             Keep three cards in hand while the draw deck lasts. Empty your hand, then your face-up cards,
             then flip your face-down cards without looking. The last player with cards loses.</p>
           <div className="quick-rules">{g.ruleSet==="under-five"&&<div><strong>5 DOWN</strong><span>Play 5 only when numerically legal. The next number must be 1–5. Specials remain playable.</span></div>}{ACTIONS.filter(action => !(action === "skip" && g.omitSkip) && !(action==="under"&&g.ruleSet==="under-five")).map(action => <div key={action}>
             <strong>{action.toUpperCase()}</strong><span>{ACTION_DESCRIPTIONS[action]}</span>
           </div>)}</div>
           <p><strong>SNAP:</strong> A matching number you just drew may be played until another player acts.
-            <strong> SLAM:</strong> Complete four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"} to burn the pile. <strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
+            <strong> SLAM:</strong> Complete an open run of four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"}, or play all four identical cards onto a nonempty pile, to burn it and take the next turn. <strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
             only two players remain and the deck is empty, the top card burns before pile pickup
             <em> only when enabled in Settings</em>.</p>
           <div className="button-group">

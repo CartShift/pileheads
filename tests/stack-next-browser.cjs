@@ -2608,6 +2608,11 @@ async function unifiedNavigationScenario(browser) {
       const dialog=page.getByRole("dialog",{name:"PILEHEADS quick rules"});
       assert.equal(await dialog.count(),1);
       assert.ok(await dialog.evaluate(el=>getComputedStyle(el).fontFamily.includes("system-ui")),"shared body typography");
+      const rulesCopy=await dialog.innerText();
+      assert.match(rulesCopy,/while 5 DOWN is active/,"official game uses the official card name");
+      assert.doesNotMatch(rulesCopy,/\bUNDER\b/,"retired card never appears in new-game rules");
+      assert.match(rulesCopy,/play all four identical cards onto a nonempty pile/,"independent SLAM is explained");
+      if(await dialog.getByText("SKIP",{exact:true}).count())assert.match(rulesCopy,/Skip one active player per SKIP played/,"stacked SKIP explanation");
       await dialog.getByRole("button",{name:"Back to table"}).click();
       assert.equal(await dialog.count(),0);
     } finally {await context.close();}
