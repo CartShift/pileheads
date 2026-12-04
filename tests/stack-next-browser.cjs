@@ -2219,6 +2219,16 @@ async function privateTournament(browser,server){
     await guest.getByText("1/2 humans ready for round "+(round+1),{exact:true}).waitFor();
     assert.equal(await page.locator('.game-table-shell').getAttribute("data-phase"),"over");
     if(round===1){
+      // A reconnect must not auto-consent, revoke an existing vote or advance a round.
+      await guest.reload({waitUntil:"domcontentloaded"});
+      await guest.getByText("1/2 humans ready for round 2",{exact:true}).waitFor();
+      assert.equal(new URL(guest.url()).searchParams.get("room"),code,"guest restores the same tournament");
+      assert.equal(await guest.locator(".game-table-shell").getAttribute("data-phase"),"over");
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.getByRole("button",{name:"Cancel ready"}).waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("room"),code,"host restores the same tournament");
+      assert.equal(await page.locator(".game-table-shell").getAttribute("data-phase"),"over");
+      await guest.getByText("1/2 humans ready for round 2",{exact:true}).waitFor();
       await page.getByRole("button",{name:"Cancel ready"}).click();
       await guest.getByText("0/2 humans ready for round 2",{exact:true}).waitFor();
       await page.getByRole("button",{name:"Play another round"}).click();
