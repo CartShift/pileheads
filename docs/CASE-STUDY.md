@@ -6,7 +6,7 @@
 
 PILEHEADS started from a simple question: **can a physical-first card game preserve its tactile, fast and social feeling when people play remotely?**
 
-Inspired by the traditional card game Shithead (also known as Palace), the product combines a custom 58-card deck with a browser tabletop. It supports local bots, private multiplayer rooms, multiple card designs, a printable playtest kit, and a newer React-based interface. The physical game and the digital simulator inform each other: the simulator helps test rules, while real tabletop expectations shape the UX.
+Inspired by the traditional card game Shithead (also known as Palace), the product combines a custom 58-card deck with a browser tabletop. It supports local bots, private multiplayer rooms, multiple card designs, a printable playtest kit, and a React-based interface. The physical game and the digital simulator inform each other: the simulator helps test rules, while real tabletop expectations shape the UX.
 
 **My role:** product concept and iteration, game-rule design, full-stack implementation, UI/UX direction, integration testing and deployment.
 
@@ -24,7 +24,7 @@ The hard part was not drawing cards on a screen. It was maintaining one understa
 
 ### Deterministic rules engine
 
-The canonical JavaScript engine validates moves, handles bot turns and supports seeded simulations. Rather than copying gameplay rules into each view, both Classic and React consume the same logic.
+The canonical JavaScript engine validates moves, handles bot turns and supports seeded simulations. Rather than copying gameplay rules into each view, the current React tabletop consumes the shared engine; historical interfaces informed its development.
 
 ### Server-authoritative multiplayer
 
@@ -34,9 +34,9 @@ Online rooms use a Node API backed by Neon PostgreSQL. The server validates move
 
 Authenticated WebSocket updates tell clients about room changes and social reactions. HTTP remains the path for game commands and a fallback for recovery. This separates **what happened** from **how it is presented**.
 
-### Two versions of the tabletop
+### One supported tabletop
 
-The original vanilla JavaScript interface focuses on tactile, physical-card interaction. A Next.js 16 / React 19 / TypeScript version explores a modern component-based table, responsive layout and event-driven motion. Both are served from one Node/Render deployment, not separate game services.
+The original vanilla JavaScript interface informed the tactile interaction model. The current supported experience is Next.js 16 / React 19 / TypeScript, with responsive layout and event-driven motion, deployed on Vercel at pileheads.com.
 
 ### Testing the unusual cases
 
@@ -45,9 +45,9 @@ The project includes engine regressions, multiplayer/privacy checks, browser acc
 ## Architecture at a glance
 
 ```text
-Classic browser                 React / Next.js browser
-       \                              /
-        \-- canonical game rules ---/
+React / Next.js browser
+                 |
+          canonical game rules
                  |
           online room commands
                  |
@@ -57,7 +57,7 @@ Classic browser                 React / Next.js browser
                  |
         WebSocket room update
                  |
-          both browsers render
+          connected clients render
 ```
 
 See the [detailed architecture](ARCHITECTURE.md).
@@ -70,18 +70,18 @@ See the [detailed architecture](ARCHITECTURE.md).
 
 **Simulation is evidence, not player research.** Seeded bot matches are useful for identifying balance risks and reproducing loops. They do not prove that a game feels fun or fair to humans.
 
-**Use the smallest operational architecture that fits.** A static Next export and a single Render Node service avoid maintaining separate frontends and cross-origin infrastructure. The costs are a coupled deployment and the limitations of the hosting tier.
+**Use the smallest operational architecture that fits.** A static Next export and same-origin Vercel Node functions avoid maintaining separate frontend origins. Runtime limits and WebSocket reconnection remain important engineering constraints.
 
 **Build for observation.** Explicit room revisions, health/readiness probes, regression suites and scoped production checks make it easier to distinguish an animation bug from an engine or network error.
 
 ## Technology
 
-JavaScript · TypeScript · React 19 · Next.js 16 · Node.js 24 · WebSockets · Neon PostgreSQL · HTML/CSS · Motion · browser integration tests · GitHub Actions · Render.
+JavaScript · TypeScript · React 19 · Next.js 16 · Node.js 26 · WebSockets · Neon PostgreSQL · HTML/CSS · Motion · browser integration tests · GitHub Actions · Vercel.
 
 ## Status
 
 PILEHEADS is an **actively developed playtest product**, not a certified commercial multiplayer service. CI includes automated checks; actual production readiness, visual polish on physical devices, accessibility and live two-device play require separate acceptance evidence.
 
-**Explore:** [Classic tabletop](https://stack-card-game-t7vx.onrender.com/pilehead/index.html) · [React tabletop](https://stack-card-game-t7vx.onrender.com/play) · [Deck gallery](https://stack-card-game-t7vx.onrender.com/pilehead/gallery.html) · [Rules](pilehead-design.md)
+**Explore:** [Play PILEHEADS](https://pileheads.com/play) · [Deck gallery](https://pileheads.com/deck) · [Rules](https://pileheads.com/how-to-play)
 
-*The URLs are the configured Render host; their live availability must be checked before linking them from a public portfolio.*
+*The links use the canonical production origin; live gameplay acceptance must be verified separately.*
