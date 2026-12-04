@@ -31,7 +31,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
         {g.phase === "setup" ? (
           <div className="setup-controls" data-setup-state={mode==="online"?!joined?"waiting":allReady?"ready":"arranging":"local"}>
             <div><strong>{mode === "online" ? !joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready` : "Set up your cards"}</strong>
-              <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. You can arrange cards while waiting.` : ready ?
+              <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. Invite friends while you arrange your cards.` : ready ?
                 allReady ? room?.host ? "Everyone is ready. Start the round!" : "Everyone is ready. Waiting for the host to start." : "You’re ready. Waiting for other players." :
                 "Choose the three cards to leave face-up."}</p></div>
             {mode === "local" ? <div className="button-group">
@@ -58,19 +58,19 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
 
         </div> : g.pendingCounter ? <div className={g.pendingCounter.seat === me ? "setup-controls dump-counter-choice" : "setup-controls"}>
           {g.pendingCounter.seat === me ? <>
-            <div className="dump-counter-copy"><span aria-hidden="true">↶</span><div><strong>COUNTER DUMP</strong><p>{nameForSeat(g.pendingCounter.attacker)} sent you the pile.</p></div></div>
+            <div className="dump-counter-copy"><span aria-hidden="true">↶</span><div><strong>COUNTER DUMP</strong><p>{nameForSeat(g.pendingCounter.attacker)} sent you {g.pendingCounter.count} {g.pendingCounter.count===1?"card":"cards"}. Spend your DUMP to send them back, or keep them.</p></div></div>
             <div className="button-group">
               <button className="primary-button" disabled={busy || !g.legal.some(m => m.type === "counter-dump")} onClick={() => { const m = g.legal.find(m => m.type === "counter-dump"); if (m) playMove(m); }}>Return {g.pendingCounter.count} {g.pendingCounter.count === 1 ? "card" : "cards"}</button>
               <button className="secondary-button" disabled={busy} onClick={() => playMove({type:"counter-pass"})}>Keep cards</button>
             </div>
           </> : <div><strong>Waiting for {nameForSeat(g.pendingCounter.seat)}</strong><p>Resolving the DUMP.</p></div>}
         </div> : g.pendingDump?.seat === me ? <div className="setup-controls">
-          <div><strong>Choose who takes the pile</strong><p>DUMP can target any active opponent.</p></div>
+          <div><strong>Choose who takes the pile</strong><p>Tap an active opponent at the table, or choose their name below.</p></div>
           <div className="button-group">{liveSeats.map(seat =>
             <button className="primary-button" key={seat} disabled={busy} onClick={() => chooseDumpSeat(seat)
             }>{nameForSeat(seat)}</button>)}</div>
         </div> : g.pendingDump ? <div className="setup-controls"><div role="status"><strong>Waiting for {nameForSeat(g.pendingDump.seat)}</strong><p>Choosing who takes the pile.</p></div></div> : needsTarget ? <div className="setup-controls">
-          <div><strong>Choose a DUMP target</strong><p>Who should pick up the pile?</p></div>
+          <div><strong>Choose a DUMP target</strong><p>Tap an active opponent at the table, or choose their name below.</p></div>
           <div className="button-group">
             {liveSeats.map(seat => <button key={seat} className="primary-button" disabled={busy}
               onClick={() => playSelected(seat)}>{nameForSeat(seat)}</button>)}

@@ -4,7 +4,7 @@ import Link from "./scene-link";
 import SiteHeader, {BrandLink, GameRoomHeader} from "./site-header";
 import PwaInstall from "./pwa-install";
 import OfflineControl, {offlineEnabled} from "./offline-control";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { ACTIONS, ACTION_DESCRIPTIONS, cardLabel, PlayingCard, CardRuleSetContext, type DeckTheme } from "./card-view";
@@ -79,6 +79,7 @@ const SAVE_KEY = "stack-next-local-save-v1";
 const THEME_KEY = "stack-next-deck-theme-v1";
 const PRACTICE_KEY = "stack-next-practice-mode-v1";
 const FINAL_DUEL_KEY = "stack-final-duel-default-v1";
+const HAND_SORT_STORAGE = "pileheads.hand-sort.v1";
 type EndgameRule = "classic" | "final-duel";
 // Persistence is best-effort: a blocked/quota-limited browser must still play.
 function readPreference(key: string): string | null {
@@ -112,6 +113,8 @@ const ROOM_ERRORS: Record<string,string> = {
   room_expired: "This room expired. Create a new one to play.",
   not_member: "This browser no longer owns a seat in this room.",
   room_not_found: "We couldn't find that room.",
+  room_full: "This table is full. Ask your friend for a new invitation or create a room.",
+  invalid_code: "Enter the eight-character room code from your invitation.",
   room_rules_changed: "This room uses old rules and can no longer be opened.",
   already_started: "The round has already started.",
   waiting_for_players: "Everyone must join and be ready before starting.",
@@ -191,6 +194,7 @@ export default function GameTable() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resumeGame, setResumeGame] = useState<Game | null>(null);
+  const [newLocalRequest,setNewLocalRequest]=useState<{coach:boolean;auto:boolean}|null>(null);
   const deckTheme: DeckTheme = "refined";
   const [handSort, setHandSort] = useState<HandSort>("dealt");
   const handStageRef = useRef<HTMLDivElement | null>(null);
@@ -229,7 +233,7 @@ export default function GameTable() {
     writePreference(Academy.KEY,Academy.encode(next));
   },[mode,drill,drillPassed,mastered]);
   const [coachDismissed, setCoachDismissed] = useState(false);
-  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|null>(null);
+  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|"online-table"|null>(null);
   useEffect(()=>{
     if(mode!=="home"||!lobbyDestination)return;
     const target=document.getElementById(lobbyDestination);
@@ -244,7 +248,10 @@ export default function GameTable() {
     if(target instanceof HTMLDetailsElement){target.open=true;target.scrollIntoView({block:"start"});}
   },[mode]);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
-  const resultCursor = useRef({key:"",phase:"home"});
+  const resultCursor = useRef({key:"",phase:"home",move:0});
+  const [finishBeat,setFinishBeat]=useState<string|null>(null);
+  const resultFocusPending=useRef(false);
+  const finishTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const [showRules, setShowRules] = useState(false);
   const [pileOpen, setPileOpen] = useState(false);
   const [inspectSeat, setInspectSeat] = useState<number | null>(null);
@@ -265,6 +272,8 @@ export default function GameTable() {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [undoAvailable, setUndoAvailable] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [httpSyncFailed,setHttpSyncFailed]=useState(false);
+  const [manualSync,setManualSync]=useState(false);
   const [connectionRetry, setConnectionRetry] = useState(0);
   // Retry generation triggers a new socket; failure count is reset on auth.
   const reconnectAttempts = useRef(0);
@@ -346,6 +355,7 @@ export default function GameTable() {
     }
     roomRef.current = next;
     setRoom(next);
+    setHttpSyncFailed(false);
     lastSyncAt.current = Date.now();
     setMode("online");
     history.replaceState(null, "", `/play?room=${encodeURIComponent(next.code)}`);
@@ -379,6 +389,7 @@ export default function GameTable() {
           if (!silent) setNotice("");
         } catch (err) {
           if (epoch !== roomEpoch.current) return;
+          setHttpSyncFailed(true);
           if (!silent) setNotice(messageForError(err instanceof Error ? err.message : "network_unavailable"));
         }
         options = flight.queued;
@@ -397,7 +408,20 @@ export default function GameTable() {
     setResumeGame(loadSavedGame());
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
-    if (!code || !/^[A-Z0-9]{8}$/.test(code)) return;
+    const savedSort=readPreference(HAND_SORT_STORAGE);
+    if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
+    if(!params.has("room")){
+      if(window.location.hash==="#resume-local"){
+        history.replaceState(history.state,"","/play");
+        const saved=loadSavedGame();
+        if(saved&&saved.phase!=="over")resumeLocal();
+        else setNotice("Your saved match is no longer available. Start a new game to keep playing.");
+      }
+      return;
+    }
+    if(!code||!/^[A-Z0-9]{8}$/.test(code)){
+      setLobbyMode("friends");setNotice("This invitation link is incomplete or invalid. Enter a room code or create a new room.");return;
+    }
     setInviteEntry(true);
     setJoinCode(code);
     const token = readPreference(sessionKey(code));
@@ -732,6 +756,10 @@ export default function GameTable() {
   const handCount = handCards.length;
   const {handColumns,handRows,lastRowShift,handLayout} = HandLayout.computeHandLayout(handCount,handArea);
   const lastEvent = g?.events.at(-1);
+  // Keep the board mounted and measurable on the very first terminal render.
+  const previousResult=resultCursor.current;
+  const freshTerminal=previousResult.key===visualGameKey&&previousResult.phase==="play"&&g?.phase==="over"&&previousResult.move+1===g.moves&&lastEvent?.move===g.moves&&["play","followup","slam"].includes(lastEvent.type)&&motionLevel!=="reduced"&&typeof window!=="undefined"&&!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finishBeatActive=finishBeat===visualGameKey||freshTerminal;
   useRoundChoreography({gameKey: visualGameKey, roomCode: room?.code ?? null,
     phase: g?.phase ?? "home", moveNo: g?.moves ?? 0, turn: g?.turn ?? -1,
     freshDeal: freshDealKey.current === visualGameKey, motionLevel});
@@ -740,13 +768,34 @@ export default function GameTable() {
   const feedback = useGameFeedback({gameKey:visualGameKey,moveNo:g?.moves??0,
     phase:g?.phase??"home",event:lastEvent,me,loser:g?.loser??null,
     roomCode:room?.code??null,turn:g?.turn??-1,freshDeal:freshDealKey.current===visualGameKey});
-  useEffect(() => {
-    const phase=g?.phase??"home", previous=resultCursor.current;
-    resultCursor.current={key:visualGameKey,phase};
-    if(previous.key===visualGameKey && previous.phase==="play" && phase==="over" &&
-        !document.querySelector('[role="dialog"]'))
-      resultTitleRef.current?.focus({preventScroll:true});
-  },[visualGameKey,g?.phase]);
+  // The terminal snapshot remains authoritative immediately. Only reveal
+  // its results UI after a newly committed final card has had a visible beat.
+  // Hydration, skipped revisions and reduced-motion users never wait.
+  useLayoutEffect(()=>{
+    const phase=g?.phase??"home",move=g?.moves??0,previous=resultCursor.current;
+    resultCursor.current={key:visualGameKey,phase,move};
+    if(finishTimer.current!==null){clearTimeout(finishTimer.current);finishTimer.current=null;}
+    setFinishBeat(null);
+    const finished=previous.key===visualGameKey&&previous.phase==="play"&&phase==="over";
+    resultFocusPending.current=finished;
+    const reduced=motionLevel==="reduced"||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(!finished||previous.move+1!==move||lastEvent?.move!==move||
+       !["play","followup","slam"].includes(lastEvent.type)||reduced||document.hidden)return;
+    setFinishBeat(visualGameKey);
+    const settle=()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;setFinishBeat(null);};
+    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"?900:lastEvent.burned?650:480);
+    const media=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hidden=()=>{if(document.hidden)settle()};
+    const preference=()=>{if(media.matches)settle()};
+    document.addEventListener("visibilitychange",hidden);media.addEventListener("change",preference);
+    return()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;document.removeEventListener("visibilitychange",hidden);media.removeEventListener("change",preference)};
+  },[visualGameKey,g?.phase,g?.moves,motionLevel]);
+  useEffect(()=>{
+    if(resultFocusPending.current&&!finishBeat&&finishTimer.current===null&&resultTitleRef.current&&!document.querySelector('[role="dialog"]')){
+      resultFocusPending.current=false;
+      resultTitleRef.current.focus({preventScroll:true});
+    }
+  },[visualGameKey,g?.phase,finishBeat]);
   const stage = current ? current.handCount || g?.stockCount ? "hand" :
     current.up.length ? "up" : current.downCount ? "down" : "out" : "out";
   const active = g?.phase === "play" && g.turn === me && !g.pendingDump && !g.pendingCounter;
@@ -767,6 +816,7 @@ export default function GameTable() {
   }, [mode, room]);
 
   function chooseCard(card: Card) {
+    if(busy||needsTarget)return;
     feedback.select();
     setNotice("");
     setSelection(prev => {
@@ -788,7 +838,7 @@ export default function GameTable() {
   }
 
   function chooseSweptCards(anchor:Card,ids:number[]) {
-    if(g?.phase!=="play"||busy)return;
+    if(g?.phase!=="play"||busy||needsTarget)return;
     const hand=current?.hand||[],up=current?.up||[];
     const isHand=hand.some(card=>card.id===anchor.id);
     if(isHand?stage!=="hand"||(!active&&!g.followup.length):!active||(stage!=="up"&&!canBridge(anchor)))return;
@@ -805,6 +855,7 @@ export default function GameTable() {
   }
 
   function playMove(move: Move) {
+    if(busy)return;
     setNotice("");
     if (mode === "local") commitLocal(game => { Engine.move(game, me, move); }, true);
     else if (room) {
@@ -867,7 +918,7 @@ export default function GameTable() {
   }
 
   function clickBlind(index: number) {
-    if (!active || stage !== "down") return;
+    if (busy || !active || stage !== "down") return;
     if (mode === "local" && local) {
       const card = local.people[me].down[index];
       if (card) playMove({ type: "play", source: "down", ids: [card.id] });
@@ -875,8 +926,8 @@ export default function GameTable() {
   }
 
   function swap(card: Card, zone: "hand" | "up") {
-    if (!g || !current) return;
-    if (zone === "hand") { setSwapHand(card.id); return; }
+    if (!g || !current || busy || g.phase!=="setup" || g.setupReady[me]) return;
+    if (zone === "hand") { setNotice("");setSwapHand(previous=>previous===card.id?null:card.id); return; }
     if (swapHand === null) return setNotice("Select a card in your hand first.");
     if (mode === "local") commitLocal(game => Engine.swap(game, me, swapHand, card.id));
     else if (room) void submit({ action: "swap", code: room.code, revision: room.revision,
@@ -906,7 +957,13 @@ export default function GameTable() {
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
     undoRef.current = null; setUndoAvailable(false);
-    setLocal(game); setRoom(null); setMode("local"); setSelection([]); setNotice("");
+    setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
+  }
+
+  function requestLocalGame(coach:boolean,auto=false){
+    const saved=loadSavedGame();
+    if(saved&&saved.phase!=="over"){setNewLocalRequest({coach,auto});return;}
+    startLocalGame(coach,null,auto?2:null,auto);
   }
 
   function newRound() {
@@ -929,13 +986,13 @@ export default function GameTable() {
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(saved.endgameRule === "final-duel" ? "final-duel" : "classic");
     setCoachDismissed(false);
-    setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setNotice("");
+    setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
     history.replaceState(null, "", "/play");
   }
 
-  function returnToLobby(destination:"private-table"|"practice-drills") {
+  function returnToLobby(destination:"private-table"|"practice-drills"|"online-table") {
     leaveTable();
-    setLobbyMode(destination==="private-table"?"friends":"solo");
+    selectLobbyMode(destination==="private-table"?"friends":destination==="online-table"?"online":"solo");
     setLobbyDestination(destination);
   }
 
@@ -948,9 +1005,9 @@ export default function GameTable() {
     freshDealKey.current = null;
     setMode("home"); setInviteEntry(false); setLocal(null); setRoom(null); roomRef.current = null;
     tokenRef.current = null; setBusy(false); inFlight.current = false;
-    setConnected(false); setConfirmRestart(false); setShowRules(false); setPileOpen(false);
+    setConnected(false); setHttpSyncFailed(false);setManualSync(false);setConfirmRestart(false); setShowRules(false); setPileOpen(false);setInspectSeat(null);
     setShowSettings(false); setPendingRule(null); setCopiedInvite(false);
-    setSelection([]); setNotice("");
+    setSelection([]); setSwapHand(null);setNeedsTarget(false);setNewLocalRequest(null);setNotice("");
     history.replaceState(null, "", "/play");
   }
 
@@ -959,16 +1016,16 @@ export default function GameTable() {
       if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
         if (inspectSeat !== null) return;
-        if (showRules || showSettings || confirmRestart || pileOpen) {
+        if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest) {
           event.preventDefault();
-          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false);
+          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNewLocalRequest(null);
         } else if (needsTarget || selection.length) {
           event.preventDefault();
           setNeedsTarget(false); setSelection([]);
         }
         return;
       }
-      if (showRules || showSettings || confirmRestart || pileOpen || inspectSeat !== null || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest || inspectSeat !== null || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
       const target = event.target;
       if (target instanceof HTMLElement &&
           target.closest("input,textarea,select,[contenteditable=true]")) return;
@@ -982,10 +1039,10 @@ export default function GameTable() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showRules, showSettings, confirmRestart, pileOpen, inspectSeat, needsTarget, selection.length]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat, needsTarget, selection.length]);
 
   useEffect(() => {
-    if (!showRules && !showSettings && !confirmRestart && !pileOpen) return;
+    if (!showRules && !showSettings && !confirmRestart && !pileOpen && !newLocalRequest) return;
     const previous = document.activeElement as HTMLElement | null;
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     // Include native inputs, selects, links and any enabled custom control.
@@ -1013,7 +1070,7 @@ export default function GameTable() {
     };
     dialog?.addEventListener("keydown", trap);
     return () => { dialog?.removeEventListener("keydown", trap); previous?.focus?.(); };
-  }, [showRules, showSettings, confirmRestart, pileOpen]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest]);
 
   async function shareInvite(){
     if(!room)return;
@@ -1092,12 +1149,13 @@ export default function GameTable() {
   }
 
   async function joinOnlineRoom() {
+    if(!/^[A-Z0-9]{8}$/.test(joinCode.trim().toUpperCase())){setNotice("Enter the eight-character room code from your invitation.");return}
     if(offlineNetwork){setNotice("Reconnect to join an online room.");return;}
     writePreference("stack-next-display-name", name);
     await submit({ action: "join", name, code: joinCode.trim().toUpperCase() }, true);
   }
 
-  if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={leaveTable}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
+  if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
 
   if (!g || !current) return (
     <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
@@ -1114,7 +1172,7 @@ export default function GameTable() {
                   event.preventDefault();selectLobbyMode(item.id);
                 }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
-          {resumeGame && visibleLobbyMode==="solo" && <div className="resume-panel">
+          {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
             <div><div className="eyebrow">SAVED LOCAL MATCH</div>
               <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
               <p>{resumeGame.phase === "over" ? "Last round finished" : `${resumeGame.moves} moves · ${resumeGame.people.length} players`}</p>
@@ -1125,10 +1183,10 @@ export default function GameTable() {
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
             <p>Practice or challenge up to four bots.</p>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <button type="button" className="cta quick-start" onClick={()=>startLocalGame(true,null,2,true)}>Play now vs bot <span aria-hidden>→</span></button>
+            <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
             <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
             <div className="lobby-guided-table">
-              <button type="button" className="learn-button" onClick={() => startLocalGame(true)}>Learn with a bot</button>
+              <button type="button" className="learn-button" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
               <small>New here? Choose your opening cards and learn each move as you play.</small>
             </div>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
@@ -1136,7 +1194,7 @@ export default function GameTable() {
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
             </select></label>
-            <button className="cta" onClick={() => startLocalGame(false)}>Start game <span aria-hidden>→</span></button>
+            <button className="cta" onClick={() => requestLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
             {daily&&<section className="drill-picker" aria-label="Daily challenge">
               <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
@@ -1173,13 +1231,15 @@ export default function GameTable() {
                 value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/>
                 <button type="submit" disabled={busy||creatingChallenge||joinCode.length!==8||!name.trim()}>{busy?"Joining…":"Join"}</button></div>
             </form>
+            {!backendOrigin&&<Link className="secondary-button" href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
             {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
       </section>
       <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
-      {notice && offlineNetwork && !inviteEntry && <div className="alert" role="status">{notice}</div>}
+      {notice && (offlineNetwork||visibleLobbyMode!=="friends") && !inviteEntry && <div className="alert" role="status">{notice}</div>}
+      {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,next.auto?2:null,next.auto)}}>Replace saved game</button></div></section></div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
           onClick={event => event.stopPropagation()}>
@@ -1236,7 +1296,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1245,11 +1305,12 @@ export default function GameTable() {
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
             <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
           {room&&!g.publicMatch&&nativeShareAvailable&&<button className="exit-button" onClick={()=>void shareInvite()} aria-label="Share room invitation">Share invite</button>}
-          {mode === "online" && <span className={`connection-chip ${connected ? "is-online" : "is-offline"}`}
+          {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
-            role="status">{connected ? "Live" : "Reconnecting"}</span>}
+            role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}
           <ArenaMenu>
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
+          {mode==="online"&&room&&<button className="exit-button" disabled={busy||manualSync} onClick={async()=>{const token=tokenRef.current;if(!token)return;setManualSync(true);try{await synchronize(room.code,token,false,true)}finally{setManualSync(false)}}}>{manualSync?"Refreshing table…":"Refresh table"}</button>}
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
           {g.phase==="play"&&mode==="local"&&undoAvailable&&<button type="button" className="exit-button" data-hotkey="undo" onClick={undo}>Undo</button>}
           {g.phase==="play"&&mode==="online"&&<div className="arena-menu-reactions" role="group" aria-label="Choose a reaction">
@@ -1263,8 +1324,8 @@ export default function GameTable() {
         </div>
       </header>
       <section className="game-meta">
-        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? "ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
-          <h1>{g.phase === "over" ? `${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
+        <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? finishBeatActive?"FINAL MOVE":"ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
+          <h1>{g.phase === "over" ? finishBeatActive?"Final card.":`${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
             g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
@@ -1296,7 +1357,7 @@ export default function GameTable() {
           canBridge={canBridge} clickBlind={clickBlind} selection={selection} swap={swap} chooseCard={chooseCard} chooseSweptCards={chooseSweptCards}
           playCardDirect={playCardDirect} dragCardsFor={dragCardsFor} canDragToPile={canDragToPile}
            busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
-          onSort={() => setHandSort(order => order === "dealt" ? "asc" : order === "asc" ? "desc" : "dealt")}
+          onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_STORAGE,next);}}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
           handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
         {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
@@ -1305,17 +1366,18 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
-          role="region" aria-label="Round results">
+        {outcome && !finishBeatActive && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+          role="region" aria-label="Round results" style={{position:"static",inset:"auto",translate:"none",transform:"none",maxHeight:"none",overflow:"visible"}}>
           <div className="ge5-result-hero">
-          <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">ROUND COMPLETE</span><span aria-hidden="true">✦</span></div>
+          <div className="arena-result-kicker"><span aria-hidden="true">✦</span><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span><span aria-hidden="true">✦</span></div>
           {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
           </div>
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
-            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={leaveTable}>Back to lobby</button>:null}
+            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
           </section>
+          {mode==="online"&&!offlineNetwork&&room?.tableFriendsAvailable&&<nav className="result-next-steps" aria-label="Your connections"><Link href="/profile#hq-friends" target="_blank" rel="noopener noreferrer">Friends &amp; rivalries <span aria-hidden="true">↗</span></Link></nav>}
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
             {!offlineNetwork&&<button type="button" onClick={()=>returnToLobby("private-table")}>Play with friends <span aria-hidden="true">→</span></button>}
             <button type="button" onClick={()=>returnToLobby("practice-drills")}>Practice special moves <span aria-hidden="true">→</span></button>

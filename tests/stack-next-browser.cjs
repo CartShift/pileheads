@@ -1014,11 +1014,15 @@ async function onlineScenarios(browser, server) {
       return {
         deltaX: Math.abs((result.left + result.width / 2) - (table.left + table.width / 2)),
         deltaY: Math.abs((result.top + result.height / 2) - (table.top + table.height / 2)),
-        resultWidth: result.width, tableWidth: table.width
+        resultWidth: result.width, tableWidth: table.width,
+        innerScroll:document.querySelector(".results-overlay").scrollHeight-document.querySelector(".results-overlay").clientHeight,
+        overflow:getComputedStyle(document.querySelector(".results-overlay")).overflowY
       };
     });
-    assert.ok(resultsGeometry.deltaX < 10 && resultsGeometry.deltaY < 30,
-      "round results must be centered in the table: " + JSON.stringify(resultsGeometry));
+    assert.ok(resultsGeometry.deltaX < 10,
+      "round results must be horizontally centered in the table: " + JSON.stringify(resultsGeometry));
+    assert.equal(resultsGeometry.overflow,"visible","results use document scroll, not a nested scroller");
+    assert.ok(resultsGeometry.innerScroll<=2,"all result sections participate in normal flow");
     assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
       "round results must fit in mobile table");
     await host.screenshot({
@@ -1369,6 +1373,7 @@ async function roundChoreographyScenario(browser) {
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
     await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("dialog",{name:"Replace saved game"}).getByRole("button",{name:"Replace saved game"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses deal");
     await page.getByRole("button",{name:"Start round"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses start");
@@ -1854,6 +1859,8 @@ async function sharedMoveAnimationScenarios(browser) {
   await page.getByRole("button",{name:/Play cards/}).click();
   const theater=page.locator('.move-story-overlay[data-kind="burn"]');
   await theater.waitFor({timeout:7000});
+  assert.equal(await theater.getAttribute("data-burn-face"),"true","the committed public BURN card is shown before the ashes transfer");
+  assert.equal(await theater.locator(".move-story-burn-face").count(),1);
   const style=await theater.evaluate(el=>({
    caption:getComputedStyle(el.querySelector(".move-story-caption")).opacity,
    flying:getComputedStyle(el.querySelector(".move-story-transfer")).display
@@ -1933,6 +1940,51 @@ async function abandonedRoomScenario(browser) {
  * Inject full valid engine states via localStorage, not synthetic UI events.
  */
 
+async function finalCardPresentationScenario(browser) {
+  const E=require("../dist/pilehead/engine.js");
+  const game=E.create({players:2,seed:2026120307,ruleSet:"under-five"});
+  E.autoSetup(game,1);E.start(game);
+  const player=game.people[0];
+  const card=player.hand.find(c=>c.kind==="number"&&c.rank!==5)||player.up.find(c=>c.kind==="number"&&c.rank!==5)||player.down.find(c=>c.kind==="number"&&c.rank!==5);
+  assert.ok(card,"fixture contains a normal last card");
+  const remaining=[...player.hand,...player.up,...player.down].filter(c=>c.id!==card.id);
+  player.hand=[card];player.up=[];player.down=[];
+  game.ashes.push(...remaining,...game.stock.splice(0),...game.pile.splice(0));
+  game.turn=0;game.limit=null;game.followUp=null;
+  E.invariant(game);
+  for(const reducedMotion of ["no-preference","reduce"]){
+    const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion});
+    try{
+      await context.addInitScript(saved=>localStorage.setItem("stack-next-local-save-v1",saved),JSON.stringify({version:1,game}));
+      const page=await context.newPage();
+      await page.goto(WEB+"/play");
+      await page.getByRole("button",{name:"Resume game"}).click();
+      await page.locator(".player-hand .card-hit").click();
+      await page.evaluate(()=>{
+        window.__finishPresentation=[];
+        const observer=new MutationObserver(()=>{
+          const shell=document.querySelector(".game-table-shell");
+          if(shell?.getAttribute("data-phase")!=="over")return;
+          const beat=shell.getAttribute("data-finish-beat")==="true";
+          const result=!!shell.querySelector(".results-overlay");
+          const pile=shell.querySelector(".pile-layer[data-pile-top] .playing-card");
+          window.__finishPresentation.push({beat,result,face:pile?.getAttribute("data-card-face")});
+          if(result)observer.disconnect();
+        });
+        observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-phase","data-finish-beat"]});
+      });
+      await page.getByRole("button",{name:/Play cards/}).click();
+      await page.getByRole("region",{name:"Round results"}).waitFor();
+      const frames=await page.evaluate(()=>window.__finishPresentation);
+      assert.equal((await readGame(page)).phase,"over","the real engine commits the final move");
+      if(reducedMotion==="reduce")assert.ok(frames.every(f=>!f.beat),"reduced motion does not delay results");
+      else assert.ok(frames.some(f=>f.beat&&!f.result&&f.face==="n:"+card.rank),"final public card remains visible before results");
+      assert.ok(frames.some(f=>f.result),"result appears after the committed move");
+      console.log("PASS final card presentation: "+reducedMotion);
+    }finally{await context.close()}
+  }
+}
+
 async function localStarterAndRematchScenario(browser) {
   const E=require("../dist/pilehead/engine.js");
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -1970,6 +2022,15 @@ async function localStarterAndRematchScenario(browser) {
     await replay.getByRole("button",{name:"Resume game"}).click();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
+    const resultLayout=await replay.locator(".results-overlay").evaluate(el=>{
+      const bounds=node=>{const r=node.getBoundingClientRect(),s=getComputedStyle(node);return {x:r.x,y:r.y,width:r.width,height:r.height,position:s.position,overflow:s.overflow,scrollHeight:node.scrollHeight,clientHeight:node.clientHeight}};
+      const button=Array.from(el.querySelectorAll("button")).find(b=>b.textContent==="Share result");
+      return {result:bounds(el),table:bounds(el.closest(".tabletop")),button:button?bounds(button):null,page:bounds(document.documentElement),viewport:{w:innerWidth,h:innerHeight}};
+    });
+    console.log("Result flow geometry",JSON.stringify(resultLayout));
+    assert.equal(resultLayout.result.position,"static","result panel belongs to normal document flow");
+    assert.ok(resultLayout.result.x>=-1&&resultLayout.result.x+resultLayout.result.width<=resultLayout.viewport.w+2,"result panel is horizontally reachable: "+JSON.stringify(resultLayout));
+    assert.ok(resultLayout.result.scrollHeight-resultLayout.result.clientHeight<=2,"no hidden result content");
     await replay.getByRole("button",{name:"Share result",exact:true}).click();
     const shared = await replay.evaluate(()=>window.__resultShare);
     assert.deepEqual(shared,{title:"PILEHEADS",text:"I ESCAPED · THE PILE! Think you can beat me? Good friends. Bad moves. Play PILEHEADS.",url:"https://pileheads.com/play?utm_source=player_share&utm_medium=referral&utm_campaign=round_result"});
@@ -2259,6 +2320,9 @@ async function publicLaunch(browser){
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"public page has no horizontal overflow");
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/public-"+route.slice(1).replaceAll("/","-")+".png"),fullPage:true,animations:"disabled"});
     }
+    await page.goto(WEB+"/play?room=bad");
+    await page.getByText("This invitation link is incomplete or invalid.",{exact:false}).waitFor();
+    assert.ok(await page.getByRole("form",{name:"Join an existing room"}).isVisible(),"invalid invitation offers a recovery path");
     await page.goto(WEB+"/play?room=ABCD1234");
     await page.getByRole("heading",{name:"Room ABCD1234"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Join table",exact:true}).count(),1);
@@ -2305,10 +2369,62 @@ async function publicLaunch(browser){
     await page.goto(WEB+"/play");
     await page.getByRole("button",{name:"Resume game"}).waitFor();
     await page.getByText("Starting a new bot game replaces your saved local match.",{exact:false}).waitFor();
+    const savedBefore=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
+    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+    const replace=page.getByRole("dialog",{name:"Replace saved game"});
+    await replace.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),savedBefore,"cancel preserves the unfinished game");
+    await modes.locator('[data-mode="friends"]').click();
+    assert.ok(await page.getByRole("button",{name:"Resume game"}).isVisible(),"active save is discoverable in any lobby mode");
+    await page.getByRole("link",{name:"Add friends & manage rivalries",exact:true}).waitFor();
+    await modes.locator('[data-mode="solo"]').click();
     assert.equal(await page.getByRole("button",{name:"Quick play",exact:true}).count(),0,"reserve Quick Play name for real opponents");
-    await page.getByRole("button",{name:"Resume game"}).click();
+    await page.goto(WEB+"/");
+    await page.getByRole("link",{name:"Resume game",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     console.log("PASS public launch: public routes, invite, constrained seats and one-click guided play");
+  }finally{await context.close()}
+}
+
+
+async function quickPlayAccountReturn(browser){
+  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});
+  try{
+    const page=await context.newPage();
+    let signedIn=false;
+    await page.route("**/api/account",route=>{
+      if(route.request().method()!=="GET")return route.continue();
+      return route.fulfill({json:{enabled:true,profile:signedIn?{kind:"account",name:"Test rival",deck:"refined",expiresAt:new Date(Date.now()+86400000).toISOString()}:null,friendsAvailable:false}});
+    });
+    await page.route("**/api/matchmaking",route=>route.fulfill({json:{available:true,publicAccess:true,authorized:signedIn,...(signedIn?{status:{state:"idle"}}:{})}}));
+    await page.goto(WEB+"/play#online-table");
+    const signIn=page.getByRole("link",{name:"Sign in",exact:true});
+    await signIn.waitFor();
+    assert.equal(await signIn.getAttribute("href"),"/profile?next=quick-play");
+    await signIn.click();
+    await page.getByText("Sign in to return to Quick Play and find a real opponent.",{exact:true}).waitFor();
+    // Simulate the same-tab callback, not a real provider login. No network credentials.
+    await page.evaluate(()=>sessionStorage.setItem("pileheads.quick-play-return.v1",String(Date.now()+600000)));
+    signedIn=true;
+    await page.goto(WEB+"/profile");
+    await page.waitForURL("**/play#online-table");
+    await page.getByRole("button",{name:"Find opponent",exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("pileheads.quick-play-return.v1")),null);
+    assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-display-name")),"Test rival");
+    signedIn=false;
+    await page.evaluate(()=>sessionStorage.setItem("pileheads.quick-play-return.v1",String(Date.now()+600000)));
+    await page.goto(WEB+"/profile?login=failed");
+    await page.getByText("Sign-in was not completed. You can try again.",{exact:false}).waitFor();
+    await page.getByRole("link",{name:"Back to Quick Play",exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("pileheads.quick-play-return.v1")),null);
+    await page.goto(WEB+"/profile#hq-friends");
+    await page.getByText("Sign in to add friends, challenge rivals and keep score together.",{exact:true}).waitFor();
+    assert.equal(await page.locator("#hq-friends").count(),1);
+    signedIn=true;
+    await page.reload();
+    await page.getByText("Friend connections are not available right now.",{exact:false}).waitFor();
+    assert.equal(await page.locator("#hq-friends").count(),1);
+    console.log("PASS account journey: Quick Play intent, successful and failed callback, friends discovery");
   }finally{await context.close()}
 }
 
@@ -2373,7 +2489,7 @@ async function unifiedNavigationScenario(browser) {
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
@@ -2384,7 +2500,7 @@ async function unifiedNavigationScenario(browser) {
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
           const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
           assert.equal(await current.getAttribute("href"),route);
           assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
@@ -2414,6 +2530,8 @@ async function unifiedNavigationScenario(browser) {
       await page.waitForURL("**/play#online-table");
       await page.getByText("Quick Play is not open yet.",{exact:false}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Find opponent",exact:true}).count(),0,"disabled queue cannot be entered");
+      await page.getByRole("link",{name:"Play against a bot",exact:true}).click();
+      await page.locator('.ge5-lobby[data-play-mode="solo"]').waitFor();
       await page.goto(WEB+"/deck-updates");
       await page.locator(".game-room-menu summary").click();
       assert.equal(await page.getByRole("navigation",{name:"Main navigation"}).count(),1);
@@ -2556,6 +2674,7 @@ async function main() {
         launch:()=>publicLaunch(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
         matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
+        accountJourney:()=>quickPlayAccountReturn(browser),
         sceneMotion:()=>require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB),
         brand:()=>brandCaptureScenarios(browser),
         local:()=>localScenarios(browser),
@@ -2570,6 +2689,7 @@ async function main() {
         viewport:()=>viewportResilienceScenarios(browser),
         hand:()=>adaptiveHandFitScenarios(browser),
         rematch:()=>localStarterAndRematchScenario(browser),
+        finalCard:()=>finalCardPresentationScenario(browser),
         round:()=>roundChoreographyScenario(browser),
         feedback:()=>feedbackSettingsScenario(browser),
         playtestInsights:()=>playtestInsightsScenario(browser),
@@ -2589,6 +2709,7 @@ async function main() {
     await publicLaunch(browser);
     await unifiedNavigationScenario(browser);
     await multiplayerLobbyMatchmaking(browser);
+    await quickPlayAccountReturn(browser);
     await brandCaptureScenarios(browser);
     await sameOriginNavigation(browser);
     await require("./stack-scene-motion-browser.cjs").runSceneMotionScenarios(browser,WEB);
@@ -2604,6 +2725,7 @@ async function main() {
     await consentedFunnelScenario(browser);
     await specialMoveDrillsScenario(browser);
     await localStarterAndRematchScenario(browser);
+    await finalCardPresentationScenario(browser);
     await localInterruptParityScenarios(browser);
     await onlineScenarios(browser, apiProc);
     await privateTournament(browser, apiProc);

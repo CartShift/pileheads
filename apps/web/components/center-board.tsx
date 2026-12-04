@@ -5,11 +5,11 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
   g: RoomGame; theme: DeckTheme; canPlay: boolean; canTake:boolean; mustTake:boolean; active:boolean; selectedCount:number; busy: boolean;
   playSelected: () => void; takePile:()=>void; freshBlindMove: number | null; rule: string; onInspect: () => void;
 }) {
-  // Selecting a legal group changes the pile to a tap-to-play target.
-  // Clear the selection to voluntarily collect instead. Dragging still uses
+  // Selecting a legal group changes the main pile target to play, but
+  // voluntary pickup remains an explicit secondary action. Dragging still uses
   // the same drop target and engine-provided legal move groups.
   const offerPlay=active&&canPlay&&selectedCount>0;
-  const offerTake=active&&canTake&&!offerPlay;
+  const offerTake=active&&canTake;
   const visiblePile=g.pile.slice(-5);
   // Keep the readable top card centered. Older public cards retain a modest,
   // deterministic offset instead of fanning the entire stack on every move.
@@ -45,7 +45,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
             <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
               <span className="pile-counter">{g.pile.length} cards</span>
              <div className="pile-side-actions">
-              {offerTake&&!mustTake&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}
+              {offerTake&&(!mustTake||offerPlay)&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}
               <button type="button" className="react-pile-inspect" disabled={!g.pile.length}
                onClick={() => onInspect()}>Inspect pile</button>
              </div>
