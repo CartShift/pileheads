@@ -1425,9 +1425,11 @@ async function deckWaitlistScenario(browser) {
     assert.equal(await email.inputValue(),"");
     assert.equal(await consent.isChecked(),false);
     status="disabled";
-    await page.reload();
+    const disabledStatus=page.waitForResponse(response=>response.url().endsWith("/api/growth")&&response.request().method()==="GET"&&response.ok());
+    await page.reload({waitUntil:"domcontentloaded"});
+    const disabledResponse=await disabledStatus;
+    assert.equal((await disabledResponse.json()).waitlist,false,"disabled status returned by the mocked endpoint");
     await page.getByRole("heading",{name:"Bring the pile to your table."}).waitFor();
-    await page.waitForLoadState("networkidle");
     assert.equal(await form.count(),0,"disabled collection has no form");
     assert.equal(posts.length,2,"no collection on reload");
     console.log("PASS deck waitlist: availability, explicit consent, failure/retry, duplicate guard, confirmation and focus");
