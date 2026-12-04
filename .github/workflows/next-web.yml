@@ -1,10 +1,10 @@
-name: STACK full acceptance
+name: PILEHEADS full acceptance
 on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   # Run heavy browser acceptance for ready PRs, and on explicit dispatch.
-  # Main still receives fast checks and the Render production smoke workflow.
+  # Main still receives fast checks; production smoke is explicit on Vercel.
   # Avoid repeating the whole browser suite after a reviewed PR is merged.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   full:
-    name: 'STACK full: React, multiplayer'
+    name: 'PILEHEADS full: React, multiplayer'
     # A draft PR gets fast feedback; ready_for_review automatically runs this
     # entire suite. A new commit to a ready PR reruns it against that commit.
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft

@@ -1,4 +1,4 @@
-# STACK CI: fast feedback, full acceptance
+# PILEHEADS CI: fast feedback, full acceptance
 
 The repository has **two CI levels**, not three overlapping browser runners.
 
@@ -11,8 +11,8 @@ The repository has **two CI levels**, not three overlapping browser runners.
 
 1. Develop using a **Draft PR**. Each commit runs the fast checks automatically; the full browser suite is skipped.
 2. When the change is ready to merge, click **Ready for review**. This automatically triggers full acceptance against that PR's current head. No label or manual workflow trigger is needed.
-3. Wait for **both** `STACK fast: engine, API, types and shared assets` and `STACK full: React, multiplayer` to pass before merging. If code changes after a green result, the corresponding checks rerun on the new commit.
-4. For exceptional debugging, run the **STACK full acceptance** workflow with `workflow_dispatch`. Fast checks and production smoke still run for relevant main pushes.
+3. Wait for **both** `PILEHEADS fast: engine, API, types and shared assets` and `PILEHEADS full: React, multiplayer` to pass before merging. If code changes after a green result, the corresponding checks rerun on the new commit.
+4. For exceptional debugging, run the **PILEHEADS full acceptance** workflow with `workflow_dispatch`. Fast checks and production smoke still run for relevant main pushes.
 
 When superseded commits arrive, the previous run of the *same workflow* is cancelled. Browser dependencies are cached and the full suite shares **one** installed Chromium and **one** production build for the sole frontend. A draft PR's skipped full job is **not** an approval for merge.
 
@@ -34,15 +34,15 @@ npx playwright install --with-deps --only-shell chromium
 node tests/stack-next-browser.cjs
 ```
 
-Full browser tests run their own local servers, and the multiplayer fixtures replace Neon with an isolated mock. They do **not** verify two real devices or the uptime/configuration of the hosted Render service; those still require release smoke checks.
+Full browser tests run their own local servers, and the multiplayer fixtures replace Neon with an isolated mock. They do **not** verify two real devices or the uptime/configuration of the hosted Vercel service; those still require release smoke checks.
 
 ### Production protection
 
-**Audit 2026-11-29:** The owner activated a default-branch ruleset; `main` reports `protected: true`, with PR requirements, deletion/force-push restrictions, no bypass actors, and strict status checks enabled. At verification the required status-check list was empty. Populate the exact checks below in GitHub Settings → Rules → Rulesets before relying on enforced CI gates. The current connector cannot modify the ruleset.
+**Audit 2026-11-29:** The owner activated a default-branch ruleset; `main` reports `protected: true`, with PR requirements, deletion/force-push restrictions, no bypass actors, and strict status checks enabled. On 2026-12-04 the repository ruleset still reported an empty required status-check list; the integration cannot read classic branch-protection settings (HTTP 403). Populate the exact checks below in GitHub Settings → Rules → Rulesets before relying on enforced CI gates. The current connector cannot modify the ruleset.
 
-Require pull requests, block direct pushes and force pushes, and require these existing exact job names:
-- `STACK fast: engine, API, types and shared assets`
-- `STACK full: React, multiplayer`
+Require pull requests, block direct pushes and force pushes, and configure these exact job names after the naming migration is merged. External required-check consumers must migrate explicitly; never waive a required gate:
+- `PILEHEADS fast: engine, API, types and shared assets`
+- `PILEHEADS full: React, multiplayer`
 - `Secret scan (reachable history)`
 - `Dependency audit (.)`
 - `Dependency audit (apps/web)`
@@ -51,7 +51,7 @@ Do not require path-filtered workflows globally: they may never emit a check for
 
 PR #240 initially had a failed card-back browser assertion; its latest full acceptance passed. Gitleaks diagnostics isolated a finding to its PR range while the base ancestry passed. Review of the four commit patches against the pinned scanner's rule patterns isolated ordinary `achievement/result` styling prose in the historical Player HQ Markdown documentation, not a credential. Only its exact commit/path/rule/line fingerprint is ignored; the full scanner must still pass before merge. Do not add broad ignores, waive checks, or publish finding reports. Gitleaks emits distinct generic messages for findings and execution failures. A confirmed credential must be revoked/rotated before cleanup.
 
-Vercel remains the primary production target. Run the existing live smoke manually after confirming the deployed revision; it writes one disposable room and intentionally does not certify PR code. Keep the Render fallback and its SHA verification until the owner explicitly retires it. No paid runner upgrades or additional automatic providers are introduced.
+Vercel remains the primary production target. Run the existing live smoke manually after confirming the deployed revision; it writes one disposable room and intentionally does not certify PR code. Render is not an active deployment target. Its recovery workflow is manual-only and requires explicit owner authorization; never dispatch it routinely. No paid runner upgrades or additional automatic providers are introduced.
 
 CI time is measured from GitHub's actual workflow runs, not estimated from test count. Caching only saves time on cache hits, so compare cold and warm runs separately.
 

@@ -1,4 +1,4 @@
-# Pileheads
+# PILEHEADS
 
 **A physical-first card game, brought to life in the browser.**
 
@@ -6,7 +6,7 @@ PILEHEADS is a 58-card shedding game for 2–5 players inspired by the tradition
 
 [**Play online**](https://pileheads.com/play) · [**See the deck gallery**](https://pileheads.com/deck) · [**Read the engineering case study**](docs/CASE-STUDY.md)
 
-> **Project status:** Active product/playtest project, not a commercial release. Hosted demo availability and real-device multiplayer acceptance must be verified separately from automated tests. The canonical playtest is hosted on Vercel; Render is retained as a fallback until real-device acceptance.
+> **Project status:** Active product/playtest project, not a commercial release. Hosted demo availability and real-device multiplayer acceptance must be verified separately from automated tests. The canonical playtest is hosted on Vercel at pileheads.com. Historical hosting tools are retained for reference, not active deployment.
 
 ![PILEHEADS illustrated card faces, arranged as a 4 × 4 deck sprite sheet](dist/pilehead/assets/stack-characters.webp)
 
@@ -34,7 +34,7 @@ The 58-card deck has 40 number cards (1–10, four of each, including 5 DOWN) an
 | **Multiplayer** | Server-authoritative room API, revision-based concurrency control and private player views |
 | **Real-time** | Authenticated WebSocket room updates and reactions, with HTTP polling fallback |
 | **Persistence** | Neon PostgreSQL for rooms, seats and session state |
-| **Deployment** | Vercel static Next.js export and same-origin Node.js 26 HTTP/WebSocket functions; Render fallback |
+| **Deployment** | Vercel static Next.js export and same-origin Node.js 26 HTTP/WebSocket functions |
 | **Quality** | Automated engine, rules, multiplayer, privacy, responsive/browser and deployment regression checks |
 
 **A key design constraint:** animations cannot change game outcomes. Card moves are committed by the engine or server first; visual effects render the resulting events. This matters particularly for time-sensitive SNAP and SLAM interactions.
@@ -82,10 +82,10 @@ scripts/smoke-live.cjs     Deployed multiplayer acceptance
 scripts/                   Build, production probes and simulations
 tests/                     Engine, privacy, UX and integration regressions
 docs/                      Rules, architecture, experiments and release notes
-render.yaml                Render service blueprint
+render.yaml                Historical hosting blueprint (inactive path)
 ```
 
-The `dist/pilehead/` directory contains **maintained source code**, despite its historical name. Build output goes into the ignored `vercel-static/` folder. Existing `/pilehead/` URLs and internal `PILEHEAD` identifiers are retained for compatibility.
+The `dist/pilehead/` directory contains **maintained source code**, despite its historical name. Build output goes into the ignored `vercel-static/` folder. Existing `/pilehead/` and `/stack` URLs, internal identifiers and asset paths are retained for compatibility. PILEHEADS is the sole product name; see [naming policy](docs/PILEHEADS-REBRAND.md).
 
 ## Product roadmap — web experience first
 

@@ -2,14 +2,14 @@
 
 ## Current product
 
-Only PILEHEADS/PILEHEAD is built and tested. The original repository name `spark-card-game` and the `pilehead` paths remain unchanged to avoid breaking Vercel settings, links, API imports and browser persistence. Rename separately only after deployment verification.
+PILEHEADS is the sole supported product. The canonical repository is `CartShift/pileheads`. Historical `pilehead` and `stack` paths remain for compatibility with links, API imports and browser persistence. Migrate machine identifiers separately with compatibility tests.
 
 The canonical frontend lives in `apps/web/`. `dist/pilehead/` retains shared rules, artwork, physical-game resources and the isolated Endgame Lab; `vercel-static/` is generated and ignored.
 
 ## Workflow
 
-- Use Node.js 24 and run `npm test`; this discovers all `tests/pilehead-*.cjs` tests.
-- Run `npm run build` for the STACK-only deployment.
+- Use Node.js 26 and run `npm test`; this discovers all `tests/pilehead-*.cjs` tests.
+- Run `npm run build` for the PILEHEADS deployment.
 - `npm run simulate -- 120 4 20261113` runs diagnostics (games, players, seed), not proof of human fun or fairness.
 - Keep `PILEHEAD_DATABASE_URL` only in the secure Vercel environment.
 - Make behavior changes in PRs; validate source tests, actual mobile UI and live two-device games.
