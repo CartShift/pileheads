@@ -1,25 +1,15 @@
-name: Deploy STACK to Render
+name: PILEHEADS historical Render recovery (manual only)
 
-# Render currently watches a dedicated branch. Mirror production main into it
-# until the service is switched directly to main in Render's dashboard.
+# Retired hosting path. Vercel is the sole active production target.
+# Retain recovery tooling without automatic pushes or unapproved deployments.
 on:
-  push:
-    branches: [main]
-    # Do not redeploy Render for documentation, tests or CI-only updates.
-    paths:
-      - 'api/**'
-      - 'packages/**'
-      - 'scripts/sync-game-engine.cjs'
-      - 'apps/web/**'
-      - 'dist/**'
-      - 'scripts/build-integrated.mjs'
-      - 'scripts/build-vercel.mjs'
-      - 'scripts/publish-next.mjs'
-      - 'scripts/realtime-hub.cjs'
-      - 'scripts/render-server.cjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'render.yaml'
+  workflow_dispatch:
+    inputs:
+      authorize_legacy_recovery:
+        description: Explicit owner authorization for legacy Render recovery
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: stack-render-production
@@ -30,6 +20,7 @@ permissions:
 
 jobs:
   sync-render:
+    if: inputs.authorize_legacy_recovery == true
     name: Sync production commit to Render
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 10

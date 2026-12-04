@@ -1,6 +1,8 @@
-# STACK Motion & UX 2.0: release and rollback runbook
+# PILEHEADS Motion & UX 2.0: historical release record
 
-**Source of truth:** [Epic #72](https://github.com/yotamon/spark-card-game/issues/72) and [physical event QA matrix](stack-motion-ux-matrix.md).
+**Historical record:** this file documents the earlier rollout, including retired hosting and test names. For current release instructions use [CI](CI.md), [Vercel hosting](vercel-hosting.md) and [naming policy](PILEHEADS-REBRAND.md). Do not execute historical deployment instructions.
+
+**Original scope:** [Epic #72](https://github.com/yotamon/spark-card-game/issues/72) and [physical event QA matrix](stack-motion-ux-matrix.md).
 
 ## Scope
 

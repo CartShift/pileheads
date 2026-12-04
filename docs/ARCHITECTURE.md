@@ -1,6 +1,6 @@
 # PILEHEADS: technical architecture
 
-PILEHEADS uses **one shared rules engine, one supported web presentation and one authoritative multiplayer backend**. The same Render Node process serves the Next.js static export and shared physical-game resources, the HTTP room API and authenticated WebSocket connections.
+PILEHEADS uses **one shared rules engine, one supported web presentation and one authoritative multiplayer backend**. Vercel serves the Next.js static export, shared physical-game resources and same-origin Node functions for the HTTP room API and authenticated WebSocket connections.
 
 ## System overview
 
@@ -11,7 +11,7 @@ React tabletop (Next.js static export)
                 |
        online commands over HTTP
                 |
-                   Node.js 24 / Render
+                   Node.js 26 / Vercel
                               |
                    /api/pilehead room API
                               |
@@ -53,7 +53,7 @@ This arrangement is especially important for **SNAP** and **SLAM**, where reacti
 - **Shared resources:** `dist/pilehead/` contains the original card sprites, print/gallery/rules pages and isolated Endgame Lab.
 - **React:** `apps/web/` uses Next.js 16 (App Router static export), React 19, TypeScript and Motion.
 - **Build:** `scripts/build-integrated.mjs` publishes shared resources and the Next export into one static output.
-- **Runtime:** `scripts/render-server.cjs` serves those assets, `/api/pilehead`, `/livez` and `/readyz`.
+- **Runtime:** Vercel serves static output and the HTTP and WebSocket functions under `/api/pilehead`. The historical `scripts/render-server.cjs` is retained for local single-origin acceptance.
 - **Data:** Neon PostgreSQL holds multiplayer rooms; no database is required for local games.
 
 A single origin avoids an extra frontend runtime and simplifies cross-origin configuration while redirecting retired Classic routes to `/play` for old invitations and bookmarks.
@@ -72,7 +72,7 @@ See [motion QA and rollback](stack-motion-ux-release.md).
 - **Room privacy and concurrency:** `tests/pilehead-online.cjs`, realtime contract and browser acceptance suites.
 - **React integration:** `tests/stack-single-service.cjs` and `tests/stack-next-browser.cjs`.
 - **UX/visual safeguards:** tabletop interaction and motion tests, plus browser screenshot artifacts in CI.
-- **Production smoke:** `scripts/check-render-production.mjs` compares the serving Render SHA with the released SHA and checks runtime/database/frontend readiness.
+- **Production smoke:** Verify the exact deployed Vercel SHA; `scripts/smoke-live.cjs` checks database, HTTP and WebSocket behavior on the intended deployment.
 
 The live environment and real two-device gameplay require their own verification. A unit-test pass must not be described as proof of production availability.
 
@@ -84,7 +84,7 @@ The live environment and real two-device gameplay require their own verification
 4. **Private room identity:** appropriate for friend playtests, not a replacement for production-grade accounts, moderation or public matchmaking.
 5. **Physical + digital products:** card artwork and physical rules remain important. Browser tests do not validate how an actual printed deck feels or how people understand the rules face-to-face.
 
-For implementation details, see [online protocol](pilehead-online.md), [Next integration](nextjs-migration.md), [Render hosting](render-hosting.md), and [rules](pilehead-design.md).
+For implementation details, see [online protocol](pilehead-online.md), [Next integration](nextjs-migration.md), [Vercel hosting](vercel-hosting.md), and [rules](pilehead-design.md).
 
 ## Active experience roadmap
 
