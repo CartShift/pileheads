@@ -57,9 +57,9 @@ async function measure(browser,route,profile){
   page.on("request",r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==BASE)external.add(new URL(r.url()).origin)});
   page.on("pageerror",e=>errors.push(e.message));
   await page.addInitScript(()=>{
-   const metrics={lcp:null,cls:0,lcpObserved:false,clsObserved:false,shifts:[],lcpElement:null};
+   const metrics={lcp:null,cls:0,lcpObserved:false,clsObserved:false,shifts:[],lcpElement:null,lcpCandidate:null};
    window.__launchMetrics=metrics;
-   try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){metrics.lcp=Math.round(entry.startTime);metrics.lcpObserved=true;metrics.lcpElement=entry.element?{tag:entry.element.tagName,id:entry.element.id||null,classes:typeof entry.element.className==="string"?entry.element.className.slice(0,160):null}:null}}).observe({type:"largest-contentful-paint",buffered:true})}catch{}
+   try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){metrics.lcp=Math.round(entry.startTime);metrics.lcpObserved=true;metrics.lcpCandidate={url:entry.url||null,renderTime:entry.renderTime||null,loadTime:entry.loadTime||null,size:entry.size};metrics.lcpElement=entry.element?{tag:entry.element.tagName,id:entry.element.id||null,classes:typeof entry.element.className==="string"?entry.element.className.slice(0,160):null}:null}}).observe({type:"largest-contentful-paint",buffered:true})}catch{}
    try{new PerformanceObserver(list=>{for(const entry of list.getEntries()){if(!entry.hadRecentInput){metrics.cls+=entry.value;metrics.shifts.push({value:entry.value,ms:Math.round(entry.startTime),sources:(entry.sources||[]).map(s=>s.node?.className?.toString()?.slice(0,120)||s.node?.nodeName||"unknown")})};metrics.clsObserved=true}}).observe({type:"layout-shift",buffered:true})}catch{}
   });
   if(profile.mobile){
@@ -79,17 +79,39 @@ async function measure(browser,route,profile){
    const sum=(list,field)=>list.reduce((total,x)=>total+(x[field]||0),0);
    const js=resources.filter(x=>x.initiatorType==="script"||/\.js(?:\?|$)/.test(x.name));
    const metrics=window.__launchMetrics;
+   // Keep exact URL matching inside the browser, but archive only a same-origin
+   // pathname: no query strings, account identifiers or external URLs.
+   const candidate=metrics.lcpCandidate;
+   let lcpResource=null;
+   if(candidate?.url){
+    const url=new URL(candidate.url,location.href);
+    if(url.origin===location.origin){
+     const resource=resources.find(r=>r.name===url.href);
+     const round=value=>Math.round(value);
+     lcpResource={path:url.pathname,matched:!!resource,initiator:resource?.initiatorType??null,
+      startMs:resource?round(resource.startTime):null,responseStartMs:resource?round(resource.responseStart):null,
+      responseEndMs:resource?round(resource.responseEnd):null,encodedBytes:resource?.encodedBodySize??null,
+      transferBytes:resource?.transferSize??null,postResponseToLcpMs:resource&&metrics.lcp!==null?round(metrics.lcp-resource.responseEnd):null};
+    }
+   }
+   const lcpAttribution=candidate?{kind:candidate.url?"image":"text-or-unattributed",size:candidate.size,
+    renderTimeMs:candidate.renderTime,loadTimeMs:candidate.loadTime,resource:lcpResource}:null;
    const cssText=[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].map(rule=>rule.cssText)}catch{return []}}).join("\n");
    const arenaStyles=cssText.includes("--arena-v2-ready")&&cssText.includes("--ge5-stage-ready");
    const displayFont=resources.filter(r=>/barlow-condensed-black-italic\.(?:ttf|woff2)(?:\?|$)/.test(r.name)).map(r=>({name:new URL(r.name).pathname,bytes:r.encodedBodySize}));
    const byKind=Object.fromEntries(["script","css","link","img","fetch"].map(kind=>[kind,{count:resources.filter(r=>r.initiatorType===kind).length,encodedBytes:sum(resources.filter(r=>r.initiatorType===kind),"encodedBodySize")}])) ;
    const fullHomeAtlas=resources.filter(r=>/\/stack-home-faces-web-(?:desktop|mobile)\.webp/.test(new URL(r.name).pathname)).map(r=>new URL(r.name).pathname);
-   return {arenaStyles,displayFont,byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
+   return {arenaStyles,displayFont,byKind,fullHomeAtlas,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,lcpAttribution,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
     ttfbMs:Math.round(nav.responseStart),domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd),loadMs:Math.round(nav.loadEventEnd),
     encodedBytes:nav.encodedBodySize+sum(resources,"encodedBodySize"),transferBytes:nav.transferSize+sum(resources,"transferSize"),javascriptEncodedBytes:sum(js,"encodedBodySize"),requests:resources.length+1,
     horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
   });
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
+  if(measured.lcpObserved)assert.ok(measured.lcpAttribution,"observed LCP must retain candidate attribution");
+  if(measured.lcpAttribution?.resource){
+   assert.ok(measured.lcpAttribution.resource.path.startsWith("/"),"archive only a local resource pathname");
+   assert.ok(!/[?#]/.test(measured.lcpAttribution.resource.path),"no query or fragment in attribution");
+  }
   assert.equal(measured.arenaStyles,route==="/play","cold public routes must not load active arena styles; play must");
   assert.ok(measured.displayFont.some(r=>r.name.endsWith(".woff2")),"display font uses compressed format");
   assert.ok(!measured.displayFont.some(r=>r.name.endsWith(".ttf")),"no redundant TTF download in supported browsers");
