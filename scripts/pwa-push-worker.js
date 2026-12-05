@@ -6,7 +6,7 @@
   const fallback="/play";
   function target(data) {
     return data && types.has(data.kind) && typeof data.rivalId==="string" && UUID.test(data.rivalId)
-      ? "/play#rival="+encodeURIComponent(data.rivalId.toLowerCase()) : fallback;
+      ? "/play#challenge="+encodeURIComponent(data.rivalId.toLowerCase()) : fallback;
   }
   self.addEventListener("push",event=>{
     event.waitUntil((async()=>{

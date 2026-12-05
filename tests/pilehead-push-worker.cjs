@@ -6,7 +6,7 @@ const path=require('node:path');
 const code=fs.readFileSync(path.join(__dirname,'../scripts/pwa-push-worker.js'),'utf8');
 const rivalId='9ac45c19-1318-4b6a-a2f4-77335a221c2d';
 const origin='https://pileheads.com';
-const target=origin+'/play#rival='+rivalId;
+const target=origin+'/play#challenge='+rivalId;
 function harness(windows=[]){
  const events={},shown=[],opened=[];
  const self={location:{origin},registration:{async showNotification(title,options){shown.push({title,options})}},

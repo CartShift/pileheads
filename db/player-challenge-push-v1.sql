@@ -82,7 +82,7 @@ CREATE FUNCTION public.pileheads_drop_expired_push(p_id uuid,p_endpoint text,p_k
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
  DELETE FROM public.pileheads_push_subscriptions WHERE id=p_id AND endpoint=p_endpoint AND vapid_key=p_key
 $$;
-REVOKE ALL ON TABLE public.pileheads_push_subscriptions FROM PUBLIC;
+REVOKE ALL ON TABLE public.pileheads_push_subscriptions FROM PUBLIC,pileheads_player_runtime_access,pileheads_runtime_access;
 REVOKE ALL ON FUNCTION public.pileheads_push_subscription_action(text,text,text,text,text,text),public.pileheads_claim_challenge_push(text,uuid,text,text),public.pileheads_drop_expired_push(uuid,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.pileheads_push_subscription_action(text,text,text,text,text,text),public.pileheads_claim_challenge_push(text,uuid,text,text),public.pileheads_drop_expired_push(uuid,text,text) TO pileheads_player_runtime_access;
 COMMIT;

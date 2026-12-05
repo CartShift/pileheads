@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import FriendshipRivalry from "./friendship-rivalry";
+import ChallengeNotifications from "./challenge-notifications";
 import {friendInvite,inviteLink} from "../lib/friend-invite-client";
 import {extendedRequest,type Rival} from "../lib/extended-rivalry-client";
 type Friend={id:string;name:string;connectedAt:string};
@@ -47,6 +48,7 @@ export default function FriendsHub({pending,onClear}:{pending:string|null;onClea
  const sorted=[...(friends??[])].sort((a,b)=>a.name.localeCompare(b.name));
  return <section ref={root} id="hq-friends" tabIndex={-1} className="hq-panel hq-history hq-friends" aria-label="Friends">
   <div className="hq-panel-top"><div><div className="hq-label">04 / YOUR CREW</div><h3>Friends &amp; rivals</h3>{friends&&<p className="crew-count">{friends.length}{next?"+":""} {friends.length===1&&!next?"friend":"friends"}</p>}</div><button type="button" className="hq-primary" aria-expanded={add} aria-controls={add?"crew-invite-panel":undefined} disabled={busy} onClick={()=>setAdd(v=>!v)}>{add?"Close":"＋ Add friend"}</button></div>
+  {friends!==null&&<ChallengeNotifications showEnable={friends.length>0}/>}
   {pending&&<div className="crew-invite"><h4>You've been invited!</h4><p>{TERMS}</p><p><Link href="/privacy">Privacy details</Link></p><button className="hq-primary" type="button" disabled={busy} onClick={()=>void request({action:"friend-accept-stats",code:pending})}>Accept friend &amp; share stats</button><button type="button" className="hq-secondary" disabled={busy} onClick={onClear}>Decline</button></div>}
   {add&&<div ref={invitePanel} tabIndex={-1} id="crew-invite-panel" className="crew-invite"><h4>Bring a friend to the table.</h4><p>{TERMS} <Link href="/privacy">Details</Link>.</p>
     {!invite?<button type="button" className="hq-primary" disabled={busy} onClick={()=>void request({action:"friend-invite-stats"})}>Create invite link</button>:<>
