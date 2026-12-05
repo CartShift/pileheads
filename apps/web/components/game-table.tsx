@@ -159,6 +159,7 @@ export default function GameTable() {
   const [joinCode, setJoinCode] = useState("");
   const [inviteEntry, setInviteEntry] = useState(false);
   const [selectedRival,setSelectedRival]=useState<string|null>(null);
+  const [incomingChallenge,setIncomingChallenge]=useState<string|null>(null);
   const [challengeNotice,setChallengeNotice]=useState<{code:string;text:string}|null>(null);
   const challengeFlight=useRef(false);
   const [creatingChallenge,setCreatingChallenge]=useState(false);
@@ -169,6 +170,8 @@ export default function GameTable() {
   useEffect(()=>{
     const sync=()=>{
       const hash=window.location.hash;
+      const challenge=hash.match(/^#challenge=([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i)?.[1];
+      if(challenge){setIncomingChallenge(challenge.toLowerCase());setSelectedRival(challenge.toLowerCase());setLobbyMode("friends");history.replaceState(history.state,"","#private-table");return}
       const rival=hash.match(/^#rival=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i)?.[1];
       if(rival){setSelectedRival(rival);setLobbyMode("friends");history.replaceState(history.state,"","#private-table");return}
       if(hash==="#private-table")setLobbyMode("friends");
@@ -1151,7 +1154,7 @@ export default function GameTable() {
       const controller=new AbortController();
       try{
         await extendedRequest("challenge",{id:rival.id,code:next.code,roomToken:token},controller.signal);
-        if(roomRef.current?.code===next.code)setChallengeNotice({code:next.code,text:"Challenge sent to "+rival.name+". Your friend can join from their Friends lobby."});
+        if(roomRef.current?.code===next.code)setChallengeNotice({code:next.code,text:"Challenge sent to "+rival.name+". Your friend can join from their Friends lobby or a browser notification if enabled."});
       }catch{
         if(roomRef.current?.code===next.code)setChallengeNotice({code:next.code,text:"Table ready, but the challenge could not be confirmed. Check your rival list or share the room link."});
       }
@@ -1242,7 +1245,7 @@ export default function GameTable() {
                 <button type="submit" disabled={busy||creatingChallenge||joinCode.length!==8||!name.trim()}>{busy?"Joining…":"Join"}</button></div>
             </form>
             {!backendOrigin&&<Link className="secondary-button" href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
-            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
+            {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} incomingChallenge={incomingChallenge} onIncomingHandled={()=>setIncomingChallenge(null)} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
