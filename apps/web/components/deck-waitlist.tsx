@@ -107,10 +107,12 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
       const data=await response.json().catch(()=>null) as {error?:string}|null;
       if(response.status===429){
         setFormError("Too many requests today, so signups are paused for now. Nothing was added. Please try again tomorrow.");
-      }else if(response.status===503||data?.error==="disabled"){
+      }else if(data?.error==="disabled"){
         setNotice(null);
         setPhase("disabled");
         return;
+      }else if(response.status===503){
+        setFormError("Could not confirm your request. Nothing was added; please try again in a moment.");
       }else if(response.status===400){
         setFormError("That request could not be accepted. Check your email address, and reload the page in case the privacy notice changed. Nothing was added.");
       }else{
@@ -136,7 +138,7 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
   if(phase==="status-error"){
     return <section aria-label="Physical deck updates" style={sectionStyle}>
       <h3>Get physical deck updates.</h3>
-      <p role="status">We could not check whether deck updates are open, so no email address is being collected here right now.</p>
+      <p role="status">Could not check deck update availability. No email address is being collected here right now.</p>
       <p>
         <button className="secondary-button" type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button>{" "}
         <a href="/play">Play online for free</a> while you wait.
@@ -167,13 +169,14 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     // already-confirmed address and a suppressed address, so this wording
     // must not claim to know which case applies.
     return <section aria-label="Deck update request" style={sectionStyle}>
-      <h3 ref={confirmationHeading} tabIndex={-1}>Request received. Check your inbox.</h3>
+      <h3 ref={confirmationHeading} tabIndex={-1}>Check your inbox.</h3>
+      <p>Request received.</p>
       <p role="status" aria-live="polite">
         If this address still needs confirmation, a confirmation link is on
         its way: open it to activate your subscription, and check your spam
         folder if you do not see it. If you had already confirmed this
         address, you are already on the list and no new confirmation is
-        needed. Your subscription is not active until confirmed, and you can
+        needed. Your subscription is not active until confirmed. You can
         unsubscribe at any time.
       </p>
       <p>
@@ -228,7 +231,7 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
           aria-describedby={consentError?consentErrorId:undefined}
           onChange={event=>{setConsent(event.target.checked);if(consentError)setConsentError("");}}
         />
-        <span>Yes, email me about the physical PILEHEADS deck, including launch
+        <span>I agree to receive physical deck updates by email, including launch
         news and availability. I understand I must confirm by email and can
         unsubscribe at any time.</span>
       </label>
