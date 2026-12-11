@@ -2639,7 +2639,7 @@ async function unifiedNavigationScenario(browser) {
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
@@ -2650,7 +2650,7 @@ async function unifiedNavigationScenario(browser) {
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
           assert.equal(await current.getAttribute("href"),route);
           assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
