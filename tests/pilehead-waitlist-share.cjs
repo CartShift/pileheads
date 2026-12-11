@@ -141,7 +141,7 @@ async function main(){
     "no email",
     "address is collected on this page right now",
     "Checking whether deck updates are open",
-    "We could not check whether deck updates are open",
+    "Could not check deck update availability.",
     "already on the list and no new confirmation is",
     "Your subscription is not active until confirmed",
     'name="contactWebsite"','autoComplete="off"','tabIndex={-1}',
