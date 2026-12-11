@@ -1556,7 +1556,7 @@ export default function GameTable() {
         </section>
       </div>}
       {showRules && <div className="modal-backdrop" role="presentation" onClick={() => setShowRules(false)}>
-        <section className="game-modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title"
+        <section className="game-modal rules-modal" role="dialog" aria-modal="true" aria-label="PILEHEADS quick rules"
           onClick={e => e.stopPropagation()}>
           <div className="eyebrow">HOW TO PLAY</div>
           <h2 id="rules-title" tabIndex={-1} data-dialog-initial-focus>One pile. One loser.</h2>
