@@ -71,7 +71,7 @@ function illegalSelectionText(game, {active, stage, selection, selectedCards, ca
 
 function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedAction,selectedCards}) {
   const pileCount = game.pile?.length || 0;
-  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up: they are what you play after your hand. Tap a hand card, then a table card to swap."};
+  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up for after your hand. Tap a hand card, then a table card to swap."};
   if (game.phase !== "play") return null;
   if (game.pendingCounter) return game.pendingCounter.seat === me ?
     {id:"counter",text:"Counter DUMP: return the " + countLabel(game.pendingCounter.count ?? pileCount, "card") +
@@ -114,7 +114,7 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
       (upCount ? " (" + countLabel(upCount, "card") + " left)" : "") +
       " before touching the blind cards. Right now " + restrictionText(game) + "."};
   }
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card: " + restrictionText(game) + ". Drag it or tap the pile."};
+  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card: any number or special card can follow. Drag it or tap the pile."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards; right now " + restrictionText(game) + "."};
   if (game.limit?.type === "under") return {id:"under",text:(game.ruleSet === "under-five" ? "5 DOWN: " : "UNDER: ") +
     restrictionText(game) + ". Matching numbers can be played together."};
