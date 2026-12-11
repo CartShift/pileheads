@@ -573,3 +573,15 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .arena-v2 .rules-anchors a:focus-visible,.arena-v2 .game-modal :is(button,a,input,select,summary):focus-visible{outline:3px solid #f6c32c;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.arena-v2 .rules-modal{scroll-behavior:auto}}
 @media(forced-colors:active){.arena-v2 .rules-anchors a{border-color:LinkText;color:LinkText}.arena-v2 .rules-modal h3{color:CanvasText}}
+
+/* Phone coach: label shares the first text line instead of adding a row, so
+   setup actions stay inside the initial viewport. */
+@media(max-width:720px){
+ .arena-v2.game-table-shell .coach-tip>div{display:block}
+ .arena-v2.game-table-shell .coach-tip strong{display:inline;margin-right:6px}
+ .arena-v2.game-table-shell .coach-tip span{display:inline}
+}
+@media(max-width:440px){
+ .arena-v2.game-table-shell[data-phase="setup"] .arena-board .table-center{padding-block:2px;row-gap:0}
+ .arena-v2.game-table-shell[data-phase="setup"] .hand-stage{padding-block:6px 3px}
+}
