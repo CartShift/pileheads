@@ -60,10 +60,16 @@ const HandLayout = require("../lib/hand-layout-core.cjs") as {
     handColumns:number;handRows:number;lastRowShift:number;handLayout:CSSProperties;
   };
 };
+type CoachCard = {kind:string;rank?:number;action?:string;source?:string};
 const Coach = require("../lib/coach-core.cjs") as {
   coachTip: (game: RoomGame, context: {me:number;active:boolean;stage:string;selection:number[];
-    canPlay:boolean;needsTarget:boolean;selectedAction?:string}) => {id:string;text:string}|null;
+    canPlay:boolean;needsTarget:boolean;selectedAction?:string;selectedCards?:CoachCard[]}) => {id:string;text:string}|null;
   roundOutcome: (game: RoomGame, me:number) => {kind:string;title:string;description:string}|null;
+  eventExplanation: (event: RoomGame["events"][number]|undefined, context: {me:number;actorName?:string;
+    targetName?:string;ruleSet?:string}) => {id:string;text:string}|null;
+  illegalSelectionText: (game: RoomGame, context: {active:boolean;stage:string;selection:number[];
+    selectedCards?:CoachCard[];canPlay:boolean}) => string;
+  countLabel: (count:number,singular:string,pluralForm?:string) => string;
 };
 type LocalTrophyState={version:1;enabled:boolean;earned:string[]};
 const LocalTrophies=require("../lib/local-trophies-core.cjs") as {KEY:string;decode:(raw:string|null)=>LocalTrophyState;advance:(state:LocalTrophyState,previous:Game,next:Game)=>{state:LocalTrophyState;unlocked:string[]}};
@@ -173,7 +179,7 @@ export default function GameTable() {
       if(rival){setSelectedRival(rival);setLobbyMode("friends");history.replaceState(history.state,"","#private-table");return}
       if(hash==="#private-table")setLobbyMode("friends");
       else if(hash==="#online-table")setLobbyMode("online");
-      else if(hash==="#solo-table"||hash==="#practice-drills")setLobbyMode("solo");
+      else if(hash==="#solo-table"||hash==="#practice-drills"||hash==="#daily-challenge")setLobbyMode("solo");
     };
     sync();
     window.addEventListener("hashchange",sync);
@@ -233,7 +239,7 @@ export default function GameTable() {
     writePreference(Academy.KEY,Academy.encode(next));
   },[mode,drill,drillPassed,mastered]);
   const [coachDismissed, setCoachDismissed] = useState(false);
-  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|"online-table"|null>(null);
+  const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|"online-table"|"daily-challenge"|null>(null);
   useEffect(()=>{
     if(mode!=="home"||!lobbyDestination)return;
     const target=document.getElementById(lobbyDestination);
@@ -243,10 +249,11 @@ export default function GameTable() {
     setLobbyDestination(null);
   },[mode,lobbyDestination]);
   useEffect(()=>{
-    if(mode!=="home"||window.location.hash!=="#practice-drills")return;
-    const target=document.getElementById("practice-drills");
-    if(target instanceof HTMLDetailsElement){target.open=true;target.scrollIntoView({block:"start"});}
-  },[mode]);
+    if(mode!=="home"||(window.location.hash!=="#practice-drills"&&window.location.hash!=="#daily-challenge"))return;
+    const target=document.getElementById(window.location.hash.slice(1));
+    if(target instanceof HTMLDetailsElement)target.open=true;
+    target?.scrollIntoView({block:"start"});
+  },[mode,daily]);
   const resultTitleRef = useRef<HTMLHeadingElement | null>(null);
   const resultCursor = useRef({key:"",phase:"home",move:0});
   const [finishBeat,setFinishBeat]=useState<string|null>(null);
@@ -809,6 +816,13 @@ export default function GameTable() {
   const selectedCards = selection.map(id =>
     [...(current?.hand || []), ...(current?.up || [])].find(card => card.id === id)).filter((card): card is Card => !!card);
   const selectedAction = selectedCards.find(card => card.kind === "action")?.action;
+  // Own visible cards only, tagged with their layer so coach copy can explain
+  // stage mistakes. Legality itself always comes from the engine move list.
+  const coachCardsFor = (ids: number[]): CoachCard[] => ids.flatMap(id => {
+    const handCard = current?.hand?.find(card => card.id === id);
+    const card = handCard || current?.up.find(candidate => candidate.id === id);
+    return card ? [{kind:card.kind,rank:card.rank,action:card.action,source:handCard ? "hand" : "up"}] : [];
+  });
   const nameForSeat = useCallback((seat: number) => {
     if (mode === "local") return humanLabel(seat);
     if (room?.game.botSeats.includes(seat)) return `Bot ${room.game.botSeats.indexOf(seat) + 1}`;
@@ -893,7 +907,8 @@ export default function GameTable() {
     const choice = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], ids));
     if (!choice) {
-      setNotice("This card is not legal now. Choose another card or take the pile.");
+      if (g) setNotice(Coach.illegalSelectionText(g, {active, stage, selection: ids,
+        selectedCards: coachCardsFor(ids), canPlay: false}));
       return;
     }
     if (card.kind === "action" && card.action === "dump" && (g?.players.filter(p =>
@@ -907,7 +922,8 @@ export default function GameTable() {
   function playSelected(target?: number) {
     const chosen = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], selection));
-    if (!chosen) return setNotice("Select a legal group of matching cards.");
+    if (!chosen) return setNotice(g ? Coach.illegalSelectionText(g, {active, stage, selection,
+      selectedCards: coachCardsFor(selection), canPlay: false}) : "Select a legal group of matching cards.");
     const otherSeats = g?.players.filter(p => !p.out && p.seat !== me).map(p => p.seat) || [];
     if (selectedAction === "dump" && target === undefined && otherSeats.length > 1) {
       setNeedsTarget(true);
@@ -1054,7 +1070,14 @@ export default function GameTable() {
       .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0 &&
         getComputedStyle(el).visibility === "visible" &&
         !el.closest('[inert],[aria-hidden="true"]'));
-    focusables()[0]?.focus();
+    // Open at the top: focusing the first button (often at the bottom of a
+    // long rules/settings sheet) used to scroll the dialog mid-content.
+    // A dialog may nominate a heading via data-dialog-initial-focus; focus
+    // return to the opener still happens in the cleanup below.
+    if (dialog) dialog.scrollTop = 0;
+    const initial = dialog?.querySelector<HTMLElement>("[data-dialog-initial-focus]");
+    if (initial) initial.focus({preventScroll:true});
+    else focusables()[0]?.focus({preventScroll:true});
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const elements = focusables();
@@ -1063,6 +1086,17 @@ export default function GameTable() {
       if (!dialog?.contains(document.activeElement)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
+      } else if (!elements.includes(document.activeElement as HTMLElement)) {
+        // A tabindex="-1" heading/section is the initial or anchor focus
+        // target: move to the nearest focusable in DOM order, wrapping at
+        // the ends, instead of escaping the dialog.
+        event.preventDefault();
+        const current = document.activeElement as HTMLElement;
+        const ordered = event.shiftKey ? [...elements].reverse() : elements;
+        const next = ordered.find(el => event.shiftKey
+          ? !!(current.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)
+          : !!(current.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+        (next || (event.shiftKey ? last : first)).focus();
       } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault(); last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -1174,6 +1208,31 @@ export default function GameTable() {
         <div className="entry-options" id="lobby-choices" tabIndex={-1}>
           <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"Choose how to play."}</p></div></div>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Joining…":"Join table"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("friends");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
+          {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
+            <div><div className="eyebrow">SAVED LOCAL MATCH</div>
+              <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
+              <p>{resumeGame.phase === "over" ? "Last round finished" : `${Coach.countLabel(resumeGame.moves,"move")} · ${Coach.countLabel(resumeGame.people.length,"player")}`}</p>
+            </div>
+            <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
+          </div>}
+          <section className="lobby-first-choices" aria-label="Start playing">
+            <div className="eyebrow">START HERE</div>
+            <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"New here? Two ways in."}</h2>
+            <div className="lobby-first-grid">
+              <div className="lobby-guided-table lobby-first-learn">
+                <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
+                <small>Choose your opening cards and learn each move as you play. Tips explain every pile pickup, SNAP and SLAM.</small>
+              </div>
+              <div className="lobby-first-now">
+                <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
+                <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
+              </div>
+            </div>
+            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
+            <p className="lobby-first-more">More ways to play below: Quick Play, Solo and Friends tables, plus the{" "}
+              <a href="#daily-challenge" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#daily-challenge");setLobbyDestination("daily-challenge");}}>Daily challenge</a>{" "}
+              and <a href="#practice-drills" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#practice-drills");setLobbyDestination("practice-drills");}}>Training Academy</a>.</p>
+          </section>
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
             {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
@@ -1182,31 +1241,18 @@ export default function GameTable() {
                   event.preventDefault();selectLobbyMode(item.id);
                 }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
-          {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
-            <div><div className="eyebrow">SAVED LOCAL MATCH</div>
-              <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
-              <p>{resumeGame.phase === "over" ? "Last round finished" : `${resumeGame.moves} moves · ${resumeGame.people.length} players`}</p>
-            </div>
-            <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
-          </div>}
           <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
             <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
             <p>Practice or challenge up to four bots.</p>
-            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
-            <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
-            <div className="lobby-guided-table">
-              <button type="button" className="learn-button" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
-              <small>New here? Choose your opening cards and learn each move as you play.</small>
-            </div>
+            <p className="lobby-solo-note">Guided and one-tap bot games are at the top. Custom tables, the daily challenge and training live here.</p>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
             <p className="custom-table-label">Custom table · without tips</p>
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
-              {[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
+              {[2, 3, 4, 5].map(n => <option key={n} value={n}>{Coach.countLabel(n,"player")}</option>)}
             </select></label>
             <button className="cta" onClick={() => requestLocalGame(false)}>Start game <span aria-hidden>→</span></button>
             </div>
-            {daily&&<section className="drill-picker" aria-label="Daily challenge">
+            {daily&&<section className="drill-picker" id="daily-challenge" tabIndex={-1} aria-label="Daily challenge">
               <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
               <h3>{dailyDone?"Challenge complete!":Drills.DRILLS.find(d=>d.id===daily.id)?.label}</h3>
               <p>{dailyDone?"Come back tomorrow for the next tactical lesson.":Drills.DRILLS.find(d=>d.id===daily.id)?.description}</p>
@@ -1286,10 +1332,30 @@ export default function GameTable() {
     ? `Next number: ${g.limit.value} or higher` : "Any number can follow";
   const finalDuel = g.endgameRule === "final-duel" && g.phase === "play" &&
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
-  const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction});
+  const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction,
+    selectedCards:coachCardsFor(selection)});
+  const lastExplanation = g.phase==="play" ? Coach.eventExplanation(lastEvent, {me,
+    actorName: lastEvent ? (lastEvent.seat===me ? "You" : nameForSeat(lastEvent.seat)) : undefined,
+    targetName: lastEvent?.target!==undefined && lastEvent?.target!==null
+      ? (lastEvent.target===me ? "you" : nameForSeat(lastEvent.target)) : undefined,
+    ruleSet: g.ruleSet}) : null;
+  // Persistent, readable status: what just happened and why, falling back to
+  // the current restriction so the strip height is stable during play.
+  const statusText = lastExplanation?.text ??
+    (g.phase==="play" ? (active ? "Your move. " : nameForSeat(g.turn)+" is playing. ") + rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
+  // In-dialog rule anchors: scroll the sheet itself (never the page or the
+  // URL hash, which belongs to lobby deep links) and move focus to the
+  // section heading so keyboard/screen-reader users land in the same place.
+  const scrollRulesTo = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({block:"start",behavior:reduced?"auto":"smooth"});
+    target.focus({preventScroll:true});
+  };
   const ready = !!g.setupReady[me];
   const allReady = g.setupReady.every(Boolean);
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
@@ -1338,13 +1404,20 @@ export default function GameTable() {
           <h1>{g.phase === "over" ? finishBeatActive?"Final card.":`${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
             g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
             active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
-        <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{g.moves} moves</span><span className="arena-stat">{g.players.length} players</span></div>
+        <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{Coach.countLabel(g.moves,"move")}</span><span className="arena-stat">{Coach.countLabel(g.players.length,"player")}</span></div>
       </section>
       {drill&&drillPassed&&<aside className="coach-tip" aria-label="Drill mastery"><div><strong>{drill.dailyDate?"DAILY CHALLENGE COMPLETE":"MASTERY STAMP"}</strong><span role="status">{Drills.DRILLS.find(d=>d.id===drill.id)?.label.split(" · ")[0]} mastered. Practice only; no account XP.</span></div><button type="button" onClick={()=>returnToLobby("practice-drills")}>Academy</button></aside>}
-      {mode === "local" && practiceMode && !coachDismissed && coach && !drillPassed &&
+      {mode === "local" && practiceMode && !coachDismissed && coach && !drillPassed ?
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
-          <div><strong>LEARN BY PLAYING</strong><span aria-live="polite">{coach.text}</span></div>
+          <div><strong>LEARN BY PLAYING</strong>
+            {lastExplanation&&<span className="event-status" role="status" aria-live="polite" aria-atomic="true">{lastExplanation.text}</span>}
+            <span aria-live="polite" aria-atomic="true">{coach.text}</span></div>
           <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
+        </aside> :
+        statusText && !drillPassed &&
+        <aside className="coach-tip event-status-strip" aria-label="Table status">
+          <div><strong>TABLE STATUS</strong>
+            <span className="event-status" role="status" aria-live="polite" aria-atomic="true">{statusText}</span></div>
         </aside>}
 
       <MoveTheater gameKey={mode === "local" ? "local:" + local?.seed :
@@ -1419,7 +1492,7 @@ export default function GameTable() {
           }}>
           <header>
             <div><strong>{nameForSeat(inspectedOpponent.seat)} · VISIBLE CARDS</strong>
-              <small>{inspectedOpponent.up.length} face-up · {inspectedOpponent.downCount} face-down · {inspectedOpponent.handCount} in hand</small></div>
+              <small>{Coach.countLabel(inspectedOpponent.up.length,"face-up card")} · {Coach.countLabel(inspectedOpponent.downCount,"face-down card")} · {Coach.countLabel(inspectedOpponent.handCount,"card")} in hand</small></div>
             <button className="secondary-button" type="button" ref={inspectCloseRef}
               onClick={() => setInspectSeat(null)}>Close</button>
           </header>
@@ -1436,7 +1509,7 @@ export default function GameTable() {
       {pileOpen && <div className="react-pile-backdrop" onClick={() => setPileOpen(false)}>
          <section className="react-pile-panel" role="dialog" aria-modal="true" aria-label="All played pile cards"
            onClick={e => e.stopPropagation()}>
-           <header><div><strong>THE PILE</strong><small>{g.pile.length} played cards · oldest to newest</small></div>
+           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · oldest to newest</small></div>
              <button type="button" className="secondary-button" onClick={() => setPileOpen(false)}>Close</button></header>
            <div className="react-pile-grid">{g.pile.length
              ? g.pile.map(card => <div className="react-pile-item" key={card.id}>
@@ -1483,17 +1556,28 @@ export default function GameTable() {
         </section>
       </div>}
       {showRules && <div className="modal-backdrop" role="presentation" onClick={() => setShowRules(false)}>
-        <section className="game-modal" role="dialog" aria-modal="true" aria-label="PILEHEADS quick rules"
+        <section className="game-modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title"
           onClick={e => e.stopPropagation()}>
-          <div className="eyebrow">HOW TO PLAY</div><h2>One pile. One loser.</h2>
+          <div className="eyebrow">HOW TO PLAY</div>
+          <h2 id="rules-title" tabIndex={-1} data-dialog-initial-focus>One pile. One loser.</h2>
+          <nav className="rules-anchors" aria-label="Quick rules sections">
+            <a href="#rules-actions" onClick={event=>{event.preventDefault();scrollRulesTo("rules-actions");}}>Actions</a>
+            {g.ruleSet==="under-five"&&<a href="#rules-five-down" onClick={event=>{event.preventDefault();scrollRulesTo("rules-five-down");}}>5 DOWN</a>}
+            <a href="#rules-snap" onClick={event=>{event.preventDefault();scrollRulesTo("rules-snap");}}>SNAP</a>
+            <a href="#rules-slam" onClick={event=>{event.preventDefault();scrollRulesTo("rules-slam");}}>SLAM</a>
+          </nav>
           <p>Play a number equal to or higher than the current restriction (or 1–{g.ruleSet==="under-five"?5:4} while {g.ruleSet==="under-five"?"5 DOWN":"UNDER"} is active), or play any special card.
             Keep three cards in hand while the draw deck lasts. Empty your hand, then your face-up cards,
-            then flip your face-down cards without looking. The last player with cards loses.</p>
-          <div className="quick-rules">{g.ruleSet==="under-five"&&<div><strong>5 DOWN</strong><span>Play 5 only when numerically legal. The next number must be 1–5. Specials remain playable.</span></div>}{ACTIONS.filter(action => !(action === "skip" && g.omitSkip) && !(action==="under"&&g.ruleSet==="under-five")).map(action => <div key={action}>
+            then flip your face-down cards without looking. An illegal blind flip collects the pile. The last player with cards loses.</p>
+          <h3 id="rules-actions" tabIndex={-1}>Actions</h3>
+          <div className="quick-rules">{g.ruleSet==="under-five"&&<div id="rules-five-down" tabIndex={-1}><strong>5 DOWN</strong><span>Play a 5 only when it is numerically legal. The next number must then be 1–5, specials remain playable, and another 5 keeps 5 DOWN active.</span></div>}{ACTIONS.filter(action => !(action === "skip" && g.omitSkip) && !(action==="under"&&g.ruleSet==="under-five")).map(action => <div key={action} id={"rules-action-"+action}>
             <strong>{action.toUpperCase()}</strong><span>{ACTION_DESCRIPTIONS[action]}</span>
           </div>)}</div>
-          <p><strong>SNAP:</strong> A matching number you just drew may be played until another player acts.
-            <strong> SLAM:</strong> Complete an open run of four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"}, or play all four identical cards onto a nonempty pile, to burn it and take the next turn. <strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
+          <h3 id="rules-snap" tabIndex={-1}>SNAP</h3>
+          <p>A matching number you just drew after a number play may be played until another player acts. SNAP does not steal the next player's turn.</p>
+          <h3 id="rules-slam" tabIndex={-1}>SLAM</h3>
+          <p>Complete an open run of four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"}, or play all four identical cards onto a nonempty pile, to burn it and take the next turn. No blind cards.</p>
+          <p><strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
             only two players remain and the deck is empty, the top card burns before pile pickup
             <em> only when enabled in Settings</em>.</p>
           <div className="button-group">

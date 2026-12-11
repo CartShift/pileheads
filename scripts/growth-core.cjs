@@ -21,6 +21,27 @@ function emailAddress(value) {
      domain.split(".").some(p=>p.length>63||p.startsWith("-")||p.endsWith("-")))return null;
   return email;
 }
+const WAITLIST_SOURCES=["home","shop","deck","unknown"];
+// Pure waitlist payload validation. Accepts the legacy four-field payload and
+// the current payload with an optional fixed page source plus a honeypot
+// field. The source is a page category only: it must never carry an email,
+// campaign string, referrer or any other identifier, and it is counted only
+// in aggregate (see db/growth-v6-waitlist-source.sql), never joined to an
+// address. A filled honeypot is reported separately so the API can answer
+// with the same generic success response without storing or mailing anything.
+function validateWaitlistRequest(b,noticeVersion) {
+  if(!b||typeof b!=="object"||Array.isArray(b))return null;
+  const keys=Object.keys(b);
+  const allowed=["action","consent","email","noticeVersion","source","contactWebsite"];
+  if(keys.some(k=>!allowed.includes(k)))return null;
+  if(b.action!=="waitlist_request"||b.consent!==true||b.noticeVersion!==noticeVersion)return null;
+  const email=emailAddress(b.email);
+  if(!email)return null;
+  const source=b.source===undefined?"unknown":b.source;
+  if(!WAITLIST_SOURCES.includes(source))return null;
+  if(b.contactWebsite!==undefined&&(typeof b.contactWebsite!=="string"||b.contactWebsite.length>200))return null;
+  return {email,source,honeypot:typeof b.contactWebsite==="string"&&b.contactWebsite.trim().length>0};
+}
 function summarizeRows(rows) {
   const all=aggregateReports(rows.map(r=>r.report));
   const sources={};
@@ -30,4 +51,4 @@ function summarizeRows(rows) {
   }
   return {all,sources};
 }
-module.exports={attribution,attributionFromSearch,validateSubmission,emailAddress,summarizeRows};
+module.exports={attribution,attributionFromSearch,validateSubmission,emailAddress,summarizeRows,WAITLIST_SOURCES,validateWaitlistRequest};

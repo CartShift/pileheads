@@ -87,9 +87,9 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     blindReveal.seat === event.seat ? blindReveal.card : null;
   const actor = nameForSeat(event.seat);
   const detail = cue.kind === "dump" && cue.recipient !== null ?
-    actor + (event.type === "counter-dump" ? " returned " : " sent ") + count + " pile cards to " + nameForSeat(cue.recipient) :
+    actor + (event.type === "counter-dump" ? " returned " : " sent ") + count + (count===1?" pile card to ":" pile cards to ") + nameForSeat(cue.recipient) :
     cue.kind === "pickup" || cue.kind === "reject" ?
-    actor + " collected " + count + " cards" :
+    actor + " collected " + count + (count===1?" card":" cards") :
     cue.kind === "burn" || cue.kind === "slam" ||
     (cue.kind === "snap" && cue.destination === "ashes") ?
     actor + " burned the pile" :
