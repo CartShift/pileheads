@@ -2,6 +2,7 @@ import Link from "../../components/scene-link";
 import CampaignPlayLink from "../../components/campaign-play-link";
 import {routeMetadata} from "../../lib/seo";
 import {PublicShell,PlayButton} from "../../components/public-guide";
+import DeckShare from "../../components/deck-share";
 
 export const metadata=routeMetadata("/play-with-friends");
 export default function FriendsPage(){
@@ -23,5 +24,5 @@ export default function FriendsPage(){
   <p><Link href="/how-to-play">Read the PILEHEADS rules</Link> · <Link href="/guides/shithead-vs-pileheads">Compare with Shithead</Link> · <Link href="/strategy">Learn tactics</Link></p>
   <h2>Do we need to download anything?</h2><p>Private games are designed for the browser and need an internet connection. You can play ordinary private rounds without creating an account. Keep private room links within your group.</p>
   <CampaignPlayLink className="public-cta" href="/play#private-table">Open the Friends lobby →</CampaignPlayLink><PlayButton/>
- </PublicShell>;
+ <DeckShare url="https://pileheads.com/play-with-friends" title="Play PILEHEADS with friends" text="Create a private PILEHEADS table and invite your crew. Free in the browser, no account needed:"/></PublicShell>;
 }

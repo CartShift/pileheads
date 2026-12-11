@@ -2,6 +2,8 @@ import {routeMetadata} from "../../lib/seo";
 import Link from "../../components/scene-link";
 import {PublicShell,PublicCard} from "../../components/public-guide";
 import DeckWaitlist from "../../components/deck-waitlist";
+import DeckShare from "../../components/deck-share";
+import SocialProof from "../../components/social-proof";
 import TestCheckout from "../../components/test-checkout";
 import catalog from "../../lib/commerce-catalog.json";
 import styles from "./shop.module.css";
@@ -18,7 +20,27 @@ export default function Shop(){
     <PublicCard index={2} label="Number three card" eager/>
     <PublicCard index={14} label="Burn action card" eager/>
    </div>
-   <div><p className={styles.status}>IN DEVELOPMENT · NOT YET FOR SALE</p><h2>{product.name}</h2><p>{product.description}</p><p>{product.cardCount} cards · Original illustrated edition</p><p>Pricing, shipping and the release date will be announced before orders open. No payment or reservation is required.</p><TestCheckout/><DeckWaitlist/><Link href="/deck" className="public-cta">Explore the cards</Link><Link href="/play" className="public-cta">Play online</Link></div>
+   <div>
+    <p className={styles.status}>IN DEVELOPMENT · NOT YET FOR SALE</p>
+    <h2>{product.name}</h2>
+    <p>{product.description}</p>
+    <dl className={styles.facts} aria-label="Physical deck facts">
+     <div><dt>Players</dt><dd>2–5</dd></div>
+     <div><dt>Ages</dt><dd>8+</dd></div>
+     <div><dt>Playing time</dt><dd>10–20 minutes</dd></div>
+     <div><dt>Cards</dt><dd>{product.cardCount} cards</dd></div>
+     <div><dt>Status</dt><dd>Playtesting</dd></div>
+    </dl>
+    <p>The physical edition is still being playtested. Pricing, shipping and the release date have not been announced and will be published here before orders open. No payment or reservation is required, and any future update list is not a preorder.</p>
+    <TestCheckout/>
+    <DeckWaitlist source="shop"/>
+    <DeckShare/>
+    <p className={styles.links}>
+     <Link href="/deck" className="public-cta">Explore the cards</Link>
+     <Link href="/play" className="public-cta">Play online</Link>
+    </p>
+   </div>
   </article>
+  <SocialProof/>
  </PublicShell>;
 }

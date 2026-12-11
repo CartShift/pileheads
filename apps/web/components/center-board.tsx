@@ -26,7 +26,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
               {g.stockCount > 0 ? <PlayingCard hidden theme={deckTheme} /> : <div className="slot-empty">Empty</div>}
               {g.stockCount > 1 && <span className="stack-depth" />}
             </div>
-            <span className="pile-counter">{g.stockCount} cards</span>
+            <span className="pile-counter">{g.stockCount} {g.stockCount===1?"card":"cards"}</span>
           </div>
           <div className="pile-zone is-main" data-pile-kind="played" data-pile-size={g.pile.length}>
             <span className="pile-title">The pile</span>
@@ -43,7 +43,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
                   disabled={busy} onClick={takePile}><span>Take pile</span></button>:null}
             </div>
             <span className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? "≥ " + g.limit.value : "Any rank"}</span>
-              <span className="pile-counter">{g.pile.length} cards</span>
+              <span className="pile-counter">{g.pile.length} {g.pile.length===1?"card":"cards"}</span>
              <div className="pile-side-actions">
               {offerTake&&(!mustTake||offerPlay)&&<button type="button" className="pile-take-optional" data-hotkey="take" disabled={busy} onClick={takePile}>Take pile</button>}
               <button type="button" className="react-pile-inspect" disabled={!g.pile.length}

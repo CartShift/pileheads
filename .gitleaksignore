@@ -7,3 +7,5 @@ b69fcede271be888907a6d34f70ab200c3b9dd41:tests/stack-ga4-browser.cjs:generic-api
 3745347727e724634780d369dffb5266ebdb8b1e:docs/PLAYER-HQ.md:generic-api-key:13
 # Historical UX preference: public localStorage namespace, not a credential. Exact introducing line only.
 f833c7937302989c410f03b33b9468c712e01cfe:apps/web/components/game-table.tsx:generic-api-key:82
+# Web Push SQL on feature branch: ordinary vapid_key column assignment, not a credential. Exact introducing line only.
+628335363f5cfdca575c94a08a6f872321f8270f:db/player-challenge-push-v1.sql:generic-api-key:46

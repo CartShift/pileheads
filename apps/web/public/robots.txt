@@ -1,3 +1,6 @@
+# Public pages are crawlable. Private and playtest routes stay crawlable on
+# purpose so crawlers can read their noindex directives; only the API is
+# blocked. Do not add Disallow rules for noindex pages here.
 User-agent: *
 Allow: /
 Disallow: /api/

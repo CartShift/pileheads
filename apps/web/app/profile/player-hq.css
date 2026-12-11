@@ -82,7 +82,7 @@
 .player-hq .hq-footer nav{display:flex;flex-wrap:wrap;gap:14px}
 .player-hq .hq-content :is(a,button,input,select,summary):focus-visible{outline:3px solid var(--brand-teal);outline-offset:3px}
 .player-hq .hq-hero :is(a,button):focus-visible{outline-color:var(--brand-paper)}
-@media(max-width:680px){.player-hq .hq-content{width:calc(100% - 24px);margin-top:16px}.player-hq .hq-hero{grid-template-columns:minmax(0,1fr);gap:4px;padding:20px;min-height:0}.player-hq .hq-hero-art{height:150px;width:180px;transform:scale(.7);margin-top:-10px;margin-bottom:-14px}.player-hq .hq-art-label{bottom:-36px;right:-20px}.player-hq .hq-dashboard{grid-template-columns:minmax(0,1fr);gap:14px}.player-hq .hq-history{grid-column:auto}.player-hq .hq-play-guest{display:block;margin-left:0}.player-hq .hq-primary{width:100%}.player-hq .hq-kicker{font-size:10px}.player-hq .hq-actions{align-items:stretch}.player-hq .hq-confirm{width:100%}}
+@media(max-width:680px){.player-hq .hq-content{width:calc(100% - 24px);margin-top:16px}.player-hq .hq-hero{grid-template-columns:minmax(0,1fr);gap:8px;padding:20px;min-height:0}.player-hq .hq-hero-art{height:190px;width:min(240px,100%);transform:none;margin:4px auto 0}.player-hq .hq-art-card{width:118px;height:169px}.player-hq .hq-art-label{bottom:4px;right:4px}.player-hq .hq-dashboard{grid-template-columns:minmax(0,1fr);gap:14px}.player-hq .hq-history{grid-column:auto}.player-hq .hq-play-guest{display:block;margin-left:0}.player-hq .hq-primary{width:100%}.player-hq .hq-kicker{font-size:10px}.player-hq .hq-actions{align-items:stretch}.player-hq .hq-confirm{width:100%}}
 @media(prefers-reduced-motion:reduce){.player-hq .hq-primary:hover,.player-hq .hq-secondary:hover{transform:none}}
 
 /* Shared profile controls and responsive finishing details. */
@@ -154,3 +154,29 @@
 .player-hq .crew-count{font-size:12px;margin:0;color:var(--brand-deep-teal);font-weight:800}.player-hq .crew-list>li{padding:10px}.player-hq .crew-row .hq-secondary{min-height:44px}.player-hq .crew-refresh{font-size:12px}.player-hq .crew-invite .hq-disclosure{margin:4px 0}.player-hq .hq-friends button:focus-visible,.player-hq .hq-friends a:focus-visible{outline:3px solid var(--brand-deep-teal);outline-offset:3px}
 
 .player-hq .crew-person{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}.player-hq .crew-person small{font-size:12px;color:var(--brand-deep-teal)}.player-hq .crew-play{background:var(--brand-yellow);white-space:nowrap}@media(max-width:380px){.player-hq .crew-row{gap:5px}.player-hq .crew-row .hq-secondary{padding:6px 8px}.player-hq .crew-avatar{width:30px;height:30px}}
+
+/* Deep-review overlap guards: rotated hero art, long names and narrow
+   panels must never cover copy or push the page sideways. The art label
+   stays inside the hero, and every grid child can shrink. */
+.player-hq.game-world-profile{overflow-x:clip}
+.player-hq .hq-hero-copy,.player-hq .hq-panel,.player-hq .hq-dashboard>*{min-width:0}
+.player-hq .hq-hero-art{max-width:100%}
+.player-hq .hq-art-label{max-width:calc(100% - 8px);white-space:normal;text-align:center}
+.player-hq .hq-hero :is(.hq-primary,.hq-secondary){max-width:100%}
+.player-hq .crew-row{flex-wrap:wrap}
+.player-hq .hq-owner-card{flex-wrap:wrap}
+@media(max-width:680px){
+  .player-hq .hq-hero-copy{order:1}
+  .player-hq .hq-hero-art{order:2}
+  .player-hq .achievement-list{grid-template-columns:minmax(0,1fr)}
+  .player-hq .hq-stat-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .player-hq .hq-level strong{font-size:36px}
+}
+@media(max-width:380px){
+  .player-hq .hq-hero{padding:16px}
+  .player-hq .hq-hero-art{height:168px}
+  .player-hq .hq-art-card{width:104px;height:149px}
+  .player-hq .hq-art-back{transform:translateX(-24px) rotate(-14deg)}
+  .player-hq .hq-art-front{transform:translateX(18px) rotate(8deg)}
+  .player-hq .hq-identity-name{align-items:flex-start}
+}

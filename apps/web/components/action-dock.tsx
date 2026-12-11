@@ -18,7 +18,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
   const missingHumans=Math.max(0,requiredHumans-joinedHumans);
   const announcement = g.phase === "setup" ? (mode==="online"&&!joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. Invite friends or arrange your cards.` : ready ? "Ready. Waiting for the round to start." : "Choose three face-up cards.") :
     g.phase === "over" ? `Round complete. ${nameForSeat(g.finishedOrder[0] ?? -1)} finished first.` :
-    g.pendingCounter ? (g.pendingCounter.seat === me ? `Counter DUMP available. Return ${g.pendingCounter.count} cards or keep them.` : `Waiting for ${nameForSeat(g.pendingCounter.seat)} to resolve DUMP.`) :
+    g.pendingCounter ? (g.pendingCounter.seat === me ? `Counter DUMP available. Return ${g.pendingCounter.count} ${g.pendingCounter.count===1?"card":"cards"} or keep them.` : `Waiting for ${nameForSeat(g.pendingCounter.seat)} to resolve DUMP.`) :
     g.pendingDump ? (g.pendingDump.seat === me ? "Choose who takes the pile." : `Waiting for ${nameForSeat(g.pendingDump.seat)} to choose a DUMP target.`) :
     needsTarget ? "Choose an opponent to receive the pile." :
     `${active ? "Your turn." : `${nameForSeat(g.turn)} is playing.`}${g.followup.length ? " SNAP available." : ""}${g.slam.length ? " SLAM available." : ""}${active ? ` ${rule}.` : ""}`;

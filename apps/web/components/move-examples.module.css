@@ -1,5 +1,5 @@
 .demo{margin:24px auto 28px;text-align:left;max-width:1040px;--demo-ink:#172421;--demo-paper:#fff8e6;--demo-red:#c92122;--demo-yellow:#f6c32c}
-.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .choice{display:flex;align-items:center;text-align:left;gap:12px;padding:10px 12px;border:2px solid var(--demo-ink);border-radius:11px;background:var(--demo-paper);color:var(--demo-ink);box-shadow:2px 3px 0 var(--demo-ink);cursor:pointer;min-height:70px;min-width:0;font:inherit}
 .choice[aria-pressed=true]{background:var(--demo-yellow);box-shadow:inset 0 0 0 2px var(--demo-ink),2px 3px 0 var(--demo-ink)}
 .choice:focus-visible,.trigger:focus-visible{outline:3px solid var(--demo-red);outline-offset:3px}
@@ -28,3 +28,10 @@
 .trigger:hover{filter:brightness(1.08)}
 .board{background:var(--brand-grain),radial-gradient(ellipse at 50% 40%,#237d71,#06464a);background-size:180px 180px,auto;box-shadow:inset 0 0 0 3px #bd9a57}
 .slot{border-color:#e2c58d9c;border-radius:6px}
+
+/* Five headline moves (DUMP, BURN, SLAM, SNAP, 5 DOWN) share one demo:
+   wrap to 3 + 2 on narrow screens instead of shrinking targets below
+   a comfortable tap size, and keep the move name visible at every width. */
+@media(max-width:900px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.choice{min-height:88px}.choice small{display:block;font-size:10px}}
+@media(max-width:380px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choice:last-child{grid-column:1/-1;flex-direction:row;min-height:64px}}
