@@ -790,7 +790,7 @@ export default function GameTable() {
        !["play","followup","slam"].includes(lastEvent.type)||reduced||document.hidden)return;
     setFinishBeat(visualGameKey);
     const settle=()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;setFinishBeat(null);};
-    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"?900:lastEvent.burned?650:480);
+    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"||lastEvent.burned?900:480);
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
     const hidden=()=>{if(document.hidden)settle()};
     const preference=()=>{if(media.matches)settle()};

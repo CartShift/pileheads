@@ -43,6 +43,16 @@ function chooseKind(event, ruleSet) {
   return null;
 }
 
+// A face may only come from the committed public play event. Historical
+// snapshots without rank/action metadata must never invent a card.
+function publicBurnFace(event, destination) {
+  if(destination!=="ashes" || !event || !["play","slam","followup"].includes(event.type))return null;
+  if(["reset","ghost","under","skip","burn","dump"].includes(event.action))
+    return {kind:"action",action:event.action};
+  if(event.action!=null || !Number.isInteger(event.rank) || event.rank<1 || event.rank>10)return null;
+  return {kind:"number",rank:event.rank};
+}
+
 function fromCommittedEvent(event, ruleSet) {
   if (!event || !Number.isSafeInteger(event.move) || event.move < 0 ||
       !Number.isSafeInteger(event.seat) || event.seat < 0) return null;
@@ -98,6 +108,7 @@ function fromCommittedEvent(event, ruleSet) {
     hasTransfer: destination !== null && transferCount !== null && transferCount > 0,
     erodedCount,
     move: event.move,
+    burnFace: publicBurnFace(event, destination),
     // Public reveal is separately matched by move + seat in React.
     reveal: kind === "reject"
   });

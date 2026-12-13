@@ -59,6 +59,14 @@ assert.equal(cue({action:"under"}).hasTransfer,false);
 assert.equal(cue({action:"reset"}).hasTransfer,false);
 assert.equal(cue({type:"blind-fail",takenCount:2}).reveal,true);
 assert.equal(cue({type:"blind-fail",takenCount:2,erodedCount:1}).erodedCount,1);
+assert.deepEqual(cue({action:"burn",burned:true,burnedCount:4}).burnFace,{kind:"action",action:"burn"});
+assert.deepEqual(cue({rank:7,burned:true,reason:"four",burnedCount:4}).burnFace,{kind:"number",rank:7});
+assert.deepEqual(cue({type:"slam",rank:5,burned:true,burnedCount:4}).burnFace,{kind:"number",rank:5});
+assert.deepEqual(cue({type:"followup",rank:9,burned:true,burnedCount:4}).burnFace,{kind:"number",rank:9});
+assert.deepEqual(cue({action:"ghost",burned:true,burnedCount:4}).burnFace,{kind:"action",action:"ghost"});
+assert.equal(cue({type:"slam",burned:true,burnedCount:4}).burnFace,null,"missing public face never fabricates a card");
+assert.equal(cue({type:"slam",rank:11,burned:true,burnedCount:4}).burnFace,null);
+assert.equal(cue({type:"slam",rank:7,action:"unknown",burned:true,burnedCount:4}).burnFace,null);
 assert.equal(cue({action:"burn",burnedCount:undefined,count:1}).hasTransfer,false,
   "missing authoritative burn count cannot fake a pile transfer");
 assert.equal(cue({action:"dump",target:undefined,takenCount:4}).hasTransfer,false,
