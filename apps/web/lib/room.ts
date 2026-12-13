@@ -1,6 +1,7 @@
 import type { Move } from "./engine";
 import type { Room, RoomMoveCommand, Reaction } from "../../../packages/game-protocol";
 import { isReactionResponse } from "../../../packages/game-protocol/reaction.cjs";
+import { isRoomResponse } from "../../../packages/game-protocol/room.cjs";
 export type { Reaction, BlindReveal, PublicSeat, RoomGame, Room, RoomMoveCommand, RoomCommandResult } from "../../../packages/game-protocol";
 
 export const backendOrigin = (process.env.NEXT_PUBLIC_STACK_API_ORIGIN || "").replace(/\/$/, "");
@@ -28,8 +29,9 @@ async function requestJson<T extends object>(payload: T, token?: string | null,
       signal: timeout.signal
     });
     const result = await response.json().catch(() => null);
-    if (!response.ok || !result?.ok)
-      throw new RoomError(result?.error || `HTTP ${response.status}`);
+    if (!response.ok || result?.ok === false)
+      throw new RoomError(typeof result?.error==="string"?result.error:`HTTP ${response.status}`);
+    if(result?.ok!==true)throw new RoomError("invalid_response");
     return result;
   } catch (error) {
     if (error instanceof RoomError) throw error;
@@ -39,7 +41,10 @@ async function requestJson<T extends object>(payload: T, token?: string | null,
   } finally { clearTimeout(timer); signal?.removeEventListener("abort", cancel); }
 }
 export async function requestRoom<T extends object>(payload:T,token?:string|null,signal?:AbortSignal):Promise<Room> {
-  return await requestJson(payload,token,signal) as Room;
+  const result=await requestJson(payload,token,signal);
+  const code="code" in payload&&typeof payload.code==="string"?payload.code.trim().toUpperCase():undefined;
+  if(!isRoomResponse(result,code))throw new RoomError("invalid_response");
+  return result;
 }
 export async function requestReaction(code:string,kind:Reaction["kind"],token:string):Promise<Reaction> {
   const result=await requestJson({action:"react",code,kind},token);
