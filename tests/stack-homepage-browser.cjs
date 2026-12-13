@@ -108,6 +108,9 @@ async function check(browser,width,height){
     assert.ok(Math.abs(lower.proof.x-lower.closing.x)<=1,"closing chapter aligns with feedback");
     assert.ok(lower.contrast>=4.5&&lower.headingContrast>=4.5,"readable feedback contrast");
     assert.ok(lower.proofActions.every(r=>r.h>=44&&r.x>=lower.proof.x&&r.right<=lower.proof.right+1),"feedback CTA targets stay within panel");
+    if(width<=600){
+      assert.ok(lower.proofActions.every(r=>r.h<=56&&Math.abs(r.w-lower.proofActions[0].w)<=1),"phone feedback actions have consistent full-width targets, without awkward wrapped labels: "+JSON.stringify(lower.proofActions));
+    }
     assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.8,"utility row stays below product artwork and copy");
     assert.ok(lower.copy.w>=lower.physical.w*(width<=600?.8:.43),"product copy has a generous readable column");
     assert.ok(lower.bodyFont>=14&&Number(lower.bodyWeight)<=600&&lower.contained,"utility copy and controls fit without oversized inherited typography");
@@ -126,7 +129,7 @@ async function check(browser,width,height){
     const rect=await cta.boundingBox();assert.ok(rect&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,"primary CTA must fit and be touch-friendly");
     for(const href of ["/play","/deck","/how-to-play","/privacy","/terms","/impressum"]){assert.ok(await page.locator('a[href="'+href+'"]').count(),href);assert.equal((await page.request.get(BASE+href)).status(),200,href)}
     await page.screenshot({path:path.join(ARTIFACTS,"homepage-"+width+".png"),fullPage:true,animations:"disabled"});
-    if(width===1350||width===1696){
+    if([320,390,1350,1696].includes(width)){
       await page.locator("#physical").screenshot({path:path.join(ARTIFACTS,"physical-chapter-"+width+".png"),animations:"disabled"});
       await page.getByRole("region",{name:"Player feedback"}).screenshot({path:path.join(ARTIFACTS,"playtest-chapter-"+width+".png"),animations:"disabled"});
     }

@@ -15,5 +15,5 @@
 .quotes blockquote{margin:0 0 12px}
 .quotes blockquote p{margin:0;font-size:1.05rem;line-height:1.55}
 .quotes figcaption{font-weight:700}
-@media(max-width:600px){.proof.homeProof[aria-label="Player feedback"]{grid-template-columns:minmax(0,1fr);gap:16px}.proof .actions .secondary{flex:1 1 100px}.proof p{font-size:15px}}
+@media(max-width:600px){.proof.homeProof[aria-label="Player feedback"]{grid-template-columns:minmax(0,1fr);gap:16px}.proof .actions{display:grid;grid-template-columns:minmax(0,1fr)}.proof .actions a{width:100%;font-size:15px;line-height:1.3}.proof p{font-size:15px}}
 @media(forced-colors:active){.proof,.proof.homeProof,.proof .actions a,.proof .actions .primary,.proof .actions .secondary{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}.proof :is(h2,p,.kicker){color:CanvasText}}
