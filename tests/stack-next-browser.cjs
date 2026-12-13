@@ -2693,7 +2693,17 @@ async function unifiedNavigationScenario(browser) {
       assert.equal(await menu.evaluate(el=>el.open),false,"Escape dismisses the game menu");
       assert.equal(await menuTrigger.evaluate(el=>document.activeElement===el),true,"Escape restores trigger focus");
       await menuTrigger.click();
-      await page.getByRole("heading",{name:"Deck updates"}).click();
+      // The dropdown can cover the heading at narrow widths. Hit-test a real
+      // non-interactive point outside it rather than forcing a covered click.
+      const outside=await page.evaluate(()=>{
+        for(let y=8;y<innerHeight;y+=24)for(let x=8;x<innerWidth;x+=24){
+          const el=document.elementFromPoint(x,y);
+          if(el&&!el.closest(".game-room-menu,a,button,input,select,textarea,label,summary,[role=button],[role=dialog]"))return {x,y};
+        }
+        return null;
+      });
+      assert.ok(outside,"a reachable outside dismissal target exists");
+      await page.mouse.click(outside.x,outside.y);
       assert.equal(await menu.evaluate(el=>el.open),false,"outside interaction dismisses the game menu");
       await menuTrigger.click();
       await menuTrigger.click();
