@@ -71,6 +71,7 @@ const Coach = require("../lib/coach-core.cjs") as {
   illegalSelectionText: (game: RoomGame, context: {active:boolean;stage:string;selection:number[];
     selectedCards?:CoachCard[];canPlay:boolean}) => string;
   countLabel: (count:number,singular:string,pluralForm?:string) => string;
+  selectionStatus: (game:RoomGame, context:{active:boolean;busy:boolean;needsTarget:boolean;canPlay:boolean;selectedCards:CoachCard[]}) => string|null;
 };
 type LocalTrophyState={version:1;enabled:boolean;earned:string[]};
 const LocalTrophies=require("../lib/local-trophies-core.cjs") as {KEY:string;decode:(raw:string|null)=>LocalTrophyState;advance:(state:LocalTrophyState,previous:Game,next:Game)=>{state:LocalTrophyState;unlocked:string[]}};
@@ -1364,7 +1365,8 @@ export default function GameTable() {
     ruleSet: g.ruleSet}) : null;
   // Persistent, readable status: what just happened and why, falling back to
   // the current restriction so the strip height is stable during play.
-  const statusText = lastExplanation?.text ??
+  const selectionStatus = Coach.selectionStatus(g,{active,busy,needsTarget,canPlay,selectedCards:coachCardsFor(selection)});
+  const statusText = selectionStatus ?? lastExplanation?.text ??
     (g.phase==="play" ? (active ? "Your move. " : nameForSeat(g.turn)+" is playing. ") + rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
