@@ -17,6 +17,7 @@ const stages = {
     npm('ci', '--prefix', 'apps/web', '--no-audit', '--no-fund'),
   ],
   fast: [
+    node('scripts/check-runtime-syntax.mjs'),
     npm('run', 'typecheck', '--prefix', 'apps/web'),
     npm('test'),
     npm('run', 'build:shared-assets'),
@@ -24,6 +25,7 @@ const stages = {
   ],
   build: [npm('run', 'build'), node('tests/seo-static.cjs')],
   'full-core': [
+    node('scripts/check-runtime-syntax.mjs'),
     npm('run', 'typecheck', '--prefix', 'apps/web'),
     npm('run', 'build'),
     npm('test'),
