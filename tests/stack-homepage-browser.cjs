@@ -125,7 +125,13 @@ async function check(browser,width,height){
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
     assert.equal(await page.locator(".public-card").count(),16,"15 official faces plus the card back");
     assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123")||el.getAttribute("src")==="/experimental/pileheads-under-five.webp")),"all public cards use official current assets");
-    assert.equal(await page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]').count(),1,"official 5 DOWN artwork appears exactly once");
+    assert.match(await page.locator("main").innerText(),/58 CARDS · 15 UNIQUE FACES/);
+    assert.equal(await page.locator('.public-card[alt="UNDER card"]').count(),0,"retired UNDER artwork must not appear");
+    const downFive=page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]');
+    assert.equal(await downFive.count(),1,"official 5 DOWN artwork appears exactly once");
+    await downFive.scrollIntoViewIfNeeded();
+    await downFive.evaluate(img=>img.decode());
+    assert.ok(["/stack-media/home-under-five-180.webp","/stack-media/home-under-five-360.webp"].includes(await downFive.evaluate(img=>new URL(img.currentSrc).pathname)),"1x gallery uses a responsive derivative; cached 360px variants may be reused");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");

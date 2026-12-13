@@ -12,7 +12,7 @@ export const actions=[
  {name:"DUMP",description:"Discard DUMP and send the existing pile to a chosen active opponent, then play again. If they already held DUMP, they may counter instead and take the next turn."}
 ] as const;
 export function PublicCard({index,label,eager=false}:{index:number;label:string;eager?:boolean}){
- if(index===4)return <img role="img" alt={label} className="public-card" width={140} height={197} src="/experimental/pileheads-under-five.webp" loading={eager?"eager":"lazy"} decoding="async"/>;
+ if(index===4)return <img role="img" alt={label} className="public-card" width={140} height={197} src="/experimental/pileheads-under-five.webp" srcSet="/stack-media/home-under-five-180.webp 180w, /stack-media/home-under-five-360.webp 360w, /experimental/pileheads-under-five.webp 450w" sizes="140px" loading={eager?"eager":"lazy"} fetchPriority={eager?"high":"auto"} decoding="async"/>;
  const base="/stack-media/cards/"+(index<0?"back":"face-"+index);
  return <img role="img" alt={label} className={"public-card"+(index<0?" public-back":"")} width={140} height={197} src={base+"-140.webp?v=production-v123"} srcSet={base+"-140.webp?v=production-v123 140w, "+base+"-280.webp?v=production-v123 280w"} sizes="140px" loading={eager?"eager":"lazy"} fetchPriority={eager?"high":"auto"} decoding="async"/>;
 }
