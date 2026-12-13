@@ -29,7 +29,8 @@ import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
 import { Engine, type Card, type Event, type Game, type Move } from "../lib/engine";
-import { backendOrigin, requestRoom, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
+import { backendOrigin, requestRoom, requestReaction, roomMove, sessionKey, type Room, type RoomGame, type Reaction } from "../lib/room";
+import { isReaction, sameReactionScope } from "../../../packages/game-protocol/reaction.cjs";
 import {extendedRequest,type Rival} from "../lib/extended-rivalry-client";
 
 // Defer optional panels; keep the engine, hand, board, animation and input synchronous.
@@ -524,10 +525,9 @@ export default function GameTable() {
     try { localStorage.setItem(PRACTICE_KEY, String(practiceMode)); } catch {}
   }, [mode, local, practiceMode, drill]);
 
-  const applyReaction = useCallback((reaction: Reaction) => {
+  const applyReaction = useCallback((reaction: unknown) => {
     const old = roomRef.current;
-    if (!old || !Number.isInteger(reaction.seat) ||
-        reaction.seat < 0 || reaction.seat >= old.game.players.length) return;
+    if (!old || !isReaction(reaction) || reaction.seat >= old.game.players.length) return;
     if (old.game.reactions?.some(event => event.id === reaction.id)) return;
     const next: Room = { ...old, game: { ...old.game,
       reactions: [...(old.game.reactions || []), reaction].slice(-24) } };
@@ -537,16 +537,20 @@ export default function GameTable() {
 
   async function sendReaction(kind: Reaction["kind"]) {
     if (mode !== "online" || !roomRef.current || !tokenRef.current) return;
+    const code=roomRef.current.code, token=tokenRef.current;
+    const scope={epoch:roomEpoch.current,code,round:roomRef.current.game.round};
+    const stillCurrent=()=>sameReactionScope(scope,{epoch:roomEpoch.current,code:roomRef.current?.code,round:roomRef.current?.game.round});
     const socket = wsRef.current;
-    if (connected && socket?.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: "react", kind }));
-      return;
-    }
     try {
-      const response = await requestRoom({ action: "react", code: roomRef.current.code, kind },
-        tokenRef.current) as unknown as { reaction: Reaction };
-      if (response.reaction) applyReaction(response.reaction);
-    } catch (error) { setNotice(error instanceof Error ? error.message.replaceAll("_", " ") : "Reaction unavailable"); }
+      if (connected && socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "react", kind }));
+        return;
+      }
+      const reaction=await requestReaction(code,kind,token);
+      if(stillCurrent())applyReaction(reaction);
+    } catch (error) {
+      if(stillCurrent())setNotice(error instanceof Error ? error.message.replaceAll("_", " ") : "Reaction unavailable");
+    }
   }
 
   // One socket per room: a missed 'ready' handshake is treated as offline.
@@ -575,7 +579,7 @@ export default function GameTable() {
           setConnected(true);
           void synchronize(code, token, true, false);
         }
-        if (packet.type === "reaction" && packet.reaction) applyReaction(packet.reaction as Reaction);
+        if (packet.type === "reaction") applyReaction(packet.reaction);
         if (packet.type === "reaction-error") setNotice("Reactions are limited. Try again soon.");
         if (packet.type === "invalidate" &&
             (packet.force || packet.revision > (roomRef.current?.revision ?? -1))) {
