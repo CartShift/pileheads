@@ -4,7 +4,8 @@ import "../tabletop-skin.css";
 import "../arena-experience.css";
 import "../arena-ge5.css";
 import GameTable from "../../components/game-table";
+import MobileScenePreload from "../../components/mobile-scene-preload";
 import SeoJsonLd from "../../components/seo-json-ld";
 import {routeMetadata, gameSchema} from "../../lib/seo";
 export const metadata=routeMetadata("/play");
-export default function PlayPage(){return <><SeoJsonLd data={gameSchema}/><GameTable/></>;}
+export default function PlayPage(){return <><MobileScenePreload/><SeoJsonLd data={gameSchema}/><GameTable/></>;}
