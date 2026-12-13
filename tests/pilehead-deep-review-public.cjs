@@ -45,6 +45,8 @@ assert.match(story, /storySchema/, "story schema emitted");
 
 // --- Public guide: accurate labels, no feedback inbox -------------------
 const guide = read("apps/web/components/public-guide.tsx");
+assert.ok(guide.includes('href="/play#online-table">Quick Play<'), "Quick Play links directly to the lobby");
+assert.ok(!guide.includes('href="/quick-play">Quick Play<'), "public footer avoids the compatibility redirect");
 assert.match(guide, /href="\/our-story">Our story</, "Our story label goes to story");
 assert.match(guide, /href="\/guides\/shithead-vs-pileheads">Shithead vs\. PILEHEADS</, "comparison labelled as comparison");
 assert.match(guide, /Physical deck status/, "shop link labelled by status, not sale");
