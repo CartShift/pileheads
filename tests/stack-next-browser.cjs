@@ -2238,6 +2238,7 @@ async function localInterruptParityScenarios(browser) {
     const theater=page.locator('.move-story-overlay[data-kind="burn"]');
     await theater.waitFor({timeout:3000});
     assert.match(await theater.innerText(),/SNAP \+ BURN/);
+    assert.equal(await theater.locator(".move-story-burn-face").getAttribute("data-face"),"6","SNAP shows the actual publicly committed six before the pile burns");
     await page.screenshot({
       path:path.resolve(ROOT,"artifacts/next/motion-snap-burn-390.png"),fullPage:true
     });
