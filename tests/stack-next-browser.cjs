@@ -1244,6 +1244,7 @@ async function specialMoveDrillsScenario(browser) {
     const startLesson=async id=>{await open();await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);await page.getByRole("button",{name:"Practice special move"}).click();await page.locator('.game-table-shell[data-drill="'+id+'"]').waitFor()};
     await leave();
     await startLesson("counter");
+    await page.getByRole("heading",{name:"Counter DUMP?",exact:true}).waitFor();
     await page.getByRole("button",{name:"Keep cards",exact:true}).click();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes("counter")??false),false,"passing a counter is not mastery");
     await leave();
@@ -1626,6 +1627,7 @@ async function dumpSeatTargetScenario(browser) {
    await play.click();
    const heading=page.locator("[data-dump-target-heading]");
    await heading.waitFor();
+   await page.getByRole("heading",{name:"Choose a DUMP target.",exact:true}).waitFor();
    assert.equal(await heading.evaluate(el=>document.activeElement===el),true,"target choice receives focus on entry");
    await page.keyboard.press("Escape");
    await play.waitFor();

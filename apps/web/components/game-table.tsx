@@ -71,6 +71,7 @@ const Coach = require("../lib/coach-core.cjs") as {
   illegalSelectionText: (game: RoomGame, context: {active:boolean;stage:string;selection:number[];
     selectedCards?:CoachCard[];canPlay:boolean}) => string;
   countLabel: (count:number,singular:string,pluralForm?:string) => string;
+  turnTitle: (game:RoomGame, context:{me:number;active:boolean;needsTarget:boolean;nameForSeat:(seat:number)=>string}) => string;
   selectionStatus: (game:RoomGame, context:{active:boolean;busy:boolean;needsTarget:boolean;canPlay:boolean;selectedCards:CoachCard[]}) => string|null;
 };
 type LocalTrophyState={version:1;enabled:boolean;earned:string[]};
@@ -1367,7 +1368,7 @@ export default function GameTable() {
   // the current restriction so the strip height is stable during play.
   const selectionStatus = Coach.selectionStatus(g,{active,busy,needsTarget,canPlay,selectedCards:coachCardsFor(selection)});
   const statusText = selectionStatus ?? lastExplanation?.text ??
-    (g.phase==="play" ? (active ? "Your move. " : nameForSeat(g.turn)+" is playing. ") + rule + "." : null);
+    (g.phase==="play" ? Coach.turnTitle(g,{me,active,needsTarget,nameForSeat}) + " " + rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
@@ -1428,14 +1429,14 @@ export default function GameTable() {
         <div><div className={"eyebrow"+(drill||g.phase!=="play"?" arena-essential":"")}>{drill ? "SPECIAL MOVE DRILL" : g.phase === "setup" ? "SET YOUR TABLE" : g.phase === "over" ? finishBeatActive?"FINAL MOVE":"ROUND COMPLETE" : "GAME IN PROGRESS"}</div>
           <h1>{g.phase === "over" ? finishBeatActive?"Final card.":`${nameForSeat(g.loser ?? -1)} is the PILEHEAD!` :
             g.phase === "setup" ? mode==="online"&&!joined?"Waiting for players": "Choose your opening cards" :
-            active ? "Your move." : `${nameForSeat(g.turn)} is playing.`}</h1></div>
+            Coach.turnTitle(g,{me,active,needsTarget,nameForSeat})}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{Coach.countLabel(g.moves,"move")}</span><span className="arena-stat">{Coach.countLabel(g.players.length,"player")}</span></div>
       </section>
       {drill&&drillPassed&&<aside className="coach-tip" aria-label="Drill mastery"><div><strong>{drill.dailyDate?"DAILY CHALLENGE COMPLETE":"MASTERY STAMP"}</strong><span role="status">{Drills.DRILLS.find(d=>d.id===drill.id)?.label.split(" · ")[0]} mastered. Practice only; no account XP.</span></div><button type="button" onClick={()=>returnToLobby("practice-drills")}>Academy</button></aside>}
       {mode === "local" && practiceMode && !coachDismissed && coach && !drillPassed ?
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
           <div><strong>LEARN BY PLAYING</strong>
-            {lastExplanation&&<span className="event-status" role="status" aria-live="polite" aria-atomic="true">{lastExplanation.text}</span>}
+            {lastExplanation&&<><span className="event-status" role="status" aria-live="polite" aria-atomic="true">{lastExplanation.text}</span>{" "}</>}
             <span aria-live="polite" aria-atomic="true">{coach.text}</span></div>
           <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
         </aside> :
