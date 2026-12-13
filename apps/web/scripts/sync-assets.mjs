@@ -44,7 +44,10 @@ const portraitMeta=await sharp(portrait).metadata();
 if(portraitMeta.format!=="webp"||portraitMeta.width!==840||portraitMeta.height!==1260||portrait.length>450000)throw Error("Invalid Pile City portrait scenery");
 await sharp(portrait).webp({quality:66,effort:6}).toFile(path.join(sceneDir,"environment-mobile.webp"));
 await sharp(portrait).resize({width:600,withoutEnlargement:true}).webp({quality:68}).toFile(path.join(sceneDir,"environment-mobile-600.webp"));
-await sharp(portrait).resize({width:420,withoutEnlargement:true}).webp({quality:68}).toFile(path.join(sceneDir,"environment-mobile-420.webp"));
+// Preserve the production-approved encoding; guard against regressions to the 90,502-byte baseline.
+const smallPortrait=await sharp(portrait).resize({width:420,withoutEnlargement:true}).webp({quality:68}).toBuffer();
+if(smallPortrait.length>85000)throw Error("Mobile scenery exceeds 85,000-byte budget: "+smallPortrait.length);
+await writeFile(path.join(sceneDir,"environment-mobile-420.webp"),smallPortrait);
 const mascots=Buffer.from((await readFile(path.resolve(base,"../artwork/pile-city-mascots-v4.webp.b64"),"utf8")).trim(),"base64");
 const mascotMeta=await sharp(mascots).metadata();
 if(mascotMeta.width!==1600||mascotMeta.height!==900||!mascotMeta.hasAlpha||mascots.length>300000)throw Error("Invalid RC3 mascot atlas");
