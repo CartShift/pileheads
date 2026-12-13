@@ -2683,9 +2683,31 @@ async function unifiedNavigationScenario(browser) {
       await page.getByRole("link",{name:"Play against a bot",exact:true}).click();
       await page.locator('.ge5-lobby[data-play-mode="solo"]').waitFor();
       await page.goto(WEB+"/deck-updates");
-      await page.locator(".game-room-menu summary").click();
-      assert.equal(await page.getByRole("navigation",{name:"Main navigation"}).count(),1);
-      await page.locator(".game-room-menu summary").click();
+      const menu=page.locator(".game-room-menu");
+      const menuTrigger=menu.locator("summary");
+      await menuTrigger.click();
+      const menuNav=page.getByRole("navigation",{name:"Main navigation"});
+      assert.equal(await menuNav.count(),1);
+      await menuNav.getByRole("link",{name:"How to play",exact:true}).focus();
+      await page.keyboard.press("Escape");
+      assert.equal(await menu.evaluate(el=>el.open),false,"Escape dismisses the game menu");
+      assert.equal(await menuTrigger.evaluate(el=>document.activeElement===el),true,"Escape restores trigger focus");
+      await menuTrigger.click();
+      // The dropdown can cover the heading at narrow widths. Hit-test a real
+      // non-interactive point outside it rather than forcing a covered click.
+      const outside=await page.evaluate(()=>{
+        for(let y=8;y<innerHeight;y+=24)for(let x=8;x<innerWidth;x+=24){
+          const el=document.elementFromPoint(x,y);
+          if(el&&!el.closest(".game-room-menu,a,button,input,select,textarea,label,summary,[role=button],[role=dialog]"))return {x,y};
+        }
+        return null;
+      });
+      assert.ok(outside,"a reachable outside dismissal target exists");
+      await page.mouse.click(outside.x,outside.y);
+      assert.equal(await menu.evaluate(el=>el.open),false,"outside interaction dismisses the game menu");
+      await menuTrigger.click();
+      await menuTrigger.click();
+      assert.equal(await menu.evaluate(el=>el.open),false,"native disclosure toggling remains intact");
       assert.equal(await page.getByRole("heading",{name:"Deck updates"}).count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"deck updates fits "+width);
       await page.goto(WEB+"/play");

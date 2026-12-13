@@ -1,5 +1,6 @@
 import Link from "./scene-link";
 import CampaignPlayLink from "./campaign-play-link";
+import GameMenu from "./game-menu";
 
 export type SiteRoute = "/" | "/play" | "/quick-play" | "/how-to-play" | "/deck" | "/profile" | "/strategy" | "/our-story" | "/guides/shithead-vs-pileheads" | "/shop" | "/guides/shithead-card-game-rules" | "/play-with-friends" | "/press";
 
@@ -46,11 +47,11 @@ export function GameRoomHeader({current,offline=false,onSettings,skipTo}: {
       {!offline && <>
         {current!=="/play" && <CampaignPlayLink href="/play" className="game-world-play"><span aria-hidden="true">▶</span> Play</CampaignPlayLink>}
         <Link className="game-room-icon" href="/profile" aria-label="Your profile" title="Your profile" aria-current={current==="/profile"?"page":undefined}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></Link>
-        <details className="game-room-menu"><summary className="game-room-icon" aria-label="Game menu" title="Game menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary>
+        <GameMenu>
           <nav aria-label="Main navigation">
             {[{href:"/play",label:"Game room"},{href:"/profile#hq-friends",label:"Friends & rivals"},{href:"/how-to-play",label:"How to play"},{href:"/deck",label:"The deck"},{href:"/our-story",label:"Our story"},{href:"/shop",label:"Physical deck"},{href:"/",label:"Home"}].map(({href,label})=><Link key={href} href={href} aria-current={current===href?"page":undefined}>{label}</Link>)}
           </nav>
-        </details>
+        </GameMenu>
       </>}
     </div>
   </header>;
