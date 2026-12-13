@@ -1576,8 +1576,24 @@ async function dumpSeatTargetScenario(browser) {
  try{
    await page.goto(WEB+"/play");
    await page.getByRole("button",{name:"Resume game"}).click();
-   await page.getByRole("button",{name:/^DUMP:/}).first().click();
-   await page.getByRole("button",{name:/Play cards/}).click();
+   const dump=page.getByRole("button",{name:/^DUMP:/}).first();
+   await dump.click();
+   const play=page.getByRole("button",{name:/Play cards/});
+   await play.click();
+   const heading=page.locator("[data-dump-target-heading]");
+   await heading.waitFor();
+   assert.equal(await heading.evaluate(el=>document.activeElement===el),true,"target choice receives focus on entry");
+   await page.keyboard.press("Escape");
+   await play.waitFor();
+   assert.equal(await dump.getAttribute("aria-pressed"),"true","Escape cancels target choice without discarding the DUMP selection");
+   assert.equal(await play.evaluate(el=>document.activeElement===el),true,"cancel restores focus to the play action");
+   assert.equal((await readGame(page)).moves,game.moves,"cancellation never commits a move");
+   await play.click();
+   await page.getByRole("button",{name:"Cancel",exact:true}).click();
+   await play.waitFor();
+   assert.equal(await dump.getAttribute("aria-pressed"),"true","visible Cancel behaves identically to Escape");
+   assert.equal(await play.evaluate(el=>document.activeElement===el),true);
+   await play.click();
    const target=page.getByRole("button",{name:"Send the pile to Bot 2"});
    assert.equal(await target.isVisible(),true,
      "targetable real opponent seat is visible and accessible");

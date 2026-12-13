@@ -199,6 +199,25 @@ export default function GameTable() {
   const [selection, setSelection] = useState<number[]>([]);
   const [swapHand, setSwapHand] = useState<number | null>(null);
   const [needsTarget, setNeedsTarget] = useState(false);
+  const restoreDumpFocus=useRef(false);
+  const cancelDumpTarget=useCallback(()=>{
+    restoreDumpFocus.current=true;
+    setNeedsTarget(false);
+  },[]);
+  useLayoutEffect(()=>{
+    if(needsTarget){
+      const heading=document.querySelector<HTMLElement>("[data-dump-target-heading]");
+      heading?.focus({preventScroll:true});
+      heading?.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+    }else if(restoreDumpFocus.current){
+      restoreDumpFocus.current=false;
+      const play=document.querySelector<HTMLButtonElement>('[data-hotkey="play"]');
+      if(play&&!play.disabled){
+        play.focus({preventScroll:true});
+        play.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+      }
+    }
+  },[needsTarget]);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resumeGame, setResumeGame] = useState<Game | null>(null);
@@ -931,6 +950,7 @@ export default function GameTable() {
   }
 
   function playSelected(target?: number) {
+    if(busy||!active)return;
     const chosen = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], selection));
     if (!chosen) return setNotice(g ? Coach.illegalSelectionText(g, {active, stage, selection,
@@ -1046,9 +1066,12 @@ export default function GameTable() {
         if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest) {
           event.preventDefault();
           setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNewLocalRequest(null);
-        } else if (needsTarget || selection.length) {
+        } else if (needsTarget) {
           event.preventDefault();
-          setNeedsTarget(false); setSelection([]);
+          cancelDumpTarget();
+        } else if (selection.length) {
+          event.preventDefault();
+          setSelection([]);
         }
         return;
       }
@@ -1066,7 +1089,7 @@ export default function GameTable() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat, needsTarget, selection.length]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat, needsTarget, selection.length,cancelDumpTarget]);
 
   useEffect(() => {
     if (!showRules && !showSettings && !confirmRestart && !pileOpen && !newLocalRequest) return;
@@ -1375,7 +1398,7 @@ export default function GameTable() {
           undoAvailable={undoAvailable} undo={undo} onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
-          needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={() => setNeedsTarget(false)}
+          needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={cancelDumpTarget}
           selectedCards={selectedCards} active={active} rule={rule}
           onAutoArrange={() => commitLocal(game => Engine.autoSetup(game, 0))}
           onStart={() => { if (mode === "local") commitLocal(game => Engine.start(game));
