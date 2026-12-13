@@ -70,7 +70,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             <button className="primary-button" key={seat} disabled={busy} onClick={() => chooseDumpSeat(seat)
             }>{nameForSeat(seat)}</button>)}</div>
         </div> : g.pendingDump ? <div className="setup-controls"><div role="status"><strong>Waiting for {nameForSeat(g.pendingDump.seat)}</strong><p>Choosing who takes the pile.</p></div></div> : needsTarget ? <div className="setup-controls">
-          <div><strong>Choose a DUMP target</strong><p>Tap an active opponent at the table, or choose their name below.</p></div>
+          <div><strong tabIndex={-1} data-dump-target-heading>Choose a DUMP target</strong><p>Tap an active opponent at the table, or choose their name below.</p></div>
           <div className="button-group">
             {liveSeats.map(seat => <button key={seat} className="primary-button" disabled={busy}
               onClick={() => playSelected(seat)}>{nameForSeat(seat)}</button>)}
