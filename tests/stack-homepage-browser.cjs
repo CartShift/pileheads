@@ -131,7 +131,7 @@ async function check(browser,width,height){
     assert.equal(await downFive.count(),1,"official 5 DOWN artwork appears exactly once");
     await downFive.scrollIntoViewIfNeeded();
     await downFive.evaluate(img=>img.decode());
-    assert.match(await downFive.evaluate(img=>new URL(img.currentSrc).pathname),/^\\/stack-media\\/home-under-five-(180|360)\\.webp$/,"1x gallery uses a responsive derivative; cached 360px variants may be reused");
+    assert.ok(["/stack-media/home-under-five-180.webp","/stack-media/home-under-five-360.webp"].includes(await downFive.evaluate(img=>new URL(img.currentSrc).pathname)),"1x gallery uses a responsive derivative; cached 360px variants may be reused");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");
