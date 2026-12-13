@@ -807,6 +807,36 @@ async function run(){
  assert.equal((await request({action:'ready',code:tc,revision:expired.data.revision,ready:true},tt)).data.error,'tournament_withdrawn');
  assert.equal(rooms.get(tc).revision,expired.data.revision);
  checks+=5;
+ buckets.clear();
+ // SKIP presentation uses the exact server turn path in every viewer's snapshot.
+ const skipRoom=await request({action:'create',humans:2,bots:2,name:'SKIP host'});
+ assert.equal(skipRoom.status,201);
+ const sc=skipRoom.data.code,st=skipRoom.data.session;
+ const skipGuest=await request({action:'join',code:sc,name:'SKIP guest'});
+ assert.equal(skipGuest.status,201);
+ const sg=skipGuest.data.session;
+ assert.equal((await request({action:'ready',code:sc,revision:0,ready:true},st)).status,200);
+ assert.equal((await request({action:'ready',code:sc,revision:1,ready:true},sg)).status,200);
+ assert.equal((await request({action:'start',code:sc,revision:2},st)).status,200);
+ const skipGame=rooms.get(sc).state;
+ const skipZones=[skipGame.stock,skipGame.pile,skipGame.ashes,...skipGame.people.flatMap(p=>[p.hand,p.up,p.down])];
+ const skipHand=skipGame.people[0].hand;
+ const skipIds=Engine.effectiveDeck(skipGame).filter(c=>c.action==='skip').slice(0,2).map(c=>c.id);
+ for(const id of skipIds){
+  const from=skipZones.find(z=>z.some(c=>c.id===id));
+  if(from!==skipHand)skipHand.push(from.splice(from.findIndex(c=>c.id===id),1)[0]);
+ }
+ skipGame.turn=0;
+ const twoSkips=await request({action:'move',code:sc,revision:3,
+  move:{type:'play',source:'hand',ids:skipIds}},st);
+ assert.equal(twoSkips.status,200,JSON.stringify(twoSkips));
+ const skipEvent=twoSkips.data.game.events.at(-1);
+ assert.deepEqual(skipEvent.skippedSeats,[1,2]);assert.equal(skipEvent.target,1);
+ assert.equal(twoSkips.data.game.turn,3);
+ const fromGuest=await request({action:'state',code:sc},sg);
+ assert.deepEqual(fromGuest.data.game.events.at(-1).skippedSeats,[1,2]);
+ assert.equal(fromGuest.data.game.players[2].hand,undefined);checks++;
+
  console.log('PASS PILEHEAD online authoritative API: '+checks+' assertions (privacy, DUMP replay, auth, turns, CAS, room isolation)');
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{

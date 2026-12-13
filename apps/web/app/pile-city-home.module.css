@@ -326,3 +326,10 @@ section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%
  .panelArt .benefitSymbol{width:62px}
  .home .moveChapter .chapterHeading{padding:8px 2%;margin-bottom:18px}
 }
+
+/* Title-screen chapters use the lobby's framed game panels rather than full-bleed site bands. */
+.home:global(.game-world-title){background:#103638}
+.home:global(.game-world-title) :is(.benefitChapter,.moveChapter,.deckChapter,.onlineChapter,.physicalChapter,.closingChapter){width:min(1040px,calc(100% - 24px));margin:18px auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff2cc25;overflow:hidden}
+.home:global(.game-world-title) .comicPanel{border-radius:12px;border:1px solid #b68b53;box-shadow:0 4px #32271b}
+.home:global(.game-world-title) .deckChapter{background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto}
+.home:global(.game-world-title) .physicalChapter{background:var(--brand-grain),radial-gradient(ellipse at 86% 20%,#db7652,#a33129 65%,#842820);background-size:180px 180px,auto}

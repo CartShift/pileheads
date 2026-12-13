@@ -63,6 +63,8 @@ async function completeOfflineRound(page){
     Engine.invariant(g);
     if(g.phase==="over"){
       await page.getByRole("region",{name:"Round results"}).waitFor();
+      await page.getByRole("region",{name:"Battle recap"}).waitFor();
+      await page.getByRole("button",{name:"Share result",exact:true}).waitFor();
       assert.equal(await page.locator(".results-standings li").count(),2);
       assert(g.moves>0);return g;
     }
@@ -126,7 +128,8 @@ async function waitReady(){
       });
       assert(cached.some(url=>new URL(url).pathname==="/play"));
       assert(cached.some(url=>new URL(url).pathname.startsWith("/_next/static/")));
-      for(const asset of ["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
+      assert(cached.some(url=>new URL(url).pathname==="/stack-media/barlow-condensed-black-italic.woff2"),"offline display font");
+      for(const asset of ["environment-1120.webp","environment-mobile-420.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
       assert(!cached.some(url=>/\/api\/|\/profile(?:\?|$)|[?&](?:room|token)=/.test(url)));
       await page.reload();
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -136,6 +139,11 @@ async function waitReady(){
       await page.goto(BASE+"/play",{waitUntil:"domcontentloaded"});
       await page.getByRole("heading",{name:"You’re offline.",exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Create a room"}).count(),0);
+      // Cold offline document must be able to load newly deferred settings.
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.getByRole("checkbox",{name:/Sound feedback/}).waitFor();
+      await page.getByText("Device performance diagnostics",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Done",exact:true}).click();
       await page.getByRole("button",{name:"Learn with a bot"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:10000});

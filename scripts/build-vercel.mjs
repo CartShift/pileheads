@@ -31,5 +31,5 @@ for (const asset of assets) {
 // Publish the same canonical design system in standalone and integrated builds.
 const brandDir = path.resolve('apps/web/public/stack-media');
 fs.mkdirSync(path.join(output,'stack-media'),{recursive:true});
-for(const name of ['stack-design-system.css','stack-home-logo-web.webp','barlow-condensed-black-italic.ttf','barlow-OFL.txt','print-grain.svg']) fs.copyFileSync(path.join(brandDir,name),path.join(output,'stack-media',name));
+for(const name of ['stack-design-system.css','stack-home-logo-web.webp','barlow-condensed-black-italic.ttf','barlow-condensed-black-italic.woff2','barlow-OFL.txt','print-grain.svg']) fs.copyFileSync(path.join(brandDir,name),path.join(output,'stack-media',name));
 console.log('Built PILEHEADS static site: ' + assets.length + ' shared game assets');

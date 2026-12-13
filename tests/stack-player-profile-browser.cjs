@@ -69,6 +69,64 @@ async function main(){
    authorized=false;await page.reload();await page.getByText('An authorized Google account is required.').waitFor();
    console.log('PASS production admin UI: unauthorized routes, authorized Control Center and token-free Growth');
   }finally{await staffContext.close();}
+  // Two real browser seats, simulated account service; the SQL test covers the actual authority.
+  const tableContexts=await Promise.all([0,1].map(()=>browser.newContext({viewport:{width:360,height:844},isMobile:true,hasTouch:true})));
+  try{
+   const [host,guest]=await Promise.all(tableContexts.map(c=>c.newPage()));
+   let offered=false,connected=false;const mutations=[];
+   for(let seat=0;seat<2;seat++){
+    const ctx=tableContexts[seat];
+    await ctx.route('**/api/pilehead',async route=>{
+     const response=await route.fetch(),value=await response.json();
+     if(value.game)value.tableFriendsAvailable=true;
+     await route.fulfill({response,json:value});
+    });
+    await ctx.route('**/api/account',async route=>{
+     if(route.request().method()==='GET')return route.fulfill({json:{enabled:true,profile:{kind:'account',name:seat===0?'Table Host':'Table Guest',deck:'refined',expiresAt:new Date(Date.now()+3600000).toISOString()}}});
+     const b=route.request().postDataJSON();
+     assert.match(b.roomToken,/^[A-Za-z0-9_-]{43}$/);assert.equal(b.round,1);
+     if(b.action==='friend-room-status')return route.fulfill({json:{ok:true,seats:[{seat:1-seat,state:connected?'connected':offered?(seat===0?'sent':'received'):'available'}]}});
+     assert.equal(b.seat,1-seat);mutations.push([seat,b.action]);
+     if(b.action==='friend-room-send'){assert.equal(seat,0);offered=true}
+     else if(b.action==='friend-room-accept'){assert.equal(seat,1);assert.ok(offered);connected=true}
+     else throw Error('unexpected friend request action');
+     return route.fulfill({json:{ok:true}});
+    });
+   }
+   await host.goto(base+'/play');
+   await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
+   await host.getByRole('textbox',{name:'Your name'}).fill('Table Host');
+   await host.getByRole('button',{name:/Create a room/}).click();
+   await host.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
+   const code=new URL(host.url()).searchParams.get('room');
+   await guest.goto(base+'/play?room='+code);
+   await guest.getByRole('textbox',{name:'Your name'}).fill('Table Guest');
+   await guest.getByRole('button',{name:'Join table',exact:true}).click();
+   await guest.getByRole('button',{name:"I'm ready"}).waitFor();
+   await host.getByRole('button',{name:"I'm ready"}).click();
+   await guest.getByRole('button',{name:"I'm ready"}).click();
+   await host.getByRole('button',{name:'Start round'}).click();
+   await host.locator('.game-table-shell[data-phase="play"]').waitFor();
+   assert.equal(await host.getByRole('region',{name:'Add friends from this table'}).count(),0);
+   server.send({type:'finish',code});
+   const from=host.getByRole('region',{name:'Add friends from this table'}),to=guest.getByRole('region',{name:'Add friends from this table'});
+   await from.getByRole('button',{name:/Add friends/}).click();
+   await from.getByRole('button',{name:'Add Table Guest'}).waitFor();
+   assert.deepEqual(mutations,[]);
+   await from.getByRole('button',{name:'Add Table Guest'}).click();
+   await from.getByText('Request sent',{exact:true}).waitFor();
+   await to.getByRole('button',{name:/Add friends|Friend requests/}).click();
+   await to.getByRole('button',{name:'Accept Table Host'}).waitFor();
+   assert.equal(connected,false);
+   await to.getByRole('button',{name:'Accept Table Host'}).click();
+   await to.getByText('Friends',{exact:true}).waitFor();
+   await from.getByRole('button',{name:'Refresh requests'}).click();
+   await from.getByText('Friends',{exact:true}).waitFor();
+   assert.deepEqual(mutations,[[0,'friend-room-send'],[1,'friend-room-accept']]);
+   assert.ok(await host.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'table friend panel fits mobile');
+   await host.screenshot({path:path.join(shots,'table-friends-mobile.png'),fullPage:true,animations:'disabled'});
+   console.log('PASS post-round friends: targeted request, explicit recipient acceptance, no in-game prompt');
+  }finally{await Promise.all(tableContexts.map(c=>c.close()))}
   for(const width of [320,360,390,768,1280]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
    try{
@@ -144,7 +202,7 @@ async function main(){
     assert.deepEqual(actions.map(x=>x.action),['create','preferences','delete']);
     console.log('PASS profile browser UI: '+width+'px, optional, preferences, reload, apply, delete');
     // Enabled account UI contract; simulated provider navigation never hits Google.
-    let account=null,physicalOwner=false,claimsEnabled=true;const accountActions=[],friendActions=[];let friendConnected=false;const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
+    let account=null,physicalOwner=false,claimsEnabled=true,modernFriends=false;const accountActions=[],friendActions=[];let friendConnected=false,challengeSent=false,rivalOptedIn=false,rivalMutual=false,extendedOptedIn=false,extendedMutual=false;const rivalryActions=[],extendedActions=[];const friendCode='c'.repeat(43),friendId='4c0c6815-e56b-4e6f-a6e3-000000000001';
     await context.route('**/api/account',async route=>{
      const req=route.request();
      if(req.method()==='POST'){
@@ -156,11 +214,31 @@ async function main(){
        {playedAt:new Date(Date.now()-86400000).toISOString(),round:2,players:3,humans:2,place:1,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:3},
        {playedAt:new Date(Date.now()-2*86400000).toISOString(),round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
-      if(input.action.startsWith('friend-')){
+      if(input.action.startsWith('rivalry-extended-')){
+        assert.ok(account&&friendConnected);extendedActions.push(input.action);
+        const stats={games:7,higher:4,duels:3,duelWins:2,groupGames:4,groupHigher:2,streak:1,recent:['W','L','W','W','L']};
+        if(input.action==='rivalry-extended-list')return route.fulfill({json:{ok:true,rivals:extendedOptedIn&&extendedMutual?[{id:friendId,name:'Table Friend',stats,challenge:modernFriends?null:'CHALLNG2',outgoing:modernFriends&&challengeSent}]:[]}});
+        assert.equal(input.id,friendId);
+        if(input.action==='rivalry-extended-challenge'){assert.ok(modernFriends);assert.match(input.code,/^[A-HJ-NP-Z2-9]{8}$/);assert.match(input.roomToken,/^[A-Za-z0-9_-]{43}$/);challengeSent=true;return route.fulfill({json:{ok:true}})}
+        if(input.action==='rivalry-extended-enable')extendedOptedIn=true;
+        else if(input.action==='rivalry-extended-disable'){extendedOptedIn=false;extendedMutual=false;return route.fulfill({json:{ok:true}})}
+        else assert.equal(input.action,'rivalry-extended-status');
+        const active=extendedOptedIn&&extendedMutual;
+        return route.fulfill({json:{ok:true,active,optedIn:extendedOptedIn,stats:active?stats:null}});
+       }
+       if(input.action.startsWith('rivalry-')){
+        assert.ok(account&&friendConnected);assert.equal(input.id,friendId);rivalryActions.push(input.action);
+        if(input.action==='rivalry-enable')rivalOptedIn=true;
+        else if(input.action==='rivalry-disable'){rivalOptedIn=false;rivalMutual=false;}
+        else assert.equal(input.action,'rivalry-status');
+        const active=rivalOptedIn&&rivalMutual;
+        return route.fulfill({json:{ok:true,active,optedIn:rivalOptedIn,...(active?{windowDays:90,stats:{games:5,wins:3,losses:2,streak:2,recent:['W','W','L','W','L']}}:{})}});
+       }
+       if(input.action.startsWith('friend-')){
        assert.ok(account);friendActions.push(input.action);
-       if(input.action==='friend-invite')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
-       if(input.action==='friend-revoke')return route.fulfill({json:{ok:true}});
-       if(input.action==='friend-accept'){assert.equal(input.code,friendCode);friendConnected=true;return route.fulfill({json:{ok:true}})}
+       if(input.action==='friend-invite'||input.action==='friend-invite-stats')return route.fulfill({json:{ok:true,code:friendCode,expiresAt:new Date(Date.now()+86400000).toISOString()}});
+       if(input.action==='friend-revoke'||input.action==='friend-revoke-stats')return route.fulfill({json:{ok:true}});
+       if(input.action==='friend-accept'||input.action==='friend-accept-stats'){assert.equal(input.code,friendCode);friendConnected=true;if(modernFriends){extendedOptedIn=true;extendedMutual=true;}return route.fulfill({json:{ok:true}})}
        if(input.action==='friend-list')return route.fulfill({json:{ok:true,friends:friendConnected?[{id:friendId,name:'Table Friend',connectedAt:'2026-11-29T00:00:00Z'}]:[],next:null}});
        if(input.action==='friend-remove'){assert.equal(input.id,friendId);friendConnected=false;return route.fulfill({json:{ok:true}})}
        throw Error('unexpected friend action');
@@ -172,7 +250,7 @@ async function main(){
       else if(input.action==='logout'||input.action==='delete'){if(input.action==='delete')assert.equal(input.confirm,true);account=null}
       else throw Error('unexpected account mutation');
      }
-     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),ownerCollectionAvailable:Boolean(account)&&width===360})});
+     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile:account,friendsAvailable:Boolean(account),rivalriesAvailable:Boolean(account),rivalriesEnabled:Boolean(account),extendedRivalriesAvailable:Boolean(account),extendedRivalriesEnabled:Boolean(account),friendshipRivalriesEnabled:Boolean(account)&&modernFriends,ownerCollectionAvailable:Boolean(account)&&width===360})});
     });
     await context.route('https://accounts.google.com/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<html><body>Simulated identity provider</body></html>'}));
     await page.reload();
@@ -213,7 +291,12 @@ async function main(){
     await deviceCard.getByRole('button',{name:/The Ten/}).waitFor();
     assert.equal(await deviceCard.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
     assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
-    await page.evaluate(()=>localStorage.setItem("pileheads-academy-v1",JSON.stringify({version:1,completed:["snap","slam","counter","reset","ghost","under","skip","burn","dump"]})));
+    // The official edition awards a 5 DOWN stamp, not the retired UNDER stamp.
+    const academy=require("../apps/web/lib/academy-core.cjs");
+    const completed=["snap","slam","counter","reset","ghost","down-five","skip","burn","dump"];
+    const academySave=academy.encode(completed);
+    assert.equal(academy.decode(academySave).length,9,"fixture must unlock all nine current Academy stamps");
+    await page.evaluate(({key,save})=>localStorage.setItem(key,save),{key:academy.KEY,save:academySave});
     await page.reload({waitUntil:"domcontentloaded"});
     await deviceCard.getByRole('button',{name:/The Explorer/}).click();
     await deviceCard.getByRole('button',{name:/Academy Master/}).click();
@@ -276,9 +359,98 @@ async function main(){
      await crew.getByRole('button',{name:'Connect friend'}).click();
      await crew.getByText('Friend connected. Refresh your list.').waitFor();
      await crew.getByRole('button',{name:'Load friends'}).click();
+     await crew.getByRole('button',{name:'Rivalry with Table Friend'}).click();
+     const rivalry=crew.getByRole('region',{name:'Rivalry with Table Friend'});
+     await rivalry.getByRole('button',{name:'Load rivalry'}).click();
+     await rivalry.getByText('Both players need to choose to share rivalry results.').waitFor();
+     await rivalry.getByRole('button',{name:'Agree to share rivalry stats'}).click();
+     await rivalry.getByText('Waiting for your friend to opt in.').waitFor();
+     rivalMutual=true;
+     await rivalry.getByRole('button',{name:'Refresh rivalry'}).click();
+     await rivalry.getByText('60% win rate · 5 rounds').waitFor();
+     await rivalry.getByText('On a 2-win streak!').waitFor();
+     assert.equal(await rivalry.getByRole('link',{name:'Challenge again'}).getAttribute('href'),'/play#private-table');
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'rivalry panel fits viewport');
+     await page.screenshot({path:path.join(shots,'player-rivalry-'+width+'.png'),fullPage:true,animations:'disabled'});
+     const longTerm=rivalry.getByRole('region',{name:'Long-term rivalry'});
+     await longTerm.getByRole('button',{name:'Load long-term rivalry'}).click();
+     await longTerm.getByText('Both players must agree to keep long-term results.').waitFor();
+     await longTerm.getByRole('button',{name:'Agree to long-term rivalry'}).click();
+     await longTerm.getByText('Waiting for your rival to agree.').waitFor();
+     extendedMutual=true;
+     await longTerm.getByRole('button',{name:'Load long-term rivalry'}).click();
+     await longTerm.getByText('57% of shared rounds ranked higher · 7 encounters').waitFor();
+     await longTerm.getByText('ranked higher 2 of 4',{exact:false}).waitFor();
+     const lobby=await context.newPage();
+     try{
+      await lobby.goto(base+'/play#private-table');
+      const rivals=lobby.getByRole('region',{name:'Your rivals'});
+      await rivals.getByText('Pairwise score: 4–3 · 7 shared rounds').waitFor();
+      assert.equal(await rivals.getByRole('link',{name:"Join Table Friend's challenge"}).getAttribute('href'),'/play?room=CHALLNG2');
+      await lobby.screenshot({path:path.join(shots,'extended-rivalries-lobby-'+width+'.png'),fullPage:true,animations:'disabled'});
+      assert.ok(await lobby.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'rival lobby fits viewport');
+     }finally{await lobby.close()}
+     await longTerm.getByRole('button',{name:'Stop long-term sharing'}).click();
+     await longTerm.getByRole('button',{name:'Confirm delete long-term record'}).click();
+     await longTerm.getByText('Both players must agree to keep long-term results.').waitFor();
+     assert.deepEqual(extendedActions,['rivalry-extended-status','rivalry-extended-enable','rivalry-extended-status','rivalry-extended-list','rivalry-extended-disable']);
+     await rivalry.getByRole('button',{name:'Stop sharing rivalry'}).click();
+     await rivalry.getByRole('button',{name:'Confirm stop sharing'}).click();
+     await rivalry.getByText('Both players need to choose to share rivalry results.').waitFor();
+     assert.equal(await rivalry.getByText('60% win rate · 5 rounds').count(),0);
+     assert.deepEqual(rivalryActions,['rivalry-status','rivalry-enable','rivalry-status','rivalry-disable']);
      await crew.getByRole('button',{name:'Remove Table Friend'}).click();
      await crew.getByText('Friend removed.').waitFor();
      assert.deepEqual(friendActions,['friend-invite','friend-revoke','friend-accept','friend-list','friend-remove']);
+    }
+    if(width===360){
+     modernFriends=true;friendActions.length=0;await page.reload();
+     const modern=section.getByRole('region',{name:'Friends'});
+     await modern.getByText('Invite your first rival and start keeping score.').waitFor();
+     assert.deepEqual(friendActions,['friend-list']);
+     assert.equal(await modern.getByLabel("Friend's invite link or code").isVisible(),false);
+     await modern.getByRole('button',{name:'Add friend'}).click();
+     await modern.getByRole('button',{name:'Create invite link'}).click();
+     await modern.getByRole('button',{name:'Share invite link'}).waitFor();
+     await modern.getByText('Link details',{exact:true}).click();
+     const url=await modern.getByLabel('Private invitation link').inputValue();
+     assert.equal(url,base+'/profile#friend='+friendCode);
+     await page.goto(url);
+     await modern.getByRole('heading',{name:"You've been invited!"}).waitFor();
+     assert.equal(new URL(page.url()).hash,'');
+     assert.equal(friendConnected,false,'opening the invite must not accept it');
+     await page.reload();
+     await modern.getByRole('heading',{name:"You've been invited!"}).waitFor();
+     assert.equal(friendConnected,false,'reloading the invite must not accept it');
+     await modern.getByRole('button',{name:'Accept friend & share stats'}).click();
+     await modern.getByRole('button',{name:'Stats for Table Friend'}).waitFor();
+     assert.equal(friendConnected,true);
+     assert.equal(await modern.getByText('1 friend',{exact:true}).count(),1);
+     assert.equal(friendActions.filter(a=>a==='friend-accept-stats').length,1);
+     await page.screenshot({path:path.join(shots,'friends-hub-'+width+'.png'),fullPage:true,animations:'disabled'});
+     const challengePage=await context.newPage();
+     try{
+      await challengePage.addInitScript(()=>{
+       Object.defineProperty(AbortSignal,'any',{configurable:true,value:undefined});
+       Object.defineProperty(AbortSignal,'timeout',{configurable:true,value:undefined});
+      });
+      await challengePage.route('**/api/pilehead',async route=>{
+       const response=await route.fetch(),value=await response.json();
+       if(value.game)value.extendedRivalriesAvailable=true;
+       await route.fulfill({response,json:value});
+      });
+      await challengePage.goto(base+'/play#rival='+friendId);
+      const rivals=challengePage.getByRole('region',{name:'Your rivals'});
+      await rivals.getByRole('button',{name:'Challenge Table Friend'}).waitFor();
+      assert.equal(new URL(challengePage.url()).hash,'#private-table');
+      assert.equal(challengeSent,false,'profile link must not create a room or send an invitation');
+      await rivals.getByRole('button',{name:'Challenge Table Friend'}).click();
+      await challengePage.getByText('Challenge sent to Table Friend. Your friend can join from their Friends lobby.').waitFor();
+      assert.equal(challengeSent,true);
+      assert.match(new URL(challengePage.url()).searchParams.get('room'),/^[A-HJ-NP-Z2-9]{8}$/);
+      await challengePage.screenshot({path:path.join(shots,'direct-rival-challenge.png'),fullPage:true,animations:'disabled'});
+     }finally{await challengePage.close()}
+     modernFriends=false;friendConnected=false;extendedOptedIn=false;extendedMutual=false;await page.reload();
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'friends panel fits viewport');
     if(width===360||width===1280)await page.screenshot({path:path.join(shots,'player-hq-signed-in-'+width+'.png'),fullPage:true,animations:'disabled'});
@@ -402,8 +574,12 @@ async function main(){
     await page.getByRole('button',{name:'Accept match'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Accept match'}).isEnabled(),true,'ready check uses server clock even when device clock is ahead');
     await page.getByRole('button',{name:'Accept match'}).click();
+    await page.waitForURL('**/play?room=ABCD2345');
+    assert.equal(queueActions.filter(a=>a==='recover').length,1,'fresh acceptance automatically recovers one seat');
+    await page.goto(base+'/play#online-table');
     await page.getByRole('button',{name:'Enter table'}).waitFor();
     await page.reload();await page.getByRole('button',{name:'Enter table'}).waitFor();
+    assert.equal(queueActions.filter(a=>a==='recover').length,1,'existing assignments remain explicit after reload');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'queue fits viewport');
     assert.ok(queueActions.includes('cancel')&&queueActions.includes('accept'));
     const safety=page.getByRole('region',{name:'Player safety'});

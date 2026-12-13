@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import SiteHeader from "./site-header";
+import {GameRoomHeader} from "./site-header";
 import styles from "./qr-entry.module.css";
 type State="loading"|"unavailable"|"login"|"ready"|"owned"|"error";
 export default function RedeemOwner(){
@@ -22,7 +22,7 @@ export default function RedeemOwner(){
  setMessage(r.status===409?"This code is invalid or has already been used.":r.status===400?"Check the format on your owner card.":"Could not redeem right now. Please try again.");
  }catch{setMessage("Could not redeem right now. Please try again.");}finally{lock.current=false;setBusy(false);}
  }
- return <div className="launch-public"><SiteHeader/><main className={styles.main}><section className={styles.owners}>
+ return <div className="launch-public game-world game-world-public"><GameRoomHeader skipTo="game-world-content"/><main className={styles.main} id="game-world-content" tabIndex={-1}><section className={styles.owners}>
  <p className={styles.eyebrow}>PHYSICAL DECK</p><h1>Redeem your owner code</h1>
  {state==="loading"&&<p role="status">Checking availability…</p>}
  {state==="unavailable"&&<p>Owner code redemption is not open yet. You can still play for free.</p>}

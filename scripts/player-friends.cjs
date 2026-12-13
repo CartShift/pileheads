@@ -4,6 +4,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const actor="SELECT account_id FROM pileheads_account_sessions WHERE token_hash=$1 AND expires_at>now()";
 const SQL={
+ stats:'SELECT public.pileheads_friend_stats_action($1::text,$2::text,$3::text) AS result',
  invite:`INSERT INTO pileheads_friend_invites(owner_id,token_hash,expires_at)
  SELECT account_id,$2,now()+interval '24 hours' FROM (${actor}) actor
  ON CONFLICT(owner_id) DO UPDATE SET token_hash=EXCLUDED.token_hash,expires_at=EXCLUDED.expires_at RETURNING expires_at`,
@@ -24,14 +25,21 @@ const SQL={
  WHERE f.id=$2::uuid AND actor.account_id IN(f.account_a,f.account_b) RETURNING f.id`
 };
 function validAction(b){const n=Object.keys(b).length;
- if(['friend-invite','friend-revoke'].includes(b.action))return n===1;
+ if(['friend-invite','friend-revoke','friend-invite-stats','friend-revoke-stats'].includes(b.action))return n===1;
  if(b.action==='friend-list')return n===1||(n===2&&typeof b.after==='string'&&UUID.test(b.after));
- if(b.action==='friend-accept')return n===2&&typeof b.code==='string'&&TOKEN.test(b.code);
+ if(['friend-accept','friend-accept-stats'].includes(b.action))return n===2&&typeof b.code==='string'&&TOKEN.test(b.code);
  if(b.action==='friend-remove')return n===2&&typeof b.id==='string'&&UUID.test(b.id);
  return false;
 }
 function createFriends(query){return async(raw,b)=>{
  const key=digest(raw);if(!key||!validAction(b))return {ok:false};
+ if(b.action==='friend-invite-stats'){
+  const code=crypto.randomBytes(32).toString('base64url');const [row]=await query(SQL.stats,[key,'invite',digest(code)]);
+  return row?.result?.ok===true?{ok:true,code,expiresAt:row.result.expiresAt}:{ok:false};
+ }
+ if(b.action==='friend-accept-stats'||b.action==='friend-revoke-stats'){
+  const [row]=await query(SQL.stats,[key,b.action==='friend-accept-stats'?'accept':'revoke',b.code?digest(b.code):null]);return {ok:row?.result?.ok===true};
+ }
  if(b.action==='friend-invite'){const code=crypto.randomBytes(32).toString('base64url');const [row]=await query(SQL.invite,[key,digest(code)]);return row?{ok:true,code,expiresAt:row.expires_at}:{ok:false}}
  if(b.action==='friend-revoke'){await query(SQL.revoke,[key]);return {ok:true}}
  if(b.action==='friend-accept'){const [r]=await query(SQL.accept,[key,digest(b.code)]);return {ok:Number(r?.accepted)===1}}

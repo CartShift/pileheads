@@ -1,15 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./tabletop-layout.css";
-import "./tabletop-skin.css";
 import "./launch-experience.css";
 import "./product-shell.css";
 import "./pwa.css";
 import "./universe.css";
 import "./ga4.css";
 import "./pile-city-site.css";
-import "./arena-experience.css";
 import "./game-experience-v5.css";
+import "./game-world.css";
 import GoogleAnalytics from "../components/google-analytics";
 import FunnelProvider from "../components/funnel-provider";
 import { PwaProvider } from "../components/pwa-install";
@@ -31,7 +29,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <head><link rel="preload" href="/stack-media/barlow-condensed-black-italic.ttf" as="font" type="font/ttf" crossOrigin="anonymous"/><link rel="stylesheet" href="/stack-media/stack-design-system.css" /></head>
+      <head><link rel="preload" href="/stack-media/barlow-condensed-black-italic.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/><link rel="stylesheet" href="/stack-media/stack-design-system.css" /></head>
       <body data-pwa-enabled={pwaEnabled ? "true" : undefined}><GoogleAnalytics><PwaProvider><FunnelProvider>{children}</FunnelProvider></PwaProvider></GoogleAnalytics></body>
     </html>
   );

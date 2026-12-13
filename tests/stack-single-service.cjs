@@ -37,29 +37,47 @@ assert.ok(officialHome.includes("/experimental/pileheads-under-five.webp"), "Hom
 assert.equal(read("experimental/pileheads-under-five.webp").toString("ascii",8,12),"WEBP");
 assert.ok(officialHome.includes("58 cards. 5 special actions. 5 DOWN."));
 assert.ok(!officialHome.includes("/stack-media/stack-home-box-web.webp"),"Do not advertise obsolete 54-card packaging");
-assert.ok(officialHome.includes("/stack-media/stack-home-logo-web.webp"), "Homepage must use the source-derived logo");
+assert.ok(officialHome.includes("/stack-media/home-logo-640.webp"), "Homepage must use the source-derived logo");
 
 // The current editorial layout keeps four exclusive mascots on the title screen.
 for(const layer of ["environment","environment-mobile","mascot-skater","mascot-zen","mascot-ghost","mascot-burn"]){const asset="/stack-media/pile-city/"+layer+".webp";assert.ok(officialHome.includes(asset),"Illustrated environment asset missing: "+layer);assert.equal(read(asset.slice(1)).toString("ascii",8,12),"WEBP");}
+// Production asset budgets protect the mobile critical path and responsive variants.
+for (const [asset,budget] of [
+ ["pile-city/environment-mobile.webp",280000],
+ ["pile-city/environment-mobile-600.webp",145000],
+ ["pile-city/environment-mobile-420.webp",85000],
+ ["home-logo-320.webp",20000],
+ ["home-logo-480.webp",32000],
+ ["home-logo-640.webp",45000],
+ ["home-under-five-180.webp",12000],
+ ["home-under-five-360.webp",28000],
+]) {
+ const bytes=read("stack-media/"+asset);
+ assert.equal(bytes.toString("ascii",8,12),"WEBP",asset);
+ assert.ok(bytes.length<budget,asset+" exceeds mobile delivery budget");
+}
+const cssLinks=html=>[...html.matchAll(/href="([^"]+\.css)"[^>]*rel="stylesheet"|rel="stylesheet"[^>]*href="([^"]+\.css)"/g)].map(m=>m[1]||m[2]);
+assert.ok(cssLinks(read("play.html").toString("utf8")).some(file=>read(file.slice(1)).includes("--tabletop-layout-ready")),"play retains tabletop CSS");
+assert.ok(!cssLinks(officialHome).some(file=>read(file.slice(1)).includes("--tabletop-layout-ready")),"home does not load tabletop CSS");
 assert.ok(!officialHome.includes("/stack-media/pile-city/mascot-chef.webp"),"Chef has its own editorial placement on the rules page");
 assert.equal(read("stack-media/stack-home-explorer-v2.webp").toString("ascii",8,12),"WEBP");
 
-for (const size of ["mobile","wide","desktop"]) {
- const asset="pileheads-deck-table-"+size+".webp";
+for (const size of ["mobile"]) {
+ const asset="pileheads-gameplay-"+size+".webp";
  const bytes=read("stack-media/"+asset);
  assert.equal(bytes.toString("ascii",8,12),"WEBP",asset);
  assert.ok(bytes.length<180000,asset+" delivery budget");
- assert.ok(officialHome.includes("/stack-media/"+asset+"?v=production-v123"),"current illustration missing: "+asset);
+ assert.ok(officialHome.includes("/stack-media/"+asset),"current illustration missing: "+asset);
 }
 assert.doesNotMatch(officialHome,/stack-home-gameplay-[^"']*rc3\.webp/,"archived captures must not be used as current artwork");
 const press=read("press.html").toString("utf8");
-assert.match(press,/pileheads-deck-table-desktop\.webp\?v=production-v123/);
+assert.match(press,/pileheads-gameplay-mobile\.webp/);
 assert.doesNotMatch(press,/stack-home-gameplay-[^"']*rc3\.webp/);
 
 for(const asset of ["stack-home-box-side-v2.webp","stack-home-box-top-v2.webp"]) { assert.equal(read("stack-media/"+asset).toString("ascii",8,12),"WEBP"); assert.ok(!officialHome.includes("/stack-media/"+asset),"Retain archived packaging assets without presenting them as the new deck"); }
 for(const asset of ["print-grain.svg","comic-cloud.svg","barlow-condensed-black-italic.ttf","barlow-OFL.txt"]) assert.ok(read("stack-media/"+asset).length>100,asset);
 
-assert.equal(read("stack-media/stack-home-burn-beach.webp").toString("ascii",8,12),"WEBP");assert.ok(officialHome.includes("/stack-media/stack-home-burn-beach.webp"));
+assert.equal(read("stack-media/stack-home-burn-beach.webp").toString("ascii",8,12),"WEBP");assert.ok(!officialHome.includes("/stack-media/stack-home-burn-beach.webp"));
 
 for (const n of ["faces-web-desktop","faces-web-mobile","logo-web","box-web","explorer-web-desktop","explorer-web-mobile","back-web"]) assert.equal(read("stack-media/stack-home-"+n+".webp").toString("ascii",8,12),"WEBP");
 assert.ok(read("stack-media/stack-home-faces-web-mobile.webp").length<250000,"mobile sprite budget");

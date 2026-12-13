@@ -32,11 +32,15 @@ async function check(browser,width,height){
     for(const asset of assets){const r=await page.request.get(BASE+asset);assert.equal(r.status(),200,asset);assert.equal((await r.body()).subarray(8,12).toString(),"WEBP",asset)}
     await page.evaluate(async()=>{await document.fonts.ready;for(const im of document.images){im.loading="eager";await im.decode()}});
     assert.ok(await page.evaluate(()=>[...document.fonts].some(f=>f.family.replace(/["\']/g,"")==="PILEHEADS Display" && f.status==="loaded")), "locally hosted display font really loads");
-    const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.ttf");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/ttf/);
+    const font=await page.request.get(BASE+"/stack-media/barlow-condensed-black-italic.woff2");assert.equal(font.status(),200);assert.match(font.headers()["content-type"],/font\/woff2/);assert.equal((await font.body()).subarray(0,4).toString(),"wOF2");
+    assert.ok(await page.evaluate(()=>performance.getEntriesByType("resource").some(r=>r.name.endsWith(".woff2"))),"WOFF2 was actually requested");
     const titleBox=await page.locator("#home-heading").evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return {left:b.left,right:b.right,viewport:innerWidth}});
     assert.ok(titleBox.left>=-1&&titleBox.right<=titleBox.viewport+1,"headline cannot be clipped by page overflow: "+JSON.stringify(titleBox));
-    const sprite=await page.locator("#the-deck [role=img]").first().evaluate(el=>getComputedStyle(el).backgroundImage);
-    assert.ok(sprite.includes(width<=600?"faces-web-mobile.webp":"faces-web-desktop.webp"),"responsive card sprite");
+    const face=page.locator("#the-deck [role=img]").first();
+    const card=await face.evaluate(el=>({background:getComputedStyle(el).backgroundImage,src:el.querySelector("img")?.currentSrc,decoded:el.querySelector("img")?.naturalWidth,rect:el.getBoundingClientRect().width}));
+    assert.equal(card.background,"none","decorative cards must not load a full sprite");
+    assert.match(card.src,/\/stack-media\/cards\/face-14-(140|280)\.webp\?v=production-v123$/,"canonical BURN face");
+    assert.ok(card.decoded>0&&card.rect>0,"responsive face decoded and fits its fan");
     const stage=page.getByTestId("pile-city-stage");
     const facts=stage.getByTestId("hero-facts");
     assert.ok(await facts.isVisible(),"game format and free access are visible in the title screen");
@@ -63,8 +67,11 @@ async function check(browser,width,height){
       assert.equal((await res.body()).subarray(8,12).toString(),"WEBP",asset);
     }
     assert.equal(await page.getByRole("heading",{name:/Meet the troublemakers/i}).count(),1,"real character gallery teaser");
-    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator(".stack-site-links a:not(.stack-nav-primary)").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
-    assert.ok(navColors.length===3&&navColors.every(c=>c==="rgb(40, 38, 28)"),"dark readable links on cream navigation: "+JSON.stringify(navColors));
+    await page.locator(".game-room-menu summary").click();
+    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"Friends & rivals",exact:true}).waitFor();
+    const navColors=await page.getByRole("navigation",{name:"Main navigation"}).locator("a").evaluateAll(links=>links.map(a=>getComputedStyle(a).color));
+    assert.ok(navColors.length===7&&navColors.every(c=>["rgb(41, 35, 26)","rgb(40, 36, 27)"].includes(c)),"dark readable links on game menu: "+JSON.stringify(navColors));
+    await page.locator(".game-room-menu summary").click();
     assert.ok(await stage.evaluate(el=>{const light=el.querySelector('[data-scene-layer="lighting"]'),crew=el.querySelector('[data-scene-layer="characters"]');return Number(getComputedStyle(light).zIndex)<Number(getComputedStyle(crew).zIndex)}),"cream glow must be below mascot layer");
     const lowerButtons=await page.locator('section:not([id="main-content"]) a[class*="comicButton"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).backgroundImage));
     assert.ok(lowerButtons.length>=4&&lowerButtons.every(bg=>bg.includes("/pile-city/button-")),"illustrated CTA family continues below the hero");
@@ -76,12 +83,13 @@ async function check(browser,width,height){
     assert.equal(movePaint.backdrop,"none","no dark masthead texture on editorial heading");
     const portrait=await stage.locator('[data-scene-layer="environment"] img').evaluate(img=>({url:img.currentSrc,w:img.naturalWidth,h:img.naturalHeight}));
     assert.ok(width<=600?portrait.h>portrait.w:portrait.w>portrait.h,"dedicated portrait/landscape scenery");
-    assert.ok(width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
+    assert.ok(width<=420?portrait.url.includes("environment-mobile-420.webp"):width<=600?portrait.url.includes("environment-mobile-600.webp"):width<=1120?portrait.url.includes("environment-1120.webp"):portrait.url.includes("environment.webp"),"right-size scene selected at 1x DPR");
     for(const button of ["button-red.svg","button-cream.svg"]){assert.equal((await page.request.get(BASE+"/stack-media/pile-city/"+button)).status(),200);}
     assert.ok(await stage.getByRole("link",{name:"Play now",exact:true}).evaluate(el=>getComputedStyle(el).backgroundImage.includes("button-red.svg")),"illustrated CTA frame");
     assert.ok(await stage.locator('[data-scene-character]').evaluateAll(nodes=>nodes.every(img=>img.complete&&img.naturalWidth>0)),"all canonical mascots loaded");
-    const gamePreview=page.locator('img[alt^="Illustration of the PILEHEADS tabletop"]');
-    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith((width>850?"pileheads-deck-table-desktop.webp":width>600?"pileheads-deck-table-wide.webp":"pileheads-deck-table-mobile.webp")+"?v=production-v123"),"the device uses a responsive current-deck illustration");
+    const gamePreview=page.locator('img[alt^="Actual PILEHEADS gameplay"]');
+    assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith("pileheads-gameplay-mobile.webp"),"real gameplay capture");
+    assert.equal(await page.locator('#how-to-play [class*="previewLabel"],#how-to-play [class*="beachMascot"]').count(),0);
     const layout=await page.evaluate(()=>({
       documentWidth:document.documentElement.scrollWidth, viewport:innerWidth,
       broken:[...document.images].filter(x=>!x.complete||x.naturalWidth===0).map(x=>x.src),
@@ -111,14 +119,19 @@ async function check(browser,width,height){
       await demo.getByRole("button",{name:"Reset example"}).click();
       assert.equal(await demo.locator("[data-played]").getAttribute("data-played"),"false");
     }
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck"}).click();
     await page.waitForURL("**/deck");
     assert.match(await page.locator("h1").innerText(),/The PILEHEADS\s*deck/i);
-    assert.equal(await page.locator(".public-card").count(),16);
+    assert.equal(await page.locator(".public-card").count(),16,"15 official faces plus the card back");
+    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123")||el.getAttribute("src")==="/experimental/pileheads-under-five.webp")),"all public cards use official current assets");
     assert.match(await page.locator("main").innerText(),/58 CARDS · 15 UNIQUE FACES/);
-    assert.equal(await page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]').count(),1);
-    assert.equal(await page.locator('.public-card[alt="UNDER card"]').count(),0);
-    assert.ok(await page.locator(".public-card").evaluateAll(nodes=>nodes.every(el=>el.getAttribute("src").includes("v=production-v123")||el.getAttribute("src")==="/experimental/pileheads-under-five.webp")),"all public cards use current versioned assets");
+    assert.equal(await page.locator('.public-card[alt="UNDER card"]').count(),0,"retired UNDER artwork must not appear");
+    const downFive=page.locator('.public-card[src="/experimental/pileheads-under-five.webp"]');
+    assert.equal(await downFive.count(),1,"official 5 DOWN artwork appears exactly once");
+    await downFive.scrollIntoViewIfNeeded();
+    await downFive.evaluate(img=>img.decode());
+    assert.equal(await downFive.evaluate(img=>new URL(img.currentSrc).pathname),"/stack-media/home-under-five-180.webp","1x gallery uses a small derivative, not the original full-size artwork");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
     await page.waitForURL("**/play");

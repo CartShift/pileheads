@@ -9,7 +9,7 @@ export type DeckTheme = "refined" | "characters" | "original";
 export const ACTIONS = ["reset", "ghost", "under", "skip", "burn", "dump"];
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
   reset: "Any number can follow", ghost: "Keep the current restriction",
-  under: "Next number must be 1–4", skip: "Skip the next player's turn",
+  under: "Next number must be 1–4", skip: "Skip one active player per SKIP played",
   burn: "Burn the pile and play again", dump: "Give the pile to any opponent; they can counter with their own DUMP"
 };
 export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card.rank}` :

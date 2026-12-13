@@ -29,6 +29,7 @@ export type Event = {
   drawnCount?: number;
   bridgeCount?: number;
   target?: number;
+  skippedSeats?: number[];
   burned?: boolean;
   erodedCount?: number;
   rank?: number;

@@ -65,7 +65,28 @@ check('print pages use the same artwork rather than legacy mock cards',()=>{
  assert.match(print,/deck-art\.css/);assert.match(print,/src="deck-art\.js"/);
  assert.match(print,/A\.face\(c\)/);assert.match(print,/A\.back\(\)/);
  assert.doesNotMatch(print,/FOUR BURN/);
- assert.match(print,/width:57mm;height:82mm/);
+ assert.match(print,/width:63mm;height:88mm/);
+ assert.match(print,/grid-template-columns:repeat\(3,63mm\);grid-template-rows:repeat\(3,88mm\);gap:2mm/);
+});
+check('print generation produces seven correctly numbered pairs, 58 faces and 58 backs',()=>{
+ const script=print.match(/<script>\s*\(function\(\)\{[\s\S]*?<\/script>/)?.[0].replace(/^<script>|<\/script>$/g,'');
+ assert.ok(script,'inline print generator');
+ const pages={innerHTML:''};
+ new vm.Script(script).runInNewContext({PileheadEngine:engine,PileheadCardArt:A,document:{getElementById:()=>pages},window:{addEventListener:()=>{}}});
+ const sheets=[...pages.innerHTML.matchAll(/<section class="sheet(?: back-sheet)?">([\s\S]*?)<\/section>/g)];
+ assert.equal(sheets.length,14);
+ for(let i=0;i<7;i++){
+  const front=sheets[2*i][1],back=sheets[2*i+1][1],expected=i===6?4:9;
+  assert.ok(front.includes('FRONT SHEET '+(i+1)+'</div>'));
+  assert.ok(back.includes('BACK SHEET '+(i+1)+'</div>'));
+  for(const sheet of [front,back]){
+   assert.equal((sheet.match(/class="card (?:ph-card|back ph-card)/g)||[]).length,expected);
+   assert.equal((sheet.match(/class="card blank"/g)||[]).length,9-expected);
+  }
+ }
+ assert.equal((pages.innerHTML.match(/alt="5 DOWN"/g)||[]).length,4);
+ const design=read('apps/web/public/stack-media/stack-design-system.css');
+ assert.match(design,/Scale the sheet preview, not the printed card dimensions\. \*\/\s*@media screen and \(max-width:820px\)/);
 });
 check('gallery includes ten numerical and five action designs plus one back',()=>{
  assert.match(gallery,/href="deck-art\.css"/);assert.match(gallery,/src="deck-art\.js"/);

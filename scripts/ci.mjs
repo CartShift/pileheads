@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const playwrightVersion = '1.56.1';
+const playwrightVersion = '1.65.1';
 const npmCli = process.env.npm_execpath;
 const npm = (...args) => npmCli
   ? [process.execPath, npmCli, ...args]
@@ -32,7 +32,8 @@ const stages = {
   ],
   'browser-setup': [
     npm('install', '--no-save', '--no-audit', '--no-fund', 'playwright@' + playwrightVersion),
-    npm('exec', '--', 'playwright', 'install', ...(process.platform === 'linux' ? ['--with-deps'] : []), '--only-shell', 'chromium'),
+    npm('exec', '--', 'playwright', 'install', '--only-shell', 'chromium'),
+    'browser-dependencies',
   ],
   'browser-test': [
     node('tests/stack-homepage-browser.cjs'),
@@ -74,16 +75,43 @@ for (const step of stages[mode]) {
     checkSharedBoundaries();
     continue;
   }
+  if (step === 'browser-dependencies') {
+    // Hosted runners normally include Chromium libraries. Avoid an unconditional
+    // apt update (slow/unavailable mirrors), but never skip a real launch check.
+    const probe = () => spawnSync(process.execPath, ['-e',
+      'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch({headless:true});await b.close()})().catch(e=>{console.error(e);process.exitCode=1})'
+    ], {cwd:root,stdio:'inherit',timeout:30000});
+    let result=probe();
+    if (result.status !== 0 && process.platform === 'linux') {
+      const [cmd,...argv]=npm('exec','--','playwright','install-deps','chromium');
+      const install=spawnSync(cmd,argv,{cwd:root,stdio:'inherit'});
+      if (install.status!==0) process.exit(install.status??1);
+      result=probe();
+    }
+    if(result.status!==0) process.exit(result.status??1);
+    continue;
+  }
   const [command, ...commandArgs] = step;
   // Exercise the flagged PWA only in CI's isolated integrated build.
   // Normal npm run build (Vercel/Render) retains the default-off flag.
   const pwaTestBuild = ['build','full-core','full'].includes(mode) && commandArgs.slice(-2).join(' ') === 'run build';
   const result = spawnSync(command, commandArgs, {
     cwd: root,
-    stdio: 'inherit',
+    stdio: ['ignore','pipe','pipe'],
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, CI: 'true', NEXT_TELEMETRY_DISABLED: '1', ...(pwaTestBuild ? {NEXT_PUBLIC_PILEHEADS_PWA:'1',NEXT_PUBLIC_PILEHEADS_OFFLINE:'1',NEXT_PUBLIC_GA4_ENABLED:'1',NEXT_PUBLIC_GA4_MEASUREMENT_ID:'G-CITEST0001'} : {}) },
     shell: process.platform === 'win32' && command === 'npm.cmd',
   });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    // Surface the failing step and its output tail as a check annotation so
+    // the cause is visible from the checks UI without opening raw logs.
+    const tail = ((result.stdout || '') + (result.stderr || '')).slice(-3000)
+      .replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');
+    console.log('::error title=CI step failed: ' + step.join(' ') + '::' + tail);
+    process.exit(result.status ?? 1);
+  }
 }

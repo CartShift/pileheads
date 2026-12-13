@@ -1,4 +1,4 @@
-# Vercel hosting migration
+# PILEHEADS Vercel hosting and release runbook
 
 The production web target is https://pileheads.com; www redirects to the apex.
 The root build exports the Next.js application and the shared assets.
@@ -9,7 +9,7 @@ Vercel Fluid compute is required for WebSocket support.
 
 ## Configuration
 
-- Node.js 24, root directory of the repository, `npm run build`,
+- Node.js 26, root directory of the repository, `npm run build`,
   output directory `vercel-static`.
 - Configure `PILEHEAD_DATABASE_URL` as a server-only secret for Production
   and a dedicated test database for Preview where possible. Do not commit
@@ -22,15 +22,16 @@ Vercel Fluid compute is required for WebSocket support.
 
 ## Acceptance gates
 
-1. Verify preview homepage, /play, /stack, assets and old invitation redirects.
+1. Verify the intended release homepage, /play, /deck, assets and legacy invitation redirects.
 2. Check /api/pilehead?health=1 returns 200 with a working database.
 3. Check /api/pilehead/live rejects non-upgrade requests and authenticates a
    real socket; test two clients across reconnect, moves, reactions, private
    hands, special actions and rematches.
-4. Confirm CI for the exact release commit. Stage production, test again,
-   and only then promote. Verify HTTPS, www redirect and production logs.
-5. Keep Render available until all gates pass; migrate old links and retire
-   Render only after successful real-device acceptance. Do not delete Neon.
+4. Confirm CI for the exact release commit before merging. Verify the resulting
+   production deployment SHA, HTTPS, www redirect and production logs. Do not create
+   duplicate preview deployments for routine approved changes.
+5. Vercel is the sole active production target. Legacy Render recovery is manual-only
+   and requires explicit owner authorization. Do not delete Neon or historical services.
 6. Confirm Vercel plan eligibility before commercial use; review repository
    history for secrets and asset licensing after the public visibility change.
 
@@ -40,7 +41,7 @@ online_not_configured. The later staged production build resolved the database c
 
 ## Live deployment smoke test
 
-Run from the repository root with Node 24 and locked dependencies installed:
+Run from the repository root with Node 26 and locked dependencies installed:
 
 ```sh
 npm ci
@@ -54,11 +55,10 @@ or disable project authentication. The test creates one disposable room that
 expires normally. It checks database health, two-player join, authenticated
 socket readiness, private hands, start and move invalidations, reactions,
 and reconnect. Special actions, rematches, and real-device acceptance still
-require separate tests. A passing run on a staged deployment is required before
-promoting it.
+require separate tests. Run against the intended approved deployment; record its exact SHA and actual smoke result.
 
 On 2026-11-26 the staged production build of 88c66bf returned 200 for /,
 /play, /stack and database health, and 426 for a non-upgrade request to
-/api/pilehead/live. Both CI suites passed on that commit. The staged deployment passed all six live smoke assertions in GitHub Actions run 45908562107 (database, join, authenticated sockets, privacy and start, gameplay synchronization, reactions and reconnect). Vercel deployment dpl_12gbD9pBDXQJU7xjhLoXzNeU7gwK was then promoted; the apex homepage, /play and API health returned 200, /api/pilehead/live returned 426 without an upgrade, and www returned 308 to the apex. A second smoke test against the canonical domain is configured in the workflow. Render remains available pending manual real-device and full-session acceptance.
+/api/pilehead/live. Both CI suites passed on that commit. The staged deployment passed all six live smoke assertions in GitHub Actions run 45908562107 (database, join, authenticated sockets, privacy and start, gameplay synchronization, reactions and reconnect). Vercel deployment dpl_12gbD9pBDXQJU7xjhLoXzNeU7gwK was then promoted; the apex homepage, /play and API health returned 200, /api/pilehead/live returned 426 without an upgrade, and www returned 308 to the apex. A second smoke test against the canonical domain is configured in the workflow. At that historical milestone Render was retained temporarily. It is not the current release target.
 
 The `Vercel live multiplayer acceptance` GitHub Actions workflow can be run manually after subsequent deployments to check https://pileheads.com without credentials. It intentionally tests the deployed version, not unbuilt pull-request changes.

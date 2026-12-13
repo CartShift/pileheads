@@ -9,7 +9,8 @@ const css=read('dist/pilehead/live.css'),build=read('scripts/build-vercel.mjs');
 for(const [path,source] of Object.entries({api,server,hub,live}))
  assert.doesNotThrow(()=>new vm.Script(source),path+' must parse');
 const pkg=JSON.parse(read('package.json'));
-assert.equal(pkg.dependencies.ws,'8.23.0');
+assert.match(pkg.dependencies.ws,/^8\.\d+\.\d+$/,'ws must be pinned to an exact supported major-8 release');
+assert.equal(require('ws/package.json').version,pkg.dependencies.ws,'installed WebSocket dependency must match the pinned version');
 assert.match(server,/attachRealtime\(server,roomHandler\)/);
 assert.match(server,/RENDER_GIT_COMMIT/,'Render revision must be publicly checkable without secrets');
 assert.match(server,/liveHub\.pushRevision/);
