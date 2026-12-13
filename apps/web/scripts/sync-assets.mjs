@@ -59,7 +59,7 @@ console.log("Prepared responsive illustrated Pile City environment");
 
 // Homepage-specific variants preserve the canonical source assets.
 const mediaDir=path.resolve(base,"../public/stack-media");
-for(const width of [320,480,640]){
+for(const width of [160,320,480,640]){
  await sharp(path.join(mediaDir,"stack-home-logo-web.webp")).resize({width,withoutEnlargement:true}).webp({quality:80,effort:6}).toFile(path.join(mediaDir,"home-logo-"+width+".webp"));
 }
 for(const width of [180,360]){

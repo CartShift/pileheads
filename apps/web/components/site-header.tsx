@@ -13,7 +13,7 @@ const links = [
 export function BrandLink({current=false,compact=false,offline=false}: {current?:boolean;compact?:boolean;offline?:boolean}) {
   if(offline)return <span className={(compact?"logo ":"")+"stack-site-brand"}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
   return <Link href="/" className={(compact?"logo ":"")+"stack-site-brand"} aria-label="PILEHEADS home" aria-current={current?"page":undefined}>
-    <img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/>
+    <img src="/stack-media/stack-home-logo-web.webp" srcSet="/stack-media/home-logo-160.webp 160w, /stack-media/home-logo-320.webp 320w, /stack-media/home-logo-480.webp 480w, /stack-media/home-logo-640.webp 640w" sizes={compact?"(max-width: 600px) 100px, 132px":"132px"} alt="PILEHEADS" width={640} height={356}/>
   </Link>;
 }
 

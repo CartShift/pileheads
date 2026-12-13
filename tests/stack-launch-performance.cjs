@@ -101,8 +101,9 @@ async function measure(browser,route,profile){
    const displayFont=resources.filter(r=>/barlow-condensed-black-italic\.(?:ttf|woff2)(?:\?|$)/.test(r.name)).map(r=>({name:new URL(r.name).pathname,bytes:r.encodedBodySize}));
    const byKind=Object.fromEntries(["script","css","link","img","fetch"].map(kind=>[kind,{count:resources.filter(r=>r.initiatorType===kind).length,encodedBytes:sum(resources.filter(r=>r.initiatorType===kind),"encodedBodySize")}])) ;
    const fullHomeAtlas=resources.filter(r=>/\/stack-home-faces-web-(?:desktop|mobile)\.webp/.test(new URL(r.name).pathname)).map(r=>new URL(r.name).pathname);
+   const headerLogo=resources.filter(r=>/\/stack-media\/(?:home-logo-160|stack-home-logo-web)\.webp$/.test(new URL(r.name).pathname)).map(r=>({path:new URL(r.name).pathname,encodedBytes:r.encodedBodySize}));
    const smallPortrait=resources.filter(r=>new URL(r.name).pathname==="/stack-media/pile-city/environment-mobile-420.webp").map(r=>({encodedBytes:r.encodedBodySize,transferBytes:r.transferSize,startMs:Math.round(r.startTime),responseEndMs:Math.round(r.responseEnd)}));
-   return {arenaStyles,displayFont,byKind,fullHomeAtlas,smallPortrait,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,lcpAttribution,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
+   return {arenaStyles,displayFont,byKind,fullHomeAtlas,smallPortrait,headerLogo,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,lcpAttribution,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
     ttfbMs:Math.round(nav.responseStart),domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd),loadMs:Math.round(nav.loadEventEnd),
     encodedBytes:nav.encodedBodySize+sum(resources,"encodedBodySize"),transferBytes:nav.transferSize+sum(resources,"transferSize"),javascriptEncodedBytes:sum(js,"encodedBodySize"),requests:resources.length+1,
     horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
@@ -111,6 +112,10 @@ async function measure(browser,route,profile){
   if(profile.mobile){
    assert.equal(measured.smallPortrait.length,1,route+" must request the small mobile scenery exactly once");
    assert.ok(measured.smallPortrait[0].encodedBytes>0&&measured.smallPortrait[0].encodedBytes<=85000,route+" mobile scenery exceeds its transfer budget");
+  }
+  if(profile.mobile){
+   assert.ok(measured.headerLogo.some(r=>r.path.endsWith("/home-logo-160.webp")&&r.encodedBytes>0&&r.encodedBytes<50016),route+" must load the smaller header logo");
+   assert.ok(!measured.headerLogo.some(r=>r.path.endsWith("/stack-home-logo-web.webp")),route+" must not request the oversized header logo on cold mobile navigation");
   }
   if(measured.lcpObserved)assert.ok(measured.lcpAttribution,"observed LCP must retain candidate attribution");
   if(measured.lcpAttribution?.resource){

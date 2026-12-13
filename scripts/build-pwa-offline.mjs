@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 
 // Only the exported public /play document, fingerprinted Next runtime and
 // explicitly approved artwork, type and audio. No account/room route payloads.
-const brand = ['stack-design-system.css','stack-home-logo-web.webp','barlow-condensed-black-italic.ttf','barlow-condensed-black-italic.woff2','print-grain.svg','stack-home-faces-web-mobile.webp','stack-home-explorer-web-mobile.webp'];
+const brand = ['stack-design-system.css','stack-home-logo-web.webp','home-logo-160.webp','home-logo-320.webp','home-logo-480.webp','home-logo-640.webp','barlow-condensed-black-italic.ttf','barlow-condensed-black-italic.woff2','print-grain.svg','stack-home-faces-web-mobile.webp','stack-home-explorer-web-mobile.webp'];
 const deck = ['stack-characters.webp','stack-back.webp','stack-sheet.webp','stack-characters-v2.webp','stack-back-v2.webp'];
 const sounds = ['play','burn','snap','dump','reset','ghost','under','skip','victory'];
 export const MAX_BYTES = 64 * 1024 * 1024;

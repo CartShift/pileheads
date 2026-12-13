@@ -24,7 +24,7 @@ function Card({name, className = "", sizes}: {name: string; className?: string; 
   return <HomeCardFace index={index} label={name.length > 2 ? name + " action card" : "Number " + name + " card"} className={styles.card + " " + className} sizes={sizes}/>;
 }
 function Brand() {
-  return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" alt="PILEHEADS" width={640} height={356}/></span>;
+  return <span className={styles.brand}><img src="/stack-media/stack-home-logo-web.webp" srcSet="/stack-media/home-logo-160.webp 160w, /stack-media/home-logo-320.webp 320w, /stack-media/home-logo-480.webp 480w, /stack-media/home-logo-640.webp 640w" sizes="80px" alt="PILEHEADS" width={640} height={356} loading="lazy" decoding="async"/></span>;
 }
 function Button({href, children, kind = "red", resumeWhenSaved=false}: {href: string; children: React.ReactNode; kind?: "red"|"cream"|"yellow";resumeWhenSaved?:boolean}) {
   const cls = styles.button + " " + styles[kind] + " " + scene.comicButton + " " + scene[kind==="yellow"?"goldFrame":`${kind}Frame`];
