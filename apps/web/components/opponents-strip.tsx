@@ -1,12 +1,14 @@
 "use client";
 import type { Card } from "../lib/engine";
 import type { Room, RoomGame, Reaction } from "../lib/room";
-import { ACTIONS, cardLabel, type DeckTheme } from "./card-view";
+import { useContext } from "react";
+import { ACTIONS, CardRuleSetContext, cardLabel, type DeckTheme } from "./card-view";
 function PlayerPosition({ name, seat, active, self, out, handCount, up, downCount, presence, setupState, botIndex, reaction, theme, targetable = false, onTarget, onInspect }: {
   name: string; seat: number; active: boolean; self: boolean; out: boolean;
   handCount: number; up: Card[]; downCount: number; presence?: string; setupState?:"empty"|"bot"|"ready"|"arranging"; botIndex:number; reaction?: string; theme: DeckTheme;
   targetable?: boolean; onTarget?: () => void; onInspect?: () => void;
 }) {
+  const ruleSet=useContext(CardRuleSetContext);
   const botCharacter=botIndex>=0?["hero","chef","skater","zen"][botIndex%4]:undefined;
   const initial=Array.from(name.trim())[0]?.toUpperCase()||"?";
   return <div className={`opponent-seat theme-${theme} ${active ? "seat-active" : ""} ${out ? "seat-out" : ""} ${targetable ? "is-dump-target" : ""}`}
@@ -34,11 +36,12 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
         const card = up[i];
         const artIndex = card?.kind === "number" ? (card.rank ?? 1) - 1 :
           card ? 10 + ACTIONS.indexOf(card.action || "") : -1;
+        const downFive=ruleSet==="under-five"&&card?.kind==="number"&&card.rank===5;
         return <div className="mini-pair" key={i}>
           {i < downCount && <span className="mini-back" />}
-          {card && <span className={`mini-face theme-${theme}`} data-card-id={card.id}
-            title={cardLabel(card)} aria-label={cardLabel(card)}
-            style={{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
+          {card && <span className={`mini-face theme-${theme}`} data-card-id={card.id} role="img"
+            title={cardLabel(card,ruleSet)} aria-label={cardLabel(card,ruleSet)}
+            style={downFive?{backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"}:{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
         </div>;
       })}
       {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&
