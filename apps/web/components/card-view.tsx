@@ -15,10 +15,10 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
 export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card.rank}` :
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
-export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, theme = "refined",
+export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, interactionLocked = false, theme = "refined",
   description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[] }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
+  onClick?: () => void; onDrop?: () => void; disabled?: boolean; interactionLocked?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
   specialGroup?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
 }) {
   const ruleSet=useContext(CardRuleSetContext);
@@ -47,7 +47,14 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       if(frame&&gesture.current?.mode==="lift")setFloating(frame);
     });
   }
-  useEffect(()=>()=>{clearLiftFrame();},[]);
+  useEffect(()=>()=>{
+    // A committed remote move can remove the anchor while a sweep is active.
+    // The remaining cards must never retain stale preview marks.
+    const start=gesture.current;
+    gesture.current=null;
+    clearLiftFrame();
+    if(start)clearSweep(start);
+  },[]);
   function clearSweep(start:NonNullable<typeof gesture.current>) {
     start.visited.forEach(el=>el.removeAttribute("data-sweep-preview"));
   }
@@ -65,21 +72,24 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   }
   useEffect(()=>{
     // A turn change, disabled card or hidden page must settle an active drag.
-    if((!onDrop&&!onSwipeSelect)||disabled)cancelGesture();
-  },[!!onDrop,!!onSwipeSelect,disabled]);
+    if((!onDrop&&!onSwipeSelect)||disabled||interactionLocked)cancelGesture();
+  },[!!onDrop,!!onSwipeSelect,disabled,interactionLocked]);
   useEffect(()=>{cancelGesture();},[gestureKey]);
   useEffect(()=>{
-    if((!onDrop&&!onSwipeSelect)||disabled)return;
+    if((!onDrop&&!onSwipeSelect)||disabled||interactionLocked)return;
     const hidden=()=>{if(document.visibilityState==="hidden")cancelGesture();};
+    const escape=(event:KeyboardEvent)=>{if(event.key==="Escape"&&gesture.current){event.preventDefault();cancelGesture();}};
     window.addEventListener("blur",cancelGesture);
     document.addEventListener("visibilitychange",hidden);
+    document.addEventListener("keydown",escape,true);
     return ()=>{
       window.removeEventListener("blur",cancelGesture);
       document.removeEventListener("visibilitychange",hidden);
+      document.removeEventListener("keydown",escape,true);
     };
-  },[!!onDrop,!!onSwipeSelect,disabled]);
+  },[!!onDrop,!!onSwipeSelect,disabled,interactionLocked]);
   function pointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    if (disabled || e.button !== 0 || !e.isPrimary || gesture.current) return;
+    if (disabled || interactionLocked || e.button !== 0 || !e.isPrimary || gesture.current) return;
     blockClick.current = false;
     if (!onDrop && !(onSwipeSelect&&e.pointerType==="touch")) return;
     gesture.current = {id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,target:e.currentTarget,
@@ -134,7 +144,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
     // Touch-generated clicks can arrive after a timer. The next pointerdown
     // resets suppression; keyboard activation is unaffected.
     blockClick.current = true;
-    if(start.key!==gestureKey)return;
+    if(start.key!==gestureKey||interactionLocked)return;
     if(start.mode==="sweep"&&start.visited.size)onSwipeSelect?.([...start.visited.keys()]);
     if(start.mode==="lift"&&document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop-target="pile"]'))onDrop?.();
   }
@@ -146,7 +156,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
   const group = floating && floating.cards.length > 1 ? floating.cards : null;
   return (
     <div
-      className={`playing-card theme-${theme} ${hidden ? "is-back" : ""} ${selected ? "is-selected" : ""} ${floating ? "is-dragging" : ""} ${small ? "is-small" : ""} ${onClick && !disabled ? "is-interactive" : ""}`}
+      className={`playing-card theme-${theme} ${hidden ? "is-back" : ""} ${selected ? "is-selected" : ""} ${floating ? "is-dragging" : ""} ${small ? "is-small" : ""} ${onClick && !disabled && !interactionLocked ? "is-interactive" : ""}`}
       data-card-id={card?.id}
       data-card-face={card&&!hidden?(card.kind==="number"?`n:${card.rank}`:`a:${card.action}`):undefined}
       data-drag-count={floating ? group?.length ?? 1 : undefined}
@@ -163,6 +173,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
         <button type="button" className="card-hit"
           aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "5 DOWN: next number must be 1–5" : cardLabel(card) : "Card")}
           aria-pressed={selected}
+          aria-disabled={interactionLocked||undefined}
           aria-description={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
           title={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
           onPointerDown={pointerDown}
@@ -171,6 +182,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
           onPointerCancel={e => { if(gesture.current?.id===e.pointerId)cancelGesture(); }}
           onLostPointerCapture={e => { if(gesture.current?.id===e.pointerId)cancelGesture(); }}
           onClick={e => {
+            if(interactionLocked){e.preventDefault();return;}
             if (blockClick.current && e.detail !== 0) {
               blockClick.current = false; e.preventDefault(); return;
             }

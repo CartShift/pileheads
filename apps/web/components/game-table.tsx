@@ -914,6 +914,7 @@ export default function GameTable() {
   }
 
   function playCardDirect(card: Card) {
+    if(busy||needsTarget||!active)return;
     const ids = dragIdsFor(card);
     const choice = legal.find(m => m.type === "play" && m.source !== "down" &&
       identicalIds(m.ids || [], ids));

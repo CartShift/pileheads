@@ -41,7 +41,8 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
       kind:op.kind,count:op.move.ids?.length??1,disabled:busy,activate:()=>onSpecial(op.move)
     }))
   });
-  const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}`;
+  const interactionLocked=busy||!specialEnabled;
+  const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}:${interactionLocked}`;
   return <div className="player-zones" data-active-zone={stage} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
           <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong><span>{current.up.length} {current.up.length===1?"card":"cards"} · {current.downCount} blind</span></div>
           <div className="faceup-row">
@@ -52,10 +53,10 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               const upAvailability = upCard ? getCardAvailability(g, active, upCard.id) : "neutral";
               return <div className="faceup-pair" key={index}>
                 {index < current.downCount && <div className="blind-under">
-                  <PlayingCard hidden theme={deckTheme} description={`Flip face-down card ${index + 1} of ${current.downCount}`} onClick={stage === "down" && active ? () => clickBlind(index) : undefined} />
+                  <PlayingCard hidden theme={deckTheme} interactionLocked={interactionLocked} description={`Flip face-down card ${index + 1} of ${current.downCount}`} onClick={stage === "down" && active ? () => clickBlind(index) : undefined} />
                 </div>}
                 {upCard && <div className="visible-up">
-                  <PlayingCard card={upCard} theme={deckTheme} selected={selection.includes(upCard.id)} {...specialProps(upCard)}
+                  <PlayingCard card={upCard} theme={deckTheme} interactionLocked={interactionLocked} selected={selection.includes(upCard.id)} {...specialProps(upCard)}
                     availability={upAvailability === "blocked" && !canUp ? "neutral" : upAvailability}
                     extendsSelection={canExtendSelection(g,active,selection,upCard.id)}
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
@@ -89,7 +90,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
               data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>
               {handCards.map((card, index) =>
-                <PlayingCard key={card.id} card={card} {...specialProps(card)}
+                <PlayingCard key={card.id} card={card} interactionLocked={interactionLocked} {...specialProps(card)}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}
                   theme={deckTheme} selected={selection.includes(card.id) || swapHand === card.id}
                   availability={getCardAvailability(g, active, card.id)}
