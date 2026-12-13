@@ -7,6 +7,7 @@ let chosenStarter=0,shuffleCalls=0;
 // that the authoritative server can pick a nonzero starting seat.
 crypto.randomInt=(...args)=>{if(args.length===1)return Math.min(chosenStarter,args[0]-1);shuffleCalls++;return originalRandomInt(...args)};
 const Engine=require('../dist/pilehead/engine.js');
+const {isRoomResponse}=require('../packages/game-protocol/room.cjs');
 const rooms=new Map(),members=new Map(),buckets=new Map(),receipts=new Map();
 let failArchiveOnce=false;
 // Test-only barrier: both requests must reach the database CAS using the same
@@ -127,7 +128,10 @@ async function request(body,session,headers={},method='POST',queryParams={}){
  const req={method,query:queryParams,headers:{host:'example.com',origin:'https://example.com','content-type':'application/json',
   ...(session?{authorization:'Bearer '+session}:{}),...headers},body,socket:{remoteAddress:'127.0.0.1'}};
  const res={statusCode:200,status(n){this.statusCode=n;return this},setHeader(){return this},json(v){return {status:this.statusCode,data:v}}};
- return handler(req,res);
+ const result=await handler(req,res);
+ if(result?.data?.ok===true&&result.data.game!==undefined)
+  assert.ok(isRoomResponse(result.data),"real API room response must satisfy the client contract: "+body?.action);
+ return result;
 }
 async function raceCommands(code,revision,commands){
  assert.equal(casGate,null);

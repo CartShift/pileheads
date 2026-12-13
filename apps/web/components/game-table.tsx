@@ -114,6 +114,7 @@ function loadSavedGame(): Game | null {
 const ROOM_ERRORS: Record<string,string> = {
   stale_revision: "Someone moved first. The table is syncing.",
   network_unavailable: "The game server is unreachable. Check your connection and try again.",
+  invalid_response: "The server returned an unexpected table update. Check your connection and synchronize again.",
   request_timeout: "The game server is taking too long to respond. Refreshing is safe.",
   service_unavailable: "The game service is temporarily unavailable.",
   online_not_configured: "Online play is not configured on the game server.",
@@ -466,7 +467,7 @@ export default function GameTable() {
       // A transport failure can occur AFTER the database committed a move.
       // Keep the command locked during one bounded, read-only reconciliation;
       // never replay an unknown-result mutation, including SNAP or SLAM.
-      if ((message === "request_timeout" || message === "network_unavailable") &&
+      if ((message === "request_timeout" || message === "network_unavailable" || message === "invalid_response") &&
           !noAuth && roomRef.current && tokenRef.current) {
         const code = roomRef.current.code, token = tokenRef.current;
         const controller = new AbortController();
