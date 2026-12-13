@@ -112,7 +112,11 @@ async function measure(browser,route,profile){
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
   if(profile.mobile){
    assert.equal(measured.smallPortrait.length,1,route+" must request the small mobile scenery exactly once");
-   if(route!=="/")assert.deepEqual(measured.smallScenePreloads,[{media:"(max-width: 420px) and (max-resolution: 1.25dppx)",matches:true}],route+" discovers the exact CSS LCP candidate early");
+   if(route!=="/"){
+    // React/Next may emit both a hoisted preload and the rendered resource
+    // element. The actual network request count above is the invariant.
+    assert.ok(measured.smallScenePreloads.length>=1&&measured.smallScenePreloads.every(p=>p.media==="(max-width: 420px) and (max-resolution: 1.25dppx)"&&p.matches),route+" discovers the exact CSS LCP candidate early");
+   }
    assert.ok(measured.smallPortrait[0].encodedBytes>0&&measured.smallPortrait[0].encodedBytes<=85000,route+" mobile scenery exceeds its transfer budget");
   }
   if(profile.mobile){
