@@ -2,7 +2,7 @@
 .proof.homeProof{width:min(1040px,calc(100% - 24px));margin:18px auto;background:#fff0d0;background-image:none;color:#28231b;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff9e8}
 .proof.homeProof[aria-label="Player feedback"]{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;column-gap:30px}
 .proof .intro{display:grid;gap:12px;min-width:0}
-.proof h2{font-size:clamp(32px,4.3vw,54px);line-height:1.02;color:#28231b;margin:0;text-shadow:none;transform:none}
+.proof h2,.proof.homeProof h2{font-size:clamp(32px,4.3vw,54px);line-height:1.02;color:#28231b;margin:0;text-shadow:none;transform:none}
 .proof p{line-height:1.55;max-width:62ch;margin:0;font-size:16px;font-weight:500;color:#28231b}
 .proof .kicker{color:#8e3527;font-size:12px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
 .proof .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}

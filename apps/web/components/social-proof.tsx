@@ -40,7 +40,7 @@ export default function SocialProof({entries=VERIFIED_SOCIAL_PROOF,home=false}:{
       <div className={styles.intro}>
         <p className={styles.kicker}>Join the playtest</p>
         <h2>Make your first move.</h2>
-        <p>Grab your friends, play a few rounds and help shape the physical game. No reviews to show yet; we’re looking forward to real player feedback.</p>
+        <p>Grab your friends, play a few rounds and help shape the physical game. No player reviews have been published yet.</p>
       </div>
       <div className={styles.actions}>
         <Link href="/play" className={styles.primary}>Play online for free <span aria-hidden="true">→</span></Link>

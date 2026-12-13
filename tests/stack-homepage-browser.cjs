@@ -26,7 +26,7 @@ async function check(browser,width,height){
   try{
     // Deterministic production-like closed waitlist; no signup requests.
     await page.route("**/api/growth?status=1",route=>route.fulfill({json:{reports:false,waitlist:false,funnel:false,privacyUrl:null,noticeVersion:null}}));
-    const response=await page.goto(BASE+"/stack",{waitUntil:"networkidle"});assert.equal(response.status(),200);
+    const response=await page.goto(BASE+"/",{waitUntil:"networkidle"});assert.equal(response.status(),200);
     await page.getByTestId("official-home").waitFor();
     assert.equal(await page.locator("h1").count(),1);
     assert.match(await page.locator("h1").innerText(),/GOOD CARDS\.\s*BAD DECISIONS\./);
@@ -126,6 +126,10 @@ async function check(browser,width,height){
     const rect=await cta.boundingBox();assert.ok(rect&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,"primary CTA must fit and be touch-friendly");
     for(const href of ["/play","/deck","/how-to-play","/privacy","/terms","/impressum"]){assert.ok(await page.locator('a[href="'+href+'"]').count(),href);assert.equal((await page.request.get(BASE+href)).status(),200,href)}
     await page.screenshot({path:path.join(ARTIFACTS,"homepage-"+width+".png"),fullPage:true,animations:"disabled"});
+    if(width===1350||width===1696){
+      await page.locator("#physical").screenshot({path:path.join(ARTIFACTS,"physical-chapter-"+width+".png"),animations:"disabled"});
+      await page.getByRole("region",{name:"Player feedback"}).screenshot({path:path.join(ARTIFACTS,"playtest-chapter-"+width+".png"),animations:"disabled"});
+    }
     for(const [href,title] of [["/privacy","Privacy notice"],["/terms","Terms of use"],["/impressum","Impressum"]]){
       const legalResponse=await page.goto(BASE+href);assert.equal(legalResponse.status(),200,href);assert.equal(await page.getByRole("heading",{level:1,name:title,exact:true}).count(),1);
       assert.equal((await page.request.get(BASE+href+"/")).status(),200,href+" trailing slash");

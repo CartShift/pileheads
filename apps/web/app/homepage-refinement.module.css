@@ -23,7 +23,7 @@
 .refined a[class*="button"] {font-size:clamp(18px,1.65vw,23px);line-height:1.05;padding:13px 26px;box-shadow:0 4px 0 #172021, inset 0 2px 0 #ffffff35}
 .refined a[class*="button"]:hover {box-shadow:0 7px 0 #172021, inset 0 2px 0 #ffffff35}
 .refined a[class*="button"]:active {box-shadow:0 1px 0 #172021}
-.refined section {background-image:var(--print-grain)}
+.refined > section {background-image:var(--print-grain)}
 .refined section[id="main-content"] {background-color:#086879;background-image:var(--print-grain),radial-gradient(ellipse at 71% 52%,#239e9b 0%,#0b7481 43%,#05515f 94%)}
 .refined section[id="main-content"]>div {max-width:var(--content);grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);padding:clamp(34px,5.1vw,72px) 4% 55px;min-height:clamp(480px,43vw,630px);gap:16px}
 .refined h1 {font-family:var(--display);font-size:clamp(62px,8.7vw,122px);font-weight:900;font-stretch:normal;line-height:.84;letter-spacing:-.028em;transform:rotate(-7deg);text-shadow:4px 7px #192b2b,8px 12px #132b30;margin:12px 0 28px}
@@ -151,7 +151,7 @@
 }
 
 /* Printed texture needs its own tile size, not the previous 4px dot pattern. */
-.refined section,.refined > header:not([class~="pileheads-masthead"]):not([class~="game-room-hud"]),.refined footer {background-size:180px 180px,auto}
+.refined > section,.refined > header:not([class~="pileheads-masthead"]):not([class~="game-room-hud"]),.refined footer {background-size:180px 180px,auto}
 .refined section[id="main-content"]::after {background-size:180px 180px}
 .refined section[id="how-to-play"]>.onlineLayout {position:relative;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);padding-right:clamp(16px,11vw,156px);isolation:isolate}
 .refined .onlineCopy {position:relative;z-index:2;min-width:0}
@@ -224,7 +224,7 @@
 .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;list-style:none;padding:0;margin:18px 0 22px}
 .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] li{padding:7px 8px;border:1px solid #f4d7a26b;border-radius:6px;background:#67291b50;font-weight:700;font-size:14px;text-align:center}
 .refined .physicalExtras{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;border-top:1px solid #ffdc9c70;padding-top:20px;min-width:0}
-.refined .physicalExtras>:is(section,form){min-width:0;max-width:none!important;margin:0!important;padding:16px;border:1px solid #f4d7a270;border-radius:10px;background:#6c291f65;background-image:none;gap:8px!important;text-align:start}
+.refined .physicalExtras>:is(section,form){min-width:0;max-width:none!important;margin:0!important;padding:16px;border:1px solid #f4d7a270;border-radius:10px;background:#742e25;background-image:none;gap:8px!important;text-align:start}
 .refined .physicalExtras h3{font-size:clamp(19px,2.4vw,25px);line-height:1.12;color:#fff4d7}
 .refined section[id="physical"]>.physicalLayout .physicalExtras p:not(.kicker):not(.releaseNote){font-size:14px;line-height:1.5;font-weight:500;max-width:none;margin:0;color:#fff4d7}
 .refined .physicalExtras a{color:inherit;text-decoration:underline;text-underline-offset:3px}
