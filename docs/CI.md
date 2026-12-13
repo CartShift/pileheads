@@ -37,6 +37,10 @@ node tests/stack-next-browser.cjs
 
 Full browser tests run their own local servers, and the multiplayer fixtures replace Neon with an isolated mock. They do **not** verify two real devices or the uptime/configuration of the hosted Vercel service; those still require release smoke checks.
 
+### Visual acceptance
+
+Functional acceptance and visual review are distinct. For a public-facing layout or artwork change, inspect the rendered page at narrow mobile, tablet and desktop widths; compare hierarchy, contrast, whitespace, readable copy, card identity, CTA styling and clipping. The homepage browser suite now measures the lower product and playtest panels at six widths, including the reported desktop regressions. The small `homepage-visual-review` artifact contains focused screenshots at 320, 390, 1350 and 1696 pixels wide, without needing to download the entire gameplay recording bundle. A passing test or screenshot capture alone does not establish that the design was visually reviewed. Report visual inspection as outstanding when those renders cannot be opened, and do not describe the site as visually complete.
+
 ### Production protection
 
 **Audit 2026-11-29:** The owner activated a default-branch ruleset; `main` reports `protected: true`, with PR requirements, deletion/force-push restrictions, no bypass actors, and strict status checks enabled. On 2026-12-04 the repository ruleset still reported an empty required status-check list; the integration cannot read classic branch-protection settings (HTTP 403). Populate the exact checks below in GitHub Settings → Rules → Rulesets before relying on enforced CI gates. The current connector cannot modify the ruleset.
