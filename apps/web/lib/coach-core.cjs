@@ -227,4 +227,12 @@ function selectionStatus(game,{active,busy,needsTarget,canPlay,selectedCards=[]}
     return card.rank+" is too low · Play "+game.limit.value+"+, a special card"+take+".";
   return "Cannot play this selection · Choose another card"+take+".";
 }
-module.exports={coachTip,roundOutcome,actionHint,eventExplanation,illegalSelectionText,selectionStatus,plural,countLabel,restrictionText};
+// A pending DUMP decision is not an ordinary turn. Match the heading
+// to the actual recipient/chooser, even if game.turn points at that seat.
+function turnTitle(game,{me,active,needsTarget,nameForSeat}){
+  if(game.pendingCounter)return game.pendingCounter.seat===me?"Counter DUMP?":nameForSeat(game.pendingCounter.seat)+" is deciding.";
+  if(game.pendingDump)return game.pendingDump.seat===me?"Choose a DUMP target.":nameForSeat(game.pendingDump.seat)+" is choosing.";
+  if(needsTarget)return "Choose a DUMP target.";
+  return active?"Your move.":nameForSeat(game.turn)+" is playing.";
+}
+module.exports={coachTip,roundOutcome,actionHint,eventExplanation,illegalSelectionText,selectionStatus,turnTitle,plural,countLabel,restrictionText};
