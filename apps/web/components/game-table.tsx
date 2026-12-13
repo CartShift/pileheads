@@ -283,20 +283,6 @@ export default function GameTable() {
   const [showRules, setShowRules] = useState(false);
   const [pileOpen, setPileOpen] = useState(false);
   const [inspectSeat, setInspectSeat] = useState<number | null>(null);
-  const inspectCloseRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (inspectSeat === null) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    inspectCloseRef.current?.focus();
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setInspectSeat(null);
-    };
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("keydown", escape);
-      previousFocus?.focus();
-    };
-  }, [inspectSeat]);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [undoAvailable, setUndoAvailable] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -1066,10 +1052,9 @@ export default function GameTable() {
     const onKeyDown = (event: KeyboardEvent) => {
       if(event.defaultPrevented || document.querySelector(".arena-menu[open]")) return;
       if (event.key === "Escape") {
-        if (inspectSeat !== null) return;
-        if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest) {
+        if (showRules || showSettings || confirmRestart || pileOpen || newLocalRequest || inspectSeat !== null) {
           event.preventDefault();
-          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNewLocalRequest(null);
+          setShowRules(false); setShowSettings(false); setConfirmRestart(false); setPileOpen(false); setNewLocalRequest(null); setInspectSeat(null);
         } else if (needsTarget) {
           event.preventDefault();
           cancelDumpTarget();
@@ -1096,7 +1081,7 @@ export default function GameTable() {
   }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat, needsTarget, selection.length,cancelDumpTarget]);
 
   useEffect(() => {
-    if (!showRules && !showSettings && !confirmRestart && !pileOpen && !newLocalRequest) return;
+    if (!showRules && !showSettings && !confirmRestart && !pileOpen && !newLocalRequest && inspectSeat === null) return;
     const previous = document.activeElement as HTMLElement | null;
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     // Include native inputs, selects, links and any enabled custom control.
@@ -1152,7 +1137,7 @@ export default function GameTable() {
         else previous.closest("details")?.querySelector("summary")?.focus({preventScroll:true});
       }
     };
-  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest]);
+  }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat]);
 
   async function shareInvite(){
     if(!room)return;
@@ -1524,14 +1509,11 @@ export default function GameTable() {
         onClick={() => setInspectSeat(null)}>
         <section className="react-pile-panel" role="dialog" aria-modal="true"
           aria-label={`${nameForSeat(inspectedOpponent.seat)} face-up cards`}
-          onClick={event => event.stopPropagation()}
-          onKeyDown={event => {
-            if (event.key === "Tab") { event.preventDefault(); inspectCloseRef.current?.focus(); }
-          }}>
+          onClick={event => event.stopPropagation()}>
           <header>
             <div><strong>{nameForSeat(inspectedOpponent.seat)} · VISIBLE CARDS</strong>
               <small>{Coach.countLabel(inspectedOpponent.up.length,"face-up card")} · {Coach.countLabel(inspectedOpponent.downCount,"face-down card")} · {Coach.countLabel(inspectedOpponent.handCount,"card")} in hand</small></div>
-            <button className="secondary-button" type="button" ref={inspectCloseRef}
+            <button className="secondary-button" type="button"
               onClick={() => setInspectSeat(null)}>Close</button>
           </header>
           <div className="react-pile-grid opponent-inspect-grid">
