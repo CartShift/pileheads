@@ -94,7 +94,7 @@ export default function DeckShare({url,title=DEFAULT_TITLE,text=DEFAULT_TEXT,com
 
   return <section aria-label="Share PILEHEADS" className={styles.share}>
     <h3>Know a rival who needs this?</h3>
-    <p>{compact?"Share the physical deck with your game-night crew.":"Share this page with your game-night crew. The link carries no tracking parameters."}</p>
+    {!compact&&<p>Share this page with your game-night crew. The link carries no tracking parameters.</p>}
     <div className={styles.actions}>
       <button type="button" className="secondary-button" disabled={busy} onClick={()=>void share()}>
         {canShare?"Share this page":compact?"Copy link":"Share by copying the link"}

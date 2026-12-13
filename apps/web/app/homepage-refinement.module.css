@@ -244,3 +244,18 @@
  .refined .physicalExtras>:is(section,form),.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] li{background:Canvas;color:CanvasText;border-color:CanvasText}
  .refined .physicalExtras h3,.refined section[id="physical"]>.physicalLayout .physicalExtras p:not(.kicker):not(.releaseNote){color:CanvasText}
 }
+
+/* On the smallest phones avoid repeating the same CTA or sales status.
+   Keep the art and 44px targets full-sized while reclaiming copy spacing. */
+@media(max-width:440px){
+ .refined section[id="physical"]>.physicalLayout{padding:24px 6%;gap:16px}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] h2{font-size:clamp(38px,11vw,48px)}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]>p:not(.kicker):not([class*="releaseNote"]){font-size:16px;line-height:1.4;margin:12px auto}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] ul{gap:5px 8px;margin:12px 0 16px}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] li{padding:5px 6px;font-size:13px;line-height:1.3}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]>a{min-height:50px;padding:10px 16px 14px!important;font-size:18px}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]>[class*="releaseNote"]{margin-top:10px!important;line-height:1.35}
+ .refined .physicalExtras{padding-top:12px;gap:8px}
+ .refined .physicalExtras>:is(section,form){padding:12px;gap:6px!important}
+ .refined .physicalExtras h3{font-size:19px}
+}

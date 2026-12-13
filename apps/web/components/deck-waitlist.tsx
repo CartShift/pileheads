@@ -150,13 +150,13 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     return <section aria-label="Physical deck updates" style={sectionStyle}>
       <h3>Deck updates are not open yet.</h3>
       <p role="status">
-        {source==="home" ? "The deck is in playtesting. The email list is closed, so no email address is collected on this page right now." : <>
+        {source==="home" ? "The email list is closed. No email address is collected on this page right now." : <>
         The physical deck is still in playtesting and the email list has not
         opened, so there is nothing to sign up for here yet and no email
         address is collected on this page right now. This is not a preorder:
         no price, release date or reservation has been announced.</>}
       </p>
-      {source==="home"?<p><a href="/shop">See physical deck details →</a></p>:<p>
+      {source!=="home"&&<p>
         <a href="/play">Play the same 58-card game online for free</a>, or{" "}
         <a href="/deck">explore the cards</a> and check back here when the
         list opens.
