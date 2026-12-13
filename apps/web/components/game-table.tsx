@@ -1240,24 +1240,6 @@ export default function GameTable() {
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
-          <section className="lobby-first-choices" aria-label="Start playing">
-            <div className="eyebrow">START HERE</div>
-            <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"New here? Two ways in."}</h2>
-            <div className="lobby-first-grid">
-              <div className="lobby-guided-table lobby-first-learn">
-                <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
-                <small>Choose your opening cards and learn each move as you play. Tips explain every pile pickup, SNAP and SLAM.</small>
-              </div>
-              <div className="lobby-first-now">
-                <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
-                <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
-              </div>
-            </div>
-            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <p className="lobby-first-more">More ways to play below: Quick Play, Solo and Friends tables, plus the{" "}
-              <a href="#daily-challenge" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#daily-challenge");setLobbyDestination("daily-challenge");}}>Daily challenge</a>{" "}
-              and <a href="#practice-drills" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#practice-drills");setLobbyDestination("practice-drills");}}>Training Academy</a>.</p>
-          </section>
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
             {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
@@ -1266,12 +1248,29 @@ export default function GameTable() {
                   event.preventDefault();selectLobbyMode(item.id);
                 }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
           </nav>}
+          <section className="lobby-first-choices" aria-label="Start playing" hidden={visibleLobbyMode!=="solo"}>
+
+            <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"Play against a bot"}</h2>
+            <div className="lobby-first-grid">
+              <div className="lobby-guided-table lobby-first-learn">
+                <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
+                <small>Choose your opening cards and learn each move as you play. Tips explain special moves as they happen.</small>
+              </div>
+              <div className="lobby-first-now">
+                <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
+                <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
+              </div>
+            </div>
+            {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
+            <p className="lobby-first-more">Sharpen your skills with the{" "}
+              <a href="#daily-challenge" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#daily-challenge");setLobbyDestination("daily-challenge");}}>Daily challenge</a>{" "}
+              and <a href="#practice-drills" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#practice-drills");setLobbyDestination("practice-drills");}}>Training Academy</a>.</p>
+          </section>
           <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
-            <div className="eyebrow">01 · SOLO PLAY</div><h2>Play with bots</h2>
-            <p>Practice or challenge up to four bots.</p>
-            <p className="lobby-solo-note">Guided and one-tap bot games are at the top. Custom tables, the daily challenge and training live here.</p>
+            <h2>Custom bot table</h2>
+            <p>Choose your table size and play without tips.</p>
             <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
-            <p className="custom-table-label">Custom table · without tips</p>
+
             <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
               {[2, 3, 4, 5].map(n => <option key={n} value={n}>{Coach.countLabel(n,"player")}</option>)}
             </select></label>
@@ -1353,8 +1352,8 @@ export default function GameTable() {
   };
   const canTake = legal.some(m => m.type === "take");
   const mustTake = canTake && !legal.some(m => m.type === "play") && !g.slam.length && !g.followup.length;
-  const rule = g.limit?.type === "under" ? `Next number: 1–${g.ruleSet==="under-five"?5:4}` : g.limit?.type === "min"
-    ? `Next number: ${g.limit.value} or higher` : "Any number can follow";
+  const rule = g.limit?.type === "under" ? `Next number: 1–${g.ruleSet==="under-five"?5:4}; special cards also allowed` : g.limit?.type === "min"
+    ? `Next number: ${g.limit.value} or higher; special cards also allowed` : "Any number or special card can follow";
   const finalDuel = g.endgameRule === "final-duel" && g.phase === "play" &&
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
   const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction,

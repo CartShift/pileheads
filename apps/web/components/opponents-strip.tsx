@@ -21,7 +21,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
     <div className="seat-heading">
       <span className="avatar" data-bot-character={botCharacter} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?"+":self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
       <div><strong>{setupState==="empty"?"Open seat":name}</strong><small>{out ? "Finished" : setupState==="empty"?"Awaiting invite":presence === "offline" ? "Offline" :
-          presence === "away" ? "Away" : setupState==="bot"?"Bot · ready":setupState==="ready"?"Ready":setupState==="arranging"?"Arranging cards":active ? "Playing now" : `${handCount} in hand`}</small></div>
+          presence === "away" ? "Away" : setupState==="bot"?"Bot · ready":setupState==="ready"?"Ready":setupState==="arranging"?"Arranging cards":active ? (botIndex>=0?"Bot · playing":"Playing now") : `${botIndex>=0?"Bot · ":""}${handCount} in hand`}</small></div>
       {active && <span className="turn-dot" aria-label="Current turn" />}
       {reaction && <span className="seat-reaction" role="status">{reaction}</span>}
     </div>

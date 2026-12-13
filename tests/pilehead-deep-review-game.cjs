@@ -59,15 +59,13 @@ assert.match(coachTip(game, {...ctx,selection:[1],
 assert.match(coachTip({...game,pendingCounter:{seat:0,count:1}}, ctx).text,
   /return the 1 card you just received/);
 
-// Lobby structure: resume, then two primary choices (Learn prominent, then
-// Play now), then the grouped Quick/Solo/Friends switch; anchors preserved.
+// Lobby structure: saved game, mode chooser, selected solo on-ramp and panels.
 const table = fs.readFileSync(path.join(root, "apps/web/components/game-table.tsx"), "utf8");
-const order = ["Resume game", "Learn with a bot", "Play now vs bot",
-  'className="lobby-mode-switch"', 'id="solo-table"', 'id="daily-challenge"',
+const order = ["Resume game", 'className="lobby-mode-switch"', "Learn with a bot", "Play now vs bot", 'id="solo-table"', 'id="daily-challenge"',
   'id="private-table"', 'id="online-table"'].map(marker => table.indexOf(marker));
 assert.ok(order.every(index => index >= 0), "all lobby markers present: " + order);
 assert.deepEqual([...order].sort((a, b) => a - b), order,
-  "resume -> Learn -> Play now -> grouped modes -> panels");
+  "resume -> grouped modes -> Learn -> Play now -> panels");
 for (const anchor of ["#solo-table", "#private-table", "#online-table", "#practice-drills",
     "#daily-challenge", "#resume-local"])
   assert.ok(table.includes(anchor), "deep link preserved: " + anchor);

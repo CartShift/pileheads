@@ -2544,6 +2544,7 @@ async function publicLaunch(browser){
     await modes.locator('[data-mode="friends"]').click();
     assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"friends");
     assert.equal(await page.locator("#solo-table").isVisible(),false);
+    assert.equal(await page.locator(".lobby-first-choices").isVisible(),false,"solo onboarding does not compete with friends or matchmaking");
     assert.equal(await page.locator("#online-table").isVisible(),false);
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
