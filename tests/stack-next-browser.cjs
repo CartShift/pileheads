@@ -348,7 +348,7 @@ async function localScenarios(browser) {
         "opponent hand count is visible independently of turn labels");
       const opponentArt = await page.locator(".opponent-up .mini-face").first()
         .evaluate(node => getComputedStyle(node).backgroundImage);
-      assert.match(opponentArt, /stack-(?:characters|refined)[^/]*\.webp/,
+      assert.match(opponentArt, /(?:stack-(?:characters|refined)[^/]*|pileheads-under-five)\.webp/,
         "opponent face-up cards use the real public deck art");
       // Mobile can inspect real public face-ups without touching private hand
       // identities or the authoritative room state.
@@ -2193,12 +2193,27 @@ async function localInterruptParityScenarios(browser) {
   }
   const underFive=open(43749);
   transfer(underFive,rankCards(5)[0].id,underFive.pile);
+  const opponentFive=rankCards(5)[1];
+  transfer(underFive,opponentFive.id,underFive.people[1].up);
+  // Preserve the usual three face-up slots in the opponent's public zone.
+  if(underFive.people[1].up.length>3)transfer(underFive,underFive.people[1].up.find(c=>c.id!==opponentFive.id).id,underFive.stock);
   underFive.limit={type:"under"};
   await runSaved(underFive,async page=>{
     const marker=page.locator(".pile-rule-marker");
     assert.equal((await marker.textContent()).trim(),"1–5");
     assert.match(await page.locator(".tabletop-announcement").textContent(),/Next number: 1–5/,
       "the live turn announcement must agree with the official 5 DOWN rule and visible badge");
+    const mini=page.locator('.opponent-up .mini-face[data-card-id="'+opponentFive.id+'"]');
+    assert.match(await mini.evaluate(el=>getComputedStyle(el).backgroundImage),/pileheads-under-five\.webp/,"opponent miniature uses the approved official 5 DOWN face");
+    assert.equal(await mini.getAttribute("aria-label"),"5 DOWN: next number must be 1–5");
+    await page.getByRole("button",{name:"Bot 1 face-up cards"}).click();
+    const inspector=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
+    assert.equal(await inspector.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count()>=1,true,"public inspector provides an accessible card identity");
+    await inspector.getByRole("button",{name:"Close"}).click();
+    await page.getByRole("button",{name:"Inspect pile"}).click();
+    const pile=page.getByRole("dialog",{name:"All played pile cards"});
+    assert.equal(await pile.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count(),1,"pile inspection exposes the real public card name");
+    await pile.getByRole("button",{name:"Close"}).click();
   });
   const limited=open(2026112300);
   const high=rankCards(10)[0], low=rankCards(2)[0];
