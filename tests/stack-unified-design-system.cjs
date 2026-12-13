@@ -19,5 +19,5 @@ assert.match(read("apps/web/app/layout.tsx"),/import "\.\/game-world\.css"/);
 for(const page of ["apps/web/app/not-found.tsx","apps/web/components/qr-entry.tsx","apps/web/components/redeem-owner.tsx","apps/web/app/privacy/page.tsx","apps/web/app/terms/page.tsx","apps/web/app/impressum/page.tsx"])assert.match(read(page),/<GameRoomHeader\b/);
 assert.ok(read("scripts/build-vercel.mjs").includes("stack-design-system.css"));
 assert.match(read("dist/pilehead/print.html"),/grid-template-columns:repeat\(3,63mm\);grid-template-rows:repeat\(3,88mm\)/);
-assert.match(read("dist/pilehead/playtest.html"),/<title>PILEHEADS · Official Playtest Kit<\/title>/);
+assert.match(read("dist/pilehead/playtest.html"),/<title>PILEHEADS Public Playtest Kit · Rules & Scorecard<\/title>/);
 console.log("PASS unified PILEHEADS design tokens, all public routes, logo, print geometry and publishing");

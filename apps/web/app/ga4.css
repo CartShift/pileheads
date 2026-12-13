@@ -14,3 +14,23 @@
 /* Only the actual consent panel is fixed; idle preferences belong to page chrome. */
 .ga4-settings{background:none;color:inherit;border:0;border-radius:4px;text-decoration:underline;text-underline-offset:3px;box-shadow:none;padding:6px 0;opacity:.85}
 .ga4-settings:hover{opacity:1}.ga4-footer{background:#123d3c;color:#fff4d8;text-align:center;padding:8px 16px max(8px,env(safe-area-inset-bottom))}
+
+/* Deep review: a slim bottom consent bar instead of a tall card, so the
+   hero and its play CTA stay visible as much as possible. Consent is not
+   weakened: the prompt still appears before any analytics loads, Reject
+   and Allow keep equal size and prominence, targets stay 44px, and the
+   privacy notice link remains in the bar. */
+.ga4-privacy{left:50%;right:auto;transform:translateX(-50%);width:min(820px,calc(100vw - 24px));max-width:none}
+.ga4-panel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 14px;max-height:min(42dvh,320px);font-size:13px;line-height:1.4}
+.ga4-panel strong{flex:none}
+.ga4-panel p{flex:1 1 300px;margin:0;min-width:min(100%,240px)}
+.ga4-panel a{flex:none}
+.ga4-actions{flex:none;margin-top:0}
+.ga4-actions button{flex:1 1 auto;min-width:132px;min-height:44px;padding:8px 14px}
+@media(max-width:640px){
+  .ga4-privacy{width:calc(100vw - 16px);bottom:max(8px,env(safe-area-inset-bottom))}
+  .ga4-panel{gap:6px 10px;padding:10px 12px;font-size:12.5px}
+  .ga4-panel p{flex-basis:100%}
+  .ga4-actions{flex:1 1 100%}
+  .ga4-actions button{min-width:0}
+}

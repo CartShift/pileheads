@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./tabletop-layout.css";
-import "./tabletop-skin.css";
 import "./launch-experience.css";
 import "./product-shell.css";
 import "./pwa.css";

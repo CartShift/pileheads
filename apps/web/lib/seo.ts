@@ -28,6 +28,7 @@ export function routeMetadata(route: Route): Metadata {
 export const websiteSchema = {
   "@context": "https://schema.org", "@type": "WebSite",
   "@id": SITE_ORIGIN + "/#website", url: SITE_ORIGIN + "/", name: "PILEHEADS", inLanguage: "en",
+  description: routes["/"].description,
 };
 export const gameSchema = {
   "@context": "https://schema.org", "@type": "VideoGame",
@@ -36,4 +37,15 @@ export const gameSchema = {
   applicationCategory: "GameApplication", genre: "Card game",
   image: new URL(config.socialImage, SITE_ORIGIN).href,
   isAccessibleForFree: true, isPartOf: { "@id": SITE_ORIGIN + "/#website" },
+  numberOfPlayers: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5 },
+};
+// Honest AboutPage schema for /our-story: a person made this edition of a
+// traditional game. No invented-mechanics or retail claims in structured data.
+export const storySchema = {
+  "@context": "https://schema.org", "@type": "AboutPage",
+  "@id": SITE_ORIGIN + "/our-story#story", url: SITE_ORIGIN + "/our-story",
+  name: routes["/our-story"].title, description: routes["/our-story"].description, inLanguage: "en",
+  isPartOf: { "@id": SITE_ORIGIN + "/#website" },
+  about: { "@id": SITE_ORIGIN + "/play#game" },
+  creator: { "@type": "Person", name: "Yotam" },
 };

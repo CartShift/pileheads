@@ -12,3 +12,10 @@
 .product a:global(.public-cta){margin-top:12px;margin-inline-end:8px}
 
 .product{color:#28241b;background:var(--brand-grain),linear-gradient(145deg,#fff1d2,#f3ddb0);background-size:180px 180px,auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #182522,inset 0 0 0 2px #fff2cc80}
+
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:10px;margin:18px 0;padding:0}
+.facts div{border:1px solid #b68b53;border-radius:10px;background:#fffaf0;padding:10px 12px}
+.facts dt{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.facts dd{margin:4px 0 0;font-size:20px;font-weight:900;line-height:1.15}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.links a:global(.public-cta){margin:0}

@@ -42,20 +42,26 @@ await sharp(environment).resize({width:1120,withoutEnlargement:true}).webp({qual
 const portrait = Buffer.from((await readFile(path.resolve(base,"../artwork/pile-city-mobile-v4.webp.b64"),"utf8")).trim(),"base64");
 const portraitMeta=await sharp(portrait).metadata();
 if(portraitMeta.format!=="webp"||portraitMeta.width!==840||portraitMeta.height!==1260||portrait.length>450000)throw Error("Invalid Pile City portrait scenery");
-await writeFile(path.join(sceneDir,"environment-mobile.webp"),portrait);
-await sharp(portrait).resize({width:600,withoutEnlargement:true}).webp({quality:77}).toFile(path.join(sceneDir,"environment-mobile-600.webp"));
-// Small low-density portrait derivative: preserve the approved composition,
-// dimensions and larger/high-DPI assets; use a more efficient WebP encoding.
-// The measured previous 420px transfer body was 90,502 bytes.
-const smallPortrait = await sharp(portrait).resize({width:420,withoutEnlargement:true}).webp({quality:68,effort:6,smartSubsample:true}).toBuffer();
-if(smallPortrait.length>=90502)throw Error("Small portrait derivative exceeds measured baseline byte budget");
+await sharp(portrait).webp({quality:66,effort:6}).toFile(path.join(sceneDir,"environment-mobile.webp"));
+await sharp(portrait).resize({width:600,withoutEnlargement:true}).webp({quality:68}).toFile(path.join(sceneDir,"environment-mobile-600.webp"));
+// Preserve the production-approved encoding; guard against regressions to the 90,502-byte baseline.
+const smallPortrait=await sharp(portrait).resize({width:420,withoutEnlargement:true}).webp({quality:68}).toBuffer();
+if(smallPortrait.length>85000)throw Error("Mobile scenery exceeds 85,000-byte budget: "+smallPortrait.length);
 await writeFile(path.join(sceneDir,"environment-mobile-420.webp"),smallPortrait);
-console.log("PILEHEADS 420px portrait derivative: "+smallPortrait.length+" bytes (previous baseline 90502)");
 const mascots=Buffer.from((await readFile(path.resolve(base,"../artwork/pile-city-mascots-v4.webp.b64"),"utf8")).trim(),"base64");
 const mascotMeta=await sharp(mascots).metadata();
 if(mascotMeta.width!==1600||mascotMeta.height!==900||!mascotMeta.hasAlpha||mascots.length>300000)throw Error("Invalid RC3 mascot atlas");
 const tiles={dj:[0,0,307,399],chef:[400,0,289,412],skater:[800,0,350,418],hero:[1200,0,327,365],zen:[0,450,349,359],ghost:[400,450,296,192],burn:[800,450,336,256]};
 for(const [name,[left,top,width,height]] of Object.entries(tiles)){
- await sharp(mascots).extract({left,top,width,height}).webp({quality:90,alphaQuality:100}).toFile(path.join(sceneDir,"mascot-"+name+".webp"));
+ await sharp(mascots).extract({left,top,width,height}).webp({quality:78,alphaQuality:90}).toFile(path.join(sceneDir,"mascot-"+name+".webp"));
 }
 console.log("Prepared responsive illustrated Pile City environment");
+
+// Homepage-specific variants preserve the canonical source assets.
+const mediaDir=path.resolve(base,"../public/stack-media");
+for(const width of [320,480,640]){
+ await sharp(path.join(mediaDir,"stack-home-logo-web.webp")).resize({width,withoutEnlargement:true}).webp({quality:80,effort:6}).toFile(path.join(mediaDir,"home-logo-"+width+".webp"));
+}
+for(const width of [180,360]){
+ await sharp(path.resolve(base,"../public/experimental/pileheads-under-five.webp")).resize({width}).webp({quality:76,effort:6}).toFile(path.join(mediaDir,"home-under-five-"+width+".webp"));
+}

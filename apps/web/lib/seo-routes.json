@@ -27,9 +27,14 @@
       "description": "Learn when to save action cards, take the pile, prepare your face-up cards and use SNAP, SLAM and Counter DUMP.",
       "index": true
     },
+    "/our-story": {
+      "title": "Our Story – How PILEHEADS Was Made",
+      "description": "Yotam's story of building PILEHEADS: inspired by traditional Shithead (Palace), a dedicated illustrated 58-card deck, free online play and a physical edition in playtesting.",
+      "index": true
+    },
     "/guides/shithead-vs-pileheads": {
       "title": "Shithead vs. PILEHEADS – How the Card Games Differ",
-      "description": "Discover the story of PILEHEADS, inspired by traditional Shithead (Palace). Compare the rules, custom 58-card deck and digital tabletop.",
+      "description": "Compare traditional Shithead (Palace) with PILEHEADS: the purpose-built 58-card deck, five named actions, 5 DOWN, SNAP, SLAM and Counter DUMP.",
       "index": true
     },
     "/profile": {

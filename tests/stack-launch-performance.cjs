@@ -109,8 +109,8 @@ async function measure(browser,route,profile){
   });
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
   if(profile.mobile){
-   assert.equal(measured.smallPortrait.length,1,route+" must request the small portrait derivative exactly once");
-   assert.ok(measured.smallPortrait[0].encodedBytes>0&&measured.smallPortrait[0].encodedBytes<90502,route+" must transfer a smaller portrait than the measured baseline");
+   assert.equal(measured.smallPortrait.length,1,route+" must request the small mobile scenery exactly once");
+   assert.ok(measured.smallPortrait[0].encodedBytes>0&&measured.smallPortrait[0].encodedBytes<=85000,route+" mobile scenery exceeds its transfer budget");
   }
   if(measured.lcpObserved)assert.ok(measured.lcpAttribution,"observed LCP must retain candidate attribution");
   if(measured.lcpAttribution?.resource){

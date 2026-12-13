@@ -1396,8 +1396,9 @@ async function deckWaitlistScenario(browser) {
     const consent=form.getByRole("checkbox",{name:/I agree to receive physical deck updates/});
     const submit=form.getByRole("button",{name:"Notify me"});
     await email.fill("fixture@example.test");
-    assert.equal(await submit.isDisabled(),true,"email alone cannot authorize collection");
-    assert.equal(posts.length,0);
+    await submit.click();
+    await form.getByRole("alert").getByText("Tick the box to agree",{exact:false}).waitFor();
+    assert.equal(posts.length,0,"email alone cannot authorize collection");
     await consent.check();
     await submit.click();
     await form.getByRole("alert").getByText("Could not confirm your request.",{exact:false}).waitFor();
@@ -1414,7 +1415,7 @@ async function deckWaitlistScenario(browser) {
     const confirmation=page.getByRole("region",{name:"Deck update request"});
     await confirmation.waitFor();
     assert.equal(posts.length,2,"one failed attempt and one retry, never duplicate a pending request");
-    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1"});
+    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1",source:"shop",contactWebsite:""});
     const heading=confirmation.getByRole("heading",{name:"Check your inbox."});
     await heading.waitFor();
     await page.waitForFunction(()=>document.activeElement?.textContent==="Check your inbox.");
@@ -1431,6 +1432,7 @@ async function deckWaitlistScenario(browser) {
     assert.equal((await disabledResponse.json()).waitlist,false,"disabled status returned by the mocked endpoint");
     await page.getByRole("heading",{name:"Bring the pile to your table."}).waitFor();
     assert.equal(await form.count(),0,"disabled collection has no form");
+    await page.getByText("Deck updates are not open yet",{exact:false}).waitFor();
     assert.equal(posts.length,2,"no collection on reload");
     console.log("PASS deck waitlist: availability, explicit consent, failure/retry, duplicate guard, confirmation and focus");
   }finally{releasePost();await context.close()}
@@ -2637,7 +2639,7 @@ async function unifiedNavigationScenario(browser) {
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
@@ -2648,7 +2650,7 @@ async function unifiedNavigationScenario(browser) {
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
           assert.equal(await current.getAttribute("href"),route);
           assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
