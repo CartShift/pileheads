@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const E=require('../dist/pilehead/engine.js');
 const test=(name,fn)=>{fn();console.log('PASS '+name)};
 function fixture({players=3,active=players,stockEmpty=true,pileCount=3,legacy=false,endgameRule='final-duel'}={}){
- const g=E.create({players,seed:20261122,endgameRule,omitSkip:legacy?false:players===2});
+ const g=E.create({players,seed:20261122,endgameRule,ruleSet:legacy?'original':'under-five',omitSkip:legacy?false:players===2});
  for(const p of g.people)E.autoSetup(g,p.seat);
  E.start(g);
  if(stockEmpty)g.people[1].hand.push(...g.stock.splice(0));
@@ -25,13 +25,13 @@ function force(g,dest,index,match){
  }
  throw Error('Missing test card');
 }
-test('v1.7 gives the existing 54-card deck a new ruleset, preserving old decks',()=>{
- assert.equal(E.VERSION,'pilehead-1.7.0');
- assert.equal(E.deck().length,54);
+test('v1.8 introduces the official 58-card deck, preserving old decks',()=>{
+ assert.equal(E.VERSION,'pilehead-1.8.0');
+ assert.equal(E.deck().length,58);
  assert.equal(E.deck('pilehead-1.6.0').length,54);
  assert.equal(E.deck('pilehead-1.5.0').length,52);
  assert.equal(E.create({players:2}).endgameRule,'classic','default remains the trusted Classic rules');
- assert.equal(E.effectiveDeck(E.create({players:2})).length,52,'new two-seat rounds exclude SKIP');
+ assert.equal(E.effectiveDeck(E.create({players:2})).length,54,'new two-seat rounds exclude SKIP');
  assert.equal(E.create({players:2,endgameRule:'final-duel'}).endgameRule,'final-duel');
 });
 test('stock and three-player stage keep all normal pickups intact',()=>{
@@ -99,7 +99,7 @@ test('failed final blind card burns and immediately finishes the player',()=>{
  assert(g.ashes.some(c=>c.id===bad.id));
  E.invariant(g);
 });
-test('seeded endgames consistently finish while preserving all 54 IDs',()=>{
+test('seeded endgames consistently finish while preserving all dealt card identities',()=>{
  let completed=0;
  for(const players of [2,3,4,5])for(let i=0;i<40;i++){
   const g=E.create({seed:(20261122+i*37)>>>0,players,endgameRule:'final-duel'});

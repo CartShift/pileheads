@@ -15,5 +15,5 @@ export default function UniverseIllustration({name, className = ""}: {
   className?: string;
 }) {
   const [width, height] = illustrations[name];
-  return <img className={"universe-illustration " + className} src={`/stack-media/universe/${name}.webp`} width={width} height={height} alt="" loading="lazy" decoding="async" draggable={false}/>;
+  return <img className={"universe-illustration " + className} src={`/stack-media/universe/${name}.webp${name==="rule-play-higher"?"?v=production-v123":""}`} width={width} height={height} alt="" loading="lazy" decoding="async" draggable={false}/>;
 }

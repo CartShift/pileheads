@@ -13,7 +13,7 @@ function engine(rule,code=source){
  return root.PileheadEngine;
 }
 const canonical=engine('final-burn',original);
-assert.equal(canonical.VERSION,'pilehead-1.7.0');
+assert.equal(canonical.VERSION,'pilehead-1.8.0');
 assert.equal(canonical.ENDGAME_RULE,undefined);
 for(const asset of ['endgame-lab.html','endgame-lab.css','endgame-lab-engine.js','endgame-lab-app.js']){
  assert(manifest.includes("'"+asset+"'"),'Render build missing '+asset);

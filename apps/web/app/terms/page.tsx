@@ -1,6 +1,6 @@
 import {routeMetadata} from "../../lib/seo";
 import Link from "next/link";
-import SiteHeader from "../../components/site-header";
+import {GameRoomHeader} from "../../components/site-header";
 import styles from "../privacy/privacy.module.css";
 import OperatorContact from "../../components/operator-contact";
 
@@ -8,8 +8,8 @@ export const metadata = routeMetadata("/terms");
 
 // Free pilot terms candidate; review and account launch gates are separate.
 export default function TermsPage(){
-  return <main className="game-shell stack-lobby">
-    <SiteHeader/>
+  return <main className="game-shell stack-lobby game-world game-world-legal">
+    <GameRoomHeader/>
     <article className={styles.document} aria-labelledby="terms-title">
       <Link href="/">← Back to PILEHEADS</Link>
       <p className={styles.eyebrow}>PLAY FAIR. HAVE FUN.</p>

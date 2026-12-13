@@ -3,7 +3,7 @@ const { chromium } = require("playwright");
 const fs = require("node:fs");
 const path = require("node:path");
 
-// Run against an integrated local build or the PR preview, not production.
+// Run against an integrated local build; no preview deployment is required.
 const defaultBase = (process.env.PILEHEADS_MOTION_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const prefix = "pileheads-scene:";
 
@@ -62,7 +62,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     const names = await characters.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).animationName));
     if (reduced) assert.ok(names.every(name => name === "none"), "all ambient motion respects reduced preference");
     else {
-      assert.equal(new Set(names).size, 7, "each character has an independent rhythm");
+      assert.equal(new Set(names).size, 4, "each title-scene character has an independent rhythm");
       await stage.getByRole("checkbox", { name: "Pause scene motion" }).check();
       assert.ok(await characters.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).animationPlayState === "paused")), "manual pause stops every character");
       await stage.getByRole("checkbox", { name: "Pause scene motion" }).uncheck();
@@ -81,6 +81,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
       if (disableNative) {
         await expectMotion(page, "route-title");
         await expectMotion(page, "route-art");
+        await expectMotion(page, "lobby-ticket-art");
         assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
       } else {
         assert.ok(await page.evaluate(() => window.__nativeCutLog.includes("started")), "supported public navigation should start a real native transition");
@@ -103,6 +104,8 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     if (!reduced) {
       await expectMotion(page, "table-reveal");
       await expectMotion(page, "table-light");
+      await expectMotion(page, "scene-passage-table");
+      assert.ok(await page.evaluate(()=>[...document.querySelectorAll(".pileheads-scene-passage")].every(el=>getComputedStyle(el).pointerEvents==="none")),"camera passage cannot intercept play");
       assert.ok(await page.evaluate(() => window.__sceneTargets.every(target => !target.interactiveBoard)), "scene director must never animate the interactive tabletop or cards");
     }
     const hand = page.locator(".player-hand .card-hit");
@@ -143,6 +146,10 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.equal(await page.locator("html").getAttribute("data-scene-cut"), null, "native snapshot state is cleaned up");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), "scene motion must not cause horizontal overflow");
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Leave table",exact:true}).click();
+    await page.locator(".game-room-lobby").waitFor();
+    await page.waitForFunction(()=>!document.querySelector(".pileheads-scene-passage"));
     assert.deepEqual(errors, [], "no client errors");
     if (!reduced) {
       const out = path.resolve(__dirname, "../artifacts/next");
@@ -159,18 +166,34 @@ async function exerciseChapters(browser, base) {
     const page = await context.newPage();
     await page.goto(base + "/");
     await page.locator("html[data-pileheads-motion]").waitFor({state:"attached"});
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"The deck",exact:true}).click();
     await page.waitForURL(/\/deck\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("deck")), "deck uses its own shot");
+    await page.locator(".game-room-menu summary").click();
     await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"How to play",exact:true}).click();
     await page.waitForURL(/\/how-to-play\/?$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("paper")), "rules uses a paper shot");
-    await page.getByRole("navigation",{name:"Main navigation"}).getByRole("link",{name:"PILEHEADS home",exact:true}).click();
+    await page.locator(".game-room-hud").getByRole("link",{name:"PILEHEADS home",exact:true}).click();
     await page.waitForURL(/\/$/);
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-scene-cut"));
     assert.ok(await page.evaluate(() => window.__sceneCutTypes.includes("return")), "home uses the return shot");
+    // Simulate the visibility event deterministically; headless tabs need not
+    // report OS backgrounding. A hidden scene must not delay navigation.
+    const before = await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      return { cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length };
+    });
+    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+    await page.waitForURL(/\/play\/?(?:\?.*)?$/);
+    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");
+    assert.equal(await page.locator("html").getAttribute("data-pileheads-document"),"hidden","hidden document suppresses decorative queue pulses");
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+    assert.equal(await page.locator("html").getAttribute("data-pileheads-document"),"visible","restore visible document decoration");
   } finally { await context.close(); }
 }
 

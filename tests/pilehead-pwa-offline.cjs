@@ -30,6 +30,7 @@ const caches={
     assert.deepEqual(index,buildOfflineIndex(root));
     assert(index.entries.some(e=>e.url==='/play'));
     assert(index.entries.some(e=>e.url.includes('?v=production-rc3')));
+    for(const url of ['/pilehead/assets/stack-characters.webp','/pilehead/assets/stack-characters-v2.webp','/pilehead/assets/stack-sheet.webp','/stack-media/stack-home-faces-web-mobile.webp'])assert(index.entries.some(e=>e.url===url+'?v=production-v123'),url+' current offline artwork');
     assert(!index.entries.some(e=>/profile|\/api\/|\.map$/.test(e.url)));
     let disconnected=false,badHash=false,privateHeader=false;
     const fetches=[];

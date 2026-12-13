@@ -7,7 +7,7 @@ const DRILLS = Object.freeze([
   {id:"counter",label:"Counter DUMP · send it back",description:"Choose whether to return the received pile."},
   {"id":"reset","label":"RESET · start fresh","description":"Play RESET to clear the current numeric restriction."},
   {"id":"ghost","label":"GHOST · pass through","description":"Play GHOST while keeping the current numeric restriction."},
-  {"id":"under","label":"UNDER · lower the limit","description":"Play UNDER to require the next number to be 1–4."},
+  {"id":"down-five","label":"5 DOWN · reverse the limit","description":"Play a legal 5 to require the next number to be 1–5."},
   {"id":"skip","label":"SKIP · skip a rival","description":"In a three-player table, play SKIP to pass over the next player."},
   {"id":"burn","label":"BURN · clear the pile","description":"Play BURN to remove the pile and keep your turn."},
   {"id":"dump","label":"DUMP · send the pile","description":"Play DUMP to send the pile to your opponent."}
@@ -46,11 +46,12 @@ function buildDrill(E,id){
     if(g.pendingCounter?.seat!==0||!E.options(g,0).some(m=>m.type==="counter-dump"))
       throw Error("Counter DUMP drill not legal");
   }else{
-    const card=deck.find(c=>c.kind==="action"&&c.action===id);
+    const card=id==="down-five"?rank(5)[0]:deck.find(c=>c.kind==="action"&&c.action===id);
     if(!card)throw Error("Missing lesson action");
-    transfer(rank(8)[0],g.pile);
+    const threshold=id==="down-five"?4:8;
+    transfer(rank(threshold)[0],g.pile);
     transfer(card,p.hand);
-    g.turn=0;g.limit={type:"min",value:8};g.followUp=null;g.slamOpen=false;
+    g.turn=0;g.limit={type:"min",value:threshold};g.followUp=null;g.slamOpen=false;
     // Keep the basic DUMP lesson separate from the Counter DUMP lesson.
     if(id==="dump")for(const c of [...bot.hand])if(c.action==="dump")transfer(c,g.stock);
     if(!E.options(g,0).some(m=>m.type==="play"&&m.source==="hand"&&m.ids?.includes(card.id)))throw Error("Action drill not legal");

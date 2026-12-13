@@ -12,17 +12,20 @@ function fixture({players=3,ruleSet='under-five',rank=5,action=null,pile=0,held=
  g.ashes=[...rest,...f.slice(pile+held)];g.phase='play';g.turn=0;
  g.limit={type:'min',value:4};g.slamOpen=pile>0;E.invariant(g);return g;
 }
-assert.equal(E.deck().length,54);
+assert.equal(E.deck().length,58);
+assert.equal(E.DECK_SIZE,58);
+assert.equal(E.deck('pilehead-1.7.0').length,54);
+assert.equal(E.create({players:3}).ruleSet,'under-five');
 const experiment=E.create({players:3,ruleSet:'under-five'});
-assert.equal(experiment.version,E.EXPERIMENTAL_VERSION);
+assert.equal(experiment.version,E.VERSION);
 assert.equal(E.effectiveDeck(experiment).length,58);
 assert.equal(E.effectiveDeck(E.create({players:2,ruleSet:'under-five'})).length,54);
 assert.equal(E.effectiveDeck(experiment).filter(c=>c.action==='under').length,0);
 for(const a of ['reset','ghost','skip','burn'])assert.equal(E.effectiveDeck(experiment).filter(c=>c.action===a).length,4);
 assert.equal(E.effectiveDeck(experiment).filter(c=>c.action==='dump').length,2);
 assert.throws(()=>E.create({ruleSet:'unknown'}));
-assert.throws(()=>E.invariant({...experiment,publicMatch:true}));
-assert.throws(()=>E.invariant({...experiment,version:E.VERSION}));
+assert.doesNotThrow(()=>E.invariant({...experiment,publicMatch:true}));
+assert.throws(()=>E.invariant({...experiment,version:'pilehead-1.7.0'}));
 assert.deepEqual(E.restore(E.serialize(experiment)),experiment);
 const g=fixture();const five=g.people[0].hand.find(c=>c.rank===5);
 g.limit={type:'min',value:6};assert.equal(E.isLegal(g,five),false);
@@ -43,6 +46,6 @@ for(const action of ['reset','ghost','skip','burn']){
  }
 }
 const original=fixture({ruleSet:'original'});E.move(original,0,{type:'play',source:'hand',ids:[original.people[0].hand.find(c=>c.rank===5).id]});assert.equal(original.limit.type,'min');
-const fresh=S.freshGame({players:3,humans:2,bots:1,ruleSet:'under-five'});
-assert.equal(fresh.version,E.EXPERIMENTAL_VERSION);assert.equal(E.count(fresh),58);assert.equal(fresh.people.length,3);E.invariant(fresh);
-console.log('PASS isolated Under Five rules, snapshots, action SLAM and online deal');
+const fresh=S.freshGame({players:3,humans:2,bots:1});
+assert.equal(fresh.version,E.VERSION);assert.equal(E.count(fresh),58);assert.equal(fresh.people.length,3);E.invariant(fresh);
+console.log('PASS official 5 DOWN rules, snapshots, action SLAM and online deal');

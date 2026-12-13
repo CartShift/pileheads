@@ -22,3 +22,11 @@ assert.deepEqual(attributionFromSearch(new URL(tournamentShare(final).url).searc
 assert.ok(!/PRIVATE|private name/.test(JSON.stringify(tournamentShare(final))));
 assert.match(tournamentShare({...final,rank:3}).text,/#3 of 3/);
 for(const patch of [{final:false},{complete:false},{rank:4},{rounds:4}])assert.equal(tournamentShare({...final,...patch}),null);
+
+const {pileheadEdition}=require("../apps/web/lib/pilehead-edition.cjs");
+for(const kind of ["first","escaped","loss"]){
+ const payload=resultShare({phase:"over",kind,players:2,moves:5,room:"PRIVATE",name:"SECRET"});
+ assert.ok(payload.text.startsWith(pileheadEdition(kind,5).headline.join(" · ")));
+ assert.equal(payload.url,PUBLIC_PLAY_URL);assert.ok(!/PRIVATE|SECRET/.test(payload.text));
+}
+assert.match(resultShare({phase:"over",kind:"loss",players:2,moves:5}).text,/Challenge me/);

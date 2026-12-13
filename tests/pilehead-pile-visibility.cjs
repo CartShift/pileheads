@@ -7,13 +7,13 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 let groups = 0;
 const check = (name, fn) => { fn(); groups++; console.log('PASS ' + name); };
 
-check('two-player rooms deal a 52-card deck with no SKIP at any seat', () => {
+check('two-player rooms deal a 54-card deck with no SKIP at any seat', () => {
  for (let seed=1; seed<=40; seed++) {
   const g=E.create({players:2,seed});
   assert.equal(g.omitSkip,true);
-  assert.equal(E.effectiveDeck(g).length,52);
-  assert.equal(E.count(g),52);
-  assert.equal(g.stock.length,34);
+  assert.equal(E.effectiveDeck(g).length,54);
+  assert.equal(E.count(g),54);
+  assert.equal(g.stock.length,36);
   assert.equal([...g.stock,...g.people.flatMap(p=>[...p.hand,...p.up,...p.down])]
     .filter(c=>c.action==='skip').length,0);
   E.invariant(g);
@@ -22,9 +22,9 @@ check('two-player rooms deal a 52-card deck with no SKIP at any seat', () => {
 check('three-player games keep SKIP and legacy two-player rounds retain old identities', () => {
  const three=E.create({players:3,seed:43});
  assert.equal(three.omitSkip,false);
- assert.equal(E.count(three),54);
- assert.equal(E.effectiveDeck(three).filter(c=>c.action==='skip').length,2);
- const legacy=E.create({players:2,seed:43,omitSkip:false});
+ assert.equal(E.count(three),58);
+ assert.equal(E.effectiveDeck(three).filter(c=>c.action==='skip').length,4);
+ const legacy=E.create({players:2,seed:43,omitSkip:false,ruleSet:'original'});
  assert.equal(E.count(legacy),54);
  delete legacy.omitSkip; // persisted pre-change games have no flag
  E.invariant(legacy);

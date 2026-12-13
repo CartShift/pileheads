@@ -7,11 +7,12 @@ import { beginSceneNavigation } from "./scene-motion";
 
 type Props = Omit<ComponentProps<typeof Link>, "href" | "onNavigate"> & { href: string };
 
-/** Keep Next Link's semantics, prefetch, modified clicks and accessibility.
+/** Keep Next Link semantics, modified clicks and accessibility. Cold public
+ * routes should not prefetch every visible destination; callers can opt in.
  * Only explicitly selected public navigations opt into the bounded native cut. */
-export default function SceneLink({ href, replace, scroll, ...props }: Props) {
+export default function SceneLink({ href, replace, scroll, prefetch = false, ...props }: Props) {
   const router = useRouter();
-  return <Link {...props} href={href} replace={replace} scroll={scroll} onNavigate={event => {
+  return <Link {...props} href={href} replace={replace} scroll={scroll} prefetch={prefetch} onNavigate={event => {
     const handled = beginSceneNavigation(href, () => {
       if (replace) router.replace(href, { scroll });
       else router.push(href, { scroll });

@@ -7,7 +7,7 @@ This is the coordination index and ordered execution ledger, not a second set of
 
 - Canonical Next.js /play, one shared authoritative rules engine and protocol; do not restore Classic or redesign approved card artwork.
 - Preserve rules and deck balance, SNAP/SLAM timing contract, server authority, hidden-card privacy, frictionless private invites, existing accounts and consent boundaries. Proposed rule changes need measured evidence and explicit approval.
-- Vercel canonical, Neon persistence, Render fallback; no paid infrastructure or new tracking without approval. No broad commercial release implied by pilot access.
+- Vercel sole active production target, Neon persistence; no paid infrastructure or new tracking without approval. No broad commercial release implied by pilot access.
 - Small coherent PRs, regression tests with fixes, exact candidate checks before merge; use fast CI for routine changes and full acceptance for runtime slices. No unrelated migrations, major dependency upgrades (#170), PWA (#173), commerce (#172), or native development in this milestone.
 - Status vocabulary: existing (source only), verified (exact evidence), open, blocked (named reason). Never count historical CI, a wireframe or mock persistence as live physical-device acceptance.
 

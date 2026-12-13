@@ -11,7 +11,7 @@ for(const {id} of DRILLS){
   const move=id==="snap"?E.followUpOptions(game,0)[0]:
     id==="slam"?E.slamOptions(game,0)[0]:
     id==="counter"?E.options(game,0).find(m=>m.type==="counter-dump"):
-    E.options(game,0).find(m=>m.type==="play"&&m.ids?.length===1&&game.people[0].hand.some(c=>c.id===m.ids[0]&&c.action===id));
+    E.options(game,0).find(m=>m.type==="play"&&m.ids?.length===1&&game.people[0].hand.some(c=>c.id===m.ids[0]&&(id==='down-five'?c.kind==='number'&&c.rank===5:c.action===id)));
   assert.ok(move,"drill has a real legal move");
   const event=E.move(game,0,move);
   assert.equal(game.moves,before+1);
@@ -21,7 +21,7 @@ for(const {id} of DRILLS){
   if(id==="skip")assert.equal(game.turn,2);
   if(id==="reset"||id==="burn"||id==="dump")assert.equal(game.limit,null);
   if(id==="ghost")assert.deepEqual(game.limit,{type:"min",value:8});
-  if(id==="under")assert.deepEqual(game.limit,{type:"under"});
+  if(id==="down-five"){assert.deepEqual(game.limit,{type:"under"});assert.equal(E.isLegal(game,{kind:"number",rank:5}),true);assert.equal(E.isLegal(game,{kind:"number",rank:6}),false);}
   if(id==="counter"){
     const pass=buildDrill(E,id);
     E.move(pass,0,{type:"counter-pass"});

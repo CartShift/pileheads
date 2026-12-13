@@ -1,0 +1,319 @@
+/* Game Experience 5.0 / first composition slice.
+   The original deck, arena geometry, hit targets, authoritative action state,
+   animation transforms and motion preference remain owned by existing code.
+   No new images, JS animation loops, fixed gameplay overlays or dependencies. */
+.arena-v2.game-table-shell.game-shell {
+  --ge5-ink: #271b18;
+  --ge5-paper: #fff0cf;
+  --ge5-gold: #ffda7c;
+  --ge5-light: #ffd39a;
+  --ge5-contact-shadow: #21100b8c;
+  --ge5-stage-ready: 1;
+}
+/* Reveal a little more of the existing city illustration on wide screens.
+   Keep the mobile background quiet and the text contrast strong. */
+@media (min-width: 721px) {
+  .arena-v2.game-table-shell.game-shell::before {
+    background-image: linear-gradient(180deg,#0d292bc9 0%,#133632d9 48%,#102b2bf5 100%),url("/stack-media/pile-city/environment-1120.webp");
+    opacity:.9;
+  }
+}
+.arena-v2.game-table-shell.game-shell .arena-surface {
+  background-image: var(--brand-grain), radial-gradient(ellipse at 48% 34%,#b14b37 0%,#8f372e 49%,#652a25 82%,#50231f 100%);
+}
+.arena-v2 .arena-stage-light {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background: radial-gradient(ellipse at 50% 35%,#ffd39a18,transparent 58%),
+              radial-gradient(ellipse at 50% 92%,#24130f36,transparent 55%);
+}
+/* Contact shadows anchor the three physical piles. The existing center
+   engraving stays ink-only: no nested panel, no overlay on interactive cards. */
+.arena-v2 .pile-zone .pile-slot::before {
+  content:"";
+  position:absolute;
+  inset:16% 12%;
+  border-radius:14px;
+  pointer-events:none;
+  z-index:-1;
+  background:radial-gradient(ellipse,#271b184d,transparent 73%);
+}
+.arena-v2 .pile-zone[data-pile-kind="stock"] .pile-slot .playing-card {
+  box-shadow:0 2px #c1a477,0 5px #4e3025,0 8px 10px var(--ge5-contact-shadow);
+}
+.arena-v2 .pile-zone[data-stock-depth="0"] .pile-slot::before { opacity:.3 }
+.arena-v2 .pile-zone[data-stock-depth="1"] .pile-slot .playing-card { box-shadow:0 2px #b69a70,0 5px 8px var(--ge5-contact-shadow) }
+.arena-v2 .pile-zone:is([data-stock-depth="3"],[data-stock-depth="4"],[data-stock-depth="5"]) .pile-slot .playing-card {
+  box-shadow:0 2px #d8c29a,0 4px #65473b,0 6px #b69a70,0 8px #51342a,0 12px 12px var(--ge5-contact-shadow);
+}
+.arena-v2 .pile-layer .playing-card { box-shadow:0 2px #b69a70,0 4px 8px var(--ge5-contact-shadow) }
+.arena-v2 .pile-layer[data-pile-top="true"] .playing-card { box-shadow:0 2px #d8c29a,0 5px 10px var(--ge5-contact-shadow) }
+.arena-v2 .pile-zone[data-ashes="present"] .burn-mark { color:#ffd0a1;background:radial-gradient(ellipse,#401f1b85,transparent 75%);border-color:#e1ad7970 }
+.arena-v2 .pile-zone[data-ashes="empty"] .burn-mark { color:#ead3aa;border-color:#e1ad7970 }
+/* Printed controls belong to the objects, with existing 44px target and
+   keyboard focus. Do not transform or move the clickable card wrappers. */
+.arena-v2 .pile-direct-action>span,
+.arena-v2 .card-special-action {
+  font-family:var(--brand-display,Impact,sans-serif);
+  font-weight:900;
+  font-style:italic;
+  letter-spacing:.015em;
+  text-transform:uppercase;
+  box-shadow:0 3px var(--ge5-ink),inset 0 1px #fff3cc70;
+}
+.arena-v2 .pile-play-action>span { background:linear-gradient(#ffe69a,#f2bd46) }
+.arena-v2 .pile-take-action>span { background:linear-gradient(#fff4d8,#e8c994) }
+.arena-v2 .seat-active .seat-heading>div { box-shadow:0 2px #3b251d,inset 0 1px #fff0c4 }
+.arena-v2 .seat-active .seat-heading .avatar { border-color:var(--ge5-gold) }
+.arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:var(--ge5-gold);text-shadow:1px 2px #32231e }
+.arena-v2.game-table-shell[data-turn="self"] .hand-stage::before { opacity:.9 }
+@media (forced-colors: active) {
+  .arena-v2 .arena-stage-light,.arena-v2 .pile-slot::before { display:none }
+  .arena-v2.game-table-shell.game-shell .arena-surface { background:Canvas }
+  .arena-v2 .pile-zone .playing-card,.arena-v2 .pile-layer .playing-card,.arena-v2 .seat-active .seat-heading>div { box-shadow:none }
+  .arena-v2 .pile-direct-action>span,.arena-v2 .card-special-action { background:ButtonFace!important;color:ButtonText!important;box-shadow:none }
+  .arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:CanvasText;text-shadow:none }
+}
+
+/* Outcome scenes: the illustration and headline form one printed reward
+   plate, followed immediately by the real continuation controls. */
+.arena-v2 .results-overlay .ge5-result-hero{
+  position:relative;isolation:isolate;padding:4px 2px 6px;--result-ray:#e4b85c50;
+}
+.arena-v2 .results-overlay[data-outcome="loss"] .ge5-result-hero{--result-ray:#b93d312e}
+.arena-v2 .results-overlay[data-outcome="escaped"] .ge5-result-hero{--result-ray:#287c6830}
+.arena-v2 .ge5-result-hero::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 6deg at 50% 45%,var(--result-ray) 0deg 7deg,transparent 7deg 22deg);
+  mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);
+}
+.arena-v2 .ge5-result-hero .universe-round-result{
+  filter:drop-shadow(2px 3px #5b372b55);
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{
+  margin-block:8px 6px;letter-spacing:-.01em;
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero p{
+  margin:4px auto;max-width:34ch;font-size:14px;line-height:1.45;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){
+  border-color:#245e55;background:#d9e8cb;box-shadow:inset 3px 0 #24695e;
+}
+.arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{
+  background:#ebc35e;color:#36291c;
+}
+.arena-v2 .results-overlay .results-standings li[data-self="true"] strong{font-weight:900}
+@media(max-width:600px){
+  .arena-v2.game-table-shell .results-overlay .ge5-result-hero p{font-size:13px}
+}
+@media(forced-colors:active){
+  .arena-v2 .ge5-result-hero::before{display:none}
+  .arena-v2 .ge5-result-hero .universe-round-result{filter:none}
+  .arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){background:Canvas;border:2px solid Highlight;box-shadow:none;color:CanvasText}
+  .arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{background:Canvas;color:CanvasText}
+}
+
+/* Special transfers carry an actual count, not a constant three-card prop.
+   The previous cue director owns timing/cancellation. The arc is deliberately
+   small so a flight does not cover the player's hand for an extra beat. */
+.move-story-stable:is([data-kind="dump"],[data-kind="pickup"]):not([data-eroded="true"]) .move-story-transfer {
+  animation-name:stack-stable-transfer-ge5;
+}
+@keyframes stack-stable-transfer-ge5{
+  0%{opacity:0;transform:translate3d(0,0,0) scale(.94) rotate(-3deg)}
+  15%{opacity:1}
+  55%{opacity:1;transform:translate3d(calc(var(--move-x)*.65),calc(var(--move-y)*.65 - 18px),0) scale(.94) rotate(4deg)}
+  88%{opacity:.9;transform:translate3d(var(--move-x),var(--move-y),0) scale(.84) rotate(-1deg)}
+  100%{opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.75)}
+}
+
+/* Menu chrome uses the same ink/wood language as the arena. Preserve
+   modal semantics, form contrast and all existing focus targets. */
+.arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){
+  border-color:#c49c63;
+  box-shadow:0 6px #30241b,inset 0 0 0 2px #b48b4e50,0 18px 48px #071b1caa;
+}
+@media(forced-colors:active){
+  .arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){box-shadow:none;border-color:CanvasText}
+}
+
+/* DUMP owns two short, non-blocking beats: throw and boomerang. The stack
+   only depicts public motion; the authoritative hand and turn never wait. */
+.dump-boomerang {
+  --dump-ink:#261829;--dump-accent:#ffe08b;--dump-paper:#fff1cf;
+  z-index:95;
+}
+.dump-boomerang[data-counter="true"] {--dump-accent:#ffabc7}
+.dump-boomerang .dump-flight {
+  z-index:82;width:clamp(72px,14vw,112px);
+  animation:dump-boomerang-flight var(--story-ms) cubic-bezier(.27,.59,.31,1) both;
+}
+.dump-boomerang[data-counter="true"] .dump-flight {animation-name:dump-boomerang-return}
+.dump-boomerang .dump-flight .playing-card {
+  box-shadow:0 12px 19px #1a082dcc,0 0 0 2px var(--dump-accent);
+}
+@keyframes dump-boomerang-flight {
+  0% {opacity:0;transform:scale(.88) rotate(-5deg)}
+  15% {opacity:1;transform:translateY(-13px) scale(1.13) rotate(-9deg)}
+  48% {opacity:1;transform:translate3d(calc(var(--move-x)*.47 + 13px),calc(var(--move-y)*.47 - 24px),0) scale(1.05) rotate(9deg)}
+  71% {opacity:1;transform:translate3d(var(--move-x),var(--move-y),0) scale(.72,.58) rotate(-6deg)}
+  81% {opacity:.85;transform:translate3d(var(--move-x),var(--move-y),0) scale(.69,.78)}
+  100% {opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.5)}
+}
+@keyframes dump-boomerang-return {
+  0%,11% {opacity:0;transform:scale(.68) rotate(5deg)}
+  24% {opacity:1;transform:translateY(4px) scale(.85) rotate(-13deg)}
+  50% {opacity:1;transform:translate3d(calc(var(--move-x)*.52 - 25px),calc(var(--move-y)*.48 - 19px),0) scale(1.18) rotate(-12deg)}
+  72% {opacity:1;transform:translate3d(var(--move-x),var(--move-y),0) scale(.79,.62) rotate(5deg)}
+  82% {opacity:.85;transform:translate3d(var(--move-x),var(--move-y),0) scale(.79,.86)}
+  100% {opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.6)}
+}
+.dump-return-card {
+  position:absolute;z-index:83;translate:-50% -50%;width:clamp(46px,10vw,76px);
+  animation:dump-card-strike var(--story-ms) ease-out both;
+}
+.dump-return-card .playing-card {width:100%;height:auto;min-width:0;aspect-ratio:252/355}
+@keyframes dump-card-strike {
+  0% {opacity:0;transform:translate(24px,-17px) rotate(33deg) scale(.72)}
+  12% {opacity:1;transform:translate(18px,-10px) rotate(27deg) scale(1.15)}
+  24% {opacity:1;transform:translate(-3px,4px) rotate(-10deg) scale(.85)}
+  39%,100% {opacity:0;transform:translate(-7px,8px) rotate(-24deg) scale(.65)}
+}
+.dump-kickoff,.dump-receipt {
+  position:absolute;z-index:85;translate:-50% -50%;
+  border:2px solid var(--dump-ink);color:var(--dump-ink);background:var(--dump-accent);
+  box-shadow:3px 4px 0 var(--dump-ink);white-space:nowrap;line-height:1;
+}
+.dump-kickoff {
+  padding:6px 12px 7px;border-radius:4px;
+  font:900 italic clamp(20px,5vw,36px)/1 "Barlow Condensed",Impact,sans-serif;
+  animation:dump-kickoff var(--story-ms) ease-out both;
+}
+@keyframes dump-kickoff {
+  0% {opacity:0;transform:scale(.74) rotate(-8deg)}
+  14%,48% {opacity:1;transform:scale(1) rotate(-4deg)}
+  66%,100% {opacity:0;transform:scale(.88) rotate(-4deg)}
+}
+.dump-receipt {
+  display:flex;align-items:center;gap:6px;max-width:min(208px,85vw);
+  border-radius:6px;padding:4px 7px;background:var(--dump-paper);
+  animation:dump-landing var(--story-ms) ease-out both;
+}
+.dump-receipt strong {color:#61243c;font-size:clamp(17px,4vw,25px);font-weight:950}
+.dump-receipt span {font-weight:850;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dump-receipt small {font-size:9px;font-weight:900;color:#61243c;letter-spacing:.04em}
+@keyframes dump-landing {
+  0%,55% {opacity:0;transform:scale(.77) translateY(8px)}
+  69% {opacity:1;transform:scale(1.11) translateY(-4px)}
+  77%,94% {opacity:1;transform:scale(1)}
+  100% {opacity:0;transform:translateY(-4px)}
+}
+.dump-landing-ring {
+  position:absolute;z-index:80;translate:-50% -50%;
+  width:clamp(72px,15vw,120px);aspect-ratio:1;border:3px dashed var(--dump-accent);
+  border-radius:50%;box-shadow:0 0 12px #ffc7587c;
+  animation:dump-landing-ring var(--story-ms) ease-out both;
+}
+@keyframes dump-landing-ring {
+  0%,57% {opacity:0;transform:scale(.6)}
+  70% {opacity:1;transform:scale(.9)}
+  100% {opacity:0;transform:scale(1.55)}
+}
+.dump-boomerang[data-motion="reduced"] .dump-kickoff {display:none}
+.dump-boomerang[data-motion="reduced"] .dump-receipt {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .dump-boomerang :is(.dump-kickoff,.dump-flight,.dump-return-card,.dump-landing-ring) {display:none!important}
+  .dump-boomerang .dump-receipt {animation:none}
+}
+.arena-v2.game-table-shell .arena-action-lip .dump-counter-choice {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;
+  padding:6px 9px;border:1px solid #ffc8a7;border-radius:9px;background:#3f2333;
+  box-shadow:0 3px #241722;color:#fff0d9;
+}
+.dump-counter-copy {display:flex;align-items:center;gap:8px;text-align:left}
+.dump-counter-copy > span {color:#ffabc7;font-size:24px;line-height:1}
+.arena-v2 .dump-counter-copy p {font-size:12px;margin:2px 0;overflow-wrap:anywhere}
+@media(forced-colors:active) {
+  .dump-kickoff,.dump-receipt,.arena-v2.game-table-shell .arena-action-lip .dump-counter-choice {background:Canvas;color:CanvasText;border-color:CanvasText}
+  .dump-receipt :is(strong,small),.dump-counter-copy > span {color:CanvasText}
+}
+
+/* The turn path lights up the seats it actually passed. Restriction moves
+   pair their signature effect with the consequence at the live rule badge. */
+.move-story-stable:is([data-rule-effect],[data-kind="skip"]) .move-story-caption {
+  animation-duration:var(--story-ms);
+}
+.move-rule-copy-group {display:grid;justify-items:center;gap:2px;white-space:nowrap;line-height:1}
+.move-rule-copy {
+  font-size:11px;font-weight:800;letter-spacing:0;
+  color:#493422;text-transform:none;
+}
+.move-skip-seat,.move-rule-marker-accent {
+  position:absolute;z-index:90;translate:-50% -50%;pointer-events:none;
+  border:2px solid var(--story-accent);border-radius:8px;
+  box-shadow:0 0 12px var(--story-glow);
+  animation:move-consequence-settle var(--story-ms) ease-out both;
+}
+.move-skip-seat {z-index:93;border-style:dashed}
+.move-skip-seat small {
+  position:absolute;left:50%;top:-5px;translate:-50% -50%;
+  padding:2px 6px;border:1px solid #342217;border-radius:4px;
+  background:#ffe293;color:#38251a;white-space:nowrap;
+  font:900 9px/1.1 system-ui,sans-serif;letter-spacing:.055em;
+}
+.move-rule-marker-accent {border-radius:9px}
+@keyframes move-consequence-settle {
+  0% {opacity:.48;transform:scale(.97)}
+  15%,88% {opacity:1;transform:scale(1)}
+  100% {opacity:0}
+}
+.move-story-overlay[data-motion="reduced"] :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+@media (prefers-reduced-motion:reduce) {
+  .move-story-overlay :is(.move-skip-seat,.move-rule-marker-accent) {animation:none}
+}
+@media (forced-colors:active) {
+  .move-rule-copy,.move-skip-seat small {color:CanvasText;background:Canvas}
+  .move-skip-seat,.move-rule-marker-accent,.move-skip-seat small {border-color:Highlight;box-shadow:none}
+}
+
+/* UX release: a public committed BURN face rests on the pile before the
+   ash transfer. The engine does not wait; subsequent moves cancel the cue. */
+.move-story-burn-face{position:absolute;z-index:89;translate:-50% -50%;width:clamp(64px,10vw,104px);aspect-ratio:252/355;pointer-events:none;animation:public-burn-face 310ms linear both}
+.move-story-burn-face .playing-card{width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:252/355;margin:0!important;box-shadow:0 3px 12px #28120d8a}
+@keyframes public-burn-face{0%,82%{opacity:1}100%{opacity:0}}
+.move-story-stable[data-burn-face="true"] .move-story-transfer{animation-delay:310ms;animation-duration:520ms}
+.move-story-stable[data-burn-face="true"] :is(.move-story-impact,.move-story-sigil,.arena-move-ink){animation-delay:280ms;animation-duration:500ms}
+.move-story-stable[data-burn-face="true"][data-motion="reduced"] .move-story-burn-face{animation:none}
+@media(prefers-reduced-motion:reduce){.move-story-stable[data-burn-face="true"] .move-story-burn-face{animation:none}.move-story-stable[data-burn-face="true"] .move-story-sigil{visibility:hidden}}
+/* Replace the height-clipped nested scroller with a result scene in normal
+   document flow. Keep the completed table mounted for authoritative state
+   but remove non-actionable cards from the visible/focusable result scene. */
+.arena-v2.game-table-shell.game-shell .arena-surface:has(>.results-overlay){display:block;height:auto;min-height:0;max-height:none;overflow:visible;padding-block:12px;align-content:normal}
+.arena-v2 .arena-surface:has(>.results-overlay)>:is(.arena-board,.player-zones,.duel-banner){display:none}
+.arena-v2.game-table-shell .results-overlay{position:static;inset:auto;translate:none;transform:none;width:min(620px,100%);height:auto;max-height:none;overflow:visible;min-width:0;margin:0 auto;padding:clamp(12px,3vw,24px);box-sizing:border-box;backdrop-filter:none}
+.arena-v2 .results-overlay .results-standings li{min-width:0}
+.arena-v2 .results-overlay .results-standings li strong{min-width:0;overflow-wrap:anywhere}
+.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:#fff0d4}
+.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:#f4ce70;color:#30241a;border:2px solid #593c29;box-shadow:0 3px #593c29;font-weight:900}
+.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back):disabled{opacity:.7}
+.arena-v2 .results-overlay .result-next-steps a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#18554d;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 8px}
+.arena-v2 .results-overlay :is(button,a):focus-visible{outline:3px solid #18554d;outline-offset:3px}
+.arena-v2 .results-overlay .universe-round-result{max-height:112px;width:auto;object-fit:contain}
+.arena-v2 .pile-slot.played .pile-take-required>span{background:#f4d394;color:#34261a;border:2px solid #5f3b26;box-shadow:0 2px #5f3b26;font-weight:900}
+.arena-v2 .pile-side-actions .pile-take-optional{min-height:44px;color:#fff2d6;font-weight:800;text-underline-offset:4px}
+@media(max-width:720px){.arena-v2.game-table-shell .results-overlay{width:100%;padding:12px}.arena-v2 .results-overlay .universe-round-result{max-height:78px}.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{font-size:clamp(28px,8vw,40px)}}
+@media(forced-colors:active){.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:ButtonFace;color:ButtonText;box-shadow:none}.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:CanvasText}}
+
+/* End-of-round controls must be real document-flow boxes, even with legacy
+   skin declarations and mobile scroll restoration. Avoid transforms on the
+   result container (a transformed ancestor can alter scroll geometry). */
+html:has(.arena-v2 .results-overlay){scroll-behavior:auto;overflow-y:auto}
+body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.results-overlay){height:auto;max-height:none;overflow:visible}
+.arena-v2.game-table-shell .results-overlay .control-panel{position:static;inset:auto;transform:none;translate:none;width:100%;max-width:100%;overflow:visible}
+.arena-v2 .results-overlay .setup-controls,.arena-v2 .results-overlay .button-group{min-width:0;max-width:100%;overflow:visible}
+.arena-v2 .results-overlay .button-group>div{min-width:0;max-width:100%}
+@keyframes result-flow-enter{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]){animation:result-flow-enter 180ms ease-out both}}

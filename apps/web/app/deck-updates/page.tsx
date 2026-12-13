@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {growthPost} from "../../lib/growth-api";
 import Link from "next/link";
-import SiteHeader from "../../components/site-header";
+import {GameRoomHeader} from "../../components/site-header";
 export default function DeckUpdates(){
   const [request,setRequest]=useState<{action:"waitlist_confirm"|"waitlist_unsubscribe"|"waitlist_campaign_unsubscribe";token:string}|null>(null);
   const [ready,setReady]=useState(false);
@@ -28,7 +28,7 @@ export default function DeckUpdates(){
     }catch{setMessage("This link may be expired or unavailable. You can try requesting a new confirmation.");}
     finally{setBusy(false);}
   }
-  return <div className="launch-public deck-updates-shell"><SiteHeader/><main className="public-main"><section className="public-hero">
+  return <div className="launch-public game-world game-world-public deck-updates-shell"><GameRoomHeader skipTo="game-world-content"/><main className="public-main" id="game-world-content" tabIndex={-1}><section className="public-hero">
     <p>THE PHYSICAL GAME</p><h1>Deck updates</h1>
     {!ready?<p>Checking link…</p>:request?<><p>{request.action==="waitlist_confirm"?"Confirm that you want physical deck updates.":"Remove your email address from the waitlist."}</p><button className="public-cta" disabled={busy} onClick={()=>void submit()}>{request.action==="waitlist_confirm"?"Confirm subscription":"Unsubscribe"}</button></>:!message?<p>Open the link from your confirmation email to manage your request.</p>:null}
     <p role="status">{message}</p></section><Link href="/">Back to PILEHEADS</Link>

@@ -8,6 +8,7 @@ const FILTERS:ReadonlyArray<{id:Filter;label:string}>=[
 ];
 const MARKS:Record<string,string>={"first-stack":"I","regular":"II","veteran":"III","century":"IV"};
 export default function AchievementCollection({achievements,rewardedRounds}:{achievements:Achievement[];rewardedRounds:number}){
+ "use memo";
  const [filter,setFilter]=useState<Filter>("all");
  const unlocked=achievements.filter(a=>a.unlocked).length;
  const next=achievements.filter(a=>!a.unlocked).sort((a,b)=>a.rounds-b.rounds)[0];

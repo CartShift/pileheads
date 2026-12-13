@@ -1,4 +1,6 @@
-# Production artwork RC3 review
+# Production artwork review (historical RC3 and current deck)
+
+**Current artwork source:** [V12.3 digital sync](DECK-V12.3-DIGITAL-SYNC.md). The dated RC3 artwork references below are historical. The packaging concept and physical manufacturing approvals remain separate.
 
 Status: review only, no commercial or live deployment approval. Source-of-truth: [Drive production plan](https://docs.google.com/document/d/17L3mSKtd_aHKT33YhftWkiiyxgpNnofo/edit) and [release workspace](https://drive.google.com/drive/folders/18BFs-pmcY_YbpJFHYQFHSdVl35WhnIu6).
 

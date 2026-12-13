@@ -6,7 +6,7 @@ module.exports=function createSnapshotCodec({invariant,VERSION,EXPERIMENTAL_VERS
  const requireValid=(ok,message)=>{if(!ok)throw new Error('Invalid local save: '+message)};
  function validate(g){
   requireValid(g&&typeof g==='object','state');
-  requireValid([VERSION,EXPERIMENTAL_VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0'].includes(g.version),'rules version');
+  requireValid([VERSION,EXPERIMENTAL_VERSION,'pilehead-1.2.0','pilehead-1.3.0','pilehead-1.4.0','pilehead-1.5.0','pilehead-1.6.0','pilehead-1.7.0'].includes(g.version),'rules version');
   requireValid(['setup','play','over'].includes(g.phase)&&uint(g.seed)&&uint(g.rng)&&uint(g.moves),'phase or counters');
   requireValid(Array.isArray(g.people)&&g.people.length>=2&&g.people.length<=5,'players');
   const seat=n=>Number.isInteger(n)&&n>=0&&n<g.people.length;

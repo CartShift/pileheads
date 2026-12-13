@@ -1,83 +1,3 @@
-/* Game Experience 5.0 / first composition slice.
-   The original deck, arena geometry, hit targets, authoritative action state,
-   animation transforms and motion preference remain owned by existing code.
-   No new images, JS animation loops, fixed gameplay overlays or dependencies. */
-.arena-v2.game-table-shell.game-shell {
-  --ge5-ink: #271b18;
-  --ge5-paper: #fff0cf;
-  --ge5-gold: #ffda7c;
-  --ge5-light: #ffd39a;
-  --ge5-contact-shadow: #21100b8c;
-  --ge5-stage-ready: 1;
-}
-/* Reveal a little more of the existing city illustration on wide screens.
-   Keep the mobile background quiet and the text contrast strong. */
-@media (min-width: 721px) {
-  .arena-v2.game-table-shell.game-shell::before {
-    background-image: linear-gradient(180deg,#0d292bc9 0%,#133632d9 48%,#102b2bf5 100%),url("/stack-media/pile-city/environment-1120.webp");
-    opacity:.9;
-  }
-}
-.arena-v2.game-table-shell.game-shell .arena-surface {
-  background-image: var(--brand-grain), radial-gradient(ellipse at 48% 34%,#b14b37 0%,#8f372e 49%,#652a25 82%,#50231f 100%);
-}
-.arena-v2 .arena-stage-light {
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  border-radius:inherit;
-  background: radial-gradient(ellipse at 50% 35%,#ffd39a18,transparent 58%),
-              radial-gradient(ellipse at 50% 92%,#24130f36,transparent 55%);
-}
-/* Contact shadows anchor the three physical piles. The existing center
-   engraving stays ink-only: no nested panel, no overlay on interactive cards. */
-.arena-v2 .pile-zone .pile-slot::before {
-  content:"";
-  position:absolute;
-  inset:16% 12%;
-  border-radius:14px;
-  pointer-events:none;
-  z-index:-1;
-  background:radial-gradient(ellipse,#271b184d,transparent 73%);
-}
-.arena-v2 .pile-zone[data-pile-kind="stock"] .pile-slot .playing-card {
-  box-shadow:0 2px #c1a477,0 5px #4e3025,0 8px 10px var(--ge5-contact-shadow);
-}
-.arena-v2 .pile-zone[data-stock-depth="0"] .pile-slot::before { opacity:.3 }
-.arena-v2 .pile-zone[data-stock-depth="1"] .pile-slot .playing-card { box-shadow:0 2px #b69a70,0 5px 8px var(--ge5-contact-shadow) }
-.arena-v2 .pile-zone:is([data-stock-depth="3"],[data-stock-depth="4"],[data-stock-depth="5"]) .pile-slot .playing-card {
-  box-shadow:0 2px #d8c29a,0 4px #65473b,0 6px #b69a70,0 8px #51342a,0 12px 12px var(--ge5-contact-shadow);
-}
-.arena-v2 .pile-layer .playing-card { box-shadow:0 2px #b69a70,0 4px 8px var(--ge5-contact-shadow) }
-.arena-v2 .pile-layer[data-pile-top="true"] .playing-card { box-shadow:0 2px #d8c29a,0 5px 10px var(--ge5-contact-shadow) }
-.arena-v2 .pile-zone[data-ashes="present"] .burn-mark { color:#ffd0a1;background:radial-gradient(ellipse,#401f1b85,transparent 75%);border-color:#e1ad7970 }
-.arena-v2 .pile-zone[data-ashes="empty"] .burn-mark { color:#ead3aa;border-color:#e1ad7970 }
-/* Printed controls belong to the objects, with existing 44px target and
-   keyboard focus. Do not transform or move the clickable card wrappers. */
-.arena-v2 .pile-direct-action>span,
-.arena-v2 .card-special-action {
-  font-family:var(--brand-display,Impact,sans-serif);
-  font-weight:900;
-  font-style:italic;
-  letter-spacing:.015em;
-  text-transform:uppercase;
-  box-shadow:0 3px var(--ge5-ink),inset 0 1px #fff3cc70;
-}
-.arena-v2 .pile-play-action>span { background:linear-gradient(#ffe69a,#f2bd46) }
-.arena-v2 .pile-take-action>span { background:linear-gradient(#fff4d8,#e8c994) }
-.arena-v2 .seat-active .seat-heading>div { box-shadow:0 2px #3b251d,inset 0 1px #fff0c4 }
-.arena-v2 .seat-active .seat-heading .avatar { border-color:var(--ge5-gold) }
-.arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:var(--ge5-gold);text-shadow:1px 2px #32231e }
-.arena-v2.game-table-shell[data-turn="self"] .hand-stage::before { opacity:.9 }
-@media (forced-colors: active) {
-  .arena-v2 .arena-stage-light,.arena-v2 .pile-slot::before { display:none }
-  .arena-v2.game-table-shell.game-shell .arena-surface { background:Canvas }
-  .arena-v2 .pile-zone .playing-card,.arena-v2 .pile-layer .playing-card,.arena-v2 .seat-active .seat-heading>div { box-shadow:none }
-  .arena-v2 .pile-direct-action>span,.arena-v2 .card-special-action { background:ButtonFace!important;color:ButtonText!important;box-shadow:none }
-  .arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:CanvasText;text-shadow:none }
-}
-
 /* GE5 mode selection: one active scene, not a document of stacked forms.
    Existing mode IDs, native controls, saved-match and invitation flow remain. */
 .ge5-lobby.game-shell {isolation:isolate;position:relative;--ge5-lobby-ready:1}
@@ -130,58 +50,6 @@
   .ge5-lobby .lobby-mode-switch a[aria-current="true"]{background:Highlight;color:HighlightText;border-color:Highlight;box-shadow:none}
   .ge5-lobby [data-mode="friends"] .ge5-mode-emblem::after{background:Canvas}
   .ge5-lobby [data-mode="friends"][aria-current="true"] .ge5-mode-emblem::after{background:Highlight}
-}
-
-/* Outcome scenes: the illustration and headline form one printed reward
-   plate, followed immediately by the real continuation controls. */
-.arena-v2 .results-overlay .ge5-result-hero{
-  position:relative;isolation:isolate;padding:4px 2px 6px;--result-ray:#e4b85c50;
-}
-.arena-v2 .results-overlay[data-outcome="loss"] .ge5-result-hero{--result-ray:#b93d312e}
-.arena-v2 .results-overlay[data-outcome="escaped"] .ge5-result-hero{--result-ray:#287c6830}
-.arena-v2 .ge5-result-hero::before{
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:repeating-conic-gradient(from 6deg at 50% 45%,var(--result-ray) 0deg 7deg,transparent 7deg 22deg);
-  mask-image:radial-gradient(ellipse at 50% 45%,#000 0%,transparent 72%);
-}
-.arena-v2 .ge5-result-hero .universe-round-result{
-  filter:drop-shadow(2px 3px #5b372b55);
-}
-.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{
-  margin-block:8px 6px;letter-spacing:-.01em;
-}
-.arena-v2.game-table-shell .results-overlay .ge5-result-hero p{
-  margin:4px auto;max-width:34ch;font-size:14px;line-height:1.45;
-}
-.arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){
-  border-color:#245e55;background:#d9e8cb;box-shadow:inset 3px 0 #24695e;
-}
-.arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{
-  background:#ebc35e;color:#36291c;
-}
-.arena-v2 .results-overlay .results-standings li[data-self="true"] strong{font-weight:900}
-@media(max-width:600px){
-  .arena-v2.game-table-shell .results-overlay .ge5-result-hero p{font-size:13px}
-}
-@media(forced-colors:active){
-  .arena-v2 .ge5-result-hero::before{display:none}
-  .arena-v2 .ge5-result-hero .universe-round-result{filter:none}
-  .arena-v2 .results-overlay .results-standings li[data-self="true"]:not(.results-loser){background:Canvas;border:2px solid Highlight;box-shadow:none;color:CanvasText}
-  .arena-v2 .results-overlay .results-standings li:first-child:not(.results-loser)>span{background:Canvas;color:CanvasText}
-}
-
-/* Special transfers carry an actual count, not a constant three-card prop.
-   The previous cue director owns timing/cancellation. The arc is deliberately
-   small so a flight does not cover the player's hand for an extra beat. */
-.move-story-stable:is([data-kind="dump"],[data-kind="pickup"]):not([data-eroded="true"]) .move-story-transfer {
-  animation-name:stack-stable-transfer-ge5;
-}
-@keyframes stack-stable-transfer-ge5{
-  0%{opacity:0;transform:translate3d(0,0,0) scale(.94) rotate(-3deg)}
-  15%{opacity:1}
-  55%{opacity:1;transform:translate3d(calc(var(--move-x)*.65),calc(var(--move-y)*.65 - 18px),0) scale(.94) rotate(4deg)}
-  88%{opacity:.9;transform:translate3d(var(--move-x),var(--move-y),0) scale(.84) rotate(-1deg)}
-  100%{opacity:0;transform:translate3d(var(--move-x),var(--move-y),0) scale(.75)}
 }
 
 /* GE5: each play mode has a distinct illustrated ticket. Keep the form and
@@ -237,12 +105,6 @@
 .player-hq[data-ge5-scene="club"] .hq-hero-art{
   filter:drop-shadow(0 8px 8px #18352e55);
 }
-/* Menu chrome uses the same ink/wood language as the arena. Preserve
-   modal semantics, form contrast and all existing focus targets. */
-.arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){
-  border-color:#c49c63;
-  box-shadow:0 6px #30241b,inset 0 0 0 2px #b48b4e50,0 18px 48px #071b1caa;
-}
 @media(max-width:600px){
   .launch-public:is([data-public-page="/deck"],[data-public-page="/how-to-play"],[data-public-page="/shop"],[data-public-page="/strategy"],[data-public-page="/guides/shithead-vs-pileheads"]) .public-hero,
   .player-hq[data-ge5-scene="club"] .hq-hero{
@@ -258,7 +120,6 @@
     background:Canvas;color:CanvasText;box-shadow:none;
   }
   .player-hq[data-ge5-scene="club"] .hq-hero-art{filter:none}
-  .arena-v2.game-table-shell :is(.game-modal,.react-pile-panel){box-shadow:none;border-color:CanvasText}
 }
 
 /* Quick Play: one compact arena, not a second marketing landing page.
@@ -299,19 +160,127 @@
 /* Experimental table indicator; approved Under Five artwork is rendered by CardRuleSetContext. */
 .experimental-rule-chip{font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid currentColor;border-radius:6px;padding:4px 6px;white-space:nowrap;}
 
-/* Acquisition performance: avoid the full 16-face atlas just for three
-   decorative lobby cards. Same canonical art, cropped by the existing build. */
-.ge5-lobby .lobby-art .lobby-card{background-size:100% 100%;background-position:center;background-repeat:no-repeat}
-.ge5-lobby .lobby-art .lobby-burn{background-image:url("/stack-media/cards/face-14-280.webp")}
-.ge5-lobby .lobby-art .lobby-dump{background-image:url("/stack-media/cards/face-15-280.webp")}
-.ge5-lobby .lobby-art .lobby-ghost{background-image:url("/stack-media/cards/face-11-280.webp")}
-@media(max-width:600px){
- .ge5-lobby .lobby-art .lobby-burn{background-image:image-set(url("/stack-media/cards/face-14-140.webp") 1x,url("/stack-media/cards/face-14-280.webp") 2x)}
- .ge5-lobby .lobby-art .lobby-dump{background-image:image-set(url("/stack-media/cards/face-15-140.webp") 1x,url("/stack-media/cards/face-15-280.webp") 2x)}
- .ge5-lobby .lobby-art .lobby-ghost{background-image:image-set(url("/stack-media/cards/face-11-140.webp") 1x,url("/stack-media/cards/face-11-280.webp") 2x)}
+
+/* Game room: an independent play-first scene. Scoped to /play home state. */
+.game-room-lobby.game-shell{--room-cream:#ffedc5;--room-gold:#e7bd72;--room-ink:#211d18;--room-green:#103d39;min-height:100dvh;padding:0 clamp(12px,4vw,48px) 28px;color:var(--room-cream);background:#103638}
+.game-room-lobby.game-shell::before{background:linear-gradient(180deg,#0b282b92 0%,#103638bf 34%,#103638 85%),url("/stack-media/pile-city/environment-1120.webp") center top/cover no-repeat}
+:is(.game-room-lobby,.game-world) .game-room-hud{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(1040px,100%);min-height:70px;margin:auto;padding:8px 0;border-bottom:1px solid #e8c48640}
+:is(.game-room-lobby,.game-world) .game-room-hud .stack-site-brand{display:inline-flex;align-items:center;flex:none;margin:0;padding:0}
+:is(.game-room-lobby,.game-world) .game-room-hud .stack-site-brand img{display:block;width:auto;height:56px;max-width:132px;object-fit:contain;filter:drop-shadow(0 3px 1px #0a2427)}
+:is(.game-room-lobby,.game-world) .game-room-hud-actions{display:flex;align-items:center;gap:7px}
+:is(.game-room-lobby,.game-world) .game-room-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;min-width:44px;min-height:44px;border:1px solid #c9ab7370;border-radius:12px;background:#102e2de0;color:var(--room-cream);box-shadow:0 2px 0 #081f20;text-decoration:none;cursor:pointer;list-style:none}
+:is(.game-room-lobby,.game-world) .game-room-icon::-webkit-details-marker{display:none}
+:is(.game-room-lobby,.game-world) .game-room-icon svg{width:21px;height:21px}
+:is(.game-room-lobby,.game-world) .game-room-icon:hover,:is(.game-room-lobby,.game-world) .game-room-menu[open]>.game-room-icon{background:#28544a;border-color:var(--room-gold)}
+:is(.game-room-lobby,.game-world) .game-room-menu{position:relative}
+:is(.game-room-lobby,.game-world) .game-room-menu nav{position:absolute;z-index:10;right:0;top:calc(100% + 10px);width:190px;padding:6px;border:2px solid #ab8b54;border-radius:10px;background:#f8e6bf;color:#29231a;box-shadow:0 6px #091e20,0 16px 36px #071a1a99}
+:is(.game-room-lobby,.game-world) .game-room-menu nav a{display:flex;align-items:center;padding:10px 12px;min-height:44px;color:inherit;text-decoration:none;font-weight:800;border-radius:5px}
+:is(.game-room-lobby,.game-world) .game-room-menu nav a:hover{background:#e8c887}
+.game-room-lobby.stack-lobby .launch-entry{display:block;width:min(1040px,100%);margin:clamp(16px,3vw,34px) auto 0}
+.game-room-lobby .entry-options{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.game-room-lobby .game-room-heading{display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;min-width:0;min-height:0;padding:4px 0 8px;overflow:hidden}
+.game-room-lobby .game-room-heading>div:first-child{position:relative;z-index:1;min-width:0}
+.game-room-lobby .game-room-heading .eyebrow{color:#e8bf7b;font-size:10px;font-weight:850;letter-spacing:.2em}
+.game-room-lobby .entry .game-room-heading h1{font:italic 900 clamp(34px,6.6vw,72px)/.95 var(--brand-display,Impact,sans-serif);text-transform:uppercase;letter-spacing:-.02em;color:var(--room-cream);margin:7px 0 5px;min-height:0;white-space:normal;text-shadow:2px 3px #0b2728}
+.game-room-lobby .game-room-heading h1 em{color:#f7c75e}
+.game-room-lobby .game-room-heading p{color:#f1ddba;margin:0;font-size:clamp(12px,2vw,16px);font-weight:600;line-height:1.35}
+.game-room-lobby .lobby-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 4px;align-content:start}
+.game-room-lobby .lobby-mode-switch a{--mode-art:url("/stack-media/pile-city/mascot-hero.webp");--mode-surface:#224f46;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 40%;align-items:center;isolation:isolate;text-align:left;overflow:hidden;min-width:0;min-height:102px;gap:0;padding:12px;border:1px solid #c6a674;border-radius:12px;background:var(--brand-grain),linear-gradient(135deg,var(--mode-surface),#153632);color:var(--room-cream);box-shadow:0 4px 0 #071f21,inset 0 0 0 2px #112c2a70;transition:transform .16s ease,filter .16s ease,border-color .16s ease;text-decoration:none}
+.game-room-lobby .lobby-mode-switch a[data-mode="online"]{--mode-art:url("/stack-media/pile-city/mascot-dj.webp");grid-column:1/-1;min-height:112px;grid-template-columns:minmax(0,1fr) 40%;background:var(--brand-grain),radial-gradient(ellipse at 86% 20%,#db7652,#a33129 65%,#842820);border:2px solid #e8be79;box-shadow:0 4px 0 #251b18,inset 0 0 0 2px #672b24;color:#fff0d1}
+.game-room-lobby .lobby-mode-switch a[data-mode="friends"]{--mode-art:url("/stack-media/pile-city/mascot-chef.webp");--mode-surface:#29635a}
+.game-room-lobby .lobby-mode-switch a[aria-current="true"]:not([data-mode="online"]){background:var(--brand-grain),linear-gradient(135deg,#ffe4a3,#dcae55);color:#322619;border-color:#fff1c8;box-shadow:0 4px 0 #33271b,inset 0 0 0 2px #a57937}
+.game-room-lobby .lobby-mode-switch a[data-mode="online"][aria-current="true"]{border-color:#fff1c8;box-shadow:0 4px 0 #251b18,inset 0 0 0 2px #f8d78a}
+.game-room-lobby .game-room-mode-copy{grid-column:1;grid-row:1;display:grid;gap:5px;position:relative;z-index:2;min-width:0}
+.game-room-lobby .lobby-mode-switch strong{font:italic 900 clamp(22px,4.7vw,34px)/.96 var(--brand-display,Impact,sans-serif);letter-spacing:-.01em;text-transform:uppercase}
+.game-room-lobby .lobby-mode-switch [data-mode="online"] strong{font-size:clamp(29px,6vw,43px)}
+.game-room-lobby .lobby-mode-switch small{font-size:12px;line-height:1.25;font-weight:650}
+.game-room-lobby .game-room-mode-art{grid-column:2;grid-row:1;align-self:stretch;min-height:70px;background:var(--mode-art) center bottom/contain no-repeat;filter:drop-shadow(2px 3px #142c2880);transform:scale(1.13) rotate(4deg);pointer-events:none}
+.game-room-lobby .game-room-mode-arrow{position:absolute;right:6px;bottom:2px;z-index:2;font-size:24px;font-weight:800;line-height:1;opacity:.8}
+.game-room-lobby .lobby-mode-switch a:hover{filter:brightness(1.09);transform:translateY(-2px)}
+.game-room-lobby .lobby-mode-switch a:active{transform:translateY(2px)}
+:is(.game-room-lobby,.game-world) :is(.game-room-icon,.game-room-menu a,.lobby-mode-switch a):focus-visible{outline:3px solid #fff4d0;outline-offset:3px}
+.game-room-lobby.stack-lobby [data-lobby-entry="choose"] .mode-card:not([hidden]){padding:clamp(14px,3vw,26px);border:1px solid #b68b53;border-radius:12px;background:var(--brand-grain),linear-gradient(145deg,#fff1d2,#f3ddb0);color:#28241b;box-shadow:0 5px 0 #182522,inset 0 0 0 2px #fff2cc80}
+.game-room-lobby.stack-lobby .mode-card h2{margin-block:5px 8px}
+.game-room-lobby.stack-lobby .mode-card p{line-height:1.45}
+.game-room-lobby .resume-panel{margin:0;min-width:0}
+.game-room-lobby .lobby-footer{width:min(1040px,100%);margin:24px auto 0;opacity:.9}
+.game-room-lobby .game-room-device-settings{margin-block:12px;padding:0 12px;border:1px solid #ab986e;border-radius:9px}
+.game-room-lobby .game-room-device-settings summary{min-height:44px;padding:12px 0;font-weight:800;cursor:pointer}
+.game-room-lobby .game-room-device-settings .pwa-install{margin:0 0 12px}
+@media(min-width:800px){
+ .game-room-lobby .entry-options{grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:16px 22px;align-items:start}
+ .game-room-lobby .game-room-heading,.game-room-lobby .resume-panel{grid-column:1/-1}
+ .game-room-lobby .game-room-heading{min-height:0}
+ .game-room-lobby .lobby-mode-switch{grid-column:1;grid-row:2 / span 3;gap:12px}
+ .game-room-lobby .lobby-mode-switch a{min-height:120px}
+ .game-room-lobby .lobby-mode-switch a[data-mode="online"]{min-height:152px}
+ .game-room-lobby .entry-options>:is(.mode-card,#online-table){grid-column:2}
+ .game-room-lobby .entry-options>.resume-panel{grid-column:2}
+ .game-room-lobby [data-lobby-entry="invite"] .entry-options{grid-template-columns:minmax(0,560px);justify-content:center}
+ .game-room-lobby [data-lobby-entry="invite"] .entry-options>*{grid-column:1}
+ .game-room-lobby[data-play-mode="solo"] .entry-options:not(:has(.lobby-mode-switch))>.mode-card{grid-column:1/-1}
 }
-/* Capability-dependent install/download controls hydrate below the play
-   choices, rather than pushing the primary play CTA down after first paint. */
-.ge5-lobby .lobby-device-tools{max-width:680px;margin:12px auto;padding:0 16px;color:inherit}
-.ge5-lobby .lobby-device-tools:empty{display:none}
-.ge5-lobby .daily-challenge-slot .eyebrow{min-height:1.2em}
+@media(max-width:600px){
+ .game-room-lobby.game-shell::before{background-image:linear-gradient(180deg,#0b282b80,#103638d9 48%,#103638 90%),url("/stack-media/pile-city/environment-mobile-600.webp");background-size:auto,100% auto}
+ :is(.game-room-lobby,.game-world) .game-room-hud{min-height:62px;padding:5px 0}
+ :is(.game-room-lobby,.game-world) .game-room-hud .stack-site-brand img{height:46px;max-width:100px}
+ .game-room-lobby .game-room-heading{min-height:0}
+ .game-room-lobby .lobby-mode-switch a{min-height:93px;padding:10px}
+ .game-room-lobby .lobby-mode-switch a[data-mode="online"]{min-height:98px}
+ .game-room-lobby .entry-options{gap:12px}
+}
+@media(max-width:360px){:is(.game-room-lobby,.game-world) .game-room-hud-actions{gap:4px}.game-room-lobby .lobby-mode-switch a{padding:8px}.game-room-lobby .lobby-mode-switch small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.game-room-lobby .lobby-mode-switch a{transition:none}}
+@media(forced-colors:active){.game-room-lobby .game-room-heading h1,.game-room-lobby .game-room-heading h1 em,.game-room-lobby .game-room-heading p,.game-room-lobby .game-room-heading .eyebrow{color:CanvasText;text-shadow:none}.game-room-lobby .lobby-mode-switch a,.game-room-lobby .lobby-mode-switch a[data-mode="online"],:is(.game-room-lobby,.game-world) .game-room-icon{background:Canvas;color:LinkText;border:1px solid LinkText;box-shadow:none}.game-room-lobby .lobby-mode-switch a[aria-current="true"]{outline:2px solid Highlight}.game-room-lobby .game-room-mode-art{display:none}}
+
+/* Mode tickets own their portraits; never repeat them in panel headings. */
+.game-room-lobby [data-ge5-mode-panel]>.eyebrow,
+.game-room-lobby [data-ge5-mode-panel]>h2{padding-inline-end:0;min-height:0}
+.game-room-lobby [data-ge5-mode-panel]>h2::after{content:none;display:none}
+:is(.game-room-lobby,.game-world) .game-room-hud .stack-skip-link{position:absolute;z-index:100;top:8px;left:8px;padding:12px 16px;background:#fff2d6;color:#172421;font-weight:800;border:2px solid #172421;border-radius:8px;clip-path:inset(50%);white-space:nowrap}
+:is(.game-room-lobby,.game-world) .game-room-hud .stack-skip-link:focus{clip-path:none;outline:3px solid #12645c;outline-offset:3px}
+
+/* On-demand local diagnostics are independent of install/offline controls. */
+.game-modal .game-room-performance-diagnostics{margin-block:12px;padding:0 12px 8px;border:1px solid currentColor;border-radius:9px}
+.game-modal .game-room-performance-diagnostics summary{min-height:44px;padding:12px 0;font-weight:800;cursor:pointer}
+.game-modal .game-room-performance-diagnostics button{margin:4px 6px 4px 0}
+
+/* Match the smallest portrait to small, low-density screens; keep original
+   artwork for high-density screens. No change to layout or overlays. */
+@media(max-width:420px) and (max-resolution:1.25dppx){
+ .game-room-lobby.game-shell::before{background-image:linear-gradient(180deg,#0b282b80,#103638d9 48%,#103638 90%),url("/stack-media/pile-city/environment-mobile-420.webp")}
+}
+
+/* Multiplayer lobby: navigation must not crowd out the actual play action. */
+.game-room-lobby #private-table{display:grid;gap:12px;min-width:0}
+.game-room-lobby #private-table[hidden]{display:none}
+.game-room-lobby #private-table> :is(h2,p,.eyebrow){margin:0}
+.game-room-lobby #private-table .lobby-name-field{display:grid;gap:5px}
+.game-room-lobby .lobby-create-primary{display:grid;gap:7px;min-width:0}
+.game-room-lobby .lobby-create-primary>.cta{width:100%;min-height:52px;margin:0}
+.game-room-lobby .lobby-create-primary>.lobby-table-summary{font-size:13px;text-align:center;margin:0}
+.game-room-lobby .lobby-table-options{border:1px solid #bda77e;border-radius:8px;padding:0 10px}
+.game-room-lobby .lobby-table-options summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:750;list-style:none}
+.game-room-lobby .lobby-table-options summary::-webkit-details-marker{display:none}
+.game-room-lobby .lobby-table-options summary::after{content:"+";font-size:20px}
+.game-room-lobby .lobby-table-options[open] summary::after{content:"−"}
+.game-room-lobby .lobby-table-options[open]{padding-bottom:10px}
+.game-room-lobby .lobby-table-options .field-pair{margin:0 0 8px;min-width:0}
+.game-room-lobby #private-table .lobby-join-form{margin:2px 0 0;padding:12px 0 0;border-top:1px solid #bda77e}
+.game-room-lobby #private-table .join-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.game-room-lobby #private-table .join-row>*{min-width:0;min-height:44px}
+.game-room-lobby .lobby-table-options summary:focus-visible,.game-room-lobby #private-table :is(button,input,select):focus-visible{outline:3px solid #17695d;outline-offset:2px}
+@media(max-width:760px){
+ .game-room-lobby .entry .game-room-heading h1{font-size:clamp(32px,8vw,46px)}
+ .game-room-lobby .lobby-mode-switch{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+ .game-room-lobby .lobby-mode-switch a,.game-room-lobby .lobby-mode-switch a[data-mode="online"]{grid-column:auto;grid-template-columns:minmax(0,1fr);min-height:64px;padding:8px 5px;gap:0;text-align:center;border-width:1px}
+ .game-room-lobby .lobby-mode-switch strong,.game-room-lobby .lobby-mode-switch [data-mode="online"] strong{font-size:clamp(16px,4.8vw,23px)}
+ .game-room-lobby .lobby-mode-switch small{font-size:11px;line-height:1.15}
+ .game-room-lobby .game-room-mode-art,.game-room-lobby .game-room-mode-arrow{display:none}
+ .game-room-lobby .game-room-mode-copy{gap:4px}
+ .game-room-lobby .quick-play-matchup{padding:8px 10px;gap:9px}
+ .game-room-lobby .quick-play-seat-art{width:38px}
+ .game-room-lobby .quick-play-seat strong{font-size:13px}
+ .game-room-lobby .quick-play-versus{font-size:30px}
+ .game-room-lobby .quick-play-seat{gap:4px}
+}

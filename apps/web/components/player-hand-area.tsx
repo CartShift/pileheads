@@ -43,7 +43,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   });
   const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}`;
   return <div className="player-zones" data-active-zone={stage} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
-          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
+          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong><span>{current.up.length} {current.up.length===1?"card":"cards"} · {current.downCount} blind</span></div>
           <div className="faceup-row">
             {Array.from({ length: Math.max(current.up.length, current.downCount) }, (_, index) => {
               const upCard = current.up[index];
@@ -84,7 +84,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 </button>}
             </span></div>
           <div className={`hand-stage${expanded?" is-spread":""}`} ref={handStageRef}
-            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} cards`}>
+            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} ${current.handCount===1?"card":"cards"}`}>
             <div className={`player-hand ${handCount ? expanded ? "is-spread" : "is-adaptive" : "is-empty"}`}
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
               data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>

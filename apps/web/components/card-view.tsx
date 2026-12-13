@@ -4,12 +4,12 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Card } from "../lib/engine";
 import { availabilityDescription, type CardAvailability } from "../lib/card-availability";
-export const CardRuleSetContext = createContext<"original" | "under-five">("original");
+export const CardRuleSetContext = createContext<"original" | "under-five">("under-five");
 export type DeckTheme = "refined" | "characters" | "original";
 export const ACTIONS = ["reset", "ghost", "under", "skip", "burn", "dump"];
 export const ACTION_DESCRIPTIONS: Record<string, string> = {
   reset: "Any number can follow", ghost: "Keep the current restriction",
-  under: "Next number must be 1–4", skip: "Skip the next player's turn",
+  under: "Next number must be 1–4", skip: "Skip one active player per SKIP played",
   burn: "Burn the pile and play again", dump: "Give the pile to any opponent; they can counter with their own DUMP"
 };
 export const cardLabel = (card: Card) => card.kind === "number" ? `Number ${card.rank}` :
@@ -161,7 +161,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       </span>}
       {onClick && !disabled ? (
         <button type="button" className="card-hit"
-          aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "Number 5, UNDER: next number must be 1–5" : cardLabel(card) : "Card")}
+          aria-label={description || (hidden ? "Flip a face-down card" : card ? ruleSet==="under-five"&&card.kind==="number"&&card.rank===5 ? "5 DOWN: next number must be 1–5" : cardLabel(card) : "Card")}
           aria-pressed={selected}
           aria-description={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}
           title={!hidden && availability !== "neutral" ? (extendsSelection ? "Can join your selected legal group." : availabilityDescription[availability]) : undefined}

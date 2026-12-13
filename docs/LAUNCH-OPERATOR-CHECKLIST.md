@@ -16,7 +16,7 @@ This is a checklist, not a privacy policy, legal notice or legal advice. Do not 
 | Local play | Local game saves and presentation preferences in browser storage | Accurate storage disclosure and reset behavior |
 | Online private rooms | Nickname, seat token hash, room state, revision, presence, bounded event history; per-room token held locally | Actual room expiry, cleanup jobs, logs, backups, user rights and retention |
 | Rate limits | Hashed request/seat buckets, expiry columns | Real cleanup/retention, platform logs, abuse handling |
-| Host/CDN, DB | Vercel, Neon; Render fallback retained | Actual contracts, locations, retention, access, cost/plan eligibility |
+| Host/CDN, DB | Vercel, Neon; historical hosting excluded from active releases | Actual contracts, locations, retention, access, cost/plan eligibility |
 | Voluntary reports and funnel | Gated; current production status false | Consent/notice version, minimization, withdrawal, aggregate reporting limitations, isolated staging tests |
 | Email waitlist | Gated; current production status false | Verified sender, double opt-in, unsubscribe, deletion, mail processor and retention |
 | Sharing | Explicit native share or copy, no seat token in link | Actual platform share behavior; users choose destination |

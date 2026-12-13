@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 .cta:active:not(:disabled),.primary-button:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #ac8258}
 .subtle-link{color:var(--lime);font-size:14px;font-weight:750}
 .hero-cards{position:absolute;right:10%;top:25%;width:310px;height:440px;pointer-events:none;opacity:.82;filter:drop-shadow(0 35px 35px #0005)}
-.hero-card{position:absolute;width:230px;aspect-ratio:252/355;background-image:url("/pilehead/assets/stack-characters.webp?v=production-v11");background-size:400% 400%;border:7px solid #f9e7c2;border-radius:18px;box-shadow:0 12px 34px #0008}
+.hero-card{position:absolute;width:230px;aspect-ratio:252/355;background-image:url("/pilehead/assets/stack-characters.webp?v=production-v123");background-size:400% 400%;border:7px solid #f9e7c2;border-radius:18px;box-shadow:0 12px 34px #0008}
 .hero-card-a{transform:rotate(-17deg);background-position:0 0}
 .hero-card-b{transform:translate(90px,40px) rotate(13deg);background-position:33.333% 0}
 .hero-card-c{transform:translate(44px,-20px) rotate(-1deg);background-position:66.667% 0}
@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 .playing-card{position:relative;flex:none;width:102px;aspect-ratio:252 / 355;border-radius:11px;
   background:#f6e3bd;border:3px solid #f9e9c8;box-shadow:0 2px 0 #b6a27a,0 9px 16px #031d1678;
   overflow:visible;will-change:transform;transform-origin:center center}
-.card-art{position:absolute;inset:2px;border-radius:7px;background-image:url("/pilehead/assets/stack-characters.webp?v=production-v11");
+.card-art{position:absolute;inset:2px;border-radius:7px;background-image:url("/pilehead/assets/stack-characters.webp?v=production-v123");
   background-size:400% 400%;background-repeat:no-repeat;pointer-events:none}
 .playing-card.is-back .card-art{background-image:url("/pilehead/assets/stack-back.webp?v=production-rc3");background-size:cover;background-position:center}
 .playing-card.is-selected{box-shadow:0 0 0 4px var(--gold),0 14px 25px #0009;z-index:8}
@@ -208,7 +208,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 
 /* Progressive interaction refinements for the opt-in React table. */
 .playing-card.theme-original .card-art{
-  background-image:url("/pilehead/assets/stack-sheet.webp");
+  background-image:url("/pilehead/assets/stack-sheet.webp?v=production-v123");
 }
 .resume-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;
   background:linear-gradient(105deg,#275342,#153b31);
@@ -264,7 +264,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
   box-shadow:0 20px 55px #001710c7,0 0 0 3px #f7d38b8c;overflow:hidden}
 .drag-ghost .card-art{position:absolute;inset:2px;border-radius:7px}
 .drag-ghost.theme-original .card-art{
-  background-image:url("/pilehead/assets/stack-sheet.webp")}
+  background-image:url("/pilehead/assets/stack-sheet.webp?v=production-v123")}
 .pile-slot.played.is-drop-ready{border-radius:13px;
   box-shadow:0 0 0 2px #f1d99c88,inset 0 0 25px #ffe6a41d;cursor:pointer}
 .pile-slot.played:focus-visible{outline:3px solid #f9e1ac;outline-offset:7px}
@@ -297,12 +297,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 }
 
 /* Results are part of the physical table, not a navigation interruption. */
-.results-overlay{position:absolute;z-index:15;top:50%;left:50%;
-  /* 'translate' is independent from Motion's animated transform property. */
-  translate:-50% -50%;width:min(510px,calc(100% - 24px));max-height:90%;
+.results-overlay{position:relative;z-index:15;margin:0 auto;inset:auto;
+  /* Results belong to document flow, not legacy absolute centering. */
+  translate:none;width:min(510px,calc(100% - 24px));max-height:none;
   background:linear-gradient(160deg,#123d35f5,#0a2825f9);border:1px solid #e8ddad85;
   border-radius:22px;padding:clamp(18px,2.5vw,30px);box-shadow:0 25px 70px #0009;
-  text-align:center;overflow:auto;backdrop-filter:blur(13px)}
+  text-align:center;overflow:visible;backdrop-filter:blur(13px)}
 .results-overlay h2{font:900 clamp(25px,4vw,43px)/1.1 Georgia,serif;
   letter-spacing:-.04em;margin:10px 0}
 .results-overlay p{font-size:12px;color:#dbe6cd;line-height:1.5}
@@ -924,10 +924,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
   background-position:center;background-size:cover
 }
 .mini-face{
-  background-image:url("/pilehead/assets/stack-characters.webp?v=production-v11");
+  background-image:url("/pilehead/assets/stack-characters.webp?v=production-v123");
   background-color:#f5e1b5;background-size:400% 400%;background-repeat:no-repeat
 }
-.mini-face.theme-original{background-image:url("/pilehead/assets/stack-sheet.webp")}
+.mini-face.theme-original{background-image:url("/pilehead/assets/stack-sheet.webp?v=production-v123")}
 /* Selection lifts only the selected object, not the grid or its neighbours.
    Avoid hover-translate: that can cause oscillation with overlapping hands. */
 .player-hand.is-adaptive .playing-card{
@@ -984,10 +984,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{
 }
 
 /* PILEHEADS Illustrated V2. Explicitly scope hidden-card art to its own theme. */
-.hero-card {background-image:url("/pilehead/assets/stack-characters-v2.webp?v=production-v11")}
+.hero-card {background-image:url("/pilehead/assets/stack-characters-v2.webp?v=production-v123")}
 .playing-card.theme-refined .card-art,
 .drag-ghost.theme-refined .card-art,
-.mini-face.theme-refined {background-image:url("/pilehead/assets/stack-characters-v2.webp?v=production-v11")}
+.mini-face.theme-refined {background-image:url("/pilehead/assets/stack-characters-v2.webp?v=production-v123")}
 .playing-card.theme-refined.is-back .card-art,
 .opponent-seat.theme-refined .hand-back,
 .opponent-seat.theme-refined .mini-back,

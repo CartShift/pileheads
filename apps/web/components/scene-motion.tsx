@@ -7,12 +7,12 @@ type MotionLevel = "reduced" | "balanced" | "full";
 type LogoOrigin = { destination: string; rect: DOMRect; capturedAt: number };
 
 const preferenceKey = "stack-motion-level-v1";
-const logoSelector = "[data-scene-logo], .pileheads-masthead .stack-site-brand img, .game-header .stack-site-brand img";
+const logoSelector = "[data-scene-logo],  .pileheads-masthead .stack-site-brand img, .game-room-hud .stack-site-brand img, .game-header .stack-site-brand img";
 const panelSelector = ".game-modal, .react-pile-panel";
 const settle = "cubic-bezier(.16, 1, .3, 1)";
 const animationPrefix = "pileheads-scene:";
 const cameraEase = "cubic-bezier(.22,.75,.22,1)";
-const snapshotBudget = 220;
+const snapshotBudget = 300;
 type SceneCut = "camera" | "return" | "deck" | "paper" | "profile" | "chapter";
 function cutFor(from: string, to: string): SceneCut {
   if (to === "/") return "return";
@@ -64,7 +64,7 @@ function clearCut(cut: NativeCut, skip: boolean) {
  * an invitation or a private/admin view. Slow routes fall back immediately to
  * the ordinary committed-route entrance instead of holding a frozen document. */
 export function beginSceneNavigation(href: string, navigate: () => void): boolean {
-  if (motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
+  if (document.hidden || motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
       document.querySelector(".game-table-shell") ||
       document.querySelector('[aria-label="Pause scene motion"]:checked')) return false;
   const current = new URL(location.href);
@@ -104,7 +104,14 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
       run();
       return committed;
     });
-    void cut.transition.ready.catch(() => {});
+    void cut.transition.ready.catch(() => {
+      // A duplicate name, interrupted browser snapshot or unsupported effect
+      // must still reveal the already committed destination.
+      if (activeCut === cut && cut.committed) {
+        clearCut(cut, true);
+        window.dispatchEvent(new Event("pileheads:scene-fallback"));
+      }
+    });
     void cut.transition.updateCallbackDone.catch(() => {});
     void cut.transition.finished.then(
       () => clearCut(cut, false), () => clearCut(cut, false),
@@ -165,10 +172,12 @@ export default function SceneMotion() {
     let main = mainElement();
     let scene = main?.classList.contains("game-table-shell") ? "table" : "lobby";
     let mainObserver: MutationObserver | undefined;
+    let sceneAccent: HTMLElement | null = null;
     let parentObserver: MutationObserver | undefined;
     let ambientObserver: IntersectionObserver | undefined;
     const stage = main?.querySelector<HTMLElement>('[data-testid="pile-city-stage"]');
     let stageVisible = true;
+    let level = motionLevel();
     function syncAmbient() {
       if (stage) stage.dataset.sceneAmbient = stageVisible && !document.hidden ? "active" : "paused";
     }
@@ -176,11 +185,15 @@ export default function SceneMotion() {
     function cancelAnimations() {
       for (const animation of running) animation.cancel();
       running.clear();
+      sceneAccent?.remove();
+      sceneAccent = null;
     }
 
     function syncPreference() {
-      const level = motionLevel();
-      document.documentElement.dataset.pileheadsMotion = level;
+      level = motionLevel();
+      if (document.documentElement.dataset.pileheadsMotion !== level) {
+        document.documentElement.dataset.pileheadsMotion = level;
+      }
       if (level === "reduced") {
         cancelAnimations();
         if (activeCut) { activeCut.transition?.skipTransition(); activeCut.release(); }
@@ -196,9 +209,8 @@ export default function SceneMotion() {
       delay = 0,
       easing = settle,
     ) {
-      if (!element || !element.isConnected || typeof element.animate !== "function") return;
-      const level = syncPreference();
-      if (level === "reduced") return;
+      if (document.hidden || level === "reduced" || !element || !element.isConnected ||
+          typeof element.animate !== "function") return;
       try {
         const animation = element.animate(keyframes, {
           duration: Math.round(duration * (level === "full" ? 1.2 : 1)),
@@ -259,22 +271,53 @@ export default function SceneMotion() {
       ], duration, delay, cameraEase);
     }
 
+    // A short, edge-lit camera passage joins local game states without
+    // snapshotting a private hand or blocking input. The center stays open.
+    function scenePassage(kind: "table" | "lobby") {
+      if (!main || document.hidden || level === "reduced") return;
+      sceneAccent?.remove();
+      const accent = document.createElement("div");
+      accent.className = "pileheads-scene-passage";
+      accent.dataset.passage = kind;
+      accent.setAttribute("aria-hidden", "true");
+      document.body.appendChild(accent);
+      sceneAccent = accent;
+      if (typeof accent.animate !== "function") { accent.remove(); sceneAccent = null; return; }
+      try {
+        const a = accent.animate([
+          {opacity:0,transform:kind === "table" ? "scale(1.16)" : "scale(.96)"},
+          {opacity:.85,offset:.20},
+          {opacity:.34,offset:.55},
+          {opacity:0,transform:kind === "table" ? "scale(1)" : "scale(1.12)"}
+        ], {duration:level==="full"?460:390,easing:cameraEase});
+        a.id=animationPrefix+"scene-passage-"+kind;
+        running.add(a);
+        const done=()=>{running.delete(a);accent.remove();if(sceneAccent===accent)sceneAccent=null;};
+        void a.finished.then(done,done);
+      } catch {accent.remove();sceneAccent=null;}
+    }
+
     function entrance() {
-      if (!main || syncPreference() === "reduced") return;
+      if (!main || document.hidden || level === "reduced") return;
       if (main.classList.contains("game-table-shell")) {
         enterTable();
         return;
       }
       const heading = main.querySelector("h1");
-      lift(heading, "route-title", direction === "return" ? -12 : 14, 300);
-      reveal(heading, "route-title-ink", .7, 240);
+      lift(heading, "route-title", direction === "return" ? -12 : 18, 360);
+      reveal(heading, "route-title-ink", .36, 300);
       const paused = main.querySelector('[aria-label="Pause scene motion"]:checked');
       if (!paused) {
         const environment = main.querySelector("[data-scene-layer='environment']");
-        const characters = main.querySelector("[data-scene-layer='characters'], .lobby-art, [class*='heroArt'], [class*='heroComposition']");
+        const characters = main.querySelector("[data-scene-layer='characters'], .game-room-mode-art, .lobby-art, [class*='heroArt'], [class*='heroComposition']");
         if (environment) depth(environment, "camera-environment", 0, 1.055, 440);
         depth(characters, "route-art", direction === "return" ? -8 : 18, .965, 420, 12);
-        reveal(characters, "route-art-ink", .65, 300, 12);
+        reveal(characters, "route-art-ink", .35, 360, 12);
+        main.querySelectorAll(".game-room-mode-art").forEach((art,index)=>{
+          if (art === characters) return;
+          depth(art,"lobby-ticket-art",18,.87,400,30+index*42,12);
+          reveal(art,"lobby-ticket-ink",.25,300,30+index*42);
+        });
         main.querySelectorAll(".lobby-art .lobby-card").forEach((card, index) => {
           depth(card, "lobby-card", 10 + index * 3, .92, 350, index * 25, (index - 1) * 8);
         });
@@ -305,11 +348,12 @@ export default function SceneMotion() {
       const wood = main.querySelector(".arena-wood");
       const stageLight = main.querySelector(".arena-stage-light");
       // Preserve the acceptance contract without dimming the interactive board.
-      reveal(felt ?? engraving ?? wood, "table-reveal", .55, 300);
-      depth(felt, "table-felt", 0, .98, 420);
-      reveal(engraving, "table-ink", .2, 360, 20);
-      reveal(wood, "table-rim", .55, 300);
-      reveal(stageLight, "table-light", .12, 340, 20);
+      scenePassage("table");
+      reveal(felt ?? engraving ?? wood, "table-reveal", .22, 400);
+      depth(felt, "table-felt", 0, 1.045, 460);
+      reveal(engraving, "table-ink", .08, 430, 20);
+      reveal(wood, "table-rim", .35, 380);
+      reveal(stageLight, "table-light", .12, 420, 20);
     }
 
     function revealPanel(panel: Element) {
@@ -327,7 +371,7 @@ export default function SceneMotion() {
         scene = next;
         cancelAnimations();
         if (scene === "table") enterTable();
-        else entrance();
+        else { scenePassage("lobby"); entrance(); }
       }
     }
 
@@ -361,7 +405,7 @@ export default function SceneMotion() {
         if (activeCut) clearCut(activeCut, true);
         cancelAnimations();
         if (scene === "table") enterTable();
-        else entrance();
+        else { scenePassage("lobby"); entrance(); }
       }
     }
 
@@ -419,15 +463,30 @@ export default function SceneMotion() {
         }, { threshold: 0 });
         ambientObserver.observe(stage);
       }
-      document.addEventListener("visibilitychange", syncAmbient);
       syncAmbient();
     }
+    function onVisibilityChange() {
+      document.documentElement.dataset.pileheadsDocument=document.hidden?"hidden":"visible";
+      syncAmbient();
+      if (!document.hidden) return;
+      cancelAnimations();
+      if (activeCut?.committed) clearCut(activeCut, true);
+      else if (activeCut) {
+        // Skip the visual effect but preserve the pending navigation callback.
+        activeCut.transition?.skipTransition();
+        activeCut.release();
+      }
+    }
+    document.documentElement.dataset.pileheadsDocument=document.hidden?"hidden":"visible";
+    document.addEventListener("visibilitychange", onVisibilityChange);
     // A cold load remains entirely static for first paint/LCP.
     observeGame();
     if (pathname === "/play" && main?.parentElement) {
       parentObserver = new MutationObserver(refreshMain);
       parentObserver.observe(main.parentElement, { childList: true });
     }
+    const onFallback=()=>{ if (publicScenes.has(pathname)) entrance(); };
+    window.addEventListener("pileheads:scene-fallback",onFallback);
     document.addEventListener("click", rememberLogo, true);
     document.addEventListener("change", onPreferenceChange, true);
     media.addEventListener("change", syncPreference);
@@ -453,8 +512,9 @@ export default function SceneMotion() {
       mainObserver?.disconnect();
       parentObserver?.disconnect();
       ambientObserver?.disconnect();
-      document.removeEventListener("visibilitychange", syncAmbient);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimations();
+      window.removeEventListener("pileheads:scene-fallback",onFallback);
       document.removeEventListener("click", rememberLogo, true);
       document.removeEventListener("change", onPreferenceChange, true);
       media.removeEventListener("change", syncPreference);

@@ -34,12 +34,13 @@ export default function SavedRoundHistory(){
   <div className="hq-label">03 / PRIVATE HISTORY</div><h3>Recent saved rounds</h3>
   {error?<p role="alert">Could not load your history. <button className="learn-button" type="button" onClick={()=>setRetry(x=>x+1)}>Retry history</button></p>:!data?<ProfileLoading label="Loading saved rounds…"/>:<>
    <p>Up to 50 completed rounds from the last 90 days. Only rounds you selected before play appear here, including casual matches with bots. This is not a lifetime or ranked record.</p>
+   <p>Scores shared with friends are separate from this optional personal history. <Link href="/profile#hq-friends">View your rivalries →</Link></p>
    <PersonalGoals rounds={rounds}/>
    {rounds.length===0?<div className="hq-empty"><span aria-hidden="true">♠</span><strong>No saved rounds yet.</strong><p>In an online room, open Settings and choose Save this round before the game starts.</p><Link className="hq-secondary" href="/play#private-table">Choose a table →</Link></div>:<>
     <div className="history-summary"><div><strong>{rounds.length}</strong><small>Saved</small></div><div><strong>{wins}</strong><small>First out</small></div><div><strong>{losses}</strong><small>Pilehead</small></div></div>
     <div className="hq-next-goal"><div className="hq-label">RECENT PERFORMANCE</div><div className="hq-stat-row"><div><strong>{Math.round(wins/rounds.length*100)}%</strong><small>First-out rate</small></div><div><strong>{Math.round(losses/rounds.length*100)}%</strong><small>Pilehead rate</small></div><div><strong>{rounds.filter(r=>r.humans===r.players).length}</strong><small>All-human rounds</small></div></div><small>Based only on these {rounds.length} saved rounds, not all games or a competitive rating.</small></div>
     <div className="hq-filters" role="group" aria-label="Filter saved rounds">{(["all","first","last"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==="all"?"All rounds":f==="first"?"First out":"Pilehead"}</button>)}</div>
-    {!visible.length&&<p role="status">No rounds match this filter.</p>}
+    {!visible.length&&<p role="status">No rounds match this filter. <button type="button" className="learn-button" onClick={()=>setFilter("all")}>Show all rounds</button></p>}
     <ol className="history-round-list">{visible.map((r,i)=><li key={i} data-result={r.place===1?"first":r.place===r.players?"last":"middle"}>
      <div><strong>{r.place===1?"First out":r.place===r.players?"Pilehead":`Place ${r.place} of ${r.players}`}</strong><small>{new Date(r.playedAt).toLocaleDateString()} · {r.roundLimit?`Tournament round ${r.round}/${r.roundLimit}`:`Round ${r.round}`}</small></div>
      <div><strong>{r.place}/{r.players}</strong><small>{r.humans} human{r.humans===1?"":"s"} · {r.players-r.humans} bot{r.players-r.humans===1?"":"s"}</small></div>

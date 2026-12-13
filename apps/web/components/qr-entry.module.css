@@ -15,3 +15,7 @@
 @media(max-width:600px){.hero{grid-template-columns:1fr}.hero img{max-width:160px}.hero h1{font-size:2.6rem}}
 
 .unlock{display:flex;align-items:center;gap:1rem;margin:1.5rem 0;padding:1rem;border:2px solid #e6b959;border-radius:14px;background:#09292e}.unlock img{flex:none;object-fit:contain}.unlock h2{margin:.25rem 0}.unlock p{margin:.25rem 0}@media(max-width:400px){.unlock{align-items:flex-start}.unlock img{width:48px;height:auto}}
+
+/* Match Game Room mode tickets on entry and owner screens. */
+.hero,.owners{background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto;border:1px solid #c6a674;border-radius:12px;box-shadow:0 4px #071f21,inset 0 0 0 2px #112c2a70}
+.main{width:min(1040px,calc(100% - 24px));padding:clamp(16px,3vw,34px) 0;max-width:none}

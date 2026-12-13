@@ -63,6 +63,8 @@ async function completeOfflineRound(page){
     Engine.invariant(g);
     if(g.phase==="over"){
       await page.getByRole("region",{name:"Round results"}).waitFor();
+      await page.getByRole("region",{name:"Battle recap"}).waitFor();
+      await page.getByRole("button",{name:"Share result",exact:true}).waitFor();
       assert.equal(await page.locator(".results-standings li").count(),2);
       assert(g.moves>0);return g;
     }
@@ -110,6 +112,8 @@ async function waitReady(){
     try{
       const page=await context.newPage();
       await page.goto(BASE+"/play");
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       const download=page.getByRole("button",{name:"Download offline table",exact:true});
       await download.waitFor();
       assert.deepEqual(await page.evaluate(()=>caches.keys()),[],"no unsolicited offline download");
@@ -124,7 +128,8 @@ async function waitReady(){
       });
       assert(cached.some(url=>new URL(url).pathname==="/play"));
       assert(cached.some(url=>new URL(url).pathname.startsWith("/_next/static/")));
-      for(const asset of ["environment-1120.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
+      assert(cached.some(url=>new URL(url).pathname==="/stack-media/barlow-condensed-black-italic.woff2"),"offline display font");
+      for(const asset of ["environment-1120.webp","environment-mobile-420.webp","environment-mobile-600.webp","mascot-dj.webp","mascot-chef.webp","mascot-skater.webp","mascot-zen.webp","button-gold.svg"]){assert(cached.some(url=>new URL(url).pathname==="/stack-media/pile-city/"+asset),"offline arena artwork: "+asset); }
       assert(!cached.some(url=>/\/api\/|\/profile(?:\?|$)|[?&](?:room|token)=/.test(url)));
       await page.reload();
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -134,6 +139,11 @@ async function waitReady(){
       await page.goto(BASE+"/play",{waitUntil:"domcontentloaded"});
       await page.getByRole("heading",{name:"You’re offline.",exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Create a room"}).count(),0);
+      // Cold offline document must be able to load newly deferred settings.
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.getByRole("checkbox",{name:/Sound feedback/}).waitFor();
+      await page.getByText("Device performance diagnostics",{exact:true}).waitFor();
+      await page.getByRole("button",{name:"Done",exact:true}).click();
       await page.getByRole("button",{name:"Learn with a bot"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:10000});
@@ -171,8 +181,12 @@ async function waitReady(){
       // removal must refresh its status without deleting local saves.
       const other=await context.newPage();
       await other.goto(BASE+"/play");
+      await other.getByRole("button",{name:"Game settings",exact:true}).click();
+      await other.locator(".game-room-device-settings summary").click();
       await other.getByText("Offline table ready",{exact:true}).waitFor();
       await page.bringToFront();
+      await page.getByRole("button",{name:"Game settings",exact:true}).click();
+      await page.locator(".game-room-device-settings summary").click();
       await page.getByRole("button",{name:"Remove offline files"}).click({timeout:30000});
       await page.getByText("Offline files removed.",{exact:false}).waitFor();
       assert.deepEqual(await page.evaluate(()=>caches.keys()),[]);

@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),F=require('../scripts/player-friends.cjs'),A=require('../scripts/account-api.cjs'),Runtime=require('../scripts/runtime-config.cjs'),L=require('../scripts/room-lifecycle.cjs');
+const raw='a'.repeat(43),id='4c0c6815-e56b-4e6f-a6e3-000000000001';
+(async()=>{
+ assert.equal(A.validAction({action:'friend-invite-stats'}),true);
+ assert.equal(A.validAction({action:'friend-accept-stats',code:raw}),true);
+ assert.equal(A.validAction({action:'friend-accept-stats',code:raw,account:id}),false);
+ assert.equal(A.validAction({action:'friend-invite-stats',terms:false}),false);
+ const calls=[];const service=F.createFriends(async(sql,args)=>{calls.push(args);assert.equal(sql,F.SQL.stats);return [{result:{ok:true,expiresAt:'2099-01-01'}}]});
+ const invite=await service(raw,{action:'friend-invite-stats'});
+ assert.equal(invite.code.length,43);assert.equal(calls[0][2].length,64);assert.ok(!calls[0].includes(invite.code));
+ assert.deepEqual(await service(raw,{action:'friend-accept-stats',code:invite.code}),{ok:true});
+ assert.equal(calls[1][1],'accept');
+ assert.match(L.CREATE_RIVALRY_ROOM_SQL,/pileheads_friend_stats_account\(\$6::text\)/);
+ assert.match(L.JOIN_RIVALRY_ROOM_SQL,/pileheads_friend_stats_account\(\$5::text\)/);
+ assert.ok(!L.CREATE_ROOM_SQL.includes('rivalry_account_id'));
+ const db={database_id:id,privacy_reviewed:true,player_ready:true,account_ready:true,receipts_ready:true,history_ready:true,accounts:true,round_history:true,private_history:true,friends:true,friends_ready:true,rivalries:true,rivalries_ready:true,rivalry_extended:true,rivalry_extended_ready:true,friendship_rivalries:true,friendship_rivalries_ready:true};
+ const env={VERCEL_ENV:'production',PILEHEAD_GOOGLE_CLIENT_ID:'id',PILEHEAD_GOOGLE_CLIENT_SECRET:'secret',PILEHEAD_ACCOUNT_FLOW_SECRET:'x'.repeat(32)};
+ assert.equal(Runtime.effective(env,db,db).PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED,'1');
+ assert.equal(Runtime.effective(env,db,{...db,friendship_rivalries:false}).PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED,undefined);
+ assert.equal(Runtime.effective(env,db,{...db,friendship_rivalries_ready:false}).PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY,undefined);
+ console.log('PASS versioned friend sharing service and runtime gates');
+})().catch(e=>{console.error(e);process.exitCode=1});

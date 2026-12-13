@@ -66,7 +66,7 @@ check('themes do not change the deterministic mapping of any deck face',()=>{
    theme.set(id);
    assert.match(art.face(card),/ph-raster-cell/);
   }
-  theme.set('studio');assert.match(art.face(card),/ph-composed-face/);
+  theme.set('studio');assert.match(art.face(card),/ph-raster-cell/);
  }
  const actions=['reset','ghost','under','skip','burn','dump'];
  for(let i=0;i<actions.length;i++){
@@ -77,7 +77,7 @@ check('themes do not change the deterministic mapping of any deck face',()=>{
   for(const id of ['refined','geometry','characters']){
    theme.set(id);assert.match(art.face(card),/ph-raster-cell/);
   }
-  theme.set('studio');assert.match(art.face(card),/ph-composed-face/);
+  theme.set('studio');assert.match(art.face(card),/ph-raster-cell/);
  }
  assert.equal(positions.size,16);
 });
@@ -115,7 +115,7 @@ check('gallery and print load theme code and styling',()=>{
  assert.match(read('dist/pilehead/gallery.html'),/stack-deck-theme-change/);
  assert.match(read('dist/pilehead/print.html'),/stack-deck-theme-change/);
 });
-check('published build includes both old and new raster artwork',()=>{
+check('published build includes current raster artwork under compatibility paths',()=>{
  const s=read('scripts/build-vercel.mjs');
  for(const file of ['deck-theme.js','deck-theme.css','stack-characters.webp','stack-sheet.webp','stack-back.webp'])
   assert.ok(s.includes(file),'missing '+file);

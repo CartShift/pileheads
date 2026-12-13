@@ -17,7 +17,7 @@ function fitImage(ctx:CanvasRenderingContext2D,image:ImageBitmap,x:number,y:numb
 }
 export async function renderResultCard(data:ResultCardData):Promise<Blob>{
  const [logoRes,backRes,fontRes]=await Promise.all([
-  asset("/stack-media/stack-home-logo-web.webp"),asset("/stack-media/stack-home-back-web.webp"),asset("/stack-media/barlow-condensed-black-italic.ttf")
+  asset("/stack-media/stack-home-logo-web.webp"),asset("/stack-media/stack-home-back-web.webp"),asset("/stack-media/barlow-condensed-black-italic.woff2")
  ]);
  const logo=await createImageBitmap(await logoRes.blob());
  let back:ImageBitmap|undefined,font:FontFace|undefined;
@@ -37,9 +37,9 @@ export async function renderResultCard(data:ResultCardData):Promise<Blob>{
   ctx.globalAlpha=1;
   fitImage(ctx,logo,390,103,300,168);
   ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillStyle=ink;fitText(ctx,"ROUND COMPLETE",540,304,850,42);
+  ctx.fillStyle=ink;fitText(ctx,"THE PILEHEAD TIMES",540,304,850,42);
   ctx.fillStyle=ink;fitText(ctx,data.headline[0],540,403,930,142);
-  ctx.fillStyle=accent;fitText(ctx,data.headline[1],540,516,930,data.kind==="first"?66:132);
+  ctx.fillStyle=accent;fitText(ctx,data.headline[1],540,516,930,82);
   ctx.fillStyle="#F6C32C";ctx.beginPath();ctx.arc(540,799,214,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.stroke();
   ctx.save();ctx.translate(540,799);ctx.rotate(-.16);

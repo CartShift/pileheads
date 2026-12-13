@@ -4,7 +4,7 @@
   "routes": {
     "/": {
       "title": "PILEHEADS – Free Online Card Game for Friends",
-      "description": "Play an original illustrated shedding card game for 2–5 players. Challenge friends or bots in your browser, or discover the physical deck.",
+      "description": "Play an illustrated shedding card game for 2–5 players. Challenge friends or bots in your browser, or discover the physical deck.",
       "index": true
     },
     "/play": {
@@ -14,12 +14,12 @@
     },
     "/how-to-play": {
       "title": "PILEHEADS Card Game Rules – How to Play",
-      "description": "Learn setup, the six action cards, SNAP, SLAM and Counter DUMP. Read the rules and practice online.",
+      "description": "Learn setup, five action types, 5 DOWN, SNAP, SLAM and Counter DUMP. Read the rules and practice online.",
       "index": true
     },
     "/deck": {
-      "title": "PILEHEADS Card Game – Explore the 54-Card Deck",
-      "description": "Meet the 16 illustrated card faces, six special actions and original card back. Explore the physical playtest deck and sign up for updates.",
+      "title": "PILEHEADS Card Game – Explore the 58-Card Deck",
+      "description": "Meet the 15 illustrated card faces, five action types, 5 DOWN and original card back. Explore the physical playtest deck and sign up for updates.",
       "index": true
     },
     "/strategy": {
@@ -27,9 +27,14 @@
       "description": "Learn when to save action cards, take the pile, prepare your face-up cards and use SNAP, SLAM and Counter DUMP.",
       "index": true
     },
+    "/our-story": {
+      "title": "Our Story – How PILEHEADS Was Made",
+      "description": "Yotam's story of building PILEHEADS: inspired by traditional Shithead (Palace), a dedicated illustrated 58-card deck, free online play and a physical edition in playtesting.",
+      "index": true
+    },
     "/guides/shithead-vs-pileheads": {
       "title": "Shithead vs. PILEHEADS – How the Card Games Differ",
-      "description": "Compare traditional Shithead, also called Palace or Karma, with the original 54-card PILEHEADS game. Learn the similarities and new mechanics.",
+      "description": "Compare traditional Shithead (Palace) with PILEHEADS: the purpose-built 58-card deck, five named actions, 5 DOWN, SNAP, SLAM and Counter DUMP.",
       "index": true
     },
     "/profile": {

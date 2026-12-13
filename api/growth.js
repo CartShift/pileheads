@@ -2,7 +2,7 @@
 
 const crypto=require("node:crypto");
 const Analytics=require("../scripts/analytics-policy.cjs");
-const {validateSubmission,emailAddress,summarizeRows}=require("../scripts/growth-core.cjs");
+const {validateSubmission,summarizeRows,validateWaitlistRequest}=require("../scripts/growth-core.cjs");
 const {funnelAction,funnelSummary}=require("../scripts/funnel-server.cjs");
 const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
 const MarketingProvider=require("../scripts/marketing-provider.cjs");
@@ -25,12 +25,16 @@ function configured(env) {
   const approved=ready&&!!privacyUrl&&!!noticeVersion;
   const reports=approved&&env.PILEHEAD_GROWTH_ENABLED==="1";
   const waitlist=approved&&env.PILEHEAD_WAITLIST_ENABLED==="1"&&!!env.RESEND_API_KEY&&!!env.PILEHEAD_WAITLIST_FROM;
+  // Aggregate page-source counting only after db/growth-v6-waitlist-source.sql
+  // has been applied explicitly. Until then the source field is validated
+  // and discarded, so deploying this code before the migration is safe.
+  const waitlistSourceSchemaReady=ready&&env.PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY==="1";
   const funnelSchemaReady=ready&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1";
   const funnel=approved&&funnelSchemaReady&&env.PILEHEAD_FUNNEL_ENABLED==="1";
   const operator=ready&&(env.VERCEL_ENV==='production'||(!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32));
   const organicSearchSchemaReady=funnelSchemaReady&&env.PILEHEAD_ORGANIC_FUNNEL_SCHEMA_READY==="1";
   const organicSearch=funnel&&organicSearchSchemaReady&&env.PILEHEAD_ORGANIC_FUNNEL_ENABLED==="1";
-  return {reports,waitlist,operator,funnel,funnelSchemaReady,organicSearchSchemaReady,organicSearch,qrFunnelSchemaReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1",qrPartnerReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1"&&env.PILEHEAD_QR_PARTNER_SCHEMA_READY==="1",privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
+  return {reports,waitlist,waitlistSourceSchemaReady,operator,funnel,funnelSchemaReady,organicSearchSchemaReady,organicSearch,qrFunnelSchemaReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1",qrPartnerReady:funnelSchemaReady&&env.PILEHEAD_QR_FUNNEL_SCHEMA_READY==="1"&&env.PILEHEAD_QR_PARTNER_SCHEMA_READY==="1",privacyUrl:reports||waitlist||funnel?privacyUrl:null,noticeVersion:reports||waitlist||funnel?noticeVersion:null};
 }
 function authorized(header,secret) {
   if(typeof header!=="string"||typeof secret!=="string"||secret.length<32)return false;
@@ -67,9 +71,10 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         const rows=await db("SELECT report,attribution FROM pileheads_growth_reports WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC LIMIT 10001",[]);
         if(rows.length>10000)return send(503,{ok:false,error:"report_limit"});
         const counts=await db("SELECT count(*) FILTER(WHERE confirmed_at IS NOT NULL)::integer AS confirmed,count(*) FILTER(WHERE confirmed_at IS NULL AND expires_at>now())::integer AS pending FROM pileheads_waitlist",[]);
+        const waitlistSources=flags.waitlistSourceSchemaReady?Object.fromEntries((await db("SELECT source,sum(requests)::integer AS requests FROM pileheads_waitlist_source_daily WHERE day>=current_date-29 GROUP BY source",[])).map(r=>[r.source,Number(r.requests||0)])):null;
         const funnel=flags.funnelSchemaReady?await funnelSummary(db,flags.organicSearchSchemaReady):null;
         const aggregate=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summary(db):null;
-        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0)}});
+        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{})}});
       }
       if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(405,{ok:false,error:"method"});}
       if(req.headers.origin!==origin)return send(403,{ok:false,error:"origin"});
@@ -108,9 +113,23 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
       }
       if(b?.action==="waitlist_request"){
         if(!flags.waitlist)return send(503,{ok:false,error:"disabled"});
-        const email=emailAddress(b.email);
-        if(Object.keys(b).sort().join(",")!=="action,consent,email,noticeVersion"||!email||b.consent!==true||b.noticeVersion!==flags.noticeVersion)return send(400,{ok:false,error:"invalid_request"});
+        const request=validateWaitlistRequest(b,flags.noticeVersion);
+        if(!request)return send(400,{ok:false,error:"invalid_request"});
+        const email=request.email;
+        // Honeypot: answer exactly like a normal accepted request, but store
+        // nothing, send nothing and do not consume the shared daily quota.
+        // The identical response keeps this from becoming an oracle for
+        // whether an address is already registered.
+        if(request.honeypot)return send(202,{ok:true});
         if(!(await quota("waitlist",50)))return send(429,{ok:false,error:"try_later"});
+        if(flags.waitlistSourceSchemaReady){
+          // Aggregate daily count by fixed page category, recorded before
+          // any address lookup and never joined to the email address, so it
+          // cannot reveal whether this address was new or already known.
+          // Best effort: a counting failure must not block a signup.
+          try{await db("INSERT INTO pileheads_waitlist_source_daily(day,source,requests) VALUES(current_date,$1,1) ON CONFLICT(day,source) DO UPDATE SET requests=pileheads_waitlist_source_daily.requests+1",[request.source]);}
+          catch{console.warn("PILEHEADS waitlist source counting failed");}
+        }
         if(MarketingProvider.schemaReady(env)&&(await db("SELECT 1 FROM pileheads_marketing_suppression WHERE email=$1",[email])).length)return send(202,{ok:true});
         const confirm=hex(),unsubscribe=hex(),hash=digest(confirm);
         const rows=await db("INSERT INTO pileheads_waitlist(email,confirm_hash,unsubscribe_hash,expires_at,notice_version) VALUES($1,$2,$3,now()+interval '24 hours',$4) ON CONFLICT(email) DO UPDATE SET confirm_hash=excluded.confirm_hash,unsubscribe_hash=excluded.unsubscribe_hash,requested_at=now(),expires_at=excluded.expires_at,notice_version=excluded.notice_version WHERE pileheads_waitlist.confirmed_at IS NULL AND pileheads_waitlist.requested_at<now()-interval '15 minutes' RETURNING email",[email,hash,digest(unsubscribe),flags.noticeVersion]);

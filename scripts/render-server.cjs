@@ -5,7 +5,8 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
-const { stat } = require('node:fs/promises');
+const { stat, readFile } = require('node:fs/promises');
+const Compression=require('./static-compression.cjs');
 const roomHandler = require('../api/pilehead.js');
 const growthHandler = require('../api/growth.js');
 const marketingHandler = require('../api/marketing.js');
@@ -125,6 +126,19 @@ async function serveFile(req, res, url) {
   res.setHeader('Cache-Control', ['/pwa-sw.js','/manifest.webmanifest'].includes(pathname) ? 'no-cache' : nextFingerprint ? 'public, max-age=31536000, immutable'
     : path.extname(filename) === '.html' || routePayload ? 'no-cache'
     : 'public, max-age=3600');
+  if(process.env.PILEHEAD_STATIC_COMPRESSION==='1'&&Compression.eligible(filename,info.size)){
+    res.setHeader('Vary','Accept-Encoding');
+    const kind=Compression.encoding(req.headers['accept-encoding']);
+    if(kind){
+      // Bound allocation and use async compression only for public build files.
+      const bytes=await readFile(filename);
+      const encoded=await Compression.encode(bytes,kind);
+      res.setHeader('Content-Encoding',kind);
+      res.setHeader('Content-Length',encoded.length);
+      return res.end(req.method==='HEAD'?undefined:encoded);
+    }
+  }
+  res.setHeader('Content-Length',info.size);
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(filename)
     .on('error', () => { if (!res.headersSent) respond(res, 500, 'Internal Server Error'); else res.destroy(); })

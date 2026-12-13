@@ -1,0 +1,18 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+const {verify,probe}=require("./creative-video.cjs");
+const dir=process.argv[2];
+if(!dir||process.argv.length!==3)throw Error("Usage: node scripts/verify-social-review.cjs <review-directory>");
+const m=JSON.parse(fs.readFileSync(path.join(dir,"manifest.json"),"utf8"));
+verify(dir,m);
+assert.equal(m.state,"REVIEW");
+assert.equal(m.approval,undefined);
+assert.match(m.brief.sourceRelease,/^[a-f0-9]{12}$/);
+const p=probe(path.join(dir,"vertical.mp4"));
+const v=p.streams.find(s=>s.codec_type==="video"),a=p.streams.find(s=>s.codec_type==="audio");
+assert.equal(v.width,1080);assert.equal(v.height,1920);
+assert.equal(v.codec_name,"h264");assert.equal(a.codec_name,"aac");
+assert.ok(Math.abs(Number(p.format.duration)-6)<0.5);
+const png=fs.readFileSync(path.join(dir,"cover.png"));
+assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1920);
+console.log("PASS verified review package:",m.brief.id,m.fingerprint);

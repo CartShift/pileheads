@@ -9,13 +9,13 @@ function extract(g,predicate){for(const z of zones(g)){const i=z.findIndex(predi
 function inject(g,seat,source,predicate){const card=extract(g,predicate),arr=g.people[seat][source],old=arr.pop();if(old)g.stock.push(old);arr.push(card);return card}
 function opened(players=2,seed=42,endgameRule='classic'){const g=E.create({players,seed,endgameRule});E.start(g);return g}
 
-test('54 distinct physical cards: forty numbers and fourteen actions',()=>{
- const a=E.deck();assert.equal(a.length,54);assert.equal(new Set(a.map(c=>c.id)).size,54);
+test('58 distinct physical cards: forty numbers and eighteen actions',()=>{
+ const a=E.deck();assert.equal(a.length,58);assert.equal(new Set(a.map(c=>c.id)).size,58);
  for(let n=1;n<=10;n++)assert.equal(a.filter(c=>c.rank===n).length,4);
  for(const [kind,count]of Object.entries(E.ACTIONS))assert.equal(a.filter(c=>c.action===kind).length,count);
- assert.deepEqual(E.deck('pilehead-1.5.0'),a.filter(c=>c.id<52));
- assert.deepEqual(a.filter(c=>c.id>=52).map(c=>c.action),['burn','burn']);
- for(let players=2;players<=5;players++){const g=E.create({players});const total=players===2?52:54;
+ assert.deepEqual(E.deck('pilehead-1.5.0'),E.deck('pilehead-1.7.0').filter(c=>c.id<52));
+ assert.deepEqual(a.filter(c=>c.id>=52).map(c=>c.action),['burn','burn','reset','reset','ghost','ghost','skip','skip']);
+ for(let players=2;players<=5;players++){const g=E.create({players});const total=players===2?54:58;
    assert.equal(g.stock.length,total-players*9);assert.equal(E.count(g),total);
    assert.equal(g.omitSkip,players===2);assert.equal(E.effectiveDeck(g).some(c=>c.action==='skip'),players!==2);
   for(const p of g.people)assert.deepEqual([p.hand.length,p.up.length,p.down.length],[3,3,3])}
@@ -26,13 +26,14 @@ test('reproducible shuffle and legal setup exchange',()=>{
  E.swap(a,0,h,u);assert.equal(a.people[0].hand[0].id,u);assert.equal(a.people[0].up[0].id,h);
  E.invariant(a);E.start(a);assert.throws(()=>E.swap(a,0,u,h));
 });
-test('number restrictions, UNDER and GHOST work independently of numeric ranks',()=>{
+test('5 DOWN sets a 1–5 limit and GHOST preserves it',()=>{
  const g=opened();g.limit={type:'min',value:9};
  assert.equal(E.isLegal(g,{kind:'number',rank:8}),false);
  assert.equal(E.isLegal(g,{kind:'number',rank:9}),true);
- assert.equal(E.isLegal(g,{kind:'action',action:'under'}),true);
+ assert.equal(E.isLegal(g,{kind:'action',action:'ghost'}),true);
  g.limit={type:'under'};
- assert.equal(E.isLegal(g,{kind:'number',rank:5}),false);
+ assert.equal(E.isLegal(g,{kind:'number',rank:5}),true);
+ assert.equal(E.isLegal(g,{kind:'number',rank:6}),false);
  assert.equal(E.isLegal(g,{kind:'number',rank:4}),true);
  const ghost=inject(g,0,'hand',c=>c.action==='ghost');
  E.move(g,0,{type:'play',source:'hand',ids:[ghost.id]});
@@ -89,7 +90,7 @@ test('SLAM cannot use blind cards; action breaks the numeric streak',()=>{
  g.ashes.push(...g.stock.splice(0),...g.people[1].hand.splice(0),...g.people[1].up.splice(0));
  assert.equal(E.stage(g,1),'down');assert.equal(E.slamOptions(g,1).length,0);
  const ghost=extract(g,c=>c.action==='ghost');g.pile.push(ghost);
- assert.equal(E.topRun(g).count,0);E.invariant(g);
+ assert.equal(E.topRun(g).count,1);assert.equal(E.topRun(g).action,'ghost');E.invariant(g);
 });
 test('illegal blind flip joins the pile and is picked up to the hand',()=>{
  const g=opened(2,42,'final-duel');g.ashes.push(...g.stock.splice(0),...g.people[0].hand.splice(0),...g.people[0].up.splice(0));
@@ -167,9 +168,9 @@ test('random bot does not pick up voluntarily when it can play',()=>{
  for(let i=0;i<30;i++)assert.notEqual(E.choose(g,0,'random').type,'take');
  E.invariant(g);
 });
-test('all ten numbered ranks are ordinary including 10 and not unlimited escape cards',()=>{
+test('10 is an ordinary number; 5 DOWN reverses the numeric limit',()=>{
  const a=E.deck();assert.equal(a.filter(c=>c.kind==='number').length,40);
- assert.deepEqual(E.ACTIONS,{reset:2,ghost:2,under:2,skip:2,burn:4,dump:2});
+ assert.deepEqual(E.ACTIONS,{reset:4,ghost:4,skip:4,burn:4,dump:2});
  const g=opened(),ten=inject(g,0,'hand',c=>c.kind==='number'&&c.rank===10);
  g.limit={type:'min',value:9};
  const before=g.ashes.length;

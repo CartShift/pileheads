@@ -22,27 +22,22 @@ let joinContentionOnce=false,failHostInsertOnce=false,expireOnJoin=false,withdra
 // Convert synthetic new-room fixtures into true pre-v1.6 52-card games.
 // Preserve all dealt slots by replacing each extra BURN with a stock card.
 function restoreLegacySkips(g){
- if(!g.omitSkip)return;
- g.stock.push(...Engine.deck(g.version).filter(c=>c.action==='skip'));
- g.omitSkip=false;
+ // Build a historical deal explicitly, rather than relabel a 58-card state.
+ const historical=Engine.create({players:g.people.length,seed:g.seed,ruleSet:'original',omitSkip:false,endgameRule:g.endgameRule||'classic'});
+ const fields=['version','seed','rng','stock','pile','ashes','people','omitSkip','limit','slamOpen','finishedOrder','loser','pendingCounter'];
+ for(const key of fields)g[key]=historical[key];
+ delete g.ruleSet;
 }
 function oldDeck(g,version){
  restoreLegacySkips(g);
  const zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
  for(const id of [52,53]){
-  const zone=zones.find(z=>z.some(c=>c.id===id));
-  assert.ok(zone,'extra BURN '+id+' exists');
+  const zone=zones.find(z=>z.some(c=>c.id===id));assert.ok(zone,'extra BURN '+id+' exists');
   const i=zone.findIndex(c=>c.id===id);
   if(zone===g.stock)zone.splice(i,1);
-  else{
-   const stockIndex=g.stock.findIndex(c=>c.id<52);
-   assert.ok(stockIndex>=0,'legacy replacement stock card exists');
-   zone[i]=g.stock.splice(stockIndex,1)[0];
-  }
+  else{const stockIndex=g.stock.findIndex(c=>c.id<52);assert.ok(stockIndex>=0);zone[i]=g.stock.splice(stockIndex,1)[0];}
  }
- g.version=version;
- Engine.invariant(g);
- return g;
+ g.version=version;Engine.invariant(g);return g;
 }
 function conflict(){const e=Error('unique key');e.code='23505';throw e}
 async function query(sql,args=[]){
@@ -157,9 +152,9 @@ async function run(){
  const host=await request({action:'create',capacity:2,name:'Host'});
  assert.equal(host.status,201);const {code,session:hostToken}=host.data;assert.match(code,/^[A-HJ-NP-Z2-9]{8}$/);
  assert.equal(host.data.me,0);assert.equal(host.data.game.phase,'setup');checks++;
- assert.equal(shuffleCalls,51,'online two-player deal uses independent secure draws');
+ assert.equal(shuffleCalls,53,'online two-player deal uses independent secure draws');
  Engine.invariant(rooms.get(code).state);
- assert.equal(rooms.get(code).state.stock.length,34);checks++;
+ assert.equal(rooms.get(code).state.stock.length,36);checks++;
  const oversized=await request({action:'state',code,padding:'x'.repeat(4096)},hostToken);
  assert.equal(oversized.status,413);checks++;
  const oversizedRaw=await request(JSON.stringify({action:'state',code})+' '.repeat(4096),hostToken);
@@ -488,7 +483,7 @@ async function run(){
  Engine.invariant(rooms.get(hybridCode).state);checks++;
  const advanceAgainStale=await request({action:'advance',code:hybridCode,revision:3},hybridHost);
  assert.equal(advanceAgainStale.status,409);checks++;
- // Arrange a valid terminal state while conserving all 54 cards.
+ // Arrange a valid terminal state while conserving all dealt cards.
  const ended=rooms.get(hybridCode),g=ended.state;
  for(const seat of [0,2]){
   const player=g.people[seat];
@@ -812,6 +807,36 @@ async function run(){
  assert.equal((await request({action:'ready',code:tc,revision:expired.data.revision,ready:true},tt)).data.error,'tournament_withdrawn');
  assert.equal(rooms.get(tc).revision,expired.data.revision);
  checks+=5;
+ buckets.clear();
+ // SKIP presentation uses the exact server turn path in every viewer's snapshot.
+ const skipRoom=await request({action:'create',humans:2,bots:2,name:'SKIP host'});
+ assert.equal(skipRoom.status,201);
+ const sc=skipRoom.data.code,st=skipRoom.data.session;
+ const skipGuest=await request({action:'join',code:sc,name:'SKIP guest'});
+ assert.equal(skipGuest.status,201);
+ const sg=skipGuest.data.session;
+ assert.equal((await request({action:'ready',code:sc,revision:0,ready:true},st)).status,200);
+ assert.equal((await request({action:'ready',code:sc,revision:1,ready:true},sg)).status,200);
+ assert.equal((await request({action:'start',code:sc,revision:2},st)).status,200);
+ const skipGame=rooms.get(sc).state;
+ const skipZones=[skipGame.stock,skipGame.pile,skipGame.ashes,...skipGame.people.flatMap(p=>[p.hand,p.up,p.down])];
+ const skipHand=skipGame.people[0].hand;
+ const skipIds=Engine.effectiveDeck(skipGame).filter(c=>c.action==='skip').slice(0,2).map(c=>c.id);
+ for(const id of skipIds){
+  const from=skipZones.find(z=>z.some(c=>c.id===id));
+  if(from!==skipHand)skipHand.push(from.splice(from.findIndex(c=>c.id===id),1)[0]);
+ }
+ skipGame.turn=0;
+ const twoSkips=await request({action:'move',code:sc,revision:3,
+  move:{type:'play',source:'hand',ids:skipIds}},st);
+ assert.equal(twoSkips.status,200,JSON.stringify(twoSkips));
+ const skipEvent=twoSkips.data.game.events.at(-1);
+ assert.deepEqual(skipEvent.skippedSeats,[1,2]);assert.equal(skipEvent.target,1);
+ assert.equal(twoSkips.data.game.turn,3);
+ const fromGuest=await request({action:'state',code:sc},sg);
+ assert.deepEqual(fromGuest.data.game.events.at(-1).skippedSeats,[1,2]);
+ assert.equal(fromGuest.data.game.players[2].hand,undefined);checks++;
+
  console.log('PASS PILEHEAD online authoritative API: '+checks+' assertions (privacy, DUMP replay, auth, turns, CAS, room isolation)');
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
