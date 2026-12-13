@@ -351,7 +351,7 @@ async function localScenarios(browser) {
         "opponent hand count is visible independently of turn labels");
       const opponentArt = await page.locator(".opponent-up .mini-face").first()
         .evaluate(node => getComputedStyle(node).backgroundImage);
-      assert.match(opponentArt, /stack-(?:characters|refined)[^/]*\.webp/,
+      assert.match(opponentArt, /(?:stack-(?:characters|refined)[^/]*|pileheads-under-five)\.webp/,
         "opponent face-up cards use the real public deck art");
       // Mobile can inspect real public face-ups without touching private hand
       // identities or the authoritative room state.
@@ -380,7 +380,7 @@ async function localScenarios(browser) {
       // DUMP intentionally asks for a target in 3+ player matches. Avoid
       // assuming that the first randomly dealt card is a simple immediate play.
       const safeFirst = page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first();
-      await safeFirst.click();
+      assert.equal(await safeFirst.getAttribute("aria-pressed"),"true","closing the inspector preserves the previously selected card");
       const play = page.getByRole("button", { name: /Play cards/ });
       assert.equal(await play.isEnabled(), true, "first opening card is legal");
       assert.ok((await play.textContent()).includes("Play cards (1)"), "selected count is explicit in the primary action");
@@ -947,6 +947,24 @@ async function onlineScenarios(browser, server) {
     }
     assert.ok(await host.getByRole("heading",{name:"Your move."}).isVisible(),
       "foreground refresh preserves the current seat and turn");
+    // A transient read failure must not leave the HUD in a permanent error
+    // state while the table revision and cards legitimately remain unchanged.
+    let failState=true;
+    const interceptState=async route=>{
+      const req=route.request();
+      if(failState&&req.method()==="POST"&&req.postDataJSON()?.action==="state"){
+        await route.fulfill({status:503,json:{ok:false,error:"service_unavailable"},
+          headers:{"access-control-allow-origin":WEB,"access-control-allow-credentials":"true"}});
+      }else await route.continue();
+    };
+    await host.route(API+"/api/pilehead",interceptState);
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip").filter({hasText:"Sync interrupted"}).waitFor({timeout:6000});
+    failState=false;
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip.is-online").waitFor({timeout:6000});
+    assert.equal(await host.locator(".connection-chip").textContent(),"Live","successful unchanged state clears stale error status");
+    await host.unroute(API+"/api/pilehead",interceptState);
     await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-host.png"),fullPage:true});
     await guest.locator(".player-hand .playing-card").first().waitFor();
 
@@ -2241,12 +2259,27 @@ async function localInterruptParityScenarios(browser) {
   }
   const underFive=open(43749);
   transfer(underFive,rankCards(5)[0].id,underFive.pile);
+  const opponentFive=rankCards(5)[1];
+  transfer(underFive,opponentFive.id,underFive.people[1].up);
+  // Preserve the usual three face-up slots in the opponent's public zone.
+  if(underFive.people[1].up.length>3)transfer(underFive,underFive.people[1].up.find(c=>c.id!==opponentFive.id).id,underFive.stock);
   underFive.limit={type:"under"};
   await runSaved(underFive,async page=>{
     const marker=page.locator(".pile-rule-marker");
     assert.equal((await marker.textContent()).trim(),"1–5");
     assert.match(await page.locator(".tabletop-announcement").textContent(),/Next number: 1–5/,
       "the live turn announcement must agree with the official 5 DOWN rule and visible badge");
+    const mini=page.locator('.opponent-up .mini-face[data-card-id="'+opponentFive.id+'"]');
+    assert.match(await mini.evaluate(el=>getComputedStyle(el).backgroundImage),/pileheads-under-five\.webp/,"opponent miniature uses the approved official 5 DOWN face");
+    assert.equal(await mini.getAttribute("aria-label"),"5 DOWN: next number must be 1–5");
+    await page.getByRole("button",{name:"Bot 1 face-up cards"}).click();
+    const inspector=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
+    assert.equal(await inspector.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count()>=1,true,"public inspector provides an accessible card identity");
+    await inspector.getByRole("button",{name:"Close"}).click();
+    await page.getByRole("button",{name:"Inspect pile"}).click();
+    const pile=page.getByRole("dialog",{name:"All played pile cards"});
+    assert.equal(await pile.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count(),1,"pile inspection exposes the real public card name");
+    await pile.getByRole("button",{name:"Close"}).click();
   });
   const limited=open(2026112300);
   const high=rankCards(10)[0], low=rankCards(2)[0];

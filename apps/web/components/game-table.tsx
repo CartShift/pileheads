@@ -400,6 +400,9 @@ export default function GameTable() {
           if (beat) lastHeartbeat.current = {epoch, at: Date.now()};
           applyRoom(next);
           lastSyncAt.current = Date.now();
+          // A successful authoritative read restores transport health even
+          // when reconciliation deliberately skips an identical snapshot.
+          setHttpSyncFailed(false);
           if (!silent) setNotice("");
         } catch (err) {
           if (epoch !== roomEpoch.current) return;
