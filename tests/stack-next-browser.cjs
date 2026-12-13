@@ -336,6 +336,9 @@ async function localScenarios(browser) {
       assert.equal(await page.locator(".arena-menu[open]").count(),0,"Escape closes game menu");
       assert.equal(await menuCard.getAttribute("aria-pressed"),"true","closing menu preserves selection");
       assert.equal(await menu.evaluate(el=>document.activeElement===el),true,"menu returns focus");
+      await menu.click();
+      await menuCard.focus();
+      assert.equal(await page.locator(".arena-menu[open]").count(),0,"leaving the game menu by keyboard focus closes it");
       await menuCard.click();
       assert.equal(await page.locator('.player-hand .playing-card[data-availability="playable"]').count(), 3,
         "all opening hand cards are legal at an empty pile");
@@ -424,6 +427,19 @@ async function localScenarios(browser) {
         assert.equal(await cancellable.getAttribute("aria-pressed"),"true","new pointer gesture works after capture loss");
         await cancellable.click();
         assert.equal(await cancellable.getAttribute("aria-pressed"),"false");
+        const start=await cancellable.boundingBox(),end=await target.boundingBox();
+        assert.ok(start&&end);
+        await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+        await page.mouse.down();
+        await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:8});
+        await page.locator(".drag-ghost").waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator(".drag-ghost").waitFor({state:"detached"});
+        await page.mouse.up();
+        assert.equal((await readGame(page)).moves,0,"Escape cancels a lifted card even over a legal pile");
+        await cancellable.click();
+        assert.equal(await cancellable.getAttribute("aria-pressed"),"true","fresh input works after Escape cancellation");
+        await cancellable.click();
       }
       await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Rules",exact:true}).click();
@@ -2012,6 +2028,12 @@ async function abandonedRoomScenario(browser) {
     await page.locator(".player-hand .card-hit").first().click();
     await page.getByRole("button", { name: /Play cards/ }).click();
     await moveHeld;
+    const locked=page.locator(".player-hand .card-hit").first();
+    await page.waitForFunction(()=>document.querySelector(".player-hand .card-hit")?.getAttribute("aria-disabled")==="true");
+    await locked.focus();
+    await locked.press("Enter");
+    assert.equal(await locked.getAttribute("aria-pressed"),"false","pending move must not start a second selection");
+    assert.equal(await page.locator(".drag-ghost").count(),0);
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
     // Returning from an online table preserves Friends mode. Explicitly
