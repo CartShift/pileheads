@@ -1004,11 +1004,21 @@ async function onlineScenarios(browser, server) {
     // The prior pickup gave the host a turn; an empty pile makes its hand legal.
     await legalCard.click();
     await host.locator(".player-hand .playing-card.is-selected").waitFor();
+    // A remote finish while the guest reads settings must not steal dialog
+    // focus, and closing settings must still announce the fresh result.
+    await guest.locator(".arena-menu summary").click();
+    await guest.getByRole("button",{name:"Settings",exact:true}).click();
+    const guestSettings=guest.getByRole("dialog",{name:"Game settings"});
+    await guestSettings.waitFor();
     server.send({ type: "finish", code });
     await host.getByRole("button", { name: "Play another round" }).waitFor({ timeout: 16000 });
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    await guest.getByRole("region",{name:"Round results"}).waitFor();
+    assert.equal(await guestSettings.evaluate(el=>el.contains(document.activeElement)),true,"remote finish preserves active dialog focus");
+    await guestSettings.getByRole("button",{name:"Back to table"}).click();
+    await guest.waitForFunction(()=>document.activeElement===document.querySelector(".results-overlay h2"),null,{timeout:5000});
     const recap=host.getByRole("region",{name:"Battle recap"});
     await recap.getByText("Your place",{exact:true}).waitFor();
     assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);

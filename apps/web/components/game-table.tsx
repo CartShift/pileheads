@@ -788,7 +788,9 @@ export default function GameTable() {
     if(finishTimer.current!==null){clearTimeout(finishTimer.current);finishTimer.current=null;}
     setFinishBeat(null);
     const finished=previous.key===visualGameKey&&previous.phase==="play"&&phase==="over";
-    resultFocusPending.current=finished;
+    // A settings change during a terminal beat must not consume pending focus.
+    if(finished)resultFocusPending.current=true;
+    else if(previous.key!==visualGameKey||phase!=="over")resultFocusPending.current=false;
     const reduced=motionLevel==="reduced"||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(!finished||previous.move+1!==move||lastEvent?.move!==move||
        !["play","followup","slam"].includes(lastEvent.type)||reduced||document.hidden)return;
@@ -802,11 +804,15 @@ export default function GameTable() {
     return()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;document.removeEventListener("visibilitychange",hidden);media.removeEventListener("change",preference)};
   },[visualGameKey,g?.phase,g?.moves,motionLevel]);
   useEffect(()=>{
-    if(resultFocusPending.current&&!finishBeat&&finishTimer.current===null&&resultTitleRef.current&&!document.querySelector('[role="dialog"]')){
+    const title=resultTitleRef.current;
+    if(resultFocusPending.current&&!finishBeat&&finishTimer.current===null&&title&&!document.querySelector('[role="dialog"]')){
       resultFocusPending.current=false;
-      resultTitleRef.current.focus({preventScroll:true});
+      title.focus({preventScroll:true});
+      // A player may be inspecting a long hand when the round ends.
+      // Bring the result into view only for a newly completed round.
+      title.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
     }
-  },[visualGameKey,g?.phase,finishBeat]);
+  },[visualGameKey,g?.phase,finishBeat,showRules,showSettings,confirmRestart,pileOpen,inspectSeat,newLocalRequest]);
   const stage = current ? current.handCount || g?.stockCount ? "hand" :
     current.up.length ? "up" : current.downCount ? "down" : "out" : "out";
   const active = g?.phase === "play" && g.turn === me && !g.pendingDump && !g.pendingCounter;
