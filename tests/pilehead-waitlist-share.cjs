@@ -169,7 +169,7 @@ async function main(){
   const proof=read("apps/web/components/social-proof.tsx");
   assert.ok(proof.includes("VERIFIED_SOCIAL_PROOF:readonly VerifiedProofEntry[]=[]"),
     "no verified quotes exist yet; the list must stay empty until one is verified");
-  for(const needle of ["No reviews to show yet","entries.filter(isVerified)",
+  for(const needle of ["No player reviews have been published yet","entries.filter(isVerified)",
                        "verifiedAt","Print playtest cards"])
     assert.ok(proof.includes(needle),"social-proof missing: "+needle);
 

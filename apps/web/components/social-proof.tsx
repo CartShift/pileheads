@@ -32,29 +32,24 @@ function isVerified(entry:VerifiedProofEntry):boolean{
 /** Data-driven social proof. Renders quotes only when verified entries
  * exist; otherwise it says plainly that there are none yet and invites the
  * visitor to playtest instead of inventing praise, counts or ratings. */
-export default function SocialProof({entries=VERIFIED_SOCIAL_PROOF}:{entries?:readonly VerifiedProofEntry[]}={}){
+export default function SocialProof({entries=VERIFIED_SOCIAL_PROOF,home=false}:{entries?:readonly VerifiedProofEntry[];home?:boolean}={}){
   const verified=entries.filter(isVerified);
+  const panelClass=styles.proof+(home?" "+styles.homeProof:"");
   if(!verified.length){
-    return <section aria-label="Player feedback" className={styles.proof}>
-      <h2>No reviews to show yet. Help us earn the first ones.</h2>
-      <p>
-        PILEHEADS is still in playtesting, so we have no published player
-        reviews, ratings or quotes to show you, and we would rather say that
-        plainly than decorate this page with invented praise.
-      </p>
-      <p>
-        Play the same 58-card game online for free, or print the playtest
-        cards for your table. Real first impressions from real games are how
-        this section will eventually be filled.
-      </p>
-      <p className={styles.actions}>
-        <Link href="/play" className="public-cta">Play online for free</Link>
-        <a href="/pilehead/print.html" className="public-cta">Print playtest cards</a>
-        <Link href="/how-to-play" className="public-cta">Read the rules</Link>
-      </p>
+    return <section aria-label="Player feedback" className={panelClass}>
+      <div className={styles.intro}>
+        <p className={styles.kicker}>Join the playtest</p>
+        <h2>Make your first move.</h2>
+        <p>Grab your friends, play a few rounds and help shape the physical game. No player reviews have been published yet.</p>
+      </div>
+      <div className={styles.actions}>
+        <Link href="/play" className={styles.primary}>Play online for free <span aria-hidden="true">→</span></Link>
+        <a href="/pilehead/print.html" className={styles.secondary}>Print playtest cards</a>
+        <Link href="/how-to-play" className={styles.secondary}>Read the rules</Link>
+      </div>
     </section>;
   }
-  return <section aria-label="What players say" className={styles.proof}>
+  return <section aria-label="What players say" className={panelClass}>
     <h2>What players say</h2>
     <ul className={styles.quotes}>
       {verified.map(entry=><li key={`${entry.attribution}-${entry.verifiedAt}-${entry.quote}`}>

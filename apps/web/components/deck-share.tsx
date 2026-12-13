@@ -8,6 +8,7 @@ type DeckShareProps={
   url?:string;
   title?:string;
   text?:string;
+  compact?:boolean;
 };
 
 const DEFAULT_TITLE="PILEHEADS physical deck";
@@ -21,7 +22,7 @@ function pageUrl(override?:string):string{
 /** Accessible share/copy for a public page. Uses the native share sheet
  * when available, falls back to the clipboard, then to a selectable link
  * field the visitor can copy manually. No tracking parameters are added. */
-export default function DeckShare({url,title=DEFAULT_TITLE,text=DEFAULT_TEXT}:DeckShareProps={}){
+export default function DeckShare({url,title=DEFAULT_TITLE,text=DEFAULT_TEXT,compact=false}:DeckShareProps={}){
   const [status,setStatus]=useState("");
   const [busy,setBusy]=useState(false);
   const [canShare,setCanShare]=useState(false);
@@ -93,14 +94,14 @@ export default function DeckShare({url,title=DEFAULT_TITLE,text=DEFAULT_TEXT}:De
 
   return <section aria-label="Share PILEHEADS" className={styles.share}>
     <h3>Know a rival who needs this?</h3>
-    <p>Share this page with your game-night crew. The link carries no tracking parameters.</p>
+    {!compact&&<p>Share this page with your game-night crew. The link carries no tracking parameters.</p>}
     <div className={styles.actions}>
       <button type="button" className="secondary-button" disabled={busy} onClick={()=>void share()}>
-        {canShare?"Share this page":"Share by copying the link"}
+        {canShare?"Share this page":compact?"Copy link":"Share by copying the link"}
       </button>
-      <button type="button" className="secondary-button" disabled={busy} onClick={()=>void copy()}>
+      {(!compact||canShare)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void copy()}>
         Copy link
-      </button>
+      </button>}
     </div>
     <p role="status" aria-live="polite" className={styles.status}>{status}</p>
     {manualUrl?<div className={styles.manual}>
