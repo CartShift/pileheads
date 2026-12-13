@@ -207,3 +207,40 @@
 .refined .gameShowcase{padding:0}
 .refined section[id="how-to-play"]>.onlineLayout{padding:clamp(24px,4vw,48px) 5%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media(max-width:600px){.refined section[id="how-to-play"]>.onlineLayout{grid-template-columns:1fr}}
+
+/* Physical product: one generous editorial column, one artwork column.
+   Utility content lives in its own full-width row, not between card art. */
+.refined section[id="physical"]>.physicalLayout {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  column-gap:clamp(24px,4vw,48px);row-gap:24px;
+  padding:clamp(28px,4.5vw,52px) 5%;
+  align-items:center;
+}
+.refined .physicalArtwork{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;min-width:0;gap:6px;grid-column:1;grid-row:1}
+.refined section[id="physical"]>.physicalLayout .physicalArtwork div[class*="productArt"]{height:clamp(175px,23vw,255px);width:min(100%,350px);grid-area:auto;margin:0}
+.refined .physicalArtwork .physicalFan{width:min(65%,220px);max-width:100%;grid-area:auto;margin:0;justify-self:center}
+.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]{grid-column:2;grid-row:1;text-align:left;min-width:0}
+.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] h2{transform-origin:left center}
+.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;list-style:none;padding:0;margin:18px 0 22px}
+.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] li{padding:7px 8px;border:1px solid #f4d7a26b;border-radius:6px;background:#67291b50;font-weight:700;font-size:14px;text-align:center}
+.refined .physicalExtras{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start;border-top:1px solid #ffdc9c70;padding-top:20px;min-width:0}
+.refined .physicalExtras>:is(section,form){min-width:0;max-width:none!important;margin:0!important;padding:16px;border:1px solid #f4d7a270;border-radius:10px;background:#6c291f65;background-image:none;gap:8px!important;text-align:start}
+.refined .physicalExtras h3{font-size:clamp(19px,2.4vw,25px);line-height:1.12;color:#fff4d7}
+.refined section[id="physical"]>.physicalLayout .physicalExtras p:not(.kicker):not(.releaseNote){font-size:14px;line-height:1.5;font-weight:500;max-width:none;margin:0;color:#fff4d7}
+.refined .physicalExtras a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.refined .physicalExtras button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;background:#fff0d0;color:#28231b;border:1px solid #563327;border-radius:7px;padding:8px 12px;font-weight:750}
+.refined .physicalExtras [role="status"]:empty{display:none}
+@media(max-width:600px){
+ .refined section[id="physical"]>.physicalLayout{grid-template-columns:minmax(0,1fr);gap:20px;padding:30px 6%}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]{grid-column:1;grid-row:1;text-align:center}
+ .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] h2{transform-origin:center}
+ .refined .physicalArtwork{grid-column:1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center}
+ .refined section[id="physical"]>.physicalLayout .physicalArtwork div[class*="productArt"]{height:clamp(130px,38vw,210px);width:100%;grid-area:auto}
+ .refined .physicalArtwork .physicalFan{width:100%;grid-area:auto}
+ .refined .physicalExtras{grid-column:1;grid-row:3;grid-template-columns:minmax(0,1fr);gap:12px;padding-top:16px}
+ .refined .physicalExtras>:is(section,form){padding:14px}
+}
+@media(forced-colors:active){
+ .refined .physicalExtras>:is(section,form),.refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"] li{background:Canvas;color:CanvasText;border-color:CanvasText}
+ .refined .physicalExtras h3,.refined section[id="physical"]>.physicalLayout .physicalExtras p:not(.kicker):not(.releaseNote){color:CanvasText}
+}

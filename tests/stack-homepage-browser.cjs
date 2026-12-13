@@ -24,6 +24,8 @@ async function check(browser,width,height){
   const context = await browser.newContext({viewport:{width,height},deviceScaleFactor:1,isMobile:width<=600,hasTouch:width<=600,reducedMotion:"reduce"});
   const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.message));
   try{
+    // Deterministic production-like closed waitlist; no signup requests.
+    await page.route("**/api/growth?status=1",route=>route.fulfill({json:{reports:false,waitlist:false,funnel:false,privacyUrl:null,noticeVersion:null}}));
     const response=await page.goto(BASE+"/stack",{waitUntil:"networkidle"});assert.equal(response.status(),200);
     await page.getByTestId("official-home").waitFor();
     assert.equal(await page.locator("h1").count(),1);
@@ -90,6 +92,27 @@ async function check(browser,width,height){
     const gamePreview=page.locator('img[alt^="Actual PILEHEADS gameplay"]');
     assert.ok((await gamePreview.evaluate(el=>el.currentSrc)).endsWith("pileheads-gameplay-mobile.webp"),"real gameplay capture");
     assert.equal(await page.locator('#how-to-play [class*="previewLabel"],#how-to-play [class*="beachMascot"]').count(),0);
+    // Guard the actual lower-page composition, not just document overflow.
+    await page.getByRole("region",{name:"Physical deck updates"}).waitFor();
+    await page.getByRole("heading",{name:"Deck updates are not open yet."}).waitFor();
+    const lower=await page.evaluate(()=>{
+      const box=el=>{const r=el.getBoundingClientRect();return {x:r.x,w:r.width,y:r.y,h:r.height,right:r.right,bottom:r.bottom};};
+      const physical=document.querySelector("#physical"),copy=document.querySelector('[data-testid="physical-copy"]'),art=document.querySelector('[data-testid="physical-artwork"]'),extra=document.querySelector('[data-testid="physical-extras"]'),proof=document.querySelector('section[aria-label="Player feedback"]'),closing=proof.nextElementSibling;
+      const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
+      const lum=s=>rgb(s).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+      const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+      const bg=getComputedStyle(proof).backgroundColor;
+      return {physical:box(physical),copy:box(copy),art:box(art),extra:box(extra),proof:box(proof),closing:box(closing),contrast:contrast(getComputedStyle(proof.querySelector("p:not([class])")).color,bg),headingContrast:contrast(getComputedStyle(proof.querySelector("h2")).color,bg),proofActions:[...proof.querySelectorAll("a")].map(box),bodyFont:parseFloat(getComputedStyle(extra.querySelector("p")).fontSize),bodyWeight:getComputedStyle(extra.querySelector("p")).fontWeight,contained:[...extra.querySelectorAll("section,form,p,button,input")].every(el=>{const r=box(el),e=box(extra);return r.w===0||r.x>=e.x-1&&r.right<=e.right+1;})};
+    });
+    assert.ok(Math.abs(lower.proof.x-lower.physical.x)<=1&&Math.abs(lower.proof.w-lower.physical.w)<=1,"feedback panel aligns with homepage chapters: "+JSON.stringify(lower));
+    assert.ok(Math.abs(lower.proof.x-lower.closing.x)<=1,"closing chapter aligns with feedback");
+    assert.ok(lower.contrast>=4.5&&lower.headingContrast>=4.5,"readable feedback contrast");
+    assert.ok(lower.proofActions.every(r=>r.h>=44&&r.x>=lower.proof.x&&r.right<=lower.proof.right+1),"feedback CTA targets stay within panel");
+    assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.8,"utility row stays below product artwork and copy");
+    assert.ok(lower.copy.w>=lower.physical.w*(width<=600?.8:.43),"product copy has a generous readable column");
+    assert.ok(lower.bodyFont>=14&&Number(lower.bodyWeight)<=600&&lower.contained,"utility copy and controls fit without oversized inherited typography");
+    assert.ok(lower.physical.h< (width<=600?900:720),"physical chapter does not become an excessively tall narrow text column: "+JSON.stringify(lower));
+    console.log("PASS homepage lower-section composition "+width+"px "+JSON.stringify(lower));
     const layout=await page.evaluate(()=>({
       documentWidth:document.documentElement.scrollWidth, viewport:innerWidth,
       broken:[...document.images].filter(x=>!x.complete||x.naturalWidth===0).map(x=>x.src),
@@ -145,6 +168,6 @@ async function check(browser,width,height){
   let serverLog="";
   for(const stream of [server.stdout,server.stderr])stream.on("data",chunk=>{serverLog=(serverLog+chunk).slice(-6000)});
   let browser;
-  try{await waitReady(server,()=>serverLog);browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1440,900]])await check(browser,w,h)}
+  try{await waitReady(server,()=>serverLog);browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});for(const [w,h] of [[320,740],[390,844],[768,1024],[1350,1080],[1696,810],[1440,900]])await check(browser,w,h)}
   finally{if(browser)await browser.close();server.kill("SIGTERM")}
 })().catch(e=>{console.error(e);process.exitCode=1});
