@@ -937,6 +937,24 @@ async function onlineScenarios(browser, server) {
     }
     assert.ok(await host.getByRole("heading",{name:"Your move."}).isVisible(),
       "foreground refresh preserves the current seat and turn");
+    // A transient read failure must not leave the HUD in a permanent error
+    // state while the table revision and cards legitimately remain unchanged.
+    let failState=true;
+    const interceptState=async route=>{
+      const req=route.request();
+      if(failState&&req.method()==="POST"&&req.postDataJSON()?.action==="state"){
+        await route.fulfill({status:503,json:{ok:false,error:"service_unavailable"},
+          headers:{"access-control-allow-origin":WEB,"access-control-allow-credentials":"true"}});
+      }else await route.continue();
+    };
+    await host.route(API+"/api/pilehead",interceptState);
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip").filter({hasText:"Sync interrupted"}).waitFor({timeout:6000});
+    failState=false;
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip.is-online").waitFor({timeout:6000});
+    assert.equal(await host.locator(".connection-chip").textContent(),"Live","successful unchanged state clears stale error status");
+    await host.unroute(API+"/api/pilehead",interceptState);
     await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-host.png"),fullPage:true});
     await guest.locator(".player-hand .playing-card").first().waitFor();
 
