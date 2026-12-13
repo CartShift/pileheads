@@ -1739,6 +1739,7 @@ async function armMotionCapture(page) {
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
      transferCount:Number(transfer?.dataset.transferCount||0),
+     burnFace:el.querySelector(".move-story-burn-face")?.getAttribute("data-face")??null,
      transferLayers:transfer?.querySelectorAll(".move-story-stack-back, .playing-card.is-back").length||0,
      flightCount:el.querySelectorAll(".move-story-flight").length
     });
@@ -1948,6 +1949,7 @@ async function sharedMoveAnimationScenarios(browser) {
   await theater.waitFor({timeout:7000});
   assert.equal(await theater.getAttribute("data-burn-face"),"true","the committed public BURN card is shown before the ashes transfer");
   assert.equal(await theater.locator(".move-story-burn-face").count(),1);
+  assert.equal(await theater.locator(".move-story-burn-face").getAttribute("data-face"),"burn");
   const style=await theater.evaluate(el=>({
    caption:getComputedStyle(el.querySelector(".move-story-caption")).opacity,
    flying:getComputedStyle(el.querySelector(".move-story-transfer")).display
@@ -2236,6 +2238,7 @@ async function localInterruptParityScenarios(browser) {
     const theater=page.locator('.move-story-overlay[data-kind="burn"]');
     await theater.waitFor({timeout:3000});
     assert.match(await theater.innerText(),/SNAP \+ BURN/);
+    assert.equal(await theater.locator(".move-story-burn-face").getAttribute("data-face"),"6","SNAP shows the actual publicly committed six before the pile burns");
     await page.screenshot({
       path:path.resolve(ROOT,"artifacts/next/motion-snap-burn-390.png"),fullPage:true
     });
