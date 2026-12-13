@@ -264,7 +264,7 @@
    Fit the upright card inside its stage before the separate numbered fan. */
 .refined section[id="physical"]>.physicalLayout>[data-testid="physical-copy"]>p[class*="kicker"]{font-size:12px;line-height:1.35;letter-spacing:.13em}
 @media(min-width:601px){
- .refined .physicalArtwork{gap:16px}
+ .refined .physicalArtwork{gap:24px}
  .refined section[id="physical"]>.physicalLayout .physicalArtwork div[class*="productArt"]{width:min(100%,300px)}
  .refined section[id="physical"]>.physicalLayout .physicalArtwork .box{width:50%;left:10%;top:3%;transform:rotate(-5deg)}
  .refined section[id="physical"]>.physicalLayout .physicalArtwork div[class*="productBack"]{width:43%;left:48%;bottom:3%;transform:rotate(57deg) scaleY(.77)}
