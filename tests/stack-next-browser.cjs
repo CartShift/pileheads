@@ -2268,6 +2268,10 @@ async function localInterruptParityScenarios(browser) {
     assert.equal(await page.getByRole("button",{name:/Play cards/}).count(),0,
       "a blocked selection never becomes a legal committed move");
     assert.equal((await readGame(page)).moves,limited.moves);
+    const status=page.locator(".event-status-strip");
+    assert.ok((await status.textContent()).includes("2 is too low · Play 10+"),"normal gameplay explains a blocked selection without requiring coaching");
+    await page.getByRole("button",{name:"Clear 1"}).click();
+    assert.doesNotMatch(await status.textContent(),/too low/,"clearing selection restores normal table status");
   });
   const slam=open(2026112301);
   for(const card of rankCards(7))transfer(slam,card.id,slam.people[1].hand);

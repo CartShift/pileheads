@@ -211,4 +211,20 @@ function actionHint(game,{active,stage,selectedCount,canPlay,busy}){
   if(game.limit?.type==="min")return "Play "+game.limit.value+" or higher, or a special card.";
   return "Choose a playable card.";
 }
-module.exports={coachTip,roundOutcome,actionHint,eventExplanation,illegalSelectionText,plural,countLabel,restrictionText};
+// Compact feedback for the existing status strip, including when learning
+// tips are disabled. Keep the engine as the sole source of legal move groups.
+function selectionStatus(game,{active,busy,needsTarget,canPlay,selectedCards=[]}){
+  if(game.phase!=="play")return null;
+  if(busy)return "Updating the table…";
+  if(needsTarget||game.pendingCounter||game.pendingDump||!active||!selectedCards.length)return null;
+  const count=selectedCards.length;
+  if(canPlay)return countLabel(count,"card")+" selected · Tap the pile to play.";
+  const card=selectedCards[0];
+  const take=game.legal?.some(m=>m.type==="take")?" or take the pile":"";
+  if(card.kind==="number"&&game.limit?.type==="under"&&card.rank>(game.ruleSet==="under-five"?5:4))
+    return card.rank+" is too high · Play 1–"+(game.ruleSet==="under-five"?5:4)+", a special card"+take+".";
+  if(card.kind==="number"&&game.limit?.type==="min"&&card.rank<game.limit.value)
+    return card.rank+" is too low · Play "+game.limit.value+"+, a special card"+take+".";
+  return "Cannot play this selection · Choose another card"+take+".";
+}
+module.exports={coachTip,roundOutcome,actionHint,eventExplanation,illegalSelectionText,selectionStatus,plural,countLabel,restrictionText};
