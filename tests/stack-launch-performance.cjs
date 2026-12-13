@@ -102,8 +102,9 @@ async function measure(browser,route,profile){
    const byKind=Object.fromEntries(["script","css","link","img","fetch"].map(kind=>[kind,{count:resources.filter(r=>r.initiatorType===kind).length,encodedBytes:sum(resources.filter(r=>r.initiatorType===kind),"encodedBodySize")}])) ;
    const fullHomeAtlas=resources.filter(r=>/\/stack-home-faces-web-(?:desktop|mobile)\.webp/.test(new URL(r.name).pathname)).map(r=>new URL(r.name).pathname);
    const headerLogo=resources.filter(r=>/\/stack-media\/(?:home-logo-160|stack-home-logo-web)\.webp$/.test(new URL(r.name).pathname)).map(r=>({path:new URL(r.name).pathname,encodedBytes:r.encodedBodySize}));
+   const smallScenePreloads=[...document.querySelectorAll('link[rel="preload"][as="image"]')].filter(el=>el.hasAttribute("href")&&new URL(el.getAttribute("href"),document.baseURI).pathname==="/stack-media/pile-city/environment-mobile-420.webp").map(el=>({media:el.media,matches:matchMedia(el.media).matches}));
    const smallPortrait=resources.filter(r=>new URL(r.name).pathname==="/stack-media/pile-city/environment-mobile-420.webp").map(r=>({encodedBytes:r.encodedBodySize,transferBytes:r.transferSize,startMs:Math.round(r.startTime),responseEndMs:Math.round(r.responseEnd)}));
-   return {arenaStyles,displayFont,byKind,fullHomeAtlas,smallPortrait,headerLogo,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,lcpAttribution,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
+   return {arenaStyles,displayFont,byKind,fullHomeAtlas,smallPortrait,smallScenePreloads,headerLogo,lcpMs:metrics.lcp,lcpElement:metrics.lcpElement,lcpAttribution,largestResources:resources.map(r=>({path:new URL(r.name).pathname,bytes:r.transferSize||0,kind:r.initiatorType})).sort((a,b)=>b.bytes-a.bytes).slice(0,8),cls:Math.round(metrics.cls*10000)/10000,lcpObserved:metrics.lcpObserved,clsObserved:metrics.clsObserved,shiftSources:metrics.shifts,
     ttfbMs:Math.round(nav.responseStart),domContentLoadedMs:Math.round(nav.domContentLoadedEventEnd),loadMs:Math.round(nav.loadEventEnd),
     encodedBytes:nav.encodedBodySize+sum(resources,"encodedBodySize"),transferBytes:nav.transferSize+sum(resources,"transferSize"),javascriptEncodedBytes:sum(js,"encodedBodySize"),requests:resources.length+1,
     horizontalOverflow:document.documentElement.scrollWidth>innerWidth+2};
@@ -111,12 +112,18 @@ async function measure(browser,route,profile){
   assert.equal(measured.horizontalOverflow,false,route+" must fit viewport");
   if(profile.mobile){
    assert.equal(measured.smallPortrait.length,1,route+" must request the small mobile scenery exactly once");
+   if(route!=="/"){
+    // React/Next may emit both a hoisted preload and the rendered resource
+    // element. The actual network request count above is the invariant.
+    assert.ok(measured.smallScenePreloads.length>=1&&measured.smallScenePreloads.every(p=>p.media==="(max-width: 420px) and (max-resolution: 1.25dppx)"&&p.matches),route+" discovers the exact CSS LCP candidate early");
+   }
    assert.ok(measured.smallPortrait[0].encodedBytes>0&&measured.smallPortrait[0].encodedBytes<=85000,route+" mobile scenery exceeds its transfer budget");
   }
   if(profile.mobile){
    assert.ok(measured.headerLogo.some(r=>r.path.endsWith("/home-logo-160.webp")&&r.encodedBytes>0&&r.encodedBytes<50016),route+" must load the smaller header logo");
    assert.ok(!measured.headerLogo.some(r=>r.path.endsWith("/stack-home-logo-web.webp")),route+" must not request the oversized header logo on cold mobile navigation");
   }
+  if(!profile.mobile)assert.ok(measured.smallScenePreloads.every(p=>!p.matches),route+" desktop must not preload mobile scenery");
   if(measured.lcpObserved)assert.ok(measured.lcpAttribution,"observed LCP must retain candidate attribution");
   if(measured.lcpAttribution?.resource){
    assert.ok(measured.lcpAttribution.resource.path.startsWith("/"),"archive only a local resource pathname");
