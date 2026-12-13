@@ -323,7 +323,7 @@ async function localScenarios(browser) {
       await page.getByRole("button", { name: "Start round" }).click();
       await page.getByRole("heading", { name: "Your move." }).waitFor({ timeout: 10000 });
       await assertOrdinaryViewport(page, "practice play "+device.width+"x"+device.height);
-      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number can follow/,"persistent live region announces the current turn and rule");
+      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number or special card can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
       const menu=page.locator(".arena-menu summary");
