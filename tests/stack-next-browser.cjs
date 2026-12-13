@@ -810,6 +810,7 @@ async function seatLayoutScenarios(browser) {
       const pile=await page.locator(".table-center").boundingBox();
       assert.ok(seats[0].x+seats[0].w<=pile.x+2,"left player sits outside center cluster");
       assert.ok(seats.at(-1).x>=pile.x+pile.width-2,"right player sits outside center cluster");
+      if(players===5)assert.ok(seats[1].x+seats[1].w<=seats[2].x+2,"upper opponents have separate non-overlapping seats");
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/arena-desktop-"+players+"-players.png"),fullPage:true,animations:"disabled"});
     }finally{await context.close()}
   }
