@@ -363,10 +363,20 @@ async function localScenarios(browser) {
       assert.equal(await publicCards.locator(".playing-card:not(.is-back)").count(),3,
         "inspector shows exactly the publicly visible cards");
       assert.match(await publicCards.textContent(),/Hands and face-down cards stay private/);
+      const closeInspector=publicCards.getByRole("button",{name:"Close",exact:true});
+      await page.waitForFunction(()=>document.activeElement?.textContent==="Close"&&document.activeElement?.closest('[role="dialog"]')?.getAttribute("aria-label")==="Bot 1 face-up cards");
+      // A browser or assistive technology may move focus outside a dialog.
+      // Tab must recover it before any unrelated table action can be reached.
+      await page.locator(".arena-menu summary").focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await closeInspector.evaluate(el=>document.activeElement===el),true);
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await closeInspector.evaluate(el=>document.activeElement===el),true);
       await page.keyboard.press("p");
       assert.equal((await readGame(page)).moves,0,"table shortcuts must not play behind the opponent inspector");
       await page.keyboard.press("Escape");
       assert.equal(await publicCards.count(),0,"Escape closes public-card inspection");
+      assert.equal(await inspect.evaluate(el=>document.activeElement===el),true,"closing inspection returns focus to the opener");
       // DUMP intentionally asks for a target in 3+ player matches. Avoid
       // assuming that the first randomly dealt card is a simple immediate play.
       const safeFirst = page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first();
