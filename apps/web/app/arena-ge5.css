@@ -317,3 +317,34 @@ body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.
 .arena-v2 .results-overlay .button-group>div{min-width:0;max-width:100%}
 @keyframes result-flow-enter{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){.arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]){animation:result-flow-enter 180ms ease-out both}}
+
+/* A player's table stays spatially stable as cards are picked up or played.
+   Large hands wrap inside their own column; the face-up cards never jump. */
+@media(min-width:1050px){
+ .arena-v2.game-table-shell.game-shell .player-zones{
+  grid-template-columns:minmax(0, 1fr) minmax(0, 2fr);
+  align-items:start;
+ }
+ .arena-v2.game-table-shell .player-zones>.zone-heading:first-child{grid-area:1/1}
+ .arena-v2.game-table-shell .player-zones>.faceup-row{grid-area:2/1}
+ .arena-v2.game-table-shell .player-zones>.hand-heading{grid-area:1/2}
+ .arena-v2.game-table-shell .player-zones>.hand-stage{grid-area:2/2;min-width:0}
+ /* Four opponents: avoid sharing a single grid cell with two fixed-width
+    seats. Keep the two upper seats separated by a real layout gap. */
+ .arena-v2.game-table-shell .arena-board:has(.opponents-row[data-seat-count="4"]){
+  grid-template-columns:minmax(120px,1fr) repeat(2,minmax(195px,1.5fr)) minmax(120px,1fr);
+ }
+ .arena-v2.game-table-shell .arena-board:has(.opponents-row[data-seat-count="4"]) .table-center{grid-area:2/2/3/4}
+ .arena-v2.game-table-shell .arena-board:has(.opponents-row[data-seat-count="4"]) .opponents-row[data-seat-count="4"]{grid-area:1/1/3/5}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="4"] .opponent-seat:nth-child(2){grid-area:1/2;justify-self:center;margin:0}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="4"] .opponent-seat:nth-child(3){grid-area:1/3;justify-self:center;margin:0}
+ .arena-v2.game-table-shell .arena-board .opponents-row[data-seat-count="4"] .opponent-seat:last-child{grid-area:2/4}
+}
+.arena-v2.game-table-shell .pile-rule-marker{white-space:normal;text-align:center;line-height:1.2;max-width:100%}
+.arena-v2.game-table-shell .seat-heading>div{min-width:0}
+.arena-v2.game-table-shell .seat-heading strong{overflow-wrap:anywhere}
+/* Keep the fanned hand clear of the engraved wooden edge. */
+.arena-v2.game-table-shell.game-shell[data-phase="play"] .arena-surface:not(:has(>.results-overlay)){padding-bottom:24px}
+@media(max-width:720px){
+ .arena-v2.game-table-shell.game-shell[data-phase="play"] .arena-surface:not(:has(>.results-overlay)){padding-bottom:20px}
+}

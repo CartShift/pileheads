@@ -323,7 +323,7 @@ async function localScenarios(browser) {
       await page.getByRole("button", { name: "Start round" }).click();
       await page.getByRole("heading", { name: "Your move." }).waitFor({ timeout: 10000 });
       await assertOrdinaryViewport(page, "practice play "+device.width+"x"+device.height);
-      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number can follow/,"persistent live region announces the current turn and rule");
+      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number or special card can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
       const menu=page.locator(".arena-menu summary");
@@ -810,6 +810,7 @@ async function seatLayoutScenarios(browser) {
       const pile=await page.locator(".table-center").boundingBox();
       assert.ok(seats[0].x+seats[0].w<=pile.x+2,"left player sits outside center cluster");
       assert.ok(seats.at(-1).x>=pile.x+pile.width-2,"right player sits outside center cluster");
+      if(players===5)assert.ok(seats[1].x+seats[1].w<=seats[2].x+2,"upper opponents have separate non-overlapping seats");
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/arena-desktop-"+players+"-players.png"),fullPage:true,animations:"disabled"});
     }finally{await context.close()}
   }
@@ -2544,6 +2545,7 @@ async function publicLaunch(browser){
     await modes.locator('[data-mode="friends"]').click();
     assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"friends");
     assert.equal(await page.locator("#solo-table").isVisible(),false);
+    assert.equal(await page.locator(".lobby-first-choices").isVisible(),false,"solo onboarding does not compete with friends or matchmaking");
     assert.equal(await page.locator("#online-table").isVisible(),false);
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();

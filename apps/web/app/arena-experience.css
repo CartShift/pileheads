@@ -102,8 +102,6 @@
  .arena-v2 .faceup-row{grid-area:2/1}
  .arena-v2 .hand-heading{grid-area:1/2}
  .arena-v2 .hand-stage{grid-area:2/2}
- .arena-v2:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones{grid-template-columns:1fr}
- .arena-v2:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones>*{grid-area:auto}
 }
 @media(max-width:720px){
  .arena-v2.game-table-shell .game-header{min-height:48px}
@@ -139,10 +137,6 @@
 .arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(3),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(4){--arena-fan-angle:3deg;--arena-fan-offset:2px}
 .arena-v2 .player-hand[data-fan="true"][data-hand-columns="4"] .playing-card:nth-child(4),.arena-v2 .player-hand[data-fan="true"][data-hand-columns="5"] .playing-card:nth-child(5){--arena-fan-angle:8deg;--arena-fan-offset:6px}
 @media(max-width:350px){.arena-v2 .player-hand[data-fan="true"] .playing-card{rotate:0deg;translate:0 0}}
-@media(min-width:1050px){
- .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones{grid-template-columns:1fr}
- .arena-v2.game-table-shell.game-shell:not(:is([data-hand-count="0"],[data-hand-count="1"],[data-hand-count="2"],[data-hand-count="3"],[data-hand-count="4"],[data-hand-count="5"])) .player-zones>*{grid-area:auto}
-}
 
 /* Arena milestone B. Artwork is a separate engraved physical surface.
    The board and action lip are part of the same scene, not website cards. */
@@ -539,7 +533,7 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .game-room-lobby .lobby-first-more{margin:12px 0 0;font-size:13px;line-height:1.5;color:#4c4231}
 .game-room-lobby .lobby-first-more a{color:#145b52;font-weight:800;text-underline-offset:3px}
 .game-room-lobby .lobby-first-choices .lobby-save-warning{margin:10px 0 0}
-.game-room-lobby .lobby-mode-switch::before{content:"MORE WAYS TO PLAY";grid-column:1/-1;font-size:10px;font-weight:850;letter-spacing:.2em;color:#e8bf7b}
+.game-room-lobby .lobby-mode-switch::before{content:none}
 .game-room-lobby .lobby-solo-note{font-size:13px;color:#4c4231}
 @media(max-width:560px){.game-room-lobby .lobby-first-grid{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:800px){
@@ -611,3 +605,23 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
  .arena-v2.game-table-shell[data-phase="play"]:has(.coach-tip) .hand-stage{padding-block:3px 1px}
  .arena-v2.game-table-shell[data-phase="play"]:has(.coach-tip) .game-meta{margin-bottom:2px}
 }
+
+/* Put the mode chooser first, then show only the selected experience. */
+.game-room-lobby .lobby-first-choices[hidden]{display:none}
+@media(min-width:800px){
+ .game-room-lobby .entry-options:has(.lobby-mode-switch)>.lobby-first-choices{grid-column:2}
+ .game-room-lobby .entry-options>.lobby-mode-switch{grid-column:1;grid-row:auto/span 2}
+}
+@media(max-width:560px){
+ .game-room-lobby .lobby-first-choices h2{margin-top:0}
+ .game-room-lobby .lobby-first-learn .learn-primary{min-height:56px}
+}
+/* Equal-height entry actions and readable secondary navigation on dark art. */
+.game-room-lobby .lobby-first-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game-room-lobby .lobby-first-grid .cta{min-height:64px;display:flex;align-items:center;justify-content:center;text-align:center;gap:8px}
+.game-room-lobby .lobby-footer{color:#e8d7b4;opacity:1}
+.game-room-lobby .lobby-footer a{color:#ffe7b5;text-decoration:underline;text-underline-offset:3px}
+.game-room-lobby .lobby-footer a:focus-visible{outline:2px solid #ffe7b5;outline-offset:3px}
+.game-room-lobby #practice-drills>summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-height:44px}
+@media(max-width:560px){.game-room-lobby .lobby-first-grid{grid-template-columns:1fr}}
+@media(forced-colors:active){.game-room-lobby .lobby-footer,.game-room-lobby .lobby-footer a{color:LinkText}}
