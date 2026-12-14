@@ -35,7 +35,8 @@ for (const asset of ["stack-home-faces-v2.webp","stack-home-box-v2.webp","stack-
 }
 assert.ok(officialHome.includes("/experimental/pileheads-under-five.webp"), "Homepage must show the approved official 5 DOWN face");
 assert.equal(read("experimental/pileheads-under-five.webp").toString("ascii",8,12),"WEBP");
-assert.ok(officialHome.includes("58 cards. 5 special actions. 5 DOWN."));
+assert.ok(officialHome.includes("58 playing cards. 5 special actions. 5 DOWN."));
+assert.ok(officialHome.includes("60 cards: 58 playing + 2 bilingual rule cards"), "Physical edition must state all 60 cards, distinguishing the 58 playable ones");
 assert.ok(!officialHome.includes("/stack-media/stack-home-box-web.webp"),"Do not advertise obsolete 54-card packaging");
 assert.ok(officialHome.includes("/stack-media/home-logo-640.webp"), "Homepage must use the source-derived logo");
 
