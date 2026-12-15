@@ -41,7 +41,7 @@ export default function ResultShare({payload,onShared,card,label="Share result"}
     catch{setStatus("Could not create the result card. You can still share the text result.");}
     finally{setBusy(false);}
   }
-  return <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
+  return <div className="result-share-controls">
     <button type="button" className="secondary-button" disabled={busy} onClick={() => void share()}>{label}</button>
     {card&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void saveCard()}>Save result card</button>}
     <span role="status" aria-live="polite">{status}</span>

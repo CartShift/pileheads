@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import type { Card, Move } from "../lib/engine";
 import type { Room, RoomGame } from "../lib/room";
 
-export default function ActionDock({g, mode, room, ready, allReady, joined, busy, undoAvailable, undo, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, active, rule, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
+export default function ActionDock({g, mode, room, ready, allReady, joined, busy, onRematch, onCancelRematch, resultShare, me, nameForSeat, playMove, liveSeats, chooseDumpSeat, needsTarget, playSelected, onCancelTarget, selectedCards, active, rule, onAutoArrange, onStart, onReady, onInvite, inviteCopied=false}: {
   g: RoomGame; mode: "home" | "local" | "online"; room: Room | null; ready: boolean; allReady: boolean;
-  joined: boolean; busy: boolean; undoAvailable: boolean; undo: () => void; onRematch: () => void; onCancelRematch:()=>void; resultShare?: ReactNode;
+  joined: boolean; busy: boolean; onRematch: () => void; onCancelRematch:()=>void; resultShare?: ReactNode;
   me: number; nameForSeat: (seat: number) => string; playMove: (move: Move) => void;
   liveSeats: number[]; chooseDumpSeat: (seat: number) => void; needsTarget: boolean;
   playSelected: (target?: number) => void; onCancelTarget: () => void; selectedCards: Card[];
@@ -30,10 +30,10 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
         <span className="tabletop-announcement" role="status" aria-live="polite" aria-atomic="true">{announcement}</span>
         {g.phase === "setup" ? (
           <div className="setup-controls" data-setup-state={mode==="online"?!joined?"waiting":allReady?"ready":"arranging":"local"}>
-            <div><strong>{mode === "online" ? !joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready` : "Set up your cards"}</strong>
+            <div className="setup-instructions">{mode === "online" && <strong>{!joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready`}</strong>}
               <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. Invite friends while you arrange your cards.` : ready ?
                 allReady ? room?.host ? "Everyone is ready. Start the round!" : "Everyone is ready. Waiting for the host to start." : "You’re ready. Waiting for other players." :
-                "Choose the three cards to leave face-up."}</p></div>
+                "Select a hand card, then a face-up card to swap them."}</p></div>
             {mode === "local" ? <div className="button-group">
               <button className="secondary-button" onClick={onAutoArrange}>Auto arrange</button>
               <button className="primary-button" onClick={onStart}>Start round</button></div> :
@@ -51,8 +51,6 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
             {mode==="online"&&!g.publicMatch&&!g.roundLimit&&g.botSeats.length===0&&g.loser===me&&<p className="standings-personal">Revenge pending. Same table, fresh cards.</p>}
             {!(g.roundLimit && g.round>=g.roundLimit) && (g.roundLimit&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
               onClick={onRematch}>Play another round</button>)}
-            {mode === "local" && undoAvailable &&
-              <button className="secondary-button" data-hotkey="undo" onClick={undo}>Undo last move</button>}
             {resultShare}
           </div>
 

@@ -26,7 +26,7 @@ const api={
 };
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(predicate,timeout=10000){const end=performance.now()+timeout;while(!predicate()){if(performance.now()>end)throw Error('Timed out waiting for benchmark delivery');await sleep(10)}}
-function percentile(values,p){const sorted=[...values].sort((a,b)=>a-b);return sorted.length?Math.round(sorted[Math.ceil(sorted.length*p)-1]*100)/100:null}
+function percentile(values,p){const sorted=values.toSorted((a,b)=>a-b);return sorted.length?Math.round(sorted[Math.ceil(sorted.length*p)-1]*100)/100:null}
 async function run(){
  const hubs=[],peers=[],direct=[],reconciled=[];
  try{

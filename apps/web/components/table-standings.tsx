@@ -6,7 +6,7 @@ const {headToHead}=require("../lib/table-rivalry.cjs") as {headToHead:(score:Sco
 export default function TableStandings({score,me,nameForSeat,final=false,rivalry=false}:{score:Score;me:number;nameForSeat:(seat:number)=>string;final?:boolean;rivalry?:boolean}){
  const duel=rivalry?headToHead(score,me):null;
  if(score.completedRounds===0)return null;
- const sorted=[...score.seats].sort((a,b)=>b.points-a.points||b.wins-a.wins||a.seat-b.seat);
+ const sorted=score.seats.toSorted((a,b)=>b.points-a.points||b.wins-a.wins||a.seat-b.seat);
  const rank=(index:number)=>{const item=sorted[index];return sorted.findIndex(row=>row.points===item.points&&row.wins===item.wins)+1;};
  const own=sorted.findIndex(row=>row.seat===me),leaders=sorted.filter((_,i)=>rank(i)===1);
  const complete=final&&score.trackedFrom===1&&[3,5,10].includes(score.completedRounds);

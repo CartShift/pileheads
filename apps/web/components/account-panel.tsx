@@ -24,12 +24,9 @@ function hasQuickPlayReturn(){try{const until=Number(sessionStorage.getItem(QUIC
 function takeQuickPlayReturn(){const pending=hasQuickPlayReturn();clearQuickPlayReturn();return pending}
 function savePlayerName(profile:Profile){try{localStorage.setItem("stack-next-display-name",profile.name);localStorage.setItem("stack-next-deck-theme-v1","refined")}catch{}}
 async function request(action?:Action){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
- try{
-  const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",signal:controller.signal,...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
+  const res=await fetch("/api/account",{method:action?"POST":"GET",credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(10000),...(action?{headers:{"Content-Type":"application/json"},body:JSON.stringify(action)}:{})});
   if(!res.ok)throw Error("account unavailable");
   return await res.json();
- }finally{clearTimeout(timer)}
 }
 function validated(value:Result):Result{
  if(typeof value?.enabled!=="boolean"||(value.profile!==null&&(value.profile?.kind!=="account"||typeof value.profile.name!=="string"||!validDecks.includes(value.profile.deck)||!Number.isFinite(Date.parse(value.profile.expiresAt)))))throw Error("invalid account");

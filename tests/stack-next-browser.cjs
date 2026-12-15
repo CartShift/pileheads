@@ -26,17 +26,12 @@ function readGame(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game);
 }
 
-async function tapUndo(page, mobile) {
-  // A successful Undo removes its own button during a click. Send the
-  // physical pointer event, then assert the committed game state instead.
-  await page.locator(".arena-menu summary").click();
-  const button=page.getByRole("button",{name:"Undo",exact:true});
-  await button.scrollIntoViewIfNeeded();
-  const rect=await button.boundingBox();
-  assert.ok(rect&&rect.width>0&&rect.height>0,"Undo is visible and tappable");
-  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
-  if(mobile) await page.touchscreen.tap(x,y);
-  else await page.mouse.click(x,y);
+async function resumeFixture(page, game) {
+  await page.evaluate(saved => localStorage.setItem("stack-next-local-save-v1", JSON.stringify({version:1,game:saved})), game);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:"Resume game"}).click();
+  await page.getByRole("heading",{name:"Your move."}).waitFor();
+  assert.equal((await readGame(page)).moves, game.moves);
 }
 async function endgameSettingsAndBridge(browser) {
   const Engine = require("../dist/pilehead/engine.js");
@@ -76,6 +71,7 @@ async function endgameSettingsAndBridge(browser) {
     await page.goto(WEB + "/play");
     await page.getByRole("button",{name:"Resume game"}).click();
     const faceup=page.locator(".faceup-row .visible-up .card-hit");
+    assert.ok(await page.locator(".faceup-row").isVisible(),"a legal bridge keeps table cards in view on phones");
     const expectedBridgeCards = p.up.filter(sameFace).length;
     assert.equal(await page.locator('.faceup-row .visible-up .playing-card[data-availability="playable"]').count(), expectedBridgeCards,
       "bridge hints include complete hand plus matching face-up groups");
@@ -259,6 +255,7 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(pilePresentation.count,Math.min(pilePresentation.size,5),"only the last five public cards rendered");
   assert.equal(pilePresentation.tops,pilePresentation.size?1:0,"exactly one top card when nonempty");
   if(pilePresentation.size)assert.ok(pilePresentation.centered,"top pile card stays centered");
+  assert.ok(await page.locator(".table-center").isVisible(),"deck and piles stay visible during setup and play");
   if(geometry.phase==="setup")assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"setup controls stay inside the scene");
   else assert.equal(await page.locator(".arena-action-lip").count(),0,"ordinary play has no action dock");
   assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
@@ -326,6 +323,12 @@ async function localScenarios(browser) {
       assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number or special card can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
+      if(device.mobile){
+        const faceups=page.locator(".faceup-row .visible-up:visible");
+        const backs=page.locator(".faceup-row .blind-under:visible");
+        assert.equal(await faceups.count(),3,"face-up cards stay visible while playing from the hand");
+        assert.equal(await backs.count(),3,"face-down backs stay visible while playing from the hand");
+      }
       const menu=page.locator(".arena-menu summary");
       const menuCard=hand.first();
       await menuCard.click();
@@ -384,27 +387,26 @@ async function localScenarios(browser) {
       const play = page.getByRole("button", { name: /Play cards/ });
       assert.equal(await play.isEnabled(), true, "first opening card is legal");
       assert.ok((await play.textContent()).includes("Play cards (1)"), "selected count is explicit in the primary action");
+      const openingGame = await readGame(page);
       await play.click();
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves >= 1
       );
       assert.equal(await page.locator(".pile-slot.played [data-arrival-motion]").count(), 0,
         "OS reduced motion prevents native card flights");
-      await tapUndo(page, device.mobile);
-      await page.waitForFunction(() =>
-        JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves === 0
-      );
-      assert.equal((await readGame(page)).moves, 0, "Undo restores previous turn");
+      await page.locator(".arena-menu summary").click();
+      assert.equal(await page.getByRole("button",{name:/^Undo/}).count(),0);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("u");
+      assert.ok((await readGame(page)).moves>=1,"the former shortcut cannot rewind play");
+      await resumeFixture(page,openingGame);
       // Drag directly from a real card onto the center pile, without a Play click.
       const target = page.locator('[data-drop-target="pile"]');
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().dragTo(target, { timeout: 10000 });
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves >= 1
       );
-      await tapUndo(page, device.mobile);
-      await page.waitForFunction(() =>
-        JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves === 0
-      );
+      await resumeFixture(page,openingGame);
       // Releasing an actual captured-pointer drag outside the pile must
       // neither commit a move nor consume the next intentional tap.
       const cancellable=page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first();
@@ -491,7 +493,7 @@ async function localScenarios(browser) {
       });
       assert.deepEqual(errors, [], "no local client exceptions");
       console.log("PASS Next local " + device.width + "x" + device.height +
-        ": play, undo, resume, themes, rules, layout");
+        ": play, resume, themes, rules, layout");
     } finally { await context.close(); }
   }
 }

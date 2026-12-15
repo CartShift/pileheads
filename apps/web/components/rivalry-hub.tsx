@@ -22,7 +22,7 @@ export default function RivalryHub({mode,code,roomToken,round,selectedRival,onCh
    setRivals(old=>old?.map(r=>r.id!==id?r:{...r,outgoing:action==="challenge",challenge:null})??null)
   });
  }
- const sorted=[...(rivals??[])].sort((a,b)=>Number(!!b.challenge)-Number(!!a.challenge)||Number(b.id===selectedRival)-Number(a.id===selectedRival)||b.stats.games-a.stats.games||a.name.localeCompare(b.name));
+ const sorted=(rivals??[]).toSorted((a,b)=>Number(!!b.challenge)-Number(!!a.challenge)||Number(b.id===selectedRival)-Number(a.id===selectedRival)||b.stats.games-a.stats.games||a.name.localeCompare(b.name));
  const filtered=filter.trim()?sorted.filter(r=>r.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())):sorted;
  const visible=mode==="round"||showAll||filter.trim()?filtered:filtered.filter((r,i)=>i<3||r.id===selectedRival||!!r.challenge);
  useEffect(()=>{if(mode!=="lobby"||!available)return;const refresh=()=>{if(!document.hidden&&Date.now()-lastLoad.current>15000)load()};window.addEventListener("focus",refresh);return()=>window.removeEventListener("focus",refresh)},[mode,available]);
