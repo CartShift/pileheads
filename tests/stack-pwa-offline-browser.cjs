@@ -90,7 +90,7 @@ async function completeOfflineRound(page){
           // Keyboard activation avoids ambiguity between overlapping cards.
           if(await card.getAttribute("aria-pressed")!=="true")await card.press("Enter");
         }
-        await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
+        await page.getByRole("button",{name:/^Play cards/}).click();
       }
     }
     await page.waitForFunction(({key,before})=>localStorage.getItem(key)!==before,{key:SAVE,before},{timeout:10000});
@@ -157,7 +157,7 @@ async function waitReady(){
       const openingMove=Engine.options(opening,0).find(m=>m.type==="play"&&m.source==="hand");
       assert.ok(openingMove,"opening hand has a legal play");
       for(const id of openingMove.ids)await page.locator('.player-zones .playing-card[data-card-id="'+id+'"] .card-hit').press("Enter");
-      await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
+      await page.locator('[data-drop-target="pile"][data-pile-action="play"]').click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);
       const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game);
       await page.reload({waitUntil:"domcontentloaded"});

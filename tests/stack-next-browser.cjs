@@ -1266,7 +1266,7 @@ async function specialMoveDrillsScenario(browser) {
         const card=fixture.people[0].hand.find(c=>id==="down-five"?c.kind==="number"&&c.rank===5:c.action===id);
         assert.ok(card,"deterministic lesson includes the required action");
         await page.locator('.player-hand .playing-card[data-card-id="'+card.id+'"] .card-hit').press("Enter");
-        await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
+        await page.getByRole("button",{name:/^Play cards/}).click();
       }
       await page.getByRole("complementary",{name:"Drill mastery"}).waitFor();
       await page.waitForFunction(id=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes(id),id);
