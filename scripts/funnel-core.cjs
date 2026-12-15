@@ -42,8 +42,7 @@ function metrics(rows){
 }
 function summarize(rows,includeSearchOrigin=false){
   const groups=field=>{
-    const grouped={};
-    for(const row of rows){const key=attribution(row)[field]??"unknown";(grouped[key]??=[]).push(row);}
+    const grouped=Object.groupBy(rows,row=>attribution(row)[field]??"unknown");
     return Object.fromEntries(Object.entries(grouped).map(([k,v])=>[k,metrics(v)]));
   };
   return {all:metrics(rows),sources:groups("source"),campaigns:groups("campaign"),...(includeSearchOrigin?{searchOrigin:metrics(rows.filter(r=>r.organic_search===true))}:{})};

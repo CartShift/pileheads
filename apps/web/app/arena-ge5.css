@@ -53,9 +53,10 @@
 .arena-v2 .pile-layer[data-pile-top="true"] .playing-card { box-shadow:0 2px #d8c29a,0 5px 10px var(--ge5-contact-shadow) }
 .arena-v2 .pile-zone[data-ashes="present"] .burn-mark { color:#ffd0a1;background:radial-gradient(ellipse,#401f1b85,transparent 75%);border-color:#e1ad7970 }
 .arena-v2 .pile-zone[data-ashes="empty"] .burn-mark { color:#ead3aa;border-color:#e1ad7970 }
+.arena-v2.game-table-shell .burn-mark svg { width:52%;max-width:48px;color:inherit;opacity:1 }
+.arena-v2 .pile-zone[data-ashes="present"] .burn-mark svg path:last-child {fill:currentColor}
 /* Printed controls belong to the objects, with existing 44px target and
    keyboard focus. Do not transform or move the clickable card wrappers. */
-.arena-v2 .pile-direct-action>span,
 .arena-v2 .card-special-action {
   font-family:var(--brand-display,Impact,sans-serif);
   font-weight:900;
@@ -64,17 +65,16 @@
   text-transform:uppercase;
   box-shadow:0 3px var(--ge5-ink),inset 0 1px #fff3cc70;
 }
-.arena-v2 .pile-play-action>span { background:linear-gradient(#ffe69a,#f2bd46) }
-.arena-v2 .pile-take-action>span { background:linear-gradient(#fff4d8,#e8c994) }
 .arena-v2 .seat-active .seat-heading>div { box-shadow:0 2px #3b251d,inset 0 1px #fff0c4 }
 .arena-v2 .seat-active .seat-heading .avatar { border-color:var(--ge5-gold) }
 .arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:var(--ge5-gold);text-shadow:1px 2px #32231e }
 .arena-v2.game-table-shell[data-turn="self"] .hand-stage::before { opacity:.9 }
 @media (forced-colors: active) {
+  .arena-v2.game-table-shell .pile-zone[data-ashes] .burn-mark {color:CanvasText;border-color:CanvasText;background:Canvas}
   .arena-v2 .arena-stage-light,.arena-v2 .pile-slot::before { display:none }
   .arena-v2.game-table-shell.game-shell .arena-surface { background:Canvas }
   .arena-v2 .pile-zone .playing-card,.arena-v2 .pile-layer .playing-card,.arena-v2 .seat-active .seat-heading>div { box-shadow:none }
-  .arena-v2 .pile-direct-action>span,.arena-v2 .card-special-action { background:ButtonFace!important;color:ButtonText!important;box-shadow:none }
+  .arena-v2 .card-special-action { background:ButtonFace!important;color:ButtonText!important;box-shadow:none }
   .arena-v2.game-table-shell[data-turn="self"] .game-meta h1 { color:CanvasText;text-shadow:none }
 }
 
@@ -302,8 +302,6 @@
 .arena-v2 .results-overlay .result-next-steps a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:#18554d;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:4px 8px}
 .arena-v2 .results-overlay :is(button,a):focus-visible{outline:3px solid #18554d;outline-offset:3px}
 .arena-v2 .results-overlay .universe-round-result{max-height:112px;width:auto;object-fit:contain}
-.arena-v2 .pile-slot.played .pile-take-required>span{background:#f4d394;color:#34261a;border:2px solid #5f3b26;box-shadow:0 2px #5f3b26;font-weight:900}
-.arena-v2 .pile-side-actions .pile-take-optional{min-height:44px;color:#fff2d6;font-weight:800;text-underline-offset:4px}
 @media(max-width:720px){.arena-v2.game-table-shell .results-overlay{width:100%;padding:12px}.arena-v2 .results-overlay .universe-round-result{max-height:78px}.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{font-size:clamp(28px,8vw,40px)}}
 @media(forced-colors:active){.arena-v2 .results-overlay .arena-round-actions :is(.primary-button,.result-back){background:ButtonFace;color:ButtonText;box-shadow:none}.arena-v2 .results-overlay .results-standings li.results-loser :is(strong,small){color:CanvasText}}
 
@@ -315,6 +313,53 @@ body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.
 .arena-v2.game-table-shell .results-overlay .control-panel{position:static;inset:auto;transform:none;translate:none;width:100%;max-width:100%;overflow:visible}
 .arena-v2 .results-overlay .setup-controls,.arena-v2 .results-overlay .button-group{min-width:0;max-width:100%;overflow:visible}
 .arena-v2 .results-overlay .button-group>div{min-width:0;max-width:100%}
+.result-share-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.arena-v2.game-table-shell.game-shell .arena-surface:has(>.results-overlay){
+  max-width:680px;
+  padding:0 clamp(10px,4vw,20px) 20px;
+  background:none;
+  box-shadow:none;
+}
+.arena-v2 .arena-surface:has(>.results-overlay)>:is(.arena-engraving,.arena-stage-light,.table-texture){display:none}
+.arena-v2.game-table-shell .results-overlay{
+  box-sizing:border-box;
+  width:100%;
+  padding:clamp(14px,4vw,26px);
+  border:1px solid #c09b63;
+  border-radius:14px;
+  box-shadow:0 6px 20px #132a29a0;
+}
+.arena-v2.game-table-shell .results-overlay .ge5-result-hero h2{transform:none}
+.arena-v2.game-table-shell.game-shell .results-overlay .arena-round-actions .button-group{gap:8px}
+.arena-v2 .results-overlay .arena-round-actions .result-share-controls{display:contents}
+.arena-v2 .results-overlay .arena-round-actions .button-group :is(.primary-button,p,[role="status"]){flex-basis:100%}
+.arena-v2.game-table-shell.game-shell .results-overlay .arena-round-actions :is(.primary-button,.result-back){
+  padding:10px 12px;
+  border-radius:8px;
+  background:#f4ce70;
+  color:#30241a;
+  font:900 15px/1.2 system-ui,sans-serif;
+}
+.arena-v2.game-table-shell.game-shell .results-overlay .arena-round-actions .secondary-button{
+  flex:1 1 88px;
+  min-width:0;
+  min-height:44px;
+  padding:7px 5px;
+  border:1px solid #8e6e47;
+  border-radius:8px;
+  background:#fff3d4;
+  color:#3e2e20;
+  box-shadow:none;
+  font:750 12px/1.2 system-ui,sans-serif;
+  white-space:normal;
+}
+.arena-v2.game-table-shell.game-shell .results-overlay .arena-round-actions button:focus-visible{
+  outline:3px solid #18554d;
+  outline-offset:2px;
+}
+@media(forced-colors:active){
+  .arena-v2.game-table-shell.game-shell .results-overlay .arena-round-actions button:focus-visible{outline-color:Highlight}
+}
 @keyframes result-flow-enter{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){.arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]){animation:result-flow-enter 180ms ease-out both}}
 
@@ -343,8 +388,221 @@ body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.
 .arena-v2.game-table-shell .pile-rule-marker{white-space:normal;text-align:center;line-height:1.2;max-width:100%}
 .arena-v2.game-table-shell .seat-heading>div{min-width:0}
 .arena-v2.game-table-shell .seat-heading strong{overflow-wrap:anywhere}
+
+/* Keep the decks visible during setup while prioritizing the opening cards. */
+.arena-v2.game-table-shell[data-phase="setup"] .pile-rule-marker {visibility:hidden}
+.arena-v2.game-table-shell[data-phase="setup"] .faceup-row {
+  box-shadow:inset 0 0 0 1px #ffda7c55;
+  border-radius:12px;
+  background:#391d193d;
+  outline:none;
+}
+.arena-v2.game-table-shell[data-phase="setup"] .setup-controls[data-setup-state="local"] .setup-instructions {
+  position:static;
+  width:auto;
+  height:auto;
+  clip-path:none;
+  white-space:normal;
+  text-align:center;
+  margin:0 0 6px;
+}
+.arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="local"] .setup-instructions {
+  display:none;
+}
+/* Keep the top card fully visible, with its rule and controls in reading order. */
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .arena-board .table-center {
+  --pile-rule-height:22px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
+  justify-self:center;
+  width:min(100%, 520px);
+  column-gap:clamp(4px,2vw,24px);
+  row-gap:4px;
+}
+.arena-v2[data-phase="play"] .pile-zone {
+  position:relative;
+  isolation:isolate;
+}
+.arena-v2[data-phase="play"] .pile-zone.is-main::before {
+  content:"";
+  position:absolute;
+  inset:-3px -3px 0;
+  z-index:-1;
+  border:1px solid #ffda7c55;
+  border-radius:12px;
+  background:#4d221c55;
+  pointer-events:none;
+}
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .pile-rule-marker {
+  display:grid;
+  place-items:center;
+  min-height:var(--pile-rule-height);
+  margin:0;
+  padding:2px 6px;
+  box-shadow:none;
+  font-size:clamp(11px,1.35vw,14px);
+}
+.arena-v2:is([data-phase="setup"],[data-phase="play"]) .pile-zone:not(.is-main) .pile-slot {
+  margin-top:calc(var(--pile-rule-height) + 3px);
+}
+.arena-v2[data-phase="play"] .pile-zone:not(.is-main) :is(.pile-title,.pile-counter) {
+  color:#efd9b7;
+}
+.arena-v2.game-table-shell[data-phase="play"] .pile-slot.played.is-drop-ready {
+  cursor:pointer;
+  background:#f3cb7622;
+  box-shadow:inset 0 0 0 1px #ffda7c98;
+}
+.arena-v2:is([data-phase="setup"],[data-phase="play"]) .pile-zone.is-main .pile-counter {padding-bottom:3px}
+.arena-v2[data-phase="play"] .pile-action-bar {
+  grid-column:1/-1;
+  min-height:44px;
+  display:grid;
+  grid-template-columns:44px minmax(0,148px) 44px;
+  justify-content:center;
+  gap:6px;
+}
+.arena-v2 .pile-action-bar .pile-take-optional {grid-area:1/1}
+.arena-v2 .pile-action-bar .pile-direct-action {grid-area:1/2}
+.arena-v2 .pile-action-bar .pile-inspect-action {grid-area:1/3}
+.arena-v2[data-phase="play"] .pile-action-bar:not(:has(.pile-direct-action)) {
+  display:flex;
+}
+.arena-v2 .pile-action-bar button {
+  min-height:44px;
+  padding:4px;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:var(--ge5-paper);
+  font:750 clamp(12px, 1.5vw, 14px)/1.15 system-ui,sans-serif;
+  cursor:pointer;
+  touch-action:manipulation;
+  overflow-wrap:anywhere;
+}
+.arena-v2 .pile-action-bar .pile-icon-action {
+  display:grid;
+  place-items:center;
+  width:44px;
+  border-color:#e8c78b99;
+  background:#4d221c80;
+}
+.arena-v2 .pile-action-bar button svg {
+  width:22px;
+  height:22px;
+  flex:none;
+}
+.arena-v2 .pile-action-bar .pile-take-required {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+}
+.arena-v2 .pile-action-bar .pile-direct-action {
+  border-color:#34251e;
+  background:var(--ge5-gold);
+  color:var(--ge5-ink);
+  box-shadow:inset 0 -3px #a963294d;
+  font-weight:900;
+}
+.arena-v2 :is(.pile-action-bar button, .pile-title[tabindex]):focus-visible {outline:3px solid #fff4d5;outline-offset:2px}
+.arena-v2 .pile-action-bar button:active:not(:disabled) {box-shadow:inset 0 2px #25171266}
+.arena-v2 .pile-action-bar button:disabled {opacity:.65;cursor:default}
+.arena-v2.game-table-shell[data-phase="play"] .event-status-strip {
+  border-color:#ddbb845e;
+  background:#173832;
+}
+.arena-v2.game-table-shell[data-phase="play"] .event-status-strip :is(strong,span) {color:var(--ge5-paper)}
+
+/* Use one opening layout. Empty rows retain one line of cards, while larger
+   hands and longer status messages can still grow in document flow. */
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .game-meta {
+  min-block-size:clamp(37px,5.4vw,52px);
+}
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .coach-tip {
+  box-sizing:border-box;
+  min-block-size:56px;
+}
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .hand-heading {
+  box-sizing:border-box;
+  min-block-size:48px;
+}
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .faceup-row {
+  min-block-size:var(--table-card-row-height, 120px);
+}
+.arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .player-hand {
+  min-block-size:var(--hand-card-row-height, 120px);
+}
+.arena-v2.game-table-shell.game-shell[data-phase="setup"] .arena-surface {
+  padding-bottom:24px;
+}
+
+.arena-v2.game-table-shell[data-phase="play"] .player-zones {
+  --active-row-edge:#e8bc748c;
+}
+.arena-v2.game-table-shell[data-phase="play"] .player-zones>.zone-heading:first-child {
+  justify-content:flex-start;
+}
+.arena-v2.game-table-shell[data-phase="play"] .player-zones :is(.faceup-row,.hand-stage) {
+  border-radius:12px;
+}
+.arena-v2.game-table-shell[data-phase="play"][data-turn="self"] :is(
+  .player-zones[data-active-zone="hand"] .hand-stage,
+  .player-zones:is([data-active-zone="up"],[data-active-zone="down"]) .faceup-row
+) {
+  background:linear-gradient(180deg,#fbd17f20,transparent 90%);
+  box-shadow:inset 0 1px var(--active-row-edge);
+}
+.arena-v2.game-table-shell[data-phase="play"][data-turn="self"] :is(
+  .player-zones[data-active-zone="hand"] .hand-heading,
+  .player-zones:is([data-active-zone="up"],[data-active-zone="down"])>.zone-heading:first-child
+) strong {
+  color:var(--ge5-gold);
+}
+.arena-v2.game-table-shell[data-phase="play"][data-turn="self"] .player-zones
+  .playing-card[data-availability="playable"]:not(.is-selected) .card-art {
+  outline:2px solid #e8c378;
+  outline-offset:-2px;
+}
+.arena-v2 .faceup-pair .blind-under {
+  filter:none;
+}
+@media(max-width:720px) {
+  .arena-v2 .faceup-pair:has(.visible-up) .blind-under {left:-8px}
+}
+.arena-v2 .faceup-pair:not(:has(.visible-up)) .blind-under {
+  left:4px;
+  top:0;
+  transform:none;
+}
+@media(forced-colors:active) {
+  .arena-v2[data-phase="play"] .pile-zone.is-main::before {border-color:CanvasText}
+  .arena-v2 :is(.pile-action-bar button, .pile-title[tabindex]):focus-visible {outline-color:Highlight}
+  .arena-v2.game-table-shell[data-phase="play"][data-turn="self"] .player-zones
+    .playing-card[data-availability="playable"]:not(.is-selected) .card-art {outline-color:Highlight}
+}
+@media(max-width:720px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --table-card-row-height:calc(var(--arena-faceup-card) * 355 / 252 + 7px);
+    --hand-card-row-height:calc(var(--arena-hand-card) * 355 / 252 + 5px);
+  }
+}
+@media(max-width:600px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-stock-card:clamp(48px,13vw,64px);
+    --arena-pile-card:clamp(70px,17vw,84px);
+    --arena-faceup-card:clamp(48px,13vw,62px);
+  }
+  .arena-v2.game-table-shell[data-phase="play"] .player-zones[data-active-zone="hand"]>.zone-heading:first-child {
+    justify-content:center;
+  }
+  .arena-v2:is([data-phase="setup"],[data-phase="play"]) .opponents-row .opponent-card-stack {display:none}
+}
+@media(max-width:440px) and (max-height:760px) {
+  .arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .arena-board .table-center {row-gap:2px}
+}
 /* Keep the fanned hand clear of the engraved wooden edge. */
 .arena-v2.game-table-shell.game-shell[data-phase="play"] .arena-surface:not(:has(>.results-overlay)){padding-bottom:24px}
 @media(max-width:720px){
- .arena-v2.game-table-shell.game-shell[data-phase="play"] .arena-surface:not(:has(>.results-overlay)){padding-bottom:20px}
+ .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) .arena-surface{padding-bottom:20px}
 }

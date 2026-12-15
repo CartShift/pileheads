@@ -21,7 +21,7 @@ export default function LocalTrophies(){
  }
  return <section className="hq-panel hq-guest" id="hq-local-trophies" aria-label="Bot match trophies">
   <div className="hq-label">COLLECTION / LOCAL PLAY</div><h3>Bot match trophies.</h3>
-  <p>Optional one-time trophies for real moves and completed bot matches on this device. They never affect account XP or rankings. Academy drills do not count; no past rounds are scanned. A learned move stays earned even after Undo.</p>
+  <p>Optional one-time trophies for real moves and completed bot matches on this device. They never affect account XP or rankings. Academy drills do not count; no past rounds are scanned.</p>
   {!state.enabled?<button className="hq-secondary" type="button" onClick={enable}>Enable local trophies</button>:<>
    <strong>{state.earned.length} / {Core.TROPHIES.length} collected</strong>
    <ul className={styles.grid}>{Core.TROPHIES.map(t=><li key={t.id} data-earned={state.earned.includes(t.id)}><span aria-hidden="true">{state.earned.includes(t.id)?"★":"◇"}</span><strong>{t.name}</strong><small>{state.earned.includes(t.id)?"Earned":t.description}</small></li>)}</ul>

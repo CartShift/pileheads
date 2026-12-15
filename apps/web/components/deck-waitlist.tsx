@@ -84,12 +84,10 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     if(problem){emailInput.current?.focus();return;}
     if(!consent){consentInput.current?.focus();return;}
     lock.current=true;setPending(true);
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),15000);
     try{
       const response=await fetch("/api/growth",{
         method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",
-        headers:{"Content-Type":"application/json"},signal:controller.signal,
+        headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(15000),
         body:JSON.stringify({
           action:"waitlist_request",
           email:email.trim(),
@@ -123,7 +121,6 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
       setFormError("The request did not complete and we cannot tell whether it arrived. Check your inbox (and spam folder) before trying again.");
       requestAnimationFrame(()=>errorSummary.current?.focus({preventScroll:true}));
     }finally{
-      clearTimeout(timer);
       lock.current=false;setPending(false);
     }
   }
