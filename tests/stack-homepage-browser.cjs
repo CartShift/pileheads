@@ -112,6 +112,19 @@ async function check(browser,width,height){
       assert.ok(lower.proofActions.every(r=>r.h<=56&&Math.abs(r.w-lower.proofActions[0].w)<=1),"phone feedback actions have consistent full-width targets, without awkward wrapped labels: "+JSON.stringify(lower.proofActions));
     }
     assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.8,"utility row stays below product artwork and copy");
+    if(width>600){
+      const artwork=await page.getByTestId("physical-artwork").evaluate(el=>{
+        const face=el.querySelector('div[class*="productBox"] img').getBoundingClientRect();
+        const fan=[...el.querySelectorAll('div[class*="physicalFan"] > span')].map(n=>n.getBoundingClientRect());
+        return {faceBottom:face.bottom,fanTop:Math.min(...fan.map(r=>r.top)),fanCount:fan.length};
+      });
+      assert.equal(artwork.fanCount,3);
+      assert.ok(artwork.fanTop-artwork.faceBottom>=8,"separate product artwork groups must not touch: "+JSON.stringify(artwork));
+    }
+    if(width>=851){
+      assert.ok(Math.abs(lower.proofActions[1].y-lower.proofActions[2].y)<=1,"secondary actions share a baseline");
+      assert.ok(Math.abs(lower.proofActions[1].h-lower.proofActions[2].h)<=1,"secondary actions have equal height");
+    }
     assert.ok(lower.copy.w>=lower.physical.w*(width<=600?.8:.43),"product copy has a generous readable column");
     assert.ok(lower.bodyFont>=14&&Number(lower.bodyWeight)<=600&&lower.contained,"utility copy and controls fit without oversized inherited typography");
     assert.ok(lower.physical.h< (width<=600?900:720),"physical chapter does not become an excessively tall narrow text column: "+JSON.stringify(lower));
