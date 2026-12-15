@@ -71,7 +71,7 @@ function illegalSelectionText(game, {active, stage, selection, selectedCards, ca
 
 function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedAction,selectedCards}) {
   const pileCount = game.pile?.length || 0;
-  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up for after your hand. Tap a hand card, then a table card to swap."};
+  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up. To swap, tap a hand card, then a face-up card."};
   if (game.phase !== "play") return null;
   if (game.pendingCounter) return game.pendingCounter.seat === me ?
     {id:"counter",text:"Counter DUMP: return the " + countLabel(game.pendingCounter.count ?? pileCount, "card") +
