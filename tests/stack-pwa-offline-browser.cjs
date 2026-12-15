@@ -82,7 +82,7 @@ async function completeOfflineRound(page){
         assert.ok(m.ids.includes(anchorId),"interrupt anchor belongs to the legal group");
         await control.press("Enter");
       }
-      else if(m.type==="take")await page.locator('[data-pile-kind="played"] [data-hotkey="take"]').click();
+      else if(m.type==="take")await page.getByRole("button",{name:"Take pile",exact:true}).click();
       else if(m.source==="down")await page.locator(".blind-under .card-hit").first().press("Enter");
       else{
         for(const id of m.ids){
