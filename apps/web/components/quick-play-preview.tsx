@@ -90,8 +90,9 @@ export default function QuickPlayPreview(){
    <span className="quick-play-versus">VS</span>
    <div className="quick-play-seat"><span className="quick-play-seat-art quick-play-seat-rival"><span>?</span></span><strong>{phase==="offered"||phase==="ready"||phase==="assigned"?"RIVAL":"OPEN SEAT"}</strong></div>
   </div>
+  <div className="quick-play-actions">
   <div className="quick-play-state" role="status"><span aria-hidden="true"/>{phaseLabel}</div>
-  <div className="eyebrow">{result?.publicAccess?"03 · ONLINE MATCHMAKING":phase==="checking"?"03 · ONLINE MATCHMAKING":phase==="closed"?"03 · ONLINE MATCHMAKING":"INVITE-ONLY PREVIEW"}</div><h2>Quick Play</h2>
+  {result?.available&&!result.publicAccess&&<div className="eyebrow">INVITE-ONLY PREVIEW</div>}<h2>Quick Play</h2>
   <p className="quick-play-format">Find a real rival in a three-round match. No ranking or substitute bots.</p>
   {result?.available&&result.authorized&&<ol className="quick-play-steps" aria-label="Matchmaking progress">
     {["Find rival","Ready check","Enter table"].map((label,i)=><li key={label} aria-current={queueStep===i+1?"step":undefined} data-done={queueStep>i+1}><span aria-hidden="true">{queueStep>i+1?"✓":i+1}</span>{label}</li>)}
@@ -108,5 +109,6 @@ export default function QuickPlayPreview(){
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
   {error&&<div className="button-group"><a className="learn-button" href="#private-table">Play with friends instead</a><a className="learn-button" href="#solo-table">Play against a bot instead</a></div>}
   {(state==="waiting"||state==="offered"||state==="ready")&&<p className="quick-play-format">Cancel or decline before switching modes. If you leave, your ticket expires automatically.</p>}
+  </div>
  </section>;
 }
