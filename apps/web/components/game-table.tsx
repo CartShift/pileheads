@@ -1209,38 +1209,38 @@ export default function GameTable() {
   if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
 
   if (!g || !current) return (
-    <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
+    <main className={"game-shell stack-lobby ge5-lobby game-room-lobby lobby-main-menu"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
       <GameRoomHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices" onSettings={()=>setShowSettings(true)}/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}>
-          <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"Choose how to play."}</p></div></div>
+          <div className="game-room-heading"><div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1>{inviteEntry&&<p>Your friends are waiting.</p>}</div></div>
           {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Joining…":"Join table"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("friends");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
           {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
-            <div><div className="eyebrow">SAVED LOCAL MATCH</div>
-              <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
+            <div><strong>{resumeGame.phase==="over"?"Your last result":"Saved match"}</strong>
               <p>{resumeGame.phase === "over" ? "Last round finished" : `${Coach.countLabel(resumeGame.moves,"move")} · ${Coach.countLabel(resumeGame.people.length,"player")}`}</p>
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
-            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
+            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play against bots"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
                 aria-controls={item.target} onClick={event=>{
                   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
                   event.preventDefault();selectLobbyMode(item.id);
-                }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
+                }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">{visibleLobbyMode===item.id?"✓":"›"}</span></a>)}
           </nav>}
+          <div className="lobby-solo-stage" hidden={visibleLobbyMode!=="solo"}>
           <section className="lobby-first-choices" aria-label="Start playing" hidden={visibleLobbyMode!=="solo"}>
 
             <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"Play against a bot"}</h2>
             <div className="lobby-first-grid">
               <div className="lobby-guided-table lobby-first-learn">
                 <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
-                <small>Choose your opening cards and learn each move as you play. Tips explain special moves as they happen.</small>
+                <small>Choose your opening cards. Learn each move with tips.</small>
               </div>
               <div className="lobby-first-now">
                 <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
-                <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
+                <small className="lobby-start-note">One opponent · Cards ready · Tips included</small>
               </div>
             </div>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
@@ -1267,12 +1267,12 @@ export default function GameTable() {
               <small>Rotating practice challenge. Same lesson worldwide each UTC day. Your saved game stays untouched.</small>
             </section>}
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
-          </div>
+          </div></div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
-            <div className="eyebrow">PRIVATE MULTIPLAYER</div><h2>Play with friends</h2>
-            <p>Start a table and send your friends a link. They can join directly.</p>
+            <h2>Play with friends</h2>
+            <p>Invite your crew with a link, or join their table.</p>
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
-            <label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
+            <div className="lobby-friends-create"><label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
             <div className="lobby-create-primary">
               <button className="cta" disabled={busy||creatingChallenge||!name.trim()} onClick={()=>void createOnlineRoom()}>
                 {busy?"Connecting…":"Create a room"} <span aria-hidden>→</span></button>
@@ -1287,7 +1287,7 @@ export default function GameTable() {
                 <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
               </details>
             </div>
-            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
+            </div><div className="lobby-friends-social"><form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
               <div className="lobby-join-label">Joining a friend's table?</div>
               <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
                 value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/>
@@ -1296,10 +1296,11 @@ export default function GameTable() {
             {!backendOrigin&&<Link className="secondary-button" href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
             {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
+            </div>
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
       </section>
-      <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
+      <footer className="lobby-footer">{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
       {notice && (offlineNetwork||visibleLobbyMode!=="friends") && !inviteEntry && <div className="alert" role="status">{notice}</div>}
       {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,next.auto?2:null,next.auto)}}>Replace saved game</button></div></section></div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>

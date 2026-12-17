@@ -2737,6 +2737,17 @@ async function unifiedNavigationScenario(browser) {
           const modeNav=page.getByRole("navigation",{name:"Choose a play mode"});
           const geometry=await modeNav.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,width:el.scrollWidth,client:el.clientWidth}));
           assert.ok(geometry.bottom<=900&&geometry.width<=geometry.client+2,"all modes visible in initial viewport");
+          const menuGeometry=await modeNav.evaluate(el=>({width:el.getBoundingClientRect().width,tiles:[...el.querySelectorAll("a")].map(a=>a.getBoundingClientRect().width)}));
+          assert.ok(menuGeometry.tiles.every(w=>w>=75),"each poster remains readable");
+          assert.ok(await modeNav.locator(".game-room-mode-art").first().isVisible(),"artwork remains visible on mobile");
+          for(const mode of ["friends","online","solo"]){
+            await modeNav.locator('[data-mode="'+mode+'"]').click();
+            await page.locator('.ge5-lobby[data-play-mode="'+mode+'"]').waitFor();
+            const updated=await modeNav.evaluate(el=>({width:el.getBoundingClientRect().width,tiles:[...el.querySelectorAll("a")].map(a=>a.getBoundingClientRect().width)}));
+            assert.ok(Math.abs(updated.width-menuGeometry.width)<2&&updated.tiles.every((w,i)=>Math.abs(w-menuGeometry.tiles[i])<2),"mode switch preserves menu geometry at "+width+"px");
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mode fits "+width+"px");
+          }
+
           assert.equal(await page.getByRole("region",{name:"Offline table"}).count(),0,"offline controls do not occupy the lobby");
           await hud.getByRole("button",{name:"Game settings",exact:true}).click();
           await page.getByRole("dialog",{name:"Game settings"}).waitFor();
