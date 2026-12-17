@@ -13,6 +13,7 @@ const marketingHandler = require('../api/marketing.js');
 const playerHandler = require('../api/player.js');
 const accountHandler = require('../api/account.js');
 const accountCallback = require('../api/account/callback.js');
+const facebookConnect = require('../api/account/facebook.js');
 const matchmakingHandler = require('../api/matchmaking.js');
 const { attachRealtime } = require('./realtime-hub.cjs');
 let liveHub = null;
@@ -98,6 +99,7 @@ async function serveFile(req, res, url) {
     return res.end();
   }
   if (pathname === '/play' || pathname === '/play/') pathname = '/play.html';
+  else if (pathname === '/challenge' || pathname === '/challenge/') pathname = '/challenge.html';
   else if (pathname === '/stack' || pathname === '/stack/') pathname = '/stack.html';
   else if (['/growth','/growth/','/deck-updates','/deck-updates/','/how-to-play','/how-to-play/','/deck','/deck/','/shop','/shop/','/commerce-admin','/commerce-admin/','/control-center','/control-center/','/profile','/profile/','/quick-play','/quick-play/','/privacy','/privacy/','/terms','/terms/','/impressum','/impressum/','/strategy','/strategy/','/guides/shithead-vs-pileheads','/guides/shithead-vs-pileheads/','/pilehead/print','/pilehead/print/','/pilehead/playtest','/pilehead/playtest/','/pilehead/endgame-lab','/pilehead/endgame-lab/','/pilehead/gallery','/pilehead/gallery/'].includes(pathname)) pathname = pathname.replace(/\/$/,'') + '.html';
   if (pathname.includes('\0') || pathname.includes('\\')) return respond(res, 400, 'Bad Request');
@@ -117,7 +119,7 @@ async function serveFile(req, res, url) {
   if (path.extname(filename) === '.html' && /(?:^|\.)onrender\.com(?::\d+)?$/i.test(req.headers.host || '')) res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Content-Type', contentTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Referrer-Policy', pathname === '/challenge.html' ? 'no-referrer' : 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
@@ -168,6 +170,7 @@ const server = http.createServer(async (req, res) => {
     else if (url.pathname === '/api/marketing') await serveRawMarketing(req,res,marketingHandler);
     else if (url.pathname === '/api/player') await serveApi(req, res, url, playerHandler);
     else if (url.pathname === '/api/account') await serveApi(req, res, url, accountHandler);
+    else if (url.pathname === '/api/account/facebook') await serveApi(req, res, url, facebookConnect);
     else if (url.pathname === '/api/account/callback') await serveApi(req, res, url, accountCallback);
     else if (url.pathname === '/api/matchmaking') await serveApi(req, res, url, matchmakingHandler);
     else await serveFile(req, res, url);

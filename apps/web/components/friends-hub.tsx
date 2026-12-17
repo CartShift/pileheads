@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import FriendshipRivalry from "./friendship-rivalry";
+import FacebookDiscovery from "./facebook-discovery";
 import {friendInvite,inviteLink} from "../lib/friend-invite-client";
 import {extendedRequest,type Rival} from "../lib/extended-rivalry-client";
 type Friend={id:string;name:string;connectedAt:string};
@@ -56,6 +57,7 @@ export default function FriendsHub({pending,onClear}:{pending:string|null;onClea
     </>}
     <details className="hq-disclosure"><summary>Have an invite link or code?</summary><form className="hq-edit" onSubmit={e=>{e.preventDefault();if(token)void request({action:"friend-accept-stats",code:token})}}><label>Friend's invite link or code<input value={paste} onChange={e=>setPaste(e.target.value)} maxLength={512} autoComplete="off" spellCheck={false}/></label><button className="hq-primary" disabled={busy||!token}>Accept friend &amp; share stats</button></form></details>
   </div>}
+  <FacebookDiscovery/>
   {busy&&friends!==null&&<p role="status">Updating your crew…</p>}
   {friends===null&&!error?<p role="status">Loading your crew…</p>:friends?.length===0?<div className="crew-empty"><span aria-hidden="true">♠ ♣</span><strong>Good friends. Bad moves.</strong><p>Invite your first rival and start keeping score.</p></div>:null}
   {friends&&friends.length>0&&<ul className="crew-list">{sorted.map(f=>{const score=scores.find(r=>r.id===f.id);return <li key={f.id}>

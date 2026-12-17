@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const S=require('../apps/web/lib/social-invite.cjs');
+const url=S.challengeUrl('https://pileheads.com','ABC12345');
+assert.equal(url,'https://pileheads.com/challenge?room=ABC12345');
+for(const bad of ['','../../x','ABC12345&token=secret','abc12345'])assert.throws(()=>S.challengeUrl('https://pileheads.com',bad));
+assert.throws(()=>S.challengeUrl('https://pileheads.com/path','ABC12345'));
+assert.equal(S.roomFromSearch('?room=ABC12345&room=DEF12345'),null);
+assert.equal(S.acceptUrl('?room=ABC12345&token=secret&redirect=https://evil.test'),'/play?room=ABC12345&utm_source=player_share&utm_medium=referral&utm_campaign=playtest');
+assert.equal(S.acceptUrl('?room=nope'),'/play#private-table');
+assert.equal(new URL(S.destination('facebook',url)).searchParams.get('u'),url);
+assert.ok(new URL(S.destination('whatsapp',url)).searchParams.get('text').endsWith(url));
+assert.throws(()=>S.destination('unknown',url));
+console.log('PASS social invitation URL validation, channel encoding and referral allowlist');

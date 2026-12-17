@@ -2383,10 +2383,17 @@ async function privateTournament(browser,server){
   await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
   const code=new URL(page.url()).searchParams.get("room");
   await page.getByRole("button",{name:"Share room invitation"}).click();
+  const share=page.getByRole("dialog",{name:"Think you can beat me?"});
+  await share.getByRole("link",{name:"Facebook"}).waitFor();
+  assert.equal(new URL(await share.getByRole("link",{name:"Facebook"}).getAttribute("href")).searchParams.get("u"),WEB+"/challenge?room="+code);
+  await page.screenshot({path:path.resolve(ROOT,"artifacts/next/social-invite-mobile.png")});
+  await share.getByRole("button",{name:"Share / Messenger"}).click();
   const invite=await page.evaluate(()=>window.__testInvite);
-  assert.equal(invite.url,WEB+"/play?room="+code+"&utm_source=player_share&utm_medium=referral&utm_campaign=playtest");
+  assert.equal(invite.url,WEB+"/challenge?room="+code);
+  await share.getByRole("button",{name:"Close invitation"}).click();
   assert.deepEqual(Object.keys(invite).sort(),["text","title","url"]);
   await guest.goto(invite.url);
+  await guest.getByRole("link",{name:/Accept challenge/}).click();
   await guest.getByRole("textbox",{name:"Your name"}).fill("Tournament guest");
   await guest.getByRole("button",{name:"Join table",exact:true}).click();
   await guest.getByRole("button",{name:"I'm ready"}).waitFor();
