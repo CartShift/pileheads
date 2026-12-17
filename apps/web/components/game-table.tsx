@@ -3,6 +3,7 @@
 import Link from "./scene-link";
 import SiteHeader, {BrandLink, GameRoomHeader} from "./site-header";
 import PwaInstall from "./pwa-install";
+import SocialInvite from "./social-invite";
 import OfflineControl, {offlineEnabled} from "./offline-control";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -301,8 +302,7 @@ export default function GameTable() {
     const timer=window.setTimeout(()=>setCopiedInvite(false),3000);
     return ()=>window.clearTimeout(timer);
   },[copiedInvite]);
-  const [nativeShareAvailable,setNativeShareAvailable]=useState(false);
-  useEffect(()=>setNativeShareAvailable(typeof navigator.share==="function"),[]);
+  const [socialInviteCode,setSocialInviteCode]=useState<string|null>(null);
   const [muteReactions,setMuteReactions]=useState(false);
   const [reactionClock, setReactionClock] = useState(0);
   // Presentation preference is local-only; never part of multiplayer game state.
@@ -1123,12 +1123,8 @@ export default function GameTable() {
     };
   }, [showRules, showSettings, confirmRestart, pileOpen, newLocalRequest, inspectSeat]);
 
-  async function shareInvite(){
-    if(!room)return;
-    const url=MarketingReferral.invitationHref(window.location.origin,room.code);
-    if(typeof navigator.share!=="function"){await copyInvite();return;}
-    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});emitFunnel("invite_copied");}
-    catch(error){if(error instanceof Error&&error.name==="AbortError")return;await copyInvite();}
+  function shareInvite(){
+    if(room&&!g?.publicMatch)setSocialInviteCode(room.code);
   }
 
   async function copyInvite() {
@@ -1380,6 +1376,7 @@ export default function GameTable() {
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
     <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+      {room&&!g.publicMatch&&socialInviteCode===room.code&&<SocialInvite code={room.code} onClose={()=>setSocialInviteCode(null)} onCopied={()=>{setCopiedInvite(true);emitFunnel("invite_copied")}}/>}
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1387,7 +1384,7 @@ export default function GameTable() {
             onClick={() => void copyInvite()}
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
             <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
-          {room&&!g.publicMatch&&nativeShareAvailable&&<button className="exit-button" onClick={()=>void shareInvite()} aria-label="Share room invitation">Share invite</button>}
+          {room&&!g.publicMatch&&<button className="exit-button" onClick={shareInvite} aria-label="Share room invitation">Share invite</button>}
           {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
             role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}

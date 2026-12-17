@@ -44,6 +44,7 @@ const stages = {
     node('tests/stack-pwa-offline-browser.cjs'),
     node('tests/stack-launch-performance.cjs'),
     node('tests/stack-next-browser.cjs'),
+    node('tests/stack-social-invite-browser.cjs'),
     node('tests/stack-player-profile-browser.cjs'),
     node('tests/creative-studio-browser.cjs'),
     // High-volume ephemeral sockets run last: fixed-port browser tests must

@@ -51,6 +51,15 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/challenge",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ],
   "cleanUrls": true,
