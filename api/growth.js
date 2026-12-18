@@ -24,7 +24,9 @@ function configured(env) {
   const noticeVersion=/^[a-zA-Z0-9._-]{1,40}$/.test(env.PILEHEAD_GROWTH_NOTICE_VERSION||"")?env.PILEHEAD_GROWTH_NOTICE_VERSION:null;
   const approved=ready&&!!privacyUrl&&!!noticeVersion;
   const reports=approved&&env.PILEHEAD_GROWTH_ENABLED==="1";
-  const waitlist=approved&&env.PILEHEAD_WAITLIST_ENABLED==="1"&&!!env.RESEND_API_KEY&&!!env.PILEHEAD_WAITLIST_FROM;
+  // Production only; credentials and approved notice still gate collection.
+  // Leave the emergency switch unset in normal operation.
+  const waitlist=approved&&env.VERCEL_ENV==="production"&&env.PILEHEAD_CAPTURE_DISABLED!=="1"&&!!env.RESEND_API_KEY&&!!env.PILEHEAD_WAITLIST_FROM;
   // Aggregate page-source counting only after db/growth-v6-waitlist-source.sql
   // has been applied explicitly. Until then the source field is validated
   // and discarded, so deploying this code before the migration is safe.
@@ -33,9 +35,9 @@ function configured(env) {
   // db/growth-v7-waitlist-channel.sql; until then channel is validated
   // and discarded, so deploying before the migration is safe.
   const waitlistChannelSchemaReady=waitlistSourceSchemaReady&&env.PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY==="1";
-  // Separate placement flag: the post-round prompt can be switched off
-  // without closing the waitlist, and vice versa. Default off.
-  const postRoundCapture=waitlist&&env.PILEHEAD_POST_ROUND_CAPTURE_ENABLED==="1";
+  // The round-end prompt is enabled with the waitlist after both aggregate
+  // migrations are verified; the shared emergency switch closes both.
+  const postRoundCapture=waitlist&&waitlistChannelSchemaReady;
   const funnelSchemaReady=ready&&env.PILEHEAD_FUNNEL_SCHEMA_READY==="1";
   const funnel=approved&&funnelSchemaReady&&env.PILEHEAD_FUNNEL_ENABLED==="1";
   const operator=ready&&(env.VERCEL_ENV==='production'||(!!env.PILEHEAD_GROWTH_OPERATOR_TOKEN&&env.PILEHEAD_GROWTH_OPERATOR_TOKEN.length>=32));
@@ -75,7 +77,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
       if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,postRoundCapture:flags.postRoundCapture,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion,...(flags.organicSearch?{organicSearch:true}:{})});
       if(req.method==="GET"&&req.query?.summary==="1"){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
-        const rows=await db("SELECT report,attribution FROM pileheads_growth_reports WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC LIMIT 10001",[]);
+        const rows=flags.reports?await db("SELECT report,attribution FROM pileheads_growth_reports WHERE created_at>=now()-interval '30 days' ORDER BY created_at DESC LIMIT 10001",[]):[];
         if(rows.length>10000)return send(503,{ok:false,error:"report_limit"});
         const counts=await db("SELECT count(*) FILTER(WHERE confirmed_at IS NOT NULL)::integer AS confirmed,count(*) FILTER(WHERE confirmed_at IS NULL AND expires_at>now())::integer AS pending FROM pileheads_waitlist",[]);
         const waitlistSources=flags.waitlistSourceSchemaReady?Object.fromEntries((await db("SELECT source,sum(requests)::integer AS requests FROM pileheads_waitlist_source_daily WHERE day>=current_date-29 GROUP BY source",[])).map(r=>[r.source,Number(r.requests||0)])):null;

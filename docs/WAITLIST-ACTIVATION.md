@@ -132,16 +132,18 @@ points at isolated test database and sender.
 | `PILEHEAD_GROWTH_ORIGIN` | Optional; defaults to `https://pileheads.com`. Must match the privacy URL origin and the browser `Origin` header |
 | `RESEND_API_KEY` | Resend API key for the verified sender |
 | `PILEHEAD_WAITLIST_FROM` | Verified confirmation sender address |
-| `PILEHEAD_WAITLIST_ENABLED` | `1` to open signups; anything else keeps the honest disabled state |
-| `PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY` | Optional; `1` only after `db/growth-v6-waitlist-source.sql` is applied |
+| `PILEHEAD_CAPTURE_DISABLED` | Optional emergency stop: `1` closes both placements. Leave unset normally. |
+| `PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY` | `1` only after `db/growth-v6-waitlist-source.sql` is applied |
+| `PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY` | `1` only after `db/growth-v7-waitlist-channel.sql` is applied; enables post-round placement |
 | `PILEHEAD_GROWTH_OPERATOR_TOKEN` | Preview/operator summary only: random secret, at least 32 characters. Production summary uses account admin authorization instead |
 
 Notes:
 
 - The waitlist opens only when the database URL, privacy URL, notice
-  version, `PILEHEAD_WAITLIST_ENABLED=1`, `RESEND_API_KEY` and
-  `PILEHEAD_WAITLIST_FROM` are all present and valid. Any missing piece
-  keeps the disabled state rather than a half-working form.
+  version, `RESEND_API_KEY` and `PILEHEAD_WAITLIST_FROM` are present and valid,
+  the deployment is production (`VERCEL_ENV=production`), and the emergency
+  stop is not `1`. Preview and development do not collect addresses. Any
+  missing piece keeps the disabled state rather than a half-working form.
 - `PILEHEAD_GROWTH_ENABLED=1` (voluntary playtest reports) and the funnel
   flags are separate features with separate approvals; the waitlist does
   not need them.
@@ -169,7 +171,7 @@ owner-controlled address:
 - [ ] Expired or tampered confirmation token: rejected without revealing
       whether the address exists.
 - [ ] Unsubscribe removes the address, including after
-      `PILEHEAD_WAITLIST_ENABLED` is switched back off.
+      `PILEHEAD_CAPTURE_DISABLED=1` is set.
 - [ ] Honeypot: a request with `contactWebsite` filled returns `202` and
       creates no row and no email.
 - [ ] Quota: after 50 accepted attempts in a day the endpoint returns
@@ -182,8 +184,8 @@ owner-controlled address:
 - [ ] Keyboard and screen-reader pass: labels, `aria-invalid`,
       `aria-describedby`, polite status announcements, assertive error
       summary, and focus moving to the "Check your inbox" heading.
-- [ ] Rollback rehearsed: setting `PILEHEAD_WAITLIST_ENABLED` to anything
-      other than `1` returns every placement to the honest disabled state
+- [ ] Rollback rehearsed: setting `PILEHEAD_CAPTURE_DISABLED=1`
+      returns every placement to the honest disabled state
       while confirmation/unsubscribe links keep working.
 
 ## Coordinator integration notes
@@ -234,15 +236,15 @@ the daily count instead of publishing it. If the list is not open, keep a
 shorter truthful sentence stating that no email addresses are currently
 collected for deck updates.
 
-## Post-first-round placement (separate flag, default off)
+## Post-first-round placement
 
 The round-end prompt (`source=post_round_first`) reuses this exact
 double-opt-in mechanism; there is no parallel collection path. It is
-gated separately by `PILEHEAD_POST_ROUND_CAPTURE_ENABLED=1`: with the
-flag off the prompt renders nothing at round end and the API rejects
-that source, while home/shop/deck placements are unaffected, and vice
-versa. Turning it on still requires every gate above plus explicit
-owner approval for quiet activation.
+available only while the waitlist is enabled and both source/channel
+schema readiness flags are set. Without those migration flags the prompt
+renders nothing and the API rejects that source. The shared emergency stop
+closes every placement. Owner approval is still required before deploying
+production configuration that meets these conditions.
 
 Requests also carry an aggregate arrival `channel` from a closed list
 (`instagram`, `facebook`, `reddit`, `tiktok`, `youtube`, `direct`,

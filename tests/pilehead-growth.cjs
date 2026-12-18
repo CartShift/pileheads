@@ -27,7 +27,7 @@ assert.equal(emailAddress("  Test+Deck@Example.com "),"test+deck@example.com");
 for(const invalid of ["x","a..b@example.com","a@-example.com","a@example.com\nBcc:x@y.com",null])assert.equal(emailAddress(invalid),null);
 assert.equal(summarizeRows([{report,attribution}]).sources.instagram.rounds.online.completed,1);
 
-const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_ENABLED:"1",PILEHEAD_WAITLIST_ENABLED:"1",
+const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_ENABLED:"1",VERCEL_ENV:"production",
   PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",
   PILEHEAD_GROWTH_OPERATOR_TOKEN:"x".repeat(40),RESEND_API_KEY:"fake",PILEHEAD_WAITLIST_FROM:"test@example.com"};
 const reports=new Map(),emails=new Map(),sent=[],calls=[],sourceCounts=[];
@@ -78,7 +78,7 @@ async function main(){
   const noNotice=createHandler({env:{...env,PILEHEAD_GROWTH_PRIVACY_URL:"https://evil.example/privacy"},db,mail});
   assert.equal((await req(noNotice)).status,503);
   assert.equal(calls.length,0);
-  const handler=createHandler({env,db,mail});
+  const handler=createHandler({env,db,mail,admin:async req=>req.headers.authorization==="Bearer "+env.PILEHEAD_GROWTH_OPERATOR_TOKEN});
   assert.equal((await req(handler,{method:"GET",query:{status:"1"}})).value.noticeVersion,"v1");
   assert.equal((await req(handler,{headers:{origin:"https://evil.example"}})).status,403);
   assert.equal((await req(handler,{body:{...data,noticeVersion:"old"}})).status,400);
@@ -112,18 +112,25 @@ async function main(){
   assert.equal(calls.length,beforeAdmin,"denied admin must not query growth data");
   const liveStaff=createHandler({env:{...env,VERCEL_ENV:"production",PILEHEAD_GROWTH_OPERATOR_TOKEN:undefined},db,mail,admin:async()=>true});
   assert.equal((await req(liveStaff,{method:"GET",query:{summary:"1"}})).status,200);
-  // Post-round placement has its own flag: off rejects only that source,
-  // on accepts it and counts source+channel in aggregate.
+  // Round-end requires both verified aggregate schema migrations.
   const postRound={action:"waitlist_request",email:"round@example.com",consent:true,noticeVersion:"v1",source:"post_round_first",channel:"reddit"};
   assert.equal((await req(handler,{method:"GET",query:{status:"1"}})).value.postRoundCapture,false);
   assert.equal((await req(handler,{body:postRound})).status,503);
   assert.equal(emails.has("round@example.com"),false);
-  const captureOn=createHandler({env:{...env,PILEHEAD_POST_ROUND_CAPTURE_ENABLED:"1",PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"},db,mail});
+  const captureOn=createHandler({env:{...env,PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"},db,mail});
   assert.equal((await req(captureOn,{method:"GET",query:{status:"1"}})).value.postRoundCapture,true);
   assert.equal((await req(captureOn,{body:postRound})).status,202);
   assert.deepEqual(sourceCounts.at(-1),["post_round_first","reddit"]);
   assert.equal((await req(captureOn,{body:{...postRound,email:"x@example.com",channel:"https://reddit.com/r/x"}})).status,400);
-  const stopped=createHandler({env:{...env,PILEHEAD_WAITLIST_ENABLED:"0"},db,mail});
+  const stopped=createHandler({env:{...env,PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1",PILEHEAD_CAPTURE_DISABLED:"1"},db,mail});
+  const stoppedStatus=(await req(stopped,{method:"GET",query:{status:"1"}})).value;
+  assert.equal(stoppedStatus.waitlist,false);assert.equal(stoppedStatus.postRoundCapture,false);
+  assert.equal((await req(stopped,{body:postRound})).status,503);
+  const preview=createHandler({env:{...env,VERCEL_ENV:"preview",PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"},db,mail});
+  assert.equal((await req(preview,{method:"GET",query:{status:"1"}})).value.waitlist,false);
+  assert.equal((await req(preview,{body:postRound})).status,503);
+  const noSender=createHandler({env:{...env,RESEND_API_KEY:undefined},db,mail});
+  assert.equal((await req(noSender,{method:"GET",query:{status:"1"}})).value.waitlist,false);
   assert.equal((await req(stopped,{body:{action:"waitlist_unsubscribe",token:sent[0].unsubscribe}})).status,200);
   assert.equal(emails.has("test@example.com"),false);
   console.log("Growth API: disabled gate, validation, attribution, idempotency, operator access, waitlist confirmation and removal passed");

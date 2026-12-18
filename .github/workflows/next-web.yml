@@ -33,23 +33,26 @@ jobs:
         run: |
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
             echo 'run_full=true' >> "$GITHUB_OUTPUT"
+            echo 'run_public=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Actions checks out refs/pull/<id>/merge: first parent is base main.
-          # Fail closed: only explicitly known prose files may skip browsers.
-          # NUL-delimited paths handle unusual filenames and deletions safely.
+          # Fail closed: only explicit public content paths may use lighter checks.
           changed="$RUNNER_TEMP/pileheads-changed-paths"
           git diff --no-renames --name-only -z HEAD^1 HEAD > "$changed"
+          public=false
           while IFS= read -r -d '' file; do
             case "$file" in
-              docs/*.md|README.md|SECURITY.md) ;;
-              *) echo 'run_full=true' >> "$GITHUB_OUTPUT"; exit 0 ;;
+              docs/*.md|README.md|SECURITY.md|apps/web/app/privacy/page.tsx|apps/web/app/privacy/*.module.css|apps/web/app/impressum/page.tsx|apps/web/app/impressum/*.module.css|apps/web/app/terms/page.tsx|apps/web/app/terms/*.module.css) ;;
+              apps/web/app/page.tsx|apps/web/app/homepage-refinement.module.css|apps/web/app/official-home.module.css|apps/web/app/pile-city-home.module.css|apps/web/app/our-story/page.tsx|apps/web/app/our-story/*.module.css|apps/web/app/press/page.tsx|apps/web/app/press/*.module.css) public=true ;;
+              *) echo 'run_full=true' >> "$GITHUB_OUTPUT"; echo 'run_public=false' >> "$GITHUB_OUTPUT"; exit 0 ;;
             esac
           done < "$changed"
           echo 'run_full=false' >> "$GITHUB_OUTPUT"
-          echo 'Prose-only PR: full browsers are unnecessary; fast checks still run.'
+          echo "run_public=$public" >> "$GITHUB_OUTPUT"
+          echo 'Public content only: use focused website checks or fast checks for legal/prose changes.'
       - name: Use Node 26 and cache both npm lockfiles
-        if: steps.scope.outputs.run_full == 'true'
+        if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26'
@@ -58,24 +61,32 @@ jobs:
             package-lock.json
             apps/web/package-lock.json
       - name: Install locked dependencies
-        if: steps.scope.outputs.run_full == 'true'
+        if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         run: npm run ci:install
       - name: Run shared full CI core
         if: steps.scope.outputs.run_full == 'true'
         run: npm run ci:full-core
+      - name: Build and verify public website
+        if: steps.scope.outputs.run_public == 'true'
+        run: npm run ci:build
       - name: Cache pinned Chromium headless shell
-        if: steps.scope.outputs.run_full == 'true'
+        if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: stack-playwright-1.65.1-headless-${{ runner.os }}
       - name: Set up pinned browser runner
         timeout-minutes: 5
-        if: steps.scope.outputs.run_full == 'true'
+        if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         run: npm run ci:browser-setup
       - name: Run shared browser acceptance
         if: steps.scope.outputs.run_full == 'true'
         run: npm run ci:browser-test
+      - name: Run focused public website acceptance
+        if: steps.scope.outputs.run_public == 'true'
+        run: |
+          node tests/stack-homepage-browser.cjs
+          node tests/stack-ga4-browser.cjs
       - name: Save React tabletop screenshots
         if: always() && steps.scope.outputs.run_full == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -87,7 +98,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Save focused homepage review screenshots
-        if: always() && steps.scope.outputs.run_full == 'true'
+        if: always() && (steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: homepage-visual-review
