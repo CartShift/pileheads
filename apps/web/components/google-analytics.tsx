@@ -97,16 +97,14 @@ export default function GoogleAnalytics({children}:{children:ReactNode}){
   },[ready,choice,path]);
   const landingLast=useRef("");
   useEffect(()=>{
-    // Funnel events on pages excluded from GA page views: initialise gtag
-    // with a sanitised, query-free page location and send only
-    // closed-category events. Never initialise on a URL carrying a room
-    // code or token; those private routes stay GA-free entirely.
+    // Funnel landing events. GA is never initialised on /play or
+    // /deck-updates: room codes and confirmation tokens live there, and
+    // those routes must not request the tag at all. Only /shop, excluded
+    // from GA page views, initialises gtag with a sanitised location.
     if(!ready||!ENABLED||choice!=="granted"||analyticsRejected())return;
     const normalized=path.replace(/\/+$/,"")||"/";
     const landingPage=normalized==="/play"?"play":normalized==="/shop"?"shop":normalized==="/"?"home":normalized==="/deck"?"deck":null;
-    const eventPage=["/play","/shop","/deck-updates"].includes(normalized);
-    const sensitiveUrl=/[?&#](room|confirm|token|code)=/.test(location.search+location.hash);
-    if(eventPage&&!sensitiveUrl)enable({page_title:"PILEHEADS",page_location:"https://pileheads.com"+normalized},"");
+    if(normalized==="/shop")enable({page_title:"PILEHEADS",page_location:"https://pileheads.com/shop"},"");
     if(!landingPage||landingLast.current===normalized+location.search)return;
     landingLast.current=normalized+location.search;
     const channel=arrivalChannel();
