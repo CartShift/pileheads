@@ -25,6 +25,8 @@ import { useGameFeedback } from "../lib/use-game-feedback";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
+import PostRoundCapture from "./post-round-capture";
+import {trackGa4} from "../lib/ga4-events";
 import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
@@ -713,7 +715,10 @@ export default function GameTable() {
   const visualGameKey = mode === "local" ? "local:" + local?.seed :
     mode === "online" ? "online:" + room?.code + ":" + room?.game.round : "home";
   const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
-  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill});
+  const gaMode=drill?.dailyDate?"daily":mode==="local"?"bot":g?.publicMatch?"quick":"friends";
+  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill,mode:gaMode,
+    result:g?.phase!=="over"?"other":g.loser===(mode==="local"?0:room?.me??0)?"loss":g.finishedOrder[0]===(mode==="local"?0:room?.me??0)?"first":g.finishedOrder.includes(mode==="local"?0:room?.me??0)?"escaped":"other",
+    myMove:!!g&&g.moves>0&&g.events.some(event=>event.seat===(mode==="local"?0:room?.me??0))});
   useEffect(() => {
     const move = g?.moves ?? 0;
     const previous = blindMotionCursor.current;
@@ -1127,7 +1132,7 @@ export default function GameTable() {
     if(!room)return;
     const url=MarketingReferral.invitationHref(window.location.origin,room.code);
     if(typeof navigator.share!=="function"){await copyInvite();return;}
-    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});emitFunnel("invite_copied");}
+    try{await navigator.share({title:"Join my PILEHEADS table",text:"One pile. One loser. Come play!",url});emitFunnel("invite_copied");trackGa4("invite_sent",{mode:"friends"});}
     catch(error){if(error instanceof Error&&error.name==="AbortError")return;await copyInvite();}
   }
 
@@ -1138,7 +1143,7 @@ export default function GameTable() {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard_unsupported");
       await navigator.clipboard.writeText(invite);
       setCopiedInvite(true);
-      emitFunnel("invite_copied");
+      emitFunnel("invite_copied");trackGa4("invite_sent",{mode:"friends"});
     } catch {
       // Explicit user interaction only. Even a browser without clipboard
       // permissions must still let the player share the invite.
@@ -1466,6 +1471,7 @@ export default function GameTable() {
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
             {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
           </section>
+          {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey}/>}
           <ol className="results-standings" aria-label="Finishing order">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>

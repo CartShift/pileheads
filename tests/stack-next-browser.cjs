@@ -1473,7 +1473,7 @@ async function deckWaitlistScenario(browser) {
     const confirmation=page.getByRole("region",{name:"Deck update request"});
     await confirmation.waitFor();
     assert.equal(posts.length,2,"one failed attempt and one retry, never duplicate a pending request");
-    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1",source:"shop",contactWebsite:""});
+    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1",source:"shop",channel:"direct",contactWebsite:""});
     const heading=confirmation.getByRole("heading",{name:"Check your inbox."});
     await heading.waitFor();
     await page.waitForFunction(()=>document.activeElement?.textContent==="Check your inbox.");

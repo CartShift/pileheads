@@ -2,6 +2,7 @@
 import {createContext,useContext,useEffect,useRef,useState,type ReactNode} from "react";
 import {usePathname} from "next/navigation";
 import {analyticsPolicy,analyticsRejected,ANALYTICS_PREFERENCE,pageMetric,recordAggregate} from "../lib/aggregate-client";
+import {arrivalChannel,trackGa4} from "../lib/ga4-events";
 
 type Page={page_title:string;page_location:string};
 const Core=require("../lib/ga4-core.cjs") as {
@@ -93,6 +94,22 @@ export default function GoogleAnalytics({children}:{children:ReactNode}){
     previous.current=page.page_location.split("?")[0];
     last.current=page.page_location;
     return()=>{disable();};
+  },[ready,choice,path]);
+  const landingLast=useRef("");
+  useEffect(()=>{
+    // Funnel landing events. GA is never initialised on /play or
+    // /deck-updates: room codes and confirmation tokens live there, and
+    // those routes must not request the tag at all. Only /shop, excluded
+    // from GA page views, initialises gtag with a sanitised location.
+    if(!ready||!ENABLED||choice!=="granted"||analyticsRejected())return;
+    const normalized=path.replace(/\/+$/,"")||"/";
+    const landingPage=normalized==="/play"?"play":normalized==="/shop"?"shop":normalized==="/"?"home":normalized==="/deck"?"deck":null;
+    if(normalized==="/shop")enable({page_title:"PILEHEADS",page_location:"https://pileheads.com/shop"},"");
+    if(!landingPage||landingLast.current===normalized+location.search)return;
+    landingLast.current=normalized+location.search;
+    const channel=arrivalChannel();
+    trackGa4("funnel_landing",{source_channel:channel,landing_page:landingPage});
+    if(channel==="referral_room")trackGa4("invite_landing",{source_channel:"referral_room"});
   },[ready,choice,path]);
   useEffect(()=>{
     if(!ready||!ENABLED||choice!=="granted"||!publicPage||analyticsRejected())return;

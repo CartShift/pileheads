@@ -233,3 +233,23 @@ If aggregate source counting is not activated, delete the sentence about
 the daily count instead of publishing it. If the list is not open, keep a
 shorter truthful sentence stating that no email addresses are currently
 collected for deck updates.
+
+## Post-first-round placement (separate flag, default off)
+
+The round-end prompt (`source=post_round_first`) reuses this exact
+double-opt-in mechanism; there is no parallel collection path. It is
+gated separately by `PILEHEAD_POST_ROUND_CAPTURE_ENABLED=1`: with the
+flag off the prompt renders nothing at round end and the API rejects
+that source, while home/shop/deck placements are unaffected, and vice
+versa. Turning it on still requires every gate above plus explicit
+owner approval for quiet activation.
+
+Requests also carry an aggregate arrival `channel` from a closed list
+(`instagram`, `facebook`, `reddit`, `tiktok`, `youtube`, `direct`,
+`referral_room`, `other`), derived from UTM or referrer domain in the
+browser. No full URL or free-form value is accepted. Channel counting
+needs `db/growth-v7-waitlist-channel.sql` applied first and then
+`PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY=1` (with the v6 source flag);
+until then the channel is validated and discarded and post-round
+requests are not counted. GA4 funnel events use closed categories only
+and fire only after analytics consent.
