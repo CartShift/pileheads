@@ -13,12 +13,12 @@ const root=path.join(__dirname,"..");
 const read=rel=>fs.readFileSync(path.join(root,rel),"utf8");
 
 // --- Pure payload validation -------------------------------------------------
-assert.deepEqual(WAITLIST_SOURCES,["home","shop","deck","unknown"]);
+assert.deepEqual(WAITLIST_SOURCES,["home","shop","deck","post_round_first","unknown"]);
 const base={action:"waitlist_request",email:"Test@Example.com",consent:true,noticeVersion:"v1"};
-assert.deepEqual(validateWaitlistRequest(base,"v1"),{email:"test@example.com",source:"unknown",honeypot:false});
+assert.deepEqual(validateWaitlistRequest(base,"v1"),{email:"test@example.com",source:"unknown",channel:"direct",honeypot:false});
 assert.deepEqual(
   validateWaitlistRequest({...base,source:"shop",contactWebsite:""},"v1"),
-  {email:"test@example.com",source:"shop",honeypot:false});
+  {email:"test@example.com",source:"shop",channel:"direct",honeypot:false});
 assert.equal(validateWaitlistRequest({...base,source:"home",contactWebsite:"https://spam.example"},"v1").honeypot,true);
 for(const bad of [
   {...base,consent:false},
@@ -136,7 +136,7 @@ async function main(){
   // --- Static component guards ----------------------------------------------
   const waitlist=read("apps/web/components/deck-waitlist.tsx");
   for(const needle of [
-    'source="unknown"','"home"|"shop"|"deck"',
+    'source="unknown"','"home"|"shop"|"deck"|"post_round_first"',
     "Deck updates are not open yet.",
     "no email",
     "address is collected on this page right now",
@@ -149,7 +149,9 @@ async function main(){
     "confirmationHeading.current?.focus","emailInput.current?.focus","consentInput.current?.focus",
     "notice version","contactWebsite:honeypot","source,",
   ])assert.ok(waitlist.includes(needle),"deck-waitlist missing: "+needle);
-  assert.ok(!waitlist.includes("return null"),"waitlist must not disappear when disabled");
+  // Page placements keep the honest disabled state; only the post-round
+  // placement renders nothing when its separate flag is off (spec).
+  assert.ok(waitlist.includes('postRound&&(phase==="loading"||phase==="status-error"||phase==="disabled"))return null'));
 
   const shop=read("apps/web/app/shop/page.tsx");
   for(const needle of ["2–5","8+","10–20 minutes","Playtesting","NOT YET FOR SALE",

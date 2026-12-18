@@ -30,7 +30,7 @@ assert.equal(summarizeRows([{report,attribution}]).sources.instagram.rounds.onli
 const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_GROWTH_ENABLED:"1",PILEHEAD_WAITLIST_ENABLED:"1",
   PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",
   PILEHEAD_GROWTH_OPERATOR_TOKEN:"x".repeat(40),RESEND_API_KEY:"fake",PILEHEAD_WAITLIST_FROM:"test@example.com"};
-const reports=new Map(),emails=new Map(),sent=[],calls=[];
+const reports=new Map(),emails=new Map(),sent=[],calls=[],sourceCounts=[];
 let cap=false;
 const hash=x=>crypto.createHash("sha256").update(x).digest("hex");
 async function db(sql,params){
@@ -42,6 +42,7 @@ async function db(sql,params){
   }
   if(sql.startsWith("SELECT report,attribution"))return [...reports.values()];
   if(sql.startsWith("SELECT count(*)"))return [{confirmed:[...emails.values()].filter(e=>e.confirmed).length,pending:[...emails.values()].filter(e=>!e.confirmed).length}];
+  if(sql.startsWith("INSERT INTO pileheads_waitlist_source_daily")){sourceCounts.push(params);return [];}
   if(sql.startsWith("INSERT INTO pileheads_waitlist")){
     if(emails.has(params[0]))return [];
     emails.set(params[0],{confirm:params[1],unsubscribe:params[2],version:params[3],confirmed:false});
@@ -68,7 +69,7 @@ async function req(handler,{method="POST",body=data,query={},headers={}}={}){
 }
 async function main(){
   const disabled=createHandler({env:{},db,mail});
-  assert.deepEqual((await req(disabled,{method:"GET",query:{status:"1"}})).value,{ok:true,reports:false,waitlist:false,funnel:false,privacyUrl:null,noticeVersion:null});
+  assert.deepEqual((await req(disabled,{method:"GET",query:{status:"1"}})).value,{ok:true,reports:false,waitlist:false,postRoundCapture:false,funnel:false,privacyUrl:null,noticeVersion:null});
   assert.equal((await req(disabled)).status,503);
   assert.equal(calls.length,0);
   assert.equal((await req(disabled,{method:"GET",query:{analytics_policy:"1"}})).value.ga4,"opt-in");
@@ -111,9 +112,20 @@ async function main(){
   assert.equal(calls.length,beforeAdmin,"denied admin must not query growth data");
   const liveStaff=createHandler({env:{...env,VERCEL_ENV:"production",PILEHEAD_GROWTH_OPERATOR_TOKEN:undefined},db,mail,admin:async()=>true});
   assert.equal((await req(liveStaff,{method:"GET",query:{summary:"1"}})).status,200);
+  // Post-round placement has its own flag: off rejects only that source,
+  // on accepts it and counts source+channel in aggregate.
+  const postRound={action:"waitlist_request",email:"round@example.com",consent:true,noticeVersion:"v1",source:"post_round_first",channel:"reddit"};
+  assert.equal((await req(handler,{method:"GET",query:{status:"1"}})).value.postRoundCapture,false);
+  assert.equal((await req(handler,{body:postRound})).status,503);
+  assert.equal(emails.has("round@example.com"),false);
+  const captureOn=createHandler({env:{...env,PILEHEAD_POST_ROUND_CAPTURE_ENABLED:"1",PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"},db,mail});
+  assert.equal((await req(captureOn,{method:"GET",query:{status:"1"}})).value.postRoundCapture,true);
+  assert.equal((await req(captureOn,{body:postRound})).status,202);
+  assert.deepEqual(sourceCounts.at(-1),["post_round_first","reddit"]);
+  assert.equal((await req(captureOn,{body:{...postRound,email:"x@example.com",channel:"https://reddit.com/r/x"}})).status,400);
   const stopped=createHandler({env:{...env,PILEHEAD_WAITLIST_ENABLED:"0"},db,mail});
   assert.equal((await req(stopped,{body:{action:"waitlist_unsubscribe",token:sent[0].unsubscribe}})).status,200);
-  assert.equal(emails.size,0);
+  assert.equal(emails.has("test@example.com"),false);
   console.log("Growth API: disabled gate, validation, attribution, idempotency, operator access, waitlist confirmation and removal passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
