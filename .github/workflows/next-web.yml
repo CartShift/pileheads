@@ -89,7 +89,7 @@ jobs:
           node tests/stack-ga4-browser.cjs
       - name: Save React tabletop screenshots
         if: always() && steps.scope.outputs.run_full == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stack-next-tabletop-visuals
           path: |
@@ -99,7 +99,7 @@ jobs:
           retention-days: 7
       - name: Save focused homepage review screenshots
         if: always() && (steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: homepage-visual-review
           path: |
