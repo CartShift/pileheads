@@ -33,7 +33,7 @@ for(const bad of [
 ])assert.equal(validateWaitlistRequest(bad,"v1"),null,JSON.stringify(bad));
 
 // --- API behavior with mocked persistence and mail ---------------------------
-const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_WAITLIST_ENABLED:"1",
+const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",VERCEL_ENV:"production",
   PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",
   PILEHEAD_GROWTH_OPERATOR_TOKEN:"x".repeat(40),RESEND_API_KEY:"fake",PILEHEAD_WAITLIST_FROM:"test@example.com"};
 
@@ -56,7 +56,7 @@ function harness(handlerEnv){
     throw Error("Unexpected query: "+sql);
   }
   const mail=async(_env,email,confirm,unsubscribe)=>sent.push({email,confirm,unsubscribe});
-  const handler=createHandler({env:handlerEnv,db,mail});
+  const handler=createHandler({env:handlerEnv,db,mail,admin:async req=>req.headers.authorization==="Bearer "+handlerEnv.PILEHEAD_GROWTH_OPERATOR_TOKEN});
   async function req({method="POST",body,query={},headers={}}={}){
     let status,value;const responseHeaders={};
     const res={setHeader(k,v){responseHeaders[k]=v;},status(n){status=n;return this;},json(v){value=v;return this;}};
@@ -150,7 +150,7 @@ async function main(){
     "notice version","contactWebsite:honeypot","source,",
   ])assert.ok(waitlist.includes(needle),"deck-waitlist missing: "+needle);
   // Page placements keep the honest disabled state; only the post-round
-  // placement renders nothing when its separate flag is off (spec).
+  // placement renders nothing when capture is unavailable (spec).
   assert.ok(waitlist.includes('postRound&&(phase==="loading"||phase==="status-error"||phase==="disabled"))return null'));
 
   const shop=read("apps/web/app/shop/page.tsx");
