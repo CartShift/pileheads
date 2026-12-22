@@ -101,7 +101,7 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
       : faceLabel(card)) : "";
     return {id:"confirm",text:"Legal: " + countLabel(selection.length, "card") +
       (group ? " (" + group + ")" : "") +
-      ". Drag the selection or tap the pile to play it."};
+      ". Tap Play cards or the pile."};
   }
   if (stage === "down") return {id:"blind",text:"Flip one blind card without looking. It must satisfy the restriction (" +
     restrictionText(game) + "); an illegal flip means you collect the pile (" + countLabel(pileCount + 1, "card") + " including the flipped card)."};
@@ -114,13 +114,12 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
       (upCount ? " (" + countLabel(upCount, "card") + " left)" : "") +
       " before touching the blind cards. Right now " + restrictionText(game) + "."};
   }
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a playable card: any number or special card can follow. Drag it or tap the pile."};
+  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card marked ✓. Then tap Play cards or the pile."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards; right now " + restrictionText(game) + "."};
   if (game.limit?.type === "under") return {id:"under",text:(game.ruleSet === "under-five" ? "5 DOWN: " : "UNDER: ") +
     restrictionText(game) + ". Matching numbers can be played together."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play " + game.limit.value +
-    " or higher, or a special card. Matching numbers can be played together." +
-    (game.ruleSet === "under-five" && game.limit.value <= 5 ? " A 5 flips the table to 5 DOWN (next number 1–5)." : "")};
+    " or higher, or a special card. Select a card marked ✓; matching numbers can be played together."};
   return {id:"free",text:"Open pile: " + restrictionText(game) + ". Your hand refills to three while the deck lasts."};
 }
 
