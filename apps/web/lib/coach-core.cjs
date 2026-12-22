@@ -217,7 +217,7 @@ function selectionStatus(game,{active,busy,needsTarget,canPlay,selectedCards=[]}
   if(busy)return "Updating the table…";
   if(needsTarget||game.pendingCounter||game.pendingDump||!active||!selectedCards.length)return null;
   const count=selectedCards.length;
-  if(canPlay)return countLabel(count,"card")+" selected · Tap the pile to play.";
+  if(canPlay)return countLabel(count,"card")+" selected · Tap Play cards.";
   const card=selectedCards[0];
   const take=game.legal?.some(m=>m.type==="take")?" or take the pile":"";
   if(card.kind==="number"&&game.limit?.type==="under"&&card.rank>(game.ruleSet==="under-five"?5:4))

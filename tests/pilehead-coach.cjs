@@ -47,7 +47,8 @@ assert.doesNotMatch(roundOutcome({...over,round:3,roundLimit:3},2).description,/
 const status=(g={},c={})=>selectionStatus({...game,...g},{active:true,busy:false,needsTarget:false,canPlay:false,selectedCards:[{kind:"number",rank:2}],...c});
 assert.equal(status({limit:{type:"min",value:10}}),"2 is too low · Play 10+, a special card or take the pile.");
 assert.equal(status({ruleSet:"under-five",limit:{type:"under"}},{selectedCards:[{kind:"number",rank:7}]}),"7 is too high · Play 1–5, a special card or take the pile.");
-assert.equal(status({},{canPlay:true}),"1 card selected · Tap the pile to play.");
+assert.equal(status({},{canPlay:true}),"1 card selected · Tap Play cards.");
+assert.equal(status({},{canPlay:true,selectedCards:[{kind:"number",rank:2},{kind:"number",rank:2}]}),"2 cards selected · Tap Play cards.");
 assert.equal(status({},{busy:true,selectedCards:[]}),"Updating the table…");
 assert.equal(status({},{active:false}),null);
 assert.equal(status({},{needsTarget:true}),null);

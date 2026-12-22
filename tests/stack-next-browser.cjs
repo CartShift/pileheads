@@ -1543,6 +1543,10 @@ async function guidedPracticeScenario(browser) {
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
     assert.match(await coach.getAttribute("data-coach-step"),/^(confirm|burn|dump)$/);
+    if(await coach.getAttribute("data-coach-step")==="confirm"){
+      assert.match(await coach.innerText(),/Tap Play cards/,"selected-card feedback names the visible action");
+      assert.equal(await page.getByRole("button",{name:"Play cards (1)",exact:true}).isVisible(),true);
+    }
     await page.getByRole("button",{name:/Clear 1/}).click();
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.getByRole("button",{name:"Hide tips"}).click();
