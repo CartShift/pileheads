@@ -28,7 +28,8 @@ export default function Shop(){
      <div><dt>Players</dt><dd>2–5</dd></div>
      <div><dt>Ages</dt><dd>8+</dd></div>
      <div><dt>Playing time</dt><dd>10–20 minutes</dd></div>
-     <div><dt>Cards</dt><dd>{product.cardCount} cards</dd></div>
+     <div><dt>Cards</dt><dd>{product.cardCount} total ({product.playingCardCount} playing + {product.ruleCardCount} rules)</dd></div>
+     <div><dt>Rules</dt><dd>English / German · two double-sided cards</dd></div>
      <div><dt>Status</dt><dd>Playtesting</dd></div>
     </dl>
     <p>The physical edition is still being playtested. Pricing, shipping and the release date have not been announced and will be published here before orders open. No payment or reservation is required, and any future update list is not a preorder.</p>

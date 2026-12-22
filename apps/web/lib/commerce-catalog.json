@@ -4,7 +4,9 @@
     "name": "PILEHEADS Original Deck",
     "kind": "physical",
     "availability": "coming_soon",
-    "description": "The original illustrated PILEHEADS card game, made for the table.",
-    "cardCount": 58
+    "description": "The original illustrated PILEHEADS card game, made for the table. Includes 58 playing cards and 2 double-sided English/German rule cards in a tuck box.",
+    "cardCount": 60,
+    "playingCardCount": 58,
+    "ruleCardCount": 2
   }
 ]
