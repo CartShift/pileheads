@@ -539,6 +539,10 @@ async function adaptiveHandFitScenarios(browser) {
       await page.getByRole("button",{name:"Resume game"}).click();
       const cards=page.locator(".player-hand .card-hit");
       assert.equal(await cards.count(),count,"fixture must show every saved hand card");
+      if(count>=9){
+        assert.ok(await page.locator(".player-hand.is-spread").isVisible(),"large hands default to spread");
+        await page.getByRole("button",{name:"Spread hand"}).click();
+      }
       await page.locator(".hand-stage").scrollIntoViewIfNeeded();
       await page.waitForFunction(expected=>{
         const hand=document.querySelector(".player-hand.is-adaptive");
@@ -2257,7 +2261,9 @@ async function localStarterAndRematchScenario(browser) {
   });
   try {
     await replay.goto(WEB+"/play");
-    await replay.getByRole("button",{name:"Resume game"}).click();
+    assert.equal(await replay.getByRole("button",{name:"Resume game"}).count(),0,"finished round is not offered as active save");
+    await replay.goto(WEB+"/play#resume-local");
+    await replay.locator(".results-overlay").waitFor();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
     const resultLayout=await replay.locator(".results-overlay").evaluate(el=>{
