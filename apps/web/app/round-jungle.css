@@ -1,0 +1,74 @@
+/* Scope the jungle to completed tables. Keep drills on their practice skin. */
+.game-table-shell.arena-v2[data-phase="over"] .results-overlay[data-jungle] {
+  --cream:#ffedc5;
+  --sun:#ffd15a;
+  --night:#032c2b;
+  --display:italic 900 1rem/1 var(--brand-display,Impact,sans-serif);
+  box-sizing:border-box;
+  width:min(100%,510px);
+  padding:0 12px 12px;
+  color:var(--cream);
+  background:radial-gradient(ellipse at top,#07534b,transparent 58%),var(--night);
+  border:0;
+  box-shadow:none;
+  container-type:inline-size;
+
+  & .ge5-result-hero {display:flex;flex-direction:column;align-items:center;padding:0;margin:0 0 10px;background:none;gap:0}
+  & .ge5-result-hero::after {display:none}
+  /* The illustration ends above the printed ribbon. All copy is live. */
+  &[data-outcome="first"] .ge5-result-hero::before {
+    content:"";display:block;position:static;inset:auto;transform:none;
+    width:100%;height:auto;aspect-ratio:410/99;opacity:1;
+    background:url('/round-jungle.webp') center top/100% auto no-repeat;
+    clip-path:polygon(0 56%,22% 56%,22% 0,85% 0,85% 55%,100% 55%,100% 100%,0 100%);
+    mask-image:radial-gradient(ellipse 32% 105% at 50% 56%,black 65%,transparent);
+  }
+  & .arena-result-kicker {background:var(--cream);padding:4px 14px;transform:rotate(-3deg);box-shadow:2px 3px #011b18}
+  & .arena-result-kicker .eyebrow {color:#121e1b;letter-spacing:.03em;font:var(--display)}
+  & .ge5-result-hero h2 {color:var(--sun);font:var(--display);font-size:clamp(38px,16cqi,76px);margin:4px 0;transform:rotate(-4deg);text-shadow:2px 4px #001510;overflow-wrap:anywhere}
+  & .ge5-result-hero p {margin:0;color:var(--cream);font-size:16px;font-weight:700;font-style:italic}
+  & .results-standings {gap:4px;margin:0;padding:8px;border:1px solid #dcb967;border-radius:13px}
+  & .results-standings li {background:#15534a;color:var(--cream);padding:4px 9px;min-height:34px;border:0;border-radius:9px;gap:8px}
+  & .results-standings li:first-child:not(.results-loser) {background:linear-gradient(110deg,#ffb72b,#ffde80,#ffbc34);color:#082324}
+  & .results-standings li.results-loser {background:linear-gradient(110deg,#a3382d,#562223)}
+  & .results-standings li>span {background:var(--cream);color:#111b19;width:24px;height:24px;border:1px solid #111b19}
+  & .results-standings strong {font-size:15px;min-width:0;overflow-wrap:anywhere;color:inherit}
+  & .results-standings small {color:inherit;font:var(--display);font-size:14px;letter-spacing:0}
+  & [aria-label="Battle recap"] {background:transparent;color:var(--cream);padding:0 8px 4px;margin:13px 0 8px;border:1px solid #dcb967;border-radius:11px}
+  & [aria-label="Battle recap"]>div:first-child {margin:-8px 0 0}
+  & [aria-label="Battle recap"] h3 {background:var(--cream);color:#112121;padding:2px 9px;transform:rotate(-4deg)}
+  & [aria-label="Battle recap"]>div>span {color:var(--cream);padding-top:8px}
+  & dl>div {background:none;border:none;color:var(--cream);padding:2px}
+  & dl>div+div {border-left:1px solid #ceac67;border-radius:0}
+  & dl dd {color:var(--sun);font-size:26px}
+  & dl dt {font-size:11px}
+  & [aria-label="Battle recap"] details {margin:4px 0 0;padding:0;border:0}
+  & [aria-label="Battle recap"] summary {color:var(--cream);font-size:13px;min-height:28px;line-height:28px}
+  & [aria-label="Battle recap"] details[open] {background:var(--cream);color:#172321;padding:8px}
+  & [aria-label="Battle recap"] details[open] :is(summary,p) {color:#172321}
+  & :is(.arena-round-actions,.control-panel,.setup-controls,.button-group) {display:grid;grid-template-columns:100%;gap:8px;width:100%;margin:0;padding:0;background:none;border:0;box-shadow:none}
+  & .setup-controls>div:first-child:not(:has(p)) {display:none}
+  & .arena-round-actions .primary-button {
+    width:86%;margin:0 auto 4px;min-height:46px;padding:6px;border-radius:40px;
+    font:var(--display);font-size:23px;text-transform:uppercase;
+    color:#071e1c;background:linear-gradient(#ffdf76,#ffb320);border:2px solid #ffe192;box-shadow:0 4px #b95914,0 6px #001815;
+  }
+  & .result-share-controls {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+  & .result-share-controls .secondary-button {background:transparent;color:var(--cream);border:1px solid #efcd87;border-radius:24px;min-height:40px;padding:5px 12px;font-size:13px;flex:1;box-shadow:none}
+  & .round-deck {
+    position:relative;display:grid;justify-items:center;align-content:center;gap:6px;
+    width:100%;padding:10px 6px 10px 36%;min-height:31cqi;overflow:hidden;
+    background:linear-gradient(110deg,#cc8652,#ffe8b7 60%,#efbd81);color:#12211b;
+    border:2px solid #ffe2a3;border-radius:14px;cursor:pointer;
+  }
+  & .round-deck::before {
+    content:"";position:absolute;inset:auto auto 0 0;width:36%;aspect-ratio:146/123;
+    background:url('/round-jungle.webp') 5% 100%/281% auto no-repeat;
+    clip-path:polygon(0 18%,15% 16%,14% 6%,30% 0,81% 3%,93% 59%,100% 94%,0 94%);
+  }
+  & .round-deck strong {font:var(--display);font-size:clamp(18px,6cqi,26px);text-transform:uppercase;text-wrap:balance;transform:rotate(-3deg)}
+  & .round-deck span {background:#ffc536;border:2px solid #21180b;border-radius:24px;padding:6px 16px;font-weight:800;font-size:14px}
+  & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) {background:var(--cream);color:#142724;padding:16px;border-radius:14px;margin-inline:auto}
+  & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) :is(h3,p,label,a) {color:#142724;margin:0}
+  & .result-next-steps :is(a,button) {color:var(--cream)}
+}
