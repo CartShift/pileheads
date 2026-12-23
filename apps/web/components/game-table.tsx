@@ -1524,9 +1524,9 @@ export default function GameTable() {
            <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · newest first</small></div>
              <button type="button" className="secondary-button" onClick={() => setPileOpen(false)}>Close</button></header>
            <div className="react-pile-grid">{g.pile.length
-             ? [...g.pile].reverse().map((card,index) => <div className="react-pile-item" key={card.id}>
-                 {index===0 && <small className="pile-top-label">Top card</small>}
-                 <PlayingCard card={card} theme={deckTheme} /></div>)
+             ? g.pile.map(card => <div className="react-pile-item" key={card.id}>
+                 {card.id===g.pile.at(-1)?.id && <small className="pile-top-label">Top card</small>}
+                 <PlayingCard card={card} theme={deckTheme} /></div>).reverse()
              : <p>The pile is empty.</p>}</div>
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
