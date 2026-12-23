@@ -1427,7 +1427,7 @@ export default function GameTable() {
           <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
         </aside> :
         statusText && !drillPassed &&
-        <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?"selection":lastExplanation?"event":"rule"} aria-label="Table status">
+        <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?(canPlay?"selection":"pending"):lastExplanation?"event":"rule"} aria-label="Table status">
           <div>{!selectionStatus && lastExplanation && <strong>LAST MOVE</strong>}
             <span className="event-status" role="status" aria-live="polite" aria-atomic="true">{statusText}</span></div>
         </aside>}
@@ -1512,19 +1512,20 @@ export default function GameTable() {
             {inspectedOpponent.up.length ? inspectedOpponent.up.map(card =>
               <div className="react-pile-item" key={card.id}>
                 <PlayingCard card={card} theme={deckTheme} />
-                <small>{card.kind === "number" ? String(card.rank) : card.action?.toUpperCase()}</small>
+                <small>{card.kind === "number" ? (card.rank===5 && g.ruleSet==="under-five" ? "5 DOWN" : String(card.rank)) : card.action?.toUpperCase()}</small>
               </div>) : <p>No face-up cards remain.</p>}
           </div>
-          <p>Only publicly visible cards are shown. Hands and face-down cards stay private.</p>
+          <p>Hands and face-down cards stay private.</p>
         </section>
       </div>}
       {pileOpen && <div className="react-pile-backdrop" onClick={() => setPileOpen(false)}>
          <section className="react-pile-panel" role="dialog" aria-modal="true" aria-label="All played pile cards"
            onClick={e => e.stopPropagation()}>
-           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · oldest to newest</small></div>
+           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · newest first</small></div>
              <button type="button" className="secondary-button" onClick={() => setPileOpen(false)}>Close</button></header>
            <div className="react-pile-grid">{g.pile.length
-             ? g.pile.map(card => <div className="react-pile-item" key={card.id}>
+             ? [...g.pile].reverse().map((card,index) => <div className="react-pile-item" key={card.id}>
+                 {index===0 && <small className="pile-top-label">Top card</small>}
                  <PlayingCard card={card} theme={deckTheme} /></div>)
              : <p>The pile is empty.</p>}</div>
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>

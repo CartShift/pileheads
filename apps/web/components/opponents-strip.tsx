@@ -35,6 +35,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
           style={{transform:`translateY(${Math.abs(offset)*0.6}px) rotate(${offset*6}deg)`}}/>;
       })}
       <span className="hand-stack-count">{handCount}</span>
+      {!targetable && up.length>0 && onInspect && <span className="fan-lens" aria-hidden="true"/>}
     </div>}
     <div className="opponent-up">
       {Array.from({ length: Math.max(up.length, downCount) }, (_, i) => {
@@ -49,11 +50,11 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
             style={downFive?{backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"}:{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
         </div>;
       })}
-      {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&
-        <button className="opponent-inspect-hit" type="button"
-          aria-label={`${name} face-up cards`} title="Inspect visible cards"
-          onClick={onInspect} />}
     </div>
+    {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&
+      <button className="opponent-inspect-hit" type="button" aria-haspopup="dialog"
+        aria-label={`${name} face-up cards`} title="Inspect visible cards"
+        onClick={onInspect} />}
   </div>;
 }
 

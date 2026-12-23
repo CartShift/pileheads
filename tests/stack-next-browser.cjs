@@ -360,6 +360,8 @@ async function localScenarios(browser) {
       // identities or the authoritative room state.
       const inspect=page.getByRole("button",{name:/Bot 1 face-up cards/});
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
+      const hit=await inspect.boundingBox();
+      assert.ok(hit && hit.height>=44 && hit.width>=44,"opponent inspector has a full touch target");
       await inspect.click();
       const publicCards=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
       await publicCards.waitFor();
@@ -2345,10 +2347,14 @@ async function localInterruptParityScenarios(browser) {
     assert.equal(await mini.getAttribute("aria-label"),"5 DOWN: next number must be 1–5");
     await page.getByRole("button",{name:"Bot 1 face-up cards"}).click();
     const inspector=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
+    await inspector.locator(".opponent-inspect-grid").getByText("5 DOWN",{exact:true}).first().waitFor({timeout:3000});
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-inspector.png"),animations:"disabled"});
     assert.equal(await inspector.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count()>=1,true,"public inspector provides an accessible card identity");
     await inspector.getByRole("button",{name:"Close"}).click();
     await page.getByRole("button",{name:"Inspect pile"}).click();
     const pile=page.getByRole("dialog",{name:"All played pile cards"});
+    assert.equal(await pile.locator(".react-pile-item").first().locator(".pile-top-label").textContent(),"Top card");
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-history.png"),animations:"disabled"});
     assert.equal(await pile.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count(),1,"pile inspection exposes the real public card name");
     await pile.getByRole("button",{name:"Close"}).click();
   });
