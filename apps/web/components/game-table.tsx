@@ -1356,7 +1356,7 @@ export default function GameTable() {
   // the current restriction so the strip height is stable during play.
   const selectionStatus = Coach.selectionStatus(g,{active,busy,needsTarget,canPlay,selectedCards:coachCardsFor(selection)});
   const statusText = selectionStatus ?? lastExplanation?.text ??
-    (g.phase==="play" ? Coach.turnTitle(g,{me,active,needsTarget,nameForSeat}) + " " + rule + "." : null);
+    (g.phase==="play" ? rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
@@ -1427,7 +1427,7 @@ export default function GameTable() {
           <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
         </aside> :
         statusText && !drillPassed &&
-        <aside className="coach-tip event-status-strip" aria-label="Table status">
+        <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?"selection":lastExplanation?"event":"rule"} aria-label="Table status">
           <div>{!selectionStatus && lastExplanation && <strong>LAST MOVE</strong>}
             <span className="event-status" role="status" aria-live="polite" aria-atomic="true">{statusText}</span></div>
         </aside>}

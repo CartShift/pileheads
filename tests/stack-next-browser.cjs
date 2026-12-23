@@ -789,6 +789,18 @@ async function seatLayoutScenarios(browser) {
       assert.ok(measurements.width <= measurements.viewport + 2,
         players + "-seat match overflows narrow mobile: " + JSON.stringify(measurements));
       assert.ok(measurements.cards > 0, "own hand is present");
+      const fans=await page.locator(".opponent-card-stack").evaluateAll(stacks=>stacks.map(stack=>{
+        const backs=[...stack.querySelectorAll(".hand-back")];
+        const count=Number(stack.querySelector(".hand-stack-count").textContent);
+        const row=stack.closest(".opponent-seat").querySelector(".opponent-up").getBoundingClientRect();
+        return count>=0 && backs.length===Math.min(count,7) && stack.clientHeight>0 &&
+          backs.every(back=>{
+            const box=back.getBoundingClientRect();
+            return box.width>0 && box.bottom<=row.top+2 && !back.hasAttribute("data-card-id") &&
+              getComputedStyle(back).backgroundImage.includes("stack-back");
+          });
+      }));
+      assert.ok(fans.length===players-1 && fans.every(Boolean),"each opponent has a visible private hand separate from the public cards");
       if(players===5) {
         await page.screenshot({
           path:path.resolve(ROOT,"artifacts/next/five-players-360.png"),fullPage:true
