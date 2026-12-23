@@ -1104,7 +1104,31 @@ async function onlineScenarios(browser, server) {
     await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-results.png"),fullPage:true});
     const offer=host.locator(".round-deck");
     await offer.waitFor({timeout:8000});
+    // Local CSS iteration: STACK_ACCEPTANCE_SCENARIO=online ROUND_PREVIEW=1 node tests/stack-next-browser.cjs
+    // Open artifacts/next/deck-*.html and refresh after editing round-jungle.css.
+    // Only the result subtree from the isolated mock game is serialized.
     const captureRound=async name=>{
+      if(process.env.ROUND_PREVIEW==="1"){
+        const snapshot=await host.locator(".results-overlay").evaluate(el=>{
+          const root=el.cloneNode(true);
+          root.querySelectorAll("script,iframe,form input[type=hidden]").forEach(node=>node.remove());
+          root.querySelectorAll("a").forEach(a=>a.removeAttribute("href"));
+          root.querySelectorAll("input").forEach(input=>input.removeAttribute("value"));
+          const css=Array.from(document.styleSheets).flatMap(sheet=>{
+            try{return Array.from(sheet.cssRules,r=>r.cssText)}catch{return []}
+          }).filter(rule=>!rule.includes("[data-jungle]")&&!rule.includes("round-stamp")&&!rule.includes("round-pop")).join("\\n");
+          return {css,markup:root.outerHTML};
+        });
+        const assets="../../apps/web/public/";
+        const localize=css=>css.replace(/url\\((["']?)\\/(?!\\/)/g,"url($1"+assets);
+        const html=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; img-src file: data:; font-src file: data:; form-action 'none'">
+          <style>${localize(snapshot.css)}</style>
+          <link rel="stylesheet" href="../../apps/web/app/round-jungle.css">
+          <style>.results-overlay{--winner:url('${assets}round-jungle.webp');--back-art:url('${assets}stack-media/cards/back-140.webp');--three-art:url('${assets}stack-media/cards/face-2-140.webp');--burn-art:url('${assets}stack-media/cards/face-14-140.webp')}</style>
+          <main class="game-shell game-table-shell arena-v2" data-phase="over"><div class="tabletop arena-surface">${snapshot.markup}</div></main>`;
+        fs.writeFileSync(path.resolve(ROOT,"artifacts/next/"+name+".html"),html);
+      }
       await host.screenshot({path:path.resolve(ROOT,"artifacts/next/"+name+".png"),fullPage:true,animations:"disabled"});
       assert.ok(await host.locator(".results-overlay").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"round fits width: "+name);
     };
@@ -1118,11 +1142,12 @@ async function onlineScenarios(browser, server) {
     const updateForm=host.getByRole("form",{name:"Physical deck updates"});
     await updateForm.waitFor();
     await captureRound("deck-open");
-    await updateForm.getByRole("textbox").fill("round@example.invalid");
+    await updateForm.getByRole("textbox",{name:"Email address"}).fill("round@example.invalid");
     await updateForm.getByRole("checkbox").check();
     await updateForm.getByRole("button",{name:"Notify me"}).click();
     await host.getByRole("heading",{name:"Check your inbox."}).waitFor({timeout:6000});
     await captureRound("deck-confirmation");
+    if(process.env.ROUND_PREVIEW==="1" && process.env.STACK_ACCEPTANCE_SCENARIO==="online")return;
 
     await host.emulateMedia({reducedMotion:"reduce"});
     await host.waitForFunction(()=>getComputedStyle(document.querySelector(".results-overlay")).animationName==="none");

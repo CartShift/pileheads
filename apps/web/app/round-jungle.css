@@ -17,9 +17,9 @@
   & .ge5-result-hero::after {display:none}
   /* The illustration ends above the printed ribbon. All copy is live. */
   &[data-outcome="first"] .ge5-result-hero::before {
-    content:"";display:block;position:static;inset:auto;transform:none;
-    width:100%;height:auto;aspect-ratio:410/99;scale:1.08;transform-origin:bottom;opacity:1;
-    background:url('/round-jungle.webp') center top/100% auto no-repeat;
+    content:"";display:block;position:relative;z-index:0;inset:auto;transform:none;
+    width:100%;height:auto;aspect-ratio:410/99;transform-origin:bottom;opacity:1;
+    background:var(--winner,url('/round-jungle.webp')) center top/100% auto no-repeat;
     clip-path:polygon(0 56%,22% 56%,22% 0,85% 0,85% 55%,100% 55%,100% 100%,0 100%);
     mask-image:radial-gradient(ellipse 32% 105% at 50% 56%,black 65%,transparent);
   }
@@ -62,16 +62,16 @@
     border:2px solid #ffe2a3;border-radius:14px;cursor:pointer;
   }
   & .round-pack, & .round-escape {
-    width:18%;aspect-ratio:140/197;position:absolute;left:8%;bottom:8%;
-    background:url('/stack-media/cards/back-140.webp') center/cover;
+    width:16%;aspect-ratio:140/197;position:absolute;left:9%;bottom:13%;
+    background:var(--back-art,url('/stack-media/cards/back-140.webp')) center/cover;
     border-radius:7%;transform:rotate(-8deg);box-shadow:0 3px 6px #0007;
   }
   & .round-escape {position:relative;left:auto;bottom:auto;margin:10px auto}
   & :is(.round-pack,.round-escape)::before, & :is(.round-pack,.round-escape)::after {
-    content:"";position:absolute;inset:0;background:center/cover url('/stack-media/cards/face-2-140.webp');
+    content:"";position:absolute;inset:0;background:center/cover var(--three-art,url('/stack-media/cards/face-2-140.webp'));
     transform:translate(-23%,5%) rotate(-12deg);border-radius:7%;box-shadow:0 3px 5px #0005;
   }
-  & :is(.round-pack,.round-escape)::after {background-image:url('/stack-media/cards/face-14-140.webp');transform:translate(31%,6%) rotate(20deg)}
+  & :is(.round-pack,.round-escape)::after {background-image:var(--burn-art,url('/stack-media/cards/face-14-140.webp'));transform:translate(31%,6%) rotate(20deg)}
   & .round-deck strong {font:var(--display);font-size:clamp(18px,6cqi,26px);text-transform:uppercase;text-wrap:balance;transform:rotate(-3deg)}
   & .round-deck .round-notify {background:#ffc536;border:2px solid #21180b;border-radius:24px;padding:6px 16px;font-weight:800;font-size:14px}
   & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) {background:var(--cream);color:#142724;padding:16px;border-radius:14px;margin-inline:auto}
@@ -81,7 +81,7 @@
 
   & .ge5-result-hero {position:relative;isolation:isolate;padding-top:10px}
   & .ge5-result-hero::after {
-    content:"";display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
+    content:"";display:block;position:absolute;inset:0;pointer-events:none;z-index:-2;
     background:radial-gradient(ellipse at center,#032523dc,transparent 75%);
   }
   & .arena-result-kicker {clip-path:polygon(0 8%,100% 0,97% 48%,100% 96%,0 100%,3% 55%)}
@@ -109,7 +109,7 @@
   }
 }
 @keyframes round-stamp {from{opacity:0;scale:.76}70%{scale:1.06}to{opacity:1;scale:1}}
-@keyframes round-pop {from{opacity:0;scale:.8}70%{scale:1.09}to{opacity:1;scale:1.08}}
+@keyframes round-pop {from{opacity:0;scale:.8}70%{scale:1}to{opacity:1;scale:1}}
 .results-overlay[data-jungle][data-outcome="first"] .ge5-result-hero::after {
   background:
     linear-gradient(40deg,transparent 35%,#ffc432 36% 65%,transparent 66%) 8% 18%/13px 10px,
