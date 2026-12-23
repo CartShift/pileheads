@@ -133,6 +133,30 @@ async function main(){
   assert.equal((await req(noSender,{method:"GET",query:{status:"1"}})).value.waitlist,false);
   assert.equal((await req(stopped,{body:{action:"waitlist_unsubscribe",token:sent[0].unsubscribe}})).status,200);
   assert.equal(emails.has("test@example.com"),false);
+  const A=require("../scripts/analytics-policy.cjs");
+  let approved=false;let written=0;let ready=true;
+  const aggregateDb=async(q,p)=>{
+    if(q===A.SETTINGS_SQL)return [{approved,ready}];
+    if(q.startsWith("UPDATE public.pileheads_aggregate_settings")){approved=p[0];return [{approved}];}
+    if(q===A.DETECT_SQL)return [{ready:true}];
+    if(q.startsWith("INSERT INTO pileheads_aggregate_daily")){assert.deepEqual(p,["game_started","reddit"]);written++;return [];}
+    return db(q,p);
+  };
+  const agg=createHandler({env,db:aggregateDb,admin:async r=>r.headers.authorization==="Bearer "+env.PILEHEAD_GROWTH_OPERATOR_TOKEN});
+  const auth={authorization:"Bearer "+env.PILEHEAD_GROWTH_OPERATOR_TOKEN};
+  const approval={action:"aggregate_set_approval",approved:true};
+  const event={action:"aggregate_event",metric:"game_started",channel:"reddit"};
+  assert.equal((await req(agg,{body:approval})).status,401);
+  assert.equal((await req(agg,{body:approval,headers:{...auth,origin:"https://evil.example"}})).status,403);
+  assert.equal((await req(agg,{body:{...approval,extra:1},headers:auth})).status,400);
+  ready=false;assert.equal((await req(agg,{body:approval,headers:auth})).status,503);ready=true;
+  assert.equal((await req(agg,{body:event})).status,503);
+  assert.equal((await req(agg,{body:approval,headers:auth})).status,200);
+  assert.equal((await req(agg,{method:"GET",query:{analytics_policy:"1"}})).value.aggregate,true);
+  assert.equal((await req(agg,{body:event,headers:{"sec-gpc":"1"}})).status,503);
+  assert.equal((await req(agg,{body:event})).status,202);assert.equal(written,1);
+  assert.equal((await req(agg,{body:{...approval,approved:false},headers:auth})).status,200);
+  assert.equal((await req(agg,{body:event})).status,503);assert.equal(written,1);
   console.log("Growth API: disabled gate, validation, attribution, idempotency, operator access, waitlist confirmation and removal passed");
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

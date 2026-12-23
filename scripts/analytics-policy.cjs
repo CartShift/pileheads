@@ -7,11 +7,40 @@ const METRICS=new Set(["home_view","deck_view","rules_view","game_started","game
 // Only these fixed categories may ever be stored; never a raw UTM value,
 // URL, referrer, room code, or any other free-form input.
 const CHANNELS=new Set(["instagram","facebook","reddit","tiktok","youtube","direct","referral_room","other"]);
-function policy(env,headers={}){
+function policy(env,headers={},settings={}){
   const country=env.VERCEL==="1"&&env.VERCEL_ENV==="production"&&typeof headers["x-vercel-ip-country"]==="string"?headers["x-vercel-ip-country"]:"";
   const gpc=headers["sec-gpc"]==="1";
   return {banner:QUIET.has(country)?"quiet":"prompt",ga4:"opt-in",
-    aggregate:!gpc&&env.PILEHEAD_AGGREGATE_ANALYTICS_APPROVED==="1"&&env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"&&!!env.PILEHEAD_GROWTH_DATABASE_URL};
+    aggregate:!gpc&&env.VERCEL_ENV==="production"&&!!env.PILEHEAD_GROWTH_DATABASE_URL&&settings.approved===true&&settings.ready===true};
+}
+// Operator-owned policy in a dedicated singleton. No approval cache: an OFF
+// change applies to the next request, including requests on warm instances.
+const SETTINGS_SQL=`SELECT s.approved, EXISTS(
+ SELECT 1 FROM pg_class t JOIN pg_namespace n ON n.oid=t.relnamespace
+ JOIN pg_index i ON i.indrelid=t.oid
+ WHERE n.nspname='public' AND t.relname='pileheads_aggregate_daily'
+ AND has_table_privilege(current_user,t.oid,'SELECT')
+ AND has_table_privilege(current_user,t.oid,'INSERT')
+ AND has_table_privilege(current_user,t.oid,'UPDATE')
+ AND i.indisunique AND i.indisvalid AND i.indpred IS NULL AND i.indexprs IS NULL
+ AND (SELECT array_agg(a.attname ORDER BY k.ord)
+ FROM unnest(i.indkey) WITH ORDINALITY AS k(attnum,ord)
+ JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.attnum)
+ IN (ARRAY['day','metric']::name[],ARRAY['day','metric','channel']::name[])
+ AND EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=t.oid AND a.attname='hits' AND NOT a.attisdropped)
+) AS ready FROM public.pileheads_aggregate_settings s WHERE s.singleton=true`;
+async function settings(db,env){
+  const unavailable={available:false,approved:false,ready:false};
+  if(env.VERCEL_ENV!=="production"||!env.PILEHEAD_GROWTH_DATABASE_URL)return unavailable;
+  try{const rows=await db(SETTINGS_SQL,[]);const row=rows?.[0];return row?{available:true,approved:row.approved===true,ready:row.ready===true}:unavailable;}
+  catch{return unavailable;}
+}
+async function setApproved(db,env,approved){
+  const state=await settings(db,env);
+  if(!state.available||(approved&&!state.ready))return null;
+  const rows=await db("UPDATE public.pileheads_aggregate_settings SET approved=$1 WHERE singleton=true RETURNING approved",[approved]);
+  if(rows?.[0]?.approved!==approved)return null;
+  return {...state,approved};
 }
 function validEvent(body){
   if(!body||typeof body!=="object"||Array.isArray(body)||body.action!=="aggregate_event"||!METRICS.has(body.metric))return false;
@@ -130,4 +159,4 @@ async function summaryByChannelAuto(db){
     return null;
   }
 }
-module.exports={policy,validEvent,count,countAuto,summary,summaryByChannel,summaryByChannelAuto,detectChannelSchema,invalidateChannelSchema,schemaMismatch,CHANNELS,DETECT_SQL,NEGATIVE_TTL_MS,POSITIVE_TTL_MS};
+module.exports={policy,settings,setApproved,SETTINGS_SQL,validEvent,count,countAuto,summary,summaryByChannel,summaryByChannelAuto,detectChannelSchema,invalidateChannelSchema,schemaMismatch,CHANNELS,DETECT_SQL,NEGATIVE_TTL_MS,POSITIVE_TTL_MS};

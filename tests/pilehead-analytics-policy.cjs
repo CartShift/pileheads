@@ -8,11 +8,26 @@ test("regional presentation never grants GA4 consent",()=>{
  for(const country of ["DE","FR","GB","CH","NO","", "XX","US,DE"])assert.equal(A.policy(prod,{"x-vercel-ip-country":country}).banner,"prompt");
  assert.equal(A.policy({},{"x-vercel-ip-country":"US"}).banner,"prompt");
 });
-test("aggregate activation requires approval, migration and DB; GPC overrides",()=>{
- const approved={...prod,PILEHEAD_AGGREGATE_ANALYTICS_APPROVED:"1",PILEHEAD_AGGREGATE_SCHEMA_READY:"1",PILEHEAD_GROWTH_DATABASE_URL:"mock"};
- assert.equal(A.policy(approved).aggregate,true);
- for(const key of ["PILEHEAD_AGGREGATE_ANALYTICS_APPROVED","PILEHEAD_AGGREGATE_SCHEMA_READY","PILEHEAD_GROWTH_DATABASE_URL"])assert.equal(A.policy({...approved,[key]:undefined}).aggregate,false);
- assert.equal(A.policy(approved,{"sec-gpc":"1"}).aggregate,false);
+test("aggregate activation requires live approval, schema and production DB; GPC overrides",async()=>{
+ const configured={...prod,PILEHEAD_GROWTH_DATABASE_URL:"mock"};
+ const state={available:true,approved:true,ready:true};
+ assert.equal(A.policy(configured,{},state).aggregate,true);
+ assert.equal(A.policy({...configured,VERCEL_ENV:"preview"},{},state).aggregate,false);
+ assert.equal(A.policy({...configured,PILEHEAD_GROWTH_DATABASE_URL:undefined},{},state).aggregate,false);
+ assert.equal(A.policy(configured,{}, {...state,approved:false}).aggregate,false);
+ assert.equal(A.policy(configured,{}, {...state,ready:false}).aggregate,false);
+ assert.equal(A.policy(configured,{"sec-gpc":"1"},state).aggregate,false);
+ assert.equal(A.policy({...configured,PILEHEAD_AGGREGATE_ANALYTICS_APPROVED:"1",PILEHEAD_AGGREGATE_SCHEMA_READY:"1"}).aggregate,false);
+ let row={approved:false,ready:true};let reads=0;
+ const db=async(q,p)=>{if(q===A.SETTINGS_SQL){reads++;return [row];}assert.match(q,/UPDATE public.pileheads_aggregate_settings/);row={...row,approved:p[0]};return [row];};
+ assert.equal((await A.settings(db,configured)).approved,false);
+ assert.equal((await A.setApproved(db,configured,true)).approved,true);
+ assert.equal(A.policy(configured,{},await A.settings(db,configured)).aggregate,true);
+ assert.equal((await A.setApproved(db,configured,false)).approved,false);
+ assert.equal(A.policy(configured,{},await A.settings(db,configured)).aggregate,false);
+ assert.equal(reads,5,"approval is never cached");
+ row={approved:false,ready:false};assert.equal(await A.setApproved(db,configured,true),null);
+ assert.deepEqual(await A.settings(async()=>{throw Error("missing table")},configured),{available:false,approved:false,ready:false});
 });
 test("bounded metric contract and only aggregate SQL",async()=>{
  assert.equal(A.validEvent({action:"aggregate_event",metric:"home_view"}),true);
