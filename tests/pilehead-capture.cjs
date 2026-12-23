@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {channelFrom,buildGa4Event,durationBucket,captureEligible,CHANNELS}=require("../apps/web/lib/capture-core.cjs");
+const {channelFrom,buildGa4Event,durationBucket,captureEligible,CHANNELS,visitChannel}=require("../apps/web/lib/capture-core.cjs");
 const {validateWaitlistRequest,WAITLIST_SOURCES,WAITLIST_CHANNELS}=require("../scripts/growth-core.cjs");
 
 // Closed aggregate channel: UTM wins, referrer domain maps, room invite
@@ -17,17 +17,20 @@ assert.equal(channelFrom("?room=not-a-room-code-123",""),"direct");
 assert.equal(channelFrom("",""),"direct");
 assert.equal(channelFrom("","not a url"),"direct");
 
+const store=new Map();
+const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+assert.equal(visitChannel(storage,"?utm_source=reddit",""),"reddit");
+assert.equal(visitChannel(storage,"?room=ABCD1234",""),"reddit","host retains campaign after URL rewrite");
+assert.equal(visitChannel(storage,"?room=ABCD1234","",true),"referral_room");
+assert.equal(visitChannel(storage,"",""),"referral_room");
+assert.equal(captureEligible({submittedAt:Date.now()-31*86400000}),true);
 // GA4 events: exact spec names, closed params only, PII rejected.
-assert.deepEqual(buildGa4Event("capture_prompt_shown",{placement:"post_round_first"}),
-  {name:"capture_prompt_shown",params:{placement:"post_round_first"}});
-assert.deepEqual(buildGa4Event("round_complete",{mode:"bot",duration_bucket:"2_5m",result:"win"}).params.mode,"bot");
-assert.equal(buildGa4Event("capture_submit",{placement:"post_round_first",source_channel:"instagram",email:"a@b.com"}),null);
-assert.equal(buildGa4Event("invite_sent",{mode:"friends",room:"ABCD1234"}),null);
-assert.equal(buildGa4Event("game_start",{mode:"bot",source_channel:"https://instagram.com/x"}),null);
-assert.equal(buildGa4Event("unknown_event",{}),null);
-for(const name of ["funnel_landing","game_start","first_move","round_complete","capture_prompt_shown","capture_submit","capture_confirmed","capture_dismiss","invite_sent","invite_landing","rematch_start"])
-  assert.ok(buildGa4Event(name,{}),name);
-
+assert.deepEqual(buildGa4Event("funnel_landing",{source_channel:"reddit",landing_page:"home"}),
+  {name:"funnel_landing",params:{source_channel:"reddit",landing_page:"home"}});
+assert.equal(buildGa4Event("funnel_landing",{source_channel:"reddit",landing_page:"play"}),null);
+assert.equal(buildGa4Event("funnel_landing",{source_channel:"https://instagram.com/x"}),null);
+for(const name of ["game_start","first_move","round_complete","capture_prompt_shown","capture_submit","capture_confirmed","capture_dismiss","invite_sent","invite_landing","rematch_start"])
+  assert.equal(buildGa4Event(name,{}),null,"retired GA4 gameplay event: "+name);
 assert.equal(durationBucket(60000),"under_2m");
 assert.equal(durationBucket(240000),"2_5m");
 assert.equal(durationBucket(-1),"unknown");
@@ -38,7 +41,7 @@ const now=Date.now();
 assert.equal(captureEligible({},now),true);
 assert.equal(captureEligible({dismissedThisVisit:true},now),false);
 assert.equal(captureEligible({submittedThisVisit:true},now),false);
-assert.equal(captureEligible({registered:true},now),false);
+assert.equal(captureEligible({submittedAt:now},now),false);
 assert.equal(captureEligible({lastShownAt:now-86400000},now),false);
 assert.equal(captureEligible({lastShownAt:now-8*86400000},now),true);
 

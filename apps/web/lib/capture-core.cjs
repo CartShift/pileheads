@@ -30,18 +30,18 @@ function channelFrom(search,referrer){
   return "direct";
 }
 
+// Store only the closed category, never the incoming referrer or query.
+// A true invite is explicitly selected before the room URL is rewritten.
+function visitChannel(storage,search,referrer,invite=false){
+  const key="pileheads-arrival-channel-v1";
+  try{
+    const previous=storage.getItem(key);
+    const next=invite?"referral_room":CHANNELS.includes(previous)?previous:channelFrom(search,referrer);
+    storage.setItem(key,next);return next;
+  }catch{return invite?"referral_room":channelFrom(search,referrer);}
+}
 const EVENT_PARAMS={
-  funnel_landing:{source_channel:CHANNELS,landing_page:LANDING_PAGES},
-  game_start:{mode:MODES,source_channel:CHANNELS},
-  first_move:{mode:MODES},
-  round_complete:{mode:MODES,duration_bucket:DURATION_BUCKETS,result:RESULTS},
-  capture_prompt_shown:{placement:PLACEMENTS},
-  capture_submit:{placement:PLACEMENTS,source_channel:CHANNELS},
-  capture_confirmed:{placement:PLACEMENTS,source_channel:CHANNELS},
-  capture_dismiss:{placement:PLACEMENTS},
-  invite_sent:{mode:MODES},
-  invite_landing:{source_channel:CHANNELS},
-  rematch_start:{mode:MODES},
+  funnel_landing:{source_channel:CHANNELS,landing_page:["home","shop","deck"]},
 };
 // Strict builder: unknown events, unknown keys or values outside the
 // closed lists return null, so PII can never ride along in an event.
@@ -64,10 +64,10 @@ function durationBucket(ms){
 }
 const WEEK=7*86400000;
 // Show at most once per visit, never after skip/submit in that visit,
-// never once registered on this device, and at most once per 7 days.
+// pause for 30 days after a generic submitted response; otherwise at most once per 7 days.
 function captureEligible(state,now=Date.now()){
-  if(!state||state.registered||state.dismissedThisVisit||state.submittedThisVisit)return false;
+  if(!state||(Number(state.submittedAt)>0&&now-Number(state.submittedAt)<30*86400000)||state.dismissedThisVisit||state.submittedThisVisit)return false;
   const last=Number(state.lastShownAt);
   return !Number.isFinite(last)||last<=0||now-last>=WEEK;
 }
-module.exports={CHANNELS,PLACEMENTS,MODES,channelFrom,buildGa4Event,durationBucket,captureEligible};
+module.exports={CHANNELS,PLACEMENTS,MODES,channelFrom,visitChannel,buildGa4Event,durationBucket,captureEligible};

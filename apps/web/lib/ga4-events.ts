@@ -2,9 +2,12 @@
 import {ANALYTICS_PREFERENCE,analyticsRejected,type AggregateChannel} from "./aggregate-client";
 const Core=require("./capture-core.cjs") as {
   buildGa4Event:(name:string,params?:Record<string,string>)=>{name:string;params:Record<string,string>}|null;
-  channelFrom:(search:string,referrer:string)=>AggregateChannel;
+  visitChannel:(storage:Storage,search:string,referrer:string,invite?:boolean)=>AggregateChannel;
 };
-export const arrivalChannel=()=>typeof window==="undefined"?"direct":Core.channelFrom(window.location.search,document.referrer);
+export const arrivalChannel=(invite=false):AggregateChannel=>{
+  if(typeof window==="undefined")return "direct";
+  try{return Core.visitChannel(sessionStorage,location.search,document.referrer,invite);}catch{return "direct";}
+};
 /** Fire a closed-category GA4 funnel event. No-ops unless the visitor has
  * granted analytics consent and gtag was initialised by GoogleAnalytics
  * with a sanitised page location. Params are validated against closed

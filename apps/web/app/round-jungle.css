@@ -121,3 +121,5 @@
 }
 .results-overlay[data-jungle] .arena-round-actions .result-share-controls button::before {content:"↗" / "";margin-inline-end:5px;font-size:16px}
 .results-overlay[data-jungle] .arena-round-actions .result-share-controls button+button::before {content:"↓" / ""}
+
+.results-overlay[data-jungle] .result-share-controls [role="status"]{color:var(--cream)}

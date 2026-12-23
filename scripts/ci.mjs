@@ -40,6 +40,7 @@ const stages = {
   'browser-test': [
     node('tests/stack-homepage-browser.cjs'),
     node('tests/stack-ga4-browser.cjs'),
+    node('tests/stack-central-funnel-browser.cjs'),
     node('tests/stack-pwa-browser.cjs'),
     node('tests/stack-pwa-offline-browser.cjs'),
     node('tests/stack-launch-performance.cjs'),

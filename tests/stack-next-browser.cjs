@@ -2546,7 +2546,7 @@ async function publicLaunch(browser){
     for (const layer of ["environment","lighting","characters","cards","effects"]) {
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
     }
-    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play");
+    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play#play-bot");
     assert.equal(await stage.getByRole("link",{name:"How to play",exact:true}).getAttribute("href"),"/how-to-play");
     assert.equal(await stage.getByRole("checkbox",{name:"Pause scene motion"}).count(),0,"motion control hidden under reduced motion");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(node=>getComputedStyle(node).animationName==="none")),"reduced motion disables all scene animation");
@@ -2599,7 +2599,7 @@ async function publicLaunch(browser){
     await page.getByRole("heading",{name:"Room ABCD1234"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Join table",exact:true}).count(),1);
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
-    await page.getByRole("button",{name:"Back to all tables"}).click();
+    await page.getByRole("button",{name:"Create a new room or choose another table"}).click();
     assert.equal(new URL(page.url()).search,"");
     const skip=page.getByRole("link",{name:"Skip to main content"});
     await skip.focus();

@@ -1,9 +1,11 @@
 export type Attribution = {source:string|null;medium:string|null;campaign:string|null};
 const Campaign = require("./growth-attribution.cjs") as {
+  linkAttributionFromSearch:(search:string)=>Attribution;
   attributionFromSearch:(search:string)=>Attribution;
   playHref:(href:string,source:Attribution)=>string;
 };
 export const campaignFromSearch=Campaign.attributionFromSearch;
+export const linkCampaignFromSearch=Campaign.linkAttributionFromSearch;
 export const campaignPlayHref=Campaign.playHref;
 export type GrowthStatus={reports:boolean;waitlist:boolean;postRoundCapture:boolean;funnel:boolean;organicSearch?:boolean;privacyUrl:string|null;noticeVersion:string|null};
 export async function growthStatus():Promise<GrowthStatus> {
