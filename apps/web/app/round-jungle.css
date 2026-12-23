@@ -70,5 +70,6 @@
   & .round-deck span {background:#ffc536;border:2px solid #21180b;border-radius:24px;padding:6px 16px;font-weight:800;font-size:14px}
   & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) {background:var(--cream);color:#142724;padding:16px;border-radius:14px;margin-inline:auto}
   & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) :is(h3,p,label,a) {color:#142724;margin:0}
+  & .table-standings .standings-note {color:var(--cream)}
   & .result-next-steps :is(a,button) {color:var(--cream)}
 }
