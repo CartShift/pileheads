@@ -73,7 +73,7 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
     const flags=configured(env);
     const origin=env.PILEHEAD_GROWTH_ORIGIN||"https://pileheads.com";
     try {
-      if(req.method==="GET"&&req.query?.analytics_policy==="1")return send(200,Analytics.policy(env,req.headers));
+      if(req.method==="GET"&&req.query?.analytics_policy==="1")return send(200,Analytics.policy(env,req.headers,req.headers["sec-gpc"]==="1"?{}:await Analytics.settings(db,env)));
       if(req.method==="GET"&&req.query?.status==="1")return send(200,{ok:true,reports:flags.reports,waitlist:flags.waitlist,postRoundCapture:flags.postRoundCapture,funnel:flags.funnel,privacyUrl:flags.privacyUrl,noticeVersion:flags.noticeVersion,...(flags.organicSearch?{organicSearch:true}:{})});
       if(req.method==="GET"&&req.query?.summary==="1"){
         if(!flags.operator||!(env.VERCEL_ENV==='production'?await admin(req):authorized(req.headers.authorization,env.PILEHEAD_GROWTH_OPERATOR_TOKEN)))return send(401,{ok:false,error:"unauthorized"});
@@ -83,9 +83,10 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         const waitlistSources=flags.waitlistSourceSchemaReady?Object.fromEntries((await db("SELECT source,sum(requests)::integer AS requests FROM pileheads_waitlist_source_daily WHERE day>=current_date-29 GROUP BY source",[])).map(r=>[r.source,Number(r.requests||0)])):null;
         const waitlistChannels=flags.waitlistChannelSchemaReady?Object.fromEntries((await db("SELECT channel,sum(requests)::integer AS requests FROM pileheads_waitlist_source_daily WHERE day>=current_date-29 GROUP BY channel",[])).map(r=>[r.channel,Number(r.requests||0)])):null;
         const funnel=flags.funnelSchemaReady?await funnelSummary(db,flags.organicSearchSchemaReady):null;
-        const aggregate=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summary(db):null;
-        const aggregateByChannel=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summaryByChannelAuto(db):null;
-        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,...(aggregateByChannel?{aggregateByChannel}:{}),waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
+        const aggregateSettings=await Analytics.settings(db,env);
+        const aggregate=aggregateSettings.ready?await Analytics.summary(db):null;
+        const aggregateByChannel=aggregateSettings.ready?await Analytics.summaryByChannelAuto(db):null;
+        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,aggregateSettings,...(aggregateByChannel?{aggregateByChannel}:{}),waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
       }
       if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(405,{ok:false,error:"method"});}
       if(req.headers.origin!==origin)return send(403,{ok:false,error:"origin"});
@@ -97,8 +98,14 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         if(!raw||Buffer.byteLength(raw)>4096)return send(413,{ok:false,error:"too_large"});
         b=JSON.parse(raw);
       }catch{return send(400,{ok:false,error:"invalid_json"});}
+      if(b?.action==="aggregate_set_approval"){
+        if(!flags.operator||env.VERCEL_ENV!=="production"||!await admin(req))return send(401,{ok:false,error:"unauthorized"});
+        if(Object.keys(b).sort().join(",")!=="action,approved"||typeof b.approved!=="boolean")return send(400,{ok:false,error:"invalid_approval"});
+        const aggregateSettings=await Analytics.setApproved(db,env,b.approved);
+        return aggregateSettings?send(200,{ok:true,aggregateSettings}):send(503,{ok:false,error:"unavailable"});
+      }
       if(b?.action==="aggregate_event"){
-        if(!Analytics.policy(env,req.headers).aggregate)return send(503,{ok:false,error:"disabled"});
+        if(!Analytics.policy(env,req.headers,req.headers["sec-gpc"]==="1"?{}:await Analytics.settings(db,env)).aggregate)return send(503,{ok:false,error:"disabled"});
         if(!Analytics.validEvent(b))return send(400,{ok:false,error:"invalid_metric"});
         // Channel attribution activates automatically once the growth-v8
         // schema is detected; before that the validated channel is
