@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import type {AggregateChannel} from "../lib/aggregate-client";
 import DeckWaitlist from "./deck-waitlist";
 const Core=require("../lib/capture-core.cjs") as {
   captureEligible:(state:{submittedAt?:number;dismissedThisVisit?:boolean;submittedThisVisit?:boolean;lastShownAt?:number},now?:number)=>boolean;
@@ -20,7 +21,7 @@ function write(storage:Storage,key:string,value:object){
  * the visit, submission pauses it for 30 days on this device, and it is
  * shown at most once per 7 days. When the placement flag is off the
  * inner waitlist renders nothing. */
-export default function PostRoundCapture(){
+export default function PostRoundCapture({channel}:{channel?:AggregateChannel}={}){
   const [visible,setVisible]=useState(false);
   const [dismissed,setDismissed]=useState(false);
   useEffect(()=>{
@@ -38,7 +39,7 @@ export default function PostRoundCapture(){
   },[]);
   if(!visible||dismissed)return null;
   return <section aria-label="Physical deck updates" style={{marginTop:16}}>
-    <DeckWaitlist source="post_round_first"
+    <DeckWaitlist source="post_round_first" channel={channel}
       onShown={()=>{const visit=read<Visit>(sessionStorage,VISIT_KEY);write(sessionStorage,VISIT_KEY,{...visit,shown:true});const device=read<Device>(localStorage,DEVICE_KEY);write(localStorage,DEVICE_KEY,{...device,lastShownAt:Date.now()});}}
       onDismiss={()=>{
         const device=read<Device>(localStorage,DEVICE_KEY);write(localStorage,DEVICE_KEY,{...device,lastShownAt:0});

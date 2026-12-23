@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useId,useRef,useState} from "react";
 import {growthStatus} from "../lib/growth-api";
-import {recordAggregate} from "../lib/aggregate-client";
+import {recordAggregate,type AggregateChannel} from "../lib/aggregate-client";
 import {arrivalChannel} from "../lib/ga4-events";
 
 /** Fixed page category sent with a signup request for aggregate counting.
@@ -32,9 +32,9 @@ function emailProblem(value:string):string{
 const sectionStyle:React.CSSProperties={display:"grid",gap:12,maxWidth:460,marginTop:20,textAlign:"start"};
 const visuallyHidden:React.CSSProperties={position:"absolute",width:1,height:1,overflow:"hidden",clip:"rect(0 0 0 0)",clipPath:"inset(50%)",whiteSpace:"nowrap"};
 
-export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted,onShown}:{source?:DeckWaitlistSource|"unknown";onDismiss?:()=>void;onSubmitted?:()=>void;onShown?:()=>void}={}){
+export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted,onShown,channel}:{channel?:AggregateChannel;source?:DeckWaitlistSource|"unknown";onDismiss?:()=>void;onSubmitted?:()=>void;onShown?:()=>void}={}){
   const postRound=source==="post_round_first";
-  const measure=(stage:string)=>void recordAggregate("capture_"+source+"_"+stage,arrivalChannel());
+  const measure=(stage:string)=>void recordAggregate("capture_"+source+"_"+stage,channel??arrivalChannel());
   const [expanded,setExpanded]=useState(false);
   const [phase,setPhase]=useState<Phase>("loading");
   const [notice,setNotice]=useState<Notice|null>(null);
@@ -111,7 +111,7 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted,onS
           consent:true,
           noticeVersion:notice.noticeVersion,
           source,
-          channel:arrivalChannel(),
+          channel:channel??arrivalChannel(),
           contactWebsite:honeypot,
         }),
       });

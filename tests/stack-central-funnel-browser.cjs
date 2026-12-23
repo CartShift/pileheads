@@ -26,6 +26,7 @@ const ROOT=path.resolve(__dirname,"../vercel-static"),ORIGIN="https://pileheads.
    return route.fulfill({status:404,body:"not found"});
   });
   const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));
+  await ctx.addInitScript(()=>{if(!sessionStorage.getItem("test-seeded")){sessionStorage.setItem("pileheads-arrival-channel-v1","direct");sessionStorage.setItem("test-seeded","1");}});
   await page.goto(ORIGIN+"/play?utm_source=reddit");
   await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
@@ -55,6 +56,8 @@ const ROOT=path.resolve(__dirname,"../vercel-static"),ORIGIN="https://pileheads.
   await page.getByRole("button",{name:"Not now",exact:true}).click();
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-capture-device-v1")).lastShownAt),0);
   assert.equal(await page.getByRole("button",{name:/The physical deck is coming/}).count(),0);
+  for(let i=0;i<30&&!events.some(e=>e.metric==="capture_post_round_first_dismissed");i++)await page.waitForTimeout(100);
+  assert.ok(events.some(e=>e.metric==="capture_post_round_first_dismissed"&&e.channel==="reddit"));
   assert.equal(await page.evaluate(()=>typeof window.gtag),"undefined");
   assert.deepEqual(errors,[]);await ctx.close();
   console.log("PASS central funnel browser",viewport.width,": start, resume, canonical completion fixture, result refresh, capture, GA exclusion");

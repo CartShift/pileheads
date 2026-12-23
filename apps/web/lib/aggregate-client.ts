@@ -12,13 +12,22 @@ export function analyticsPolicy():Promise<Policy>{
   if(pending&&Date.now()-fetchedAt>30000)pending=undefined;
   if(!pending)fetchedAt=Date.now();
   return pending??=(async()=>{
-    try{
-      const response=await fetch("/api/growth?analytics_policy=1",{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(2500)});
-      if(!response.ok)return fallback;
-      const data=await response.json();
-      if(data.ga4!=="opt-in"||!["prompt","quiet"].includes(data.banner))return fallback;
-      return {banner:data.banner,ga4:"opt-in",aggregate:data.aggregate===true};
-    }catch{return fallback;}
+    // Retry only the read-only policy check, never an ambiguous event POST.
+    // Cold starts and mobile network jitter must not drop an entire visit.
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const response=await fetch("/api/growth?analytics_policy=1",{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(8000)});
+        if(response.ok){
+          const data=await response.json();
+          if(data.ga4==="opt-in"&&["prompt","quiet"].includes(data.banner))
+            return {banner:data.banner,ga4:"opt-in" as const,aggregate:data.aggregate===true};
+        }
+        if(response.status<500&&response.status!==429)break;
+      }catch{/* retry policy read once */}
+    }
+    // A transient failure must not pin the disabled fallback for 30s.
+    fetchedAt=0;
+    return fallback;
   })();
 }
 export function analyticsRejected():boolean{
@@ -28,7 +37,7 @@ export async function recordAggregate(metric:Metric,channel?:AggregateChannel){
   if(!validMetric(metric)||typeof window==="undefined"||analyticsRejected()||navigator.onLine===false)return;
   if(!(await analyticsPolicy()).aggregate||analyticsRejected())return;
   try{
-    await fetch("/api/growth",{method:"POST",keepalive:true,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(channel?{action:"aggregate_event",metric,channel}:{action:"aggregate_event",metric}),signal:AbortSignal.timeout(3000)});
+    await fetch("/api/growth",{method:"POST",keepalive:true,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(channel?{action:"aggregate_event",metric,channel}:{action:"aggregate_event",metric}),signal:AbortSignal.timeout(12000)});
   }catch{/* Measurement must never block play or retry. */}
 }
 export function pageMetric(path:string):Metric|null{

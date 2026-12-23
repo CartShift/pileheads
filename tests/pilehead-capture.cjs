@@ -20,6 +20,8 @@ assert.equal(channelFrom("","not a url"),"direct");
 const store=new Map();
 const storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
 assert.equal(visitChannel(storage,"?utm_source=reddit",""),"reddit");
+assert.equal(visitChannel(storage,"?utm_source=facebook",""),"facebook","new campaign supersedes stale arrival");
+assert.equal(visitChannel(storage,"?utm_source=reddit",""),"reddit");
 assert.equal(visitChannel(storage,"?room=ABCD1234",""),"reddit","host retains campaign after URL rewrite");
 assert.equal(visitChannel(storage,"?room=ABCD1234","",true),"referral_room");
 assert.equal(visitChannel(storage,"",""),"referral_room");

@@ -36,7 +36,11 @@ function visitChannel(storage,search,referrer,invite=false){
   const key="pileheads-arrival-channel-v1";
   try{
     const previous=storage.getItem(key);
-    const next=invite?"referral_room":CHANNELS.includes(previous)?previous:channelFrom(search,referrer);
+    // An explicit new campaign arrival supersedes a stale tab category.
+    // The host's rewritten room URL alone must never reclassify the host.
+    const params=new URLSearchParams(search);
+    const explicit=!!params.get("utm_source")?.trim()&&!params.has("room");
+    const next=invite?"referral_room":explicit?channelFrom(search,referrer):CHANNELS.includes(previous)?previous:channelFrom(search,referrer);
     storage.setItem(key,next);return next;
   }catch{return invite?"referral_room":channelFrom(search,referrer);}
 }

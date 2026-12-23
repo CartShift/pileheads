@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "./scene-link";
+import {arrivalChannel} from "../lib/ga4-events";
 import {linkCampaignFromSearch,campaignPlayHref} from "../lib/growth-api";
 
 // Lightweight home hint only. The game route validates the full snapshot
@@ -22,5 +23,5 @@ export default function CampaignPlayLink({href,className,children,current,resume
     refresh();window.addEventListener("pageshow",refresh);window.addEventListener("storage",refresh);
     return()=>{window.removeEventListener("pageshow",refresh);window.removeEventListener("storage",refresh)};
   },[href,resumeWhenSaved]);
-  return <Link prefetch={false} href={resume?"/play#resume-local":target} className={className} aria-current={current?"page":undefined}>{resume?"Resume game":children}</Link>;
+  return <Link prefetch={false} onClick={()=>{arrivalChannel();}} href={resume?"/play#resume-local":target} className={className} aria-current={current?"page":undefined}>{resume?"Resume game":children}</Link>;
 }

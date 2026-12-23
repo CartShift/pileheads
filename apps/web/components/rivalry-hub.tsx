@@ -5,17 +5,16 @@ import RivalryScore from "./rivalry-score";
 import styles from "./player-rivalry.module.css";
 type Props={mode:"lobby"|"host"|"round";code?:string;roomToken?:string;round?:number;selectedRival?:string|null;onChallenge?:(rival:Rival)=>void;creating?:boolean};
 export default function RivalryHub({mode,code,roomToken,round,selectedRival,onChallenge,creating=false}:Props){
- const [available,setAvailable]=useState(mode!=="lobby"),[rivals,setRivals]=useState<Rival[]|null>(null),[notice,setNotice]=useState(""),[showAll,setShowAll]=useState(false),[filter,setFilter]=useState("");
+ const [available,setAvailable]=useState(false),[rivals,setRivals]=useState<Rival[]|null>(null),[notice,setNotice]=useState(""),[showAll,setShowAll]=useState(false),[filter,setFilter]=useState("");
  const {busy,error,run}=useExtendedRequest();
  const lastLoad=useRef(0);
  useEffect(()=>{
-  if(mode!=="lobby")return;
   const c=new AbortController();
   void fetch("/api/account",{credentials:"same-origin",cache:"no-store",signal:c.signal}).then(r=>r.json()).then(data=>{if(!c.signal.aborted)setAvailable(data?.extendedRivalriesEnabled===true)}).catch(()=>{});
   return()=>c.abort()
  },[mode]);
  function load(){lastLoad.current=Date.now();setNotice("");void run(mode==="round"?"round":"list",mode==="round"?{code,roomToken,round}:{},r=>setRivals(r.rivals??[]))}
- useEffect(()=>{if(mode==="round"||mode==="host"||(mode==="lobby"&&available))load();/* one fetch per committed terminal view or signed-in lobby entry */},[mode,available,code,round,roomToken]);
+ useEffect(()=>{if(available)load();/* one fetch per committed terminal view or signed-in lobby entry */},[mode,available,code,round,roomToken]);
  function mutate(action:"challenge"|"dismiss"|"cancel",id:string){
   setNotice("");void run(action,action==="challenge"?{id,code,roomToken}:{id},()=>{
    setNotice(action==="challenge"?"Challenge sent inside PILEHEADS. It expires in 30 minutes.":action==="cancel"?"Challenge canceled.":"Challenge dismissed.");
@@ -26,6 +25,7 @@ export default function RivalryHub({mode,code,roomToken,round,selectedRival,onCh
  const filtered=filter.trim()?sorted.filter(r=>r.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())):sorted;
  const visible=mode==="round"||showAll||filter.trim()?filtered:filtered.filter((r,i)=>i<3||r.id===selectedRival||!!r.challenge);
  useEffect(()=>{if(mode!=="lobby"||!available)return;const refresh=()=>{if(!document.hidden&&Date.now()-lastLoad.current>15000)load()};window.addEventListener("focus",refresh);return()=>window.removeEventListener("focus",refresh)},[mode,available]);
+ if(!available&&mode==="host")return <p>Sign in to challenge a saved rival. You can invite anyone with the room link.</p>;
  if(!available||(mode==="round"&&rivals?.length===0))return null;
  return <section className={styles.panel} aria-label={mode==="round"?"Rivalry updates":mode==="host"?"Invite a rival":"Your rivals"}>
   <h4>{mode==="round"?"Rivalry updates":mode==="host"?"Challenge a rival":"Your rivals"}</h4>
