@@ -128,7 +128,7 @@ export default function GoogleAnalytics({children}:{children:ReactNode}){
   useEffect(()=>{
     if(!ready||aggregateLast.current===path)return;
     aggregateLast.current=path;
-    const metric=pageMetric(path);if(metric)void recordAggregate(metric);
+    const metric=pageMetric(path);if(metric)void recordAggregate(metric,arrivalChannel());
   },[ready,path]);
   function choose(next:Choice){
     if(next==="denied"){

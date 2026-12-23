@@ -1,5 +1,7 @@
 type Policy={banner:"prompt"|"quiet";ga4:"opt-in";aggregate:boolean};
 type Metric="home_view"|"deck_view"|"rules_view"|"game_started"|"game_completed";
+// Closed arrival-channel categories only (capture-core.cjs); never raw UTM/URL values.
+export type AggregateChannel="instagram"|"facebook"|"reddit"|"tiktok"|"youtube"|"direct"|"referral_room"|"other";
 export const ANALYTICS_PREFERENCE="pileheads-ga4-consent-v1";
 const fallback:Policy={banner:"prompt",ga4:"opt-in",aggregate:false};
 let pending:Promise<Policy>|undefined;
@@ -18,11 +20,11 @@ export function analyticsPolicy():Promise<Policy>{
 export function analyticsRejected():boolean{
   try{return (navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true||localStorage.getItem(ANALYTICS_PREFERENCE)==="denied";}catch{return true;}
 }
-export async function recordAggregate(metric:Metric){
+export async function recordAggregate(metric:Metric,channel?:AggregateChannel){
   if(typeof window==="undefined"||analyticsRejected()||navigator.onLine===false)return;
   if(!(await analyticsPolicy()).aggregate||analyticsRejected())return;
   try{
-    await fetch("/api/growth",{method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"aggregate_event",metric}),signal:AbortSignal.timeout(3000)});
+    await fetch("/api/growth",{method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify(channel?{action:"aggregate_event",metric,channel}:{action:"aggregate_event",metric}),signal:AbortSignal.timeout(3000)});
   }catch{/* Measurement must never block play or retry. */}
 }
 export function pageMetric(path:string):Metric|null{
