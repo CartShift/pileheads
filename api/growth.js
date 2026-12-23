@@ -84,7 +84,8 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         const waitlistChannels=flags.waitlistChannelSchemaReady?Object.fromEntries((await db("SELECT channel,sum(requests)::integer AS requests FROM pileheads_waitlist_source_daily WHERE day>=current_date-29 GROUP BY channel",[])).map(r=>[r.channel,Number(r.requests||0)])):null;
         const funnel=flags.funnelSchemaReady?await funnelSummary(db,flags.organicSearchSchemaReady):null;
         const aggregate=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"?await Analytics.summary(db):null;
-        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
+        const aggregateByChannel=env.PILEHEAD_AGGREGATE_SCHEMA_READY==="1"&&env.PILEHEAD_AGGREGATE_CHANNEL_SCHEMA_READY==="1"?await Analytics.summaryByChannel(db):null;
+        return send(200,{ok:true,windowDays:30,...summarizeRows(rows),funnel,aggregate,...(aggregateByChannel?{aggregateByChannel}:{}),waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
       }
       if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(405,{ok:false,error:"method"});}
       if(req.headers.origin!==origin)return send(403,{ok:false,error:"origin"});
@@ -99,7 +100,9 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
       if(b?.action==="aggregate_event"){
         if(!Analytics.policy(env,req.headers).aggregate)return send(503,{ok:false,error:"disabled"});
         if(!Analytics.validEvent(b))return send(400,{ok:false,error:"invalid_metric"});
-        await Analytics.count(db,b.metric);return send(202,{ok:true});
+        // Channel stored only after db/growth-v8-aggregate-channel.sql and
+        // its flag; until then the validated channel is discarded.
+        await Analytics.count(db,b.metric,env.PILEHEAD_AGGREGATE_CHANNEL_SCHEMA_READY==="1"?b.channel:undefined);return send(202,{ok:true});
       }
       if(b?.action==="waitlist_campaign_unsubscribe"){
         if(!MarketingProvider.schemaReady(env))return send(503,{ok:false,error:"disabled"});

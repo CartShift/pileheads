@@ -27,12 +27,12 @@ export function useRoundFunnel(sample:Sample){
   useEffect(()=>{
     for(const event of Core.observe(aggregateObserver.current,{key,scope,phase,drill})){
       if(event==="first_started"){
-        void recordAggregate("game_started");
+        void recordAggregate("game_started",arrivalChannel());
         startedAt.current=Date.now();
         if(firstThisVisit("started"))trackGa4("game_start",{mode:gaMode,source_channel:arrivalChannel()});
       }
       if(event==="first_completed"){
-        void recordAggregate("game_completed");
+        void recordAggregate("game_completed",arrivalChannel());
         if(firstThisVisit("completed")){
           setFirstCompletedKey(key);
           trackGa4("round_complete",{
