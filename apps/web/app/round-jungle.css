@@ -8,7 +8,7 @@
   width:min(100%,510px);
   padding:0 12px 12px;
   color:var(--cream);
-  background:radial-gradient(ellipse at top,#07534b,transparent 58%),var(--night);
+  background:transparent;backdrop-filter:none;
   border:0;
   box-shadow:none;
   container-type:inline-size;
@@ -18,14 +18,14 @@
   /* The illustration ends above the printed ribbon. All copy is live. */
   &[data-outcome="first"] .ge5-result-hero::before {
     content:"";display:block;position:static;inset:auto;transform:none;
-    width:100%;height:auto;aspect-ratio:410/99;opacity:1;
+    width:100%;height:auto;aspect-ratio:410/99;scale:1.08;transform-origin:bottom;opacity:1;
     background:url('/round-jungle.webp') center top/100% auto no-repeat;
     clip-path:polygon(0 56%,22% 56%,22% 0,85% 0,85% 55%,100% 55%,100% 100%,0 100%);
     mask-image:radial-gradient(ellipse 32% 105% at 50% 56%,black 65%,transparent);
   }
   & .arena-result-kicker {background:var(--cream);padding:4px 14px;transform:rotate(-3deg);box-shadow:2px 3px #011b18}
   & .arena-result-kicker .eyebrow {color:#121e1b;letter-spacing:.03em;font:var(--display)}
-  & .ge5-result-hero h2 {color:var(--sun);font:var(--display);font-size:clamp(38px,16cqi,76px);margin:4px 0;transform:rotate(-4deg);text-shadow:2px 4px #001510;overflow-wrap:anywhere}
+  & .ge5-result-hero h2 {color:var(--sun);font:var(--display);font-size:clamp(40px,19cqi,84px);margin:8px 0;transform:rotate(-4deg);text-shadow:2px 4px #001510;overflow-wrap:anywhere}
   & .ge5-result-hero p {margin:0;color:var(--cream);font-size:16px;font-weight:700;font-style:italic}
   & .results-standings {gap:4px;margin:0;padding:8px;border:1px solid #dcb967;border-radius:13px}
   & .results-standings li {background:#15534a;color:var(--cream);padding:4px 9px;min-height:34px;border:0;border-radius:9px;gap:8px}
@@ -43,7 +43,7 @@
   & dl dd {color:var(--sun);font-size:26px}
   & dl dt {font-size:11px}
   & [aria-label="Battle recap"] details {margin:4px 0 0;padding:0;border:0}
-  & [aria-label="Battle recap"] summary {color:var(--cream);font-size:13px;min-height:28px;line-height:28px}
+  & [aria-label="Battle recap"] summary {color:var(--cream);font-size:13px;min-height:40px;padding:0 4px;line-height:40px}
   & [aria-label="Battle recap"] details[open] {background:var(--cream);color:#172321;padding:8px}
   & [aria-label="Battle recap"] details[open] :is(summary,p) {color:#172321}
   & :is(.arena-round-actions,.control-panel,.setup-controls,.button-group) {display:grid;grid-template-columns:100%;gap:8px;width:100%;margin:0;padding:0;background:none;border:0;box-shadow:none}
@@ -61,15 +61,63 @@
     background:linear-gradient(110deg,#cc8652,#ffe8b7 60%,#efbd81);color:#12211b;
     border:2px solid #ffe2a3;border-radius:14px;cursor:pointer;
   }
-  & .round-deck::before {
-    content:"";position:absolute;inset:auto auto 0 0;width:36%;aspect-ratio:146/123;
-    background:url('/round-jungle.webp') 5% 100%/281% auto no-repeat;
-    clip-path:polygon(0 18%,15% 16%,14% 6%,30% 0,81% 3%,93% 59%,100% 94%,0 94%);
+  & .round-pack, & .round-escape {
+    width:18%;aspect-ratio:140/197;position:absolute;left:8%;bottom:8%;
+    background:url('/stack-media/cards/back-140.webp') center/cover;
+    border-radius:7%;transform:rotate(-8deg);box-shadow:0 3px 6px #0007;
   }
+  & .round-escape {position:relative;left:auto;bottom:auto;margin:10px auto}
+  & :is(.round-pack,.round-escape)::before, & :is(.round-pack,.round-escape)::after {
+    content:"";position:absolute;inset:0;background:center/cover url('/stack-media/cards/face-2-140.webp');
+    transform:translate(-23%,5%) rotate(-12deg);border-radius:7%;box-shadow:0 3px 5px #0005;
+  }
+  & :is(.round-pack,.round-escape)::after {background-image:url('/stack-media/cards/face-14-140.webp');transform:translate(31%,6%) rotate(20deg)}
   & .round-deck strong {font:var(--display);font-size:clamp(18px,6cqi,26px);text-transform:uppercase;text-wrap:balance;transform:rotate(-3deg)}
-  & .round-deck span {background:#ffc536;border:2px solid #21180b;border-radius:24px;padding:6px 16px;font-weight:800;font-size:14px}
+  & .round-deck .round-notify {background:#ffc536;border:2px solid #21180b;border-radius:24px;padding:6px 16px;font-weight:800;font-size:14px}
   & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) {background:var(--cream);color:#142724;padding:16px;border-radius:14px;margin-inline:auto}
   & :is(form[aria-label="Physical deck updates"],section[aria-label="Deck update request"]) :is(h3,p,label,a) {color:#142724;margin:0}
   & .table-standings .standings-note {color:var(--cream)}
   & .result-next-steps :is(a,button) {color:var(--cream)}
+
+  & .ge5-result-hero {position:relative;isolation:isolate;padding-top:10px}
+  & .ge5-result-hero::after {
+    content:"";display:block;position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:radial-gradient(ellipse at center,#032523dc,transparent 75%);
+  }
+  & .arena-result-kicker {clip-path:polygon(0 8%,100% 0,97% 48%,100% 96%,0 100%,3% 55%)}
+  &[data-outcome="loss"] h2 {color:#ff9978}
+  &[data-outcome="escaped"] h2 {color:#a7f8d4}
+  & .results-standings {border:0;background:#002a29c9;padding:6px;overflow:visible}
+  & .results-standings li:first-child>span {position:relative}
+  & .results-standings li:first-child>span::before {content:"♛";position:absolute;top:-21px;color:#ffca3b;font:22px/1 serif;text-shadow:1px 1px #171709;transform:rotate(-12deg)}
+  & [aria-label="Battle recap"] {background:#002826cf;border-color:#e4c48799;margin-top:16px}
+  & .arena-round-actions .primary-button::before {content:"";display:inline-block;width:12px;height:14px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%);margin-right:8px}
+  & .result-share-controls .secondary-button {min-height:44px;padding:4px;font-size:12px;background:#002522a6}
+  & .round-score {margin-top:12px;color:var(--cream)}
+  & .round-score summary {padding:12px;cursor:pointer;font-weight:700}
+  & .round-deck {min-height:max(106px,35cqi)}
+  & form[aria-label="Physical deck updates"] {font-size:15px;line-height:1.35}
+  & form[aria-label="Physical deck updates"] input[type="email"] {font-size:16px;min-height:44px}
+  & form[aria-label="Physical deck updates"] input[type="checkbox"] {width:20px;height:20px;flex:none}
+  & form[aria-label="Physical deck updates"] button {color:#103432;background:transparent;border:1px solid #103432;flex:1}
+  & form[aria-label="Physical deck updates"] button[type="submit"] {background:#103432;color:var(--cream)}
+  & form[aria-label="Physical deck updates"] [role="status"]:empty {display:none}
+  & :is(button,summary):focus-visible {outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 5px #162826}
+  @media(prefers-reduced-motion:no-preference) {
+    & .ge5-result-hero h2 {animation:round-stamp .38s ease-out}
+    &[data-outcome="first"] .ge5-result-hero::before {animation:round-pop .48s ease-out}
+  }
 }
+@keyframes round-stamp {from{opacity:0;scale:.76}70%{scale:1.06}to{opacity:1;scale:1}}
+@keyframes round-pop {from{opacity:0;scale:.8}70%{scale:1.09}to{opacity:1;scale:1.08}}
+.results-overlay[data-jungle][data-outcome="first"] .ge5-result-hero::after {
+  background:
+    linear-gradient(40deg,transparent 35%,#ffc432 36% 65%,transparent 66%) 8% 18%/13px 10px,
+    linear-gradient(-38deg,transparent 32%,#ff5840 33% 65%,transparent 66%) 92% 26%/12px 11px,
+    radial-gradient(circle,#fff0bb 45%,transparent 50%) 17% 36%/9px 9px,
+    radial-gradient(circle,#ffcc52 45%,transparent 50%) 84% 10%/10px 10px,
+    radial-gradient(ellipse at center,#032523dc,transparent 75%);
+  background-repeat:no-repeat;
+}
+.results-overlay[data-jungle] .arena-round-actions .result-share-controls button::before {content:"↗" / "";margin-inline-end:5px;font-size:16px}
+.results-overlay[data-jungle] .arena-round-actions .result-share-controls button+button::before {content:"↓" / ""}

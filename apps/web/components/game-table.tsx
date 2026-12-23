@@ -1466,6 +1466,7 @@ export default function GameTable() {
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span></div>
           {!drill && !offlineNetwork && outcome.kind === "loss" && <UniverseIllustration name="state-defeat-keep-cool" className="universe-round-result"/>}
+          {!drill && outcome.kind==="escaped" && <div aria-hidden="true" className="round-escape"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
           <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.kind==="first" ? "You crushed it!" : outcome.description}</p>
           </div>
@@ -1481,7 +1482,7 @@ export default function GameTable() {
             {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
           </section>
           {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey}/>}
-          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
+          {mode==="online"&&g.standings&&(g.roundLimit||g.standings.completedRounds>1?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/> : <details className="round-score"><summary>Table standings</summary><TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0}/></details>)}
 
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
 

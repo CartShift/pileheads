@@ -837,6 +837,11 @@ async function onlineScenarios(browser, server) {
   const errors = [];
   for (const page of [host, guest]) page.on("pageerror", e => errors.push(e.message));
   try {
+    // Only the test host sees an enabled waitlist. No signup can reach a server.
+    await host.route("**/api/growth?status=1",route=>route.fulfill({json:{
+      waitlist:true,postRoundCapture:true,privacyUrl:"/privacy",noticeVersion:"test-round"
+    }}));
+    await host.route("**/api/growth",route=>route.fulfill({json:{ok:true}}));
     await host.goto(WEB + "/play");
     await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox", { name: "Your name" }).fill("Host");
@@ -1096,9 +1101,29 @@ async function onlineScenarios(browser, server) {
     assert.ok(resultsGeometry.innerScroll<=2,"all result sections participate in normal flow");
     assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
       "round results must fit in mobile table");
-    await host.screenshot({
-      path:path.resolve(ROOT, "artifacts/next/online-results.png"),fullPage:true
-    });
+    await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-results.png"),fullPage:true});
+    const offer=host.locator(".round-deck");
+    await offer.waitFor({timeout:8000});
+    const captureRound=async name=>{
+      await host.screenshot({path:path.resolve(ROOT,"artifacts/next/"+name+".png"),fullPage:true,animations:"disabled"});
+      assert.ok(await host.locator(".results-overlay").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"round fits width: "+name);
+    };
+    const initialSize=host.viewportSize();
+    for(const width of [320,390,1280]){
+      await host.setViewportSize({width,height:800});
+      await captureRound("deck-banner-"+width);
+    }
+    await host.setViewportSize(initialSize);
+    await offer.click();
+    const updateForm=host.getByRole("form",{name:"Physical deck updates"});
+    await updateForm.waitFor();
+    await captureRound("deck-open");
+    await updateForm.getByRole("textbox").fill("round@example.invalid");
+    await updateForm.getByRole("checkbox").check();
+    await updateForm.getByRole("button",{name:"Notify me"}).click();
+    await host.getByRole("heading",{name:"Check your inbox."}).waitFor({timeout:6000});
+    await captureRound("deck-confirmation");
+
     await host.emulateMedia({reducedMotion:"reduce"});
     await host.waitForFunction(()=>getComputedStyle(document.querySelector(".results-overlay")).animationName==="none");
     assert.ok(await host.locator(".results-overlay h2").isVisible(),

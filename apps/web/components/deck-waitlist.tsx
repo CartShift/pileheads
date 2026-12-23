@@ -186,14 +186,14 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
     // must not claim to know which case applies.
     return <section aria-label="Deck update request" style={sectionStyle}>
       <h3 ref={confirmationHeading} tabIndex={-1}>Check your inbox.</h3>
-      <p>{postRound?"Check your inbox and confirm, so we know it is really you.":"Request received."}</p>
+      {!postRound&&<p>Request received.</p>}
       <p role="status" aria-live="polite">
-        If this address still needs confirmation, a confirmation link is on
+        {postRound?"If you’re new, follow the link in your email to confirm. Check spam too. Already confirmed? You’re all set.":<>If this address still needs confirmation, a confirmation link is on
         its way: open it to activate your subscription, and check your spam
         folder if you do not see it. If you had already confirmed this
         address, you are already on the list and no new confirmation is
         needed. Your subscription is not active until confirmed. You can
-        unsubscribe at any time.
+        unsubscribe at any time.</>}
       </p>
       {!postRound&&<p>
         <button className="secondary-button" type="button" onClick={()=>{
@@ -207,15 +207,16 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
 
   if(postRound&&!expanded)return (
     <button type="button" className="round-deck" onClick={()=>setExpanded(true)}>
+      <span className="round-pack" aria-hidden="true"/>
       <strong>The physical deck is coming!</strong>
-      <span>Get notified</span>
+      <span className="round-notify">Get notified</span>
     </button>
   );
 
   return <form onSubmit={submit} noValidate aria-label="Physical deck updates" aria-busy={pending} style={sectionStyle}>
-    <h3>{postRound?"Want the physical deck when it lands?":"Get physical deck updates."}</h3>
+    <h3>{postRound?"Get deck updates":"Get physical deck updates."}</h3>
     <p id={hintId}>
-      {postRound?"One email when the deck launches, plus new cards and playtests. No spam, unsubscribe anytime.":"One email address, only for updates about the physical PILEHEADS deck. Confirm by email; unsubscribe anytime. This is not a preorder and no payment or reservation is taken."}{" "}
+      {postRound?"Confirm by email. Unsubscribe anytime.":"One email address, only for updates about the physical PILEHEADS deck. Confirm by email; unsubscribe anytime. This is not a preorder and no payment or reservation is taken."}{" "}
       <a href={notice?.privacyUrl} target="_blank" rel="noreferrer">Privacy notice</a>
       {!postRound&&notice?<> (notice version {notice.noticeVersion})</>:null}.
     </p>
