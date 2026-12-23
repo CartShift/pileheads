@@ -1,7 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
 import {growthPost} from "../../lib/growth-api";
-import {arrivalChannel,trackGa4} from "../../lib/ga4-events";
 import Link from "next/link";
 import {GameRoomHeader} from "../../components/site-header";
 export default function DeckUpdates(){
@@ -26,7 +25,6 @@ export default function DeckUpdates(){
       await growthPost(request);
       // Placement is deliberately not joined to the address server-side,
       // so confirmation is measured in aggregate as unknown placement.
-      if(request.action==="waitlist_confirm")trackGa4("capture_confirmed",{placement:"unknown",source_channel:arrivalChannel()});
       setMessage(request.action==="waitlist_confirm"?"Confirmed. You're on the list.":"Your address has been removed from the list.");
       setRequest(null);
     }catch{setMessage("This link may be expired or unavailable. You can try requesting a new confirmation.");}

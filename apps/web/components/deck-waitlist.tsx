@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useId,useRef,useState} from "react";
 import {growthStatus} from "../lib/growth-api";
-import {arrivalChannel,trackGa4} from "../lib/ga4-events";
+import {recordAggregate} from "../lib/aggregate-client";
+import {arrivalChannel} from "../lib/ga4-events";
 
 /** Fixed page category sent with a signup request for aggregate counting.
  * It is never joined to the email address; see
@@ -31,8 +32,9 @@ function emailProblem(value:string):string{
 const sectionStyle:React.CSSProperties={display:"grid",gap:12,maxWidth:460,marginTop:20,textAlign:"start"};
 const visuallyHidden:React.CSSProperties={position:"absolute",width:1,height:1,overflow:"hidden",clip:"rect(0 0 0 0)",clipPath:"inset(50%)",whiteSpace:"nowrap"};
 
-export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{source?:DeckWaitlistSource|"unknown";onDismiss?:()=>void;onSubmitted?:()=>void}={}){
+export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted,onShown}:{source?:DeckWaitlistSource|"unknown";onDismiss?:()=>void;onSubmitted?:()=>void;onShown?:()=>void}={}){
   const postRound=source==="post_round_first";
+  const measure=(stage:string)=>void recordAggregate("capture_"+source+"_"+stage,arrivalChannel());
   const [expanded,setExpanded]=useState(false);
   const [phase,setPhase]=useState<Phase>("loading");
   const [notice,setNotice]=useState<Notice|null>(null);
@@ -82,11 +84,12 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
 
   const shownRef=useRef(false);
   useEffect(()=>{
-    if(postRound&&phase==="ready"&&!shownRef.current){
+    if(phase==="ready"&&!shownRef.current){
       shownRef.current=true;
-      trackGa4("capture_prompt_shown",{placement:"post_round_first"});
+      measure(postRound?"button_shown":"form_shown");
+      onShown?.();
     }
-  },[postRound,phase]);
+  },[postRound,phase,onShown]);
 
   async function submit(event:React.FormEvent){
     event.preventDefault();
@@ -95,9 +98,8 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
     setEmailError(problem);
     setConsentError(consent?"":"Tick the box to agree to deck update emails. Without it we cannot add you.");
     setFormError("");
-    if(problem){emailInput.current?.focus();return;}
-    if(!consent){consentInput.current?.focus();return;}
-    if(postRound)trackGa4("capture_submit",{placement:"post_round_first",source_channel:arrivalChannel()});
+    if(problem){measure("failed_validation");emailInput.current?.focus();return;}
+    if(!consent){measure("failed_validation");consentInput.current?.focus();return;}
     lock.current=true;setPending(true);
     try{
       const response=await fetch("/api/growth",{
@@ -114,6 +116,7 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
         }),
       });
       if(response.ok){
+        measure("request_accepted");
         setEmail("");setConsent(false);setHoneypot("");
         onSubmitted?.();
         setPhase("submitted");
@@ -121,20 +124,26 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
       }
       const data=await response.json().catch(()=>null) as {error?:string}|null;
       if(response.status===429){
-        setFormError("Too many requests today, so signups are paused for now. Nothing was added. Please try again tomorrow.");
+        measure("failed_rate_limit");
+        setFormError("Too many requests right now. Nothing was added. Please try again tomorrow.");
       }else if(data?.error==="disabled"){
+        measure("failed_unavailable");
         setNotice(null);
         setPhase("disabled");
         return;
       }else if(response.status===503){
+        measure("failed_unavailable");
         setFormError("Could not confirm your request. Nothing was added; please try again in a moment.");
       }else if(response.status===400){
+        measure("failed_validation");
         setFormError("That request could not be accepted. Check your email address, and reload the page in case the privacy notice changed. Nothing was added.");
       }else{
+        measure("failed_network");
         setFormError("Something went wrong and we cannot tell whether your request arrived. Check your inbox before trying again, so you do not get duplicate emails.");
       }
       requestAnimationFrame(()=>errorSummary.current?.focus({preventScroll:true}));
     }catch{
+      measure("failed_network");
       setFormError("The request did not complete and we cannot tell whether it arrived. Check your inbox (and spam folder) before trying again.");
       requestAnimationFrame(()=>errorSummary.current?.focus({preventScroll:true}));
     }finally{
@@ -188,9 +197,7 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
       <h3 ref={confirmationHeading} tabIndex={-1}>Check your inbox.</h3>
       {!postRound&&<p>Request received.</p>}
       <p role="status" aria-live="polite">
-        {postRound?"If you’re new, follow the link in your email to confirm. Check spam too. Already confirmed? You’re all set.":<>If this address still needs confirmation, a confirmation link is on
-        its way: open it to activate your subscription, and check your spam
-        folder if you do not see it. If you had already confirmed this
+        {postRound?"If your address needs confirmation and the request can be processed, check your inbox and spam for the link. Already confirmed? You’re all set.":<>If this address needs confirmation and the request can be processed, look for a confirmation link in your inbox or spam folder. Open it to activate your subscription. If you had already confirmed this
         address, you are already on the list and no new confirmation is
         needed. Your subscription is not active until confirmed. You can
         unsubscribe at any time.</>}
@@ -206,11 +213,11 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
   }
 
   if(postRound&&!expanded)return (
-    <button type="button" className="round-deck" onClick={()=>setExpanded(true)}>
+    <div><button type="button" className="round-deck" onClick={()=>{measure("form_shown");setExpanded(true);}}>
       <span className="round-pack" aria-hidden="true"/>
       <strong>The physical deck is coming!</strong>
       <span className="round-notify">Get notified</span>
-    </button>
+    </button><button type="button" className="secondary-button" onClick={()=>{measure("dismissed");onDismiss?.();}}>Not now</button></div>
   );
 
   return <form onSubmit={submit} noValidate aria-label="Physical deck updates" aria-busy={pending} style={sectionStyle}>
@@ -262,7 +269,7 @@ export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted}:{s
         {pending?"Requesting…":"Notify me"}
       </button>
       {postRound&&<button className="secondary-button" disabled={pending} type="button" style={{minHeight:44}}
-        onClick={()=>{trackGa4("capture_dismiss",{placement:"post_round_first"});onDismiss?.();}}>Not now</button>}
+        onClick={()=>{measure("dismissed");onDismiss?.();}}>Not now</button>}
     </div>
     {formError
       ?<p ref={errorSummary} tabIndex={-1} role="alert" aria-live="assertive">{formError}</p>

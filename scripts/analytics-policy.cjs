@@ -2,7 +2,8 @@
 // Geography affects presentation only. It never grants permission to track.
 // Quiet countries are a UX rollout, not a list of legal exemptions.
 const QUIET=new Set(["US","CA","IL","AU","NZ"]);
-const METRICS=new Set(["home_view","deck_view","rules_view","game_started","game_completed"]);
+const {BASE,METRICS:ALL_METRICS}=require("../apps/web/lib/aggregate-metrics.cjs");
+const METRICS=new Set(ALL_METRICS);
 // Same closed arrival-channel list as email capture (capture-core.cjs).
 // Only these fixed categories may ever be stored; never a raw UTM value,
 // URL, referrer, room code, or any other free-form input.
@@ -61,12 +62,12 @@ async function count(db,metric,channel){
 }
 async function summary(db){
   const rows=await db("SELECT metric,sum(hits)::integer AS hits FROM pileheads_aggregate_daily WHERE day>=(now() AT TIME ZONE 'UTC')::date-29 GROUP BY metric",[]);
-  return Object.fromEntries([...METRICS].map(metric=>[metric,Number(rows.find(row=>row.metric===metric)?.hits||0)]));
+  return Object.fromEntries([...BASE,...ALL_METRICS.filter(metric=>!BASE.includes(metric)&&rows.some(row=>row.metric===metric))].map(metric=>[metric,Number(rows.find(row=>row.metric===metric)?.hits||0)]));
 }
 async function summaryByChannel(db){
   const rows=await db("SELECT metric,channel,sum(hits)::integer AS hits FROM pileheads_aggregate_daily WHERE day>=(now() AT TIME ZONE 'UTC')::date-29 GROUP BY metric,channel",[]);
   const out={};
-  for(const metric of METRICS){
+  for(const metric of [...BASE,...ALL_METRICS.filter(metric=>!BASE.includes(metric)&&rows.some(row=>row.metric===metric))]){
     out[metric]=Object.fromEntries([...CHANNELS].map(channel=>[channel,Number(rows.find(row=>row.metric===metric&&row.channel===channel)?.hits||0)]));
   }
   return out;

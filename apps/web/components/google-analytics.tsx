@@ -69,6 +69,7 @@ export default function GoogleAnalytics({children}:{children:ReactNode}){
   const publicPage=Core.pageFor(path)!==null;
   useEffect(()=>{
     if(!Core.isProductionHost(location.hostname))return;
+    arrivalChannel();
     disable();
     let live=true;
     try{const stored=localStorage.getItem(KEY);if(stored==="granted"||stored==="denied")setChoice(stored);}catch{}
@@ -103,13 +104,13 @@ export default function GoogleAnalytics({children}:{children:ReactNode}){
     // from GA page views, initialises gtag with a sanitised location.
     if(!ready||!ENABLED||choice!=="granted"||analyticsRejected())return;
     const normalized=path.replace(/\/+$/,"")||"/";
-    const landingPage=normalized==="/play"?"play":normalized==="/shop"?"shop":normalized==="/"?"home":normalized==="/deck"?"deck":null;
+    const landingPage=normalized==="/shop"?"shop":normalized==="/"?"home":normalized==="/deck"?"deck":null;
     if(normalized==="/shop")enable({page_title:"PILEHEADS",page_location:"https://pileheads.com/shop"},"");
     if(!landingPage||landingLast.current===normalized+location.search)return;
     landingLast.current=normalized+location.search;
     const channel=arrivalChannel();
     trackGa4("funnel_landing",{source_channel:channel,landing_page:landingPage});
-    if(channel==="referral_room")trackGa4("invite_landing",{source_channel:"referral_room"});
+
   },[ready,choice,path]);
   useEffect(()=>{
     if(!ready||!ENABLED||choice!=="granted"||!publicPage||analyticsRejected())return;

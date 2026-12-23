@@ -12,7 +12,7 @@ export default function QrEntry({kind}:{kind:keyof typeof content}){
  const c=content[kind];
  return <div className="launch-public game-world game-world-public"><GameRoomHeader skipTo="game-world-content"/><main className={styles.main} id="game-world-content" tabIndex={-1}>
  <section className={styles.hero}><div><p className={styles.eyebrow}>{c.eyebrow}</p><h1>{c.title}</h1><p>{c.description}</p>
- <a className="public-cta" href={playLink(kind)}>Play free now</a>
+ <a className="public-cta" href={playLink(kind)+"#play-bot"}>Play free now</a>
  <div className={styles.links}><Link href="/how-to-play">How to play</Link><Link href="/shop">Explore the deck</Link></div>
  </div><img src="/stack-media/pile-city/mascot-hero.webp" alt="" width={327} height={365}/></section>
  <section className={styles.owners}><h2>Already have the physical game?</h2><p>Make your player profile and check whether your deck includes an owner code.</p><div className={styles.links}><Link href="/profile">Player profile</Link><Link href="/redeem">Redeem an owner code</Link></div></section>

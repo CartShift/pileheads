@@ -3,12 +3,15 @@ const assert=require("node:assert/strict");
 const crypto=require("node:crypto");
 const {createHandler}=require("../api/growth.js");
 const {validateSubmission,emailAddress,summarizeRows,attributionFromSearch}=require("../scripts/growth-core.cjs");
-const {playHref}=require("../apps/web/lib/growth-attribution.cjs");
+const {playHref,linkAttributionFromSearch}=require("../apps/web/lib/growth-attribution.cjs");
 const {createLog,observe,exportReport}=require("../apps/web/lib/playtest-insights-core.cjs");
 
 const reportLog=createLog();
 for(const phase of ["setup","play","over"])observe(reportLog,{key:"PRIVATE_ROOM",mode:"online",phase});
 const report=exportReport(reportLog,{fun:5,clarity:4,wouldReplay:"yes"});
+assert.equal(playHref("/play",linkAttributionFromSearch("?utm_source=reddit&utm_medium=community")),"/play?utm_source=reddit&utm_medium=community");
+assert.equal(linkAttributionFromSearch("?utm_source=facebook").source,"facebook");
+assert.equal(attributionFromSearch("?utm_source=reddit").source,null,"session schema remains compatible");
 const attribution=attributionFromSearch("?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch&room=PRIVATE_ROOM&utm_content=private");
 assert.deepEqual(attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
 assert.deepEqual(attributionFromSearch("?utm_source=private-email&foo=abc"),{source:null,medium:null,campaign:null});

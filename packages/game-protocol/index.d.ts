@@ -9,6 +9,7 @@ export type PublicSeat = {
 };
 export type TableStandings = { trackedFrom: number; completedRounds: number; seats: { seat: number; points: number; wins: number; lastPlace: number | null }[] };
 export type RoomGame = {
+  assistedRound?: boolean;
   phase: "setup" | "play" | "over";
   turn: number;
   moves: number;
@@ -57,6 +58,7 @@ export type Room = {
   status: string;
   me: number;
   host: boolean;
+  hostSeat?: number;
   capacity: number;
   humanCount?: number;
   botCount?: number;
@@ -67,7 +69,7 @@ export type Room = {
   tableFriendsAvailable?: boolean;
   progressionAvailable?: boolean;
   roundRewardAvailable?: boolean;
-  members: { seat: number; name: string; presence: string }[];
+  members: { seat: number; name: string; presence: string; recoverable?: boolean }[];
   game: RoomGame;
 };
 
