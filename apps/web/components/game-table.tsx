@@ -25,6 +25,7 @@ import { useGameFeedback } from "../lib/use-game-feedback";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
+import "../app/round-jungle.css";
 import PostRoundCapture from "./post-round-capture";
 import {trackGa4} from "../lib/ga4-events";
 import MoveTheater, { type MotionLevel } from "./move-theater";
@@ -1355,7 +1356,7 @@ export default function GameTable() {
   // the current restriction so the strip height is stable during play.
   const selectionStatus = Coach.selectionStatus(g,{active,busy,needsTarget,canPlay,selectedCards:coachCardsFor(selection)});
   const statusText = selectionStatus ?? lastExplanation?.text ??
-    (g.phase==="play" ? Coach.turnTitle(g,{me,active,needsTarget,nameForSeat}) + " " + rule + "." : null);
+    (g.phase==="play" ? rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
@@ -1426,7 +1427,7 @@ export default function GameTable() {
           <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
         </aside> :
         statusText && !drillPassed &&
-        <aside className="coach-tip event-status-strip" aria-label="Table status">
+        <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?(canPlay?"selection":"pending"):lastExplanation?"event":"rule"} aria-label="Table status">
           <div>{!selectionStatus && lastExplanation && <strong>LAST MOVE</strong>}
             <span className="event-status" role="status" aria-live="polite" aria-atomic="true">{statusText}</span></div>
         </aside>}
@@ -1460,18 +1461,15 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && !finishBeatActive && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+        {outcome && !finishBeatActive && <section className="results-overlay" data-jungle={!drill || undefined} data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results" style={{position:"static",inset:"auto",translate:"none",transform:"none",maxHeight:"none",overflow:"visible"}}>
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span></div>
-          {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
+          {!drill && !offlineNetwork && outcome.kind === "loss" && <UniverseIllustration name="state-defeat-keep-cool" className="universe-round-result"/>}
+          {!drill && outcome.kind==="escaped" && <div aria-hidden="true" className="round-escape"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
-          <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
+          <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.kind==="first" ? "You crushed it!" : outcome.description}</p>
           </div>
-          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
-            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
-          </section>
-          {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey}/>}
           <ol className="results-standings" aria-label="Finishing order">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1479,10 +1477,15 @@ export default function GameTable() {
                 <small>{seat === g.loser ? "PILEHEAD" : index === 0 ? "First out" : "Escaped"}</small>
               </li>)}
           </ol>
-          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
+          <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
+            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
+          </section>
+          {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey}/>}
+          {mode==="online"&&g.standings&&(g.roundLimit||g.standings.completedRounds>1?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/> : <details className="round-score"><summary>Table standings</summary><TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0}/></details>)}
 
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
-          <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
@@ -1509,20 +1512,21 @@ export default function GameTable() {
             {inspectedOpponent.up.length ? inspectedOpponent.up.map(card =>
               <div className="react-pile-item" key={card.id}>
                 <PlayingCard card={card} theme={deckTheme} />
-                <small>{card.kind === "number" ? String(card.rank) : card.action?.toUpperCase()}</small>
+                <small>{card.kind === "number" ? (card.rank===5 && g.ruleSet==="under-five" ? "5 DOWN" : String(card.rank)) : card.action?.toUpperCase()}</small>
               </div>) : <p>No face-up cards remain.</p>}
           </div>
-          <p>Only publicly visible cards are shown. Hands and face-down cards stay private.</p>
+          <p>Hands and face-down cards stay private.</p>
         </section>
       </div>}
       {pileOpen && <div className="react-pile-backdrop" onClick={() => setPileOpen(false)}>
          <section className="react-pile-panel" role="dialog" aria-modal="true" aria-label="All played pile cards"
            onClick={e => e.stopPropagation()}>
-           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · oldest to newest</small></div>
+           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · newest first</small></div>
              <button type="button" className="secondary-button" onClick={() => setPileOpen(false)}>Close</button></header>
            <div className="react-pile-grid">{g.pile.length
              ? g.pile.map(card => <div className="react-pile-item" key={card.id}>
-                 <PlayingCard card={card} theme={deckTheme} /></div>)
+                 {card.id===g.pile.at(-1)?.id && <small className="pile-top-label">Top card</small>}
+                 <PlayingCard card={card} theme={deckTheme} /></div>).reverse()
              : <p>The pile is empty.</p>}</div>
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>

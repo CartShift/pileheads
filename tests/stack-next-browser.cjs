@@ -360,6 +360,8 @@ async function localScenarios(browser) {
       // identities or the authoritative room state.
       const inspect=page.getByRole("button",{name:/Bot 1 face-up cards/});
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
+      const hit=await inspect.boundingBox();
+      assert.ok(hit && hit.height>=44 && hit.width>=44,"opponent inspector has a full touch target");
       await inspect.click();
       const publicCards=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
       await publicCards.waitFor();
@@ -789,6 +791,18 @@ async function seatLayoutScenarios(browser) {
       assert.ok(measurements.width <= measurements.viewport + 2,
         players + "-seat match overflows narrow mobile: " + JSON.stringify(measurements));
       assert.ok(measurements.cards > 0, "own hand is present");
+      const fans=await page.locator(".opponent-card-stack").evaluateAll(stacks=>stacks.map(stack=>{
+        const backs=[...stack.querySelectorAll(".hand-back")];
+        const count=Number(stack.querySelector(".hand-stack-count").textContent);
+        const row=stack.closest(".opponent-seat").querySelector(".opponent-up").getBoundingClientRect();
+        return count>=0 && backs.length===Math.min(count,7) && stack.clientHeight>0 &&
+          backs.every(back=>{
+            const box=back.getBoundingClientRect();
+            return box.width>0 && box.bottom<=row.top+2 && !back.hasAttribute("data-card-id") &&
+              getComputedStyle(back).backgroundImage.includes("stack-back");
+          });
+      }));
+      assert.ok(fans.length===players-1 && fans.every(Boolean),"each opponent has a visible private hand separate from the public cards");
       if(players===5) {
         await page.screenshot({
           path:path.resolve(ROOT,"artifacts/next/five-players-360.png"),fullPage:true
@@ -837,6 +851,11 @@ async function onlineScenarios(browser, server) {
   const errors = [];
   for (const page of [host, guest]) page.on("pageerror", e => errors.push(e.message));
   try {
+    // Only the test host sees an enabled waitlist. No signup can reach a server.
+    await host.route("**/api/growth?status=1",route=>route.fulfill({json:{
+      waitlist:true,postRoundCapture:true,privacyUrl:"/privacy",noticeVersion:"test-round"
+    }}));
+    await host.route("**/api/growth",route=>route.fulfill({json:{ok:true}}));
     await host.goto(WEB + "/play");
     await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox", { name: "Your name" }).fill("Host");
@@ -1096,9 +1115,54 @@ async function onlineScenarios(browser, server) {
     assert.ok(resultsGeometry.innerScroll<=2,"all result sections participate in normal flow");
     assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
       "round results must fit in mobile table");
-    await host.screenshot({
-      path:path.resolve(ROOT, "artifacts/next/online-results.png"),fullPage:true
-    });
+    await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-results.png"),fullPage:true});
+    const offer=host.locator(".round-deck");
+    await offer.waitFor({timeout:8000});
+    // Local CSS iteration: STACK_ACCEPTANCE_SCENARIO=online ROUND_PREVIEW=1 node tests/stack-next-browser.cjs
+    // Open artifacts/next/deck-*.html and refresh after editing round-jungle.css.
+    // Only the result subtree from the isolated mock game is serialized.
+    const captureRound=async name=>{
+      if(process.env.ROUND_PREVIEW==="1"){
+        const snapshot=await host.locator(".results-overlay").evaluate(el=>{
+          const root=el.cloneNode(true);
+          root.querySelectorAll("script,iframe,form input[type=hidden]").forEach(node=>node.remove());
+          root.querySelectorAll("a").forEach(a=>a.removeAttribute("href"));
+          root.querySelectorAll("input").forEach(input=>input.removeAttribute("value"));
+          const css=Array.from(document.styleSheets).flatMap(sheet=>{
+            try{return Array.from(sheet.cssRules,r=>r.cssText)}catch{return []}
+          }).filter(rule=>!rule.includes("[data-jungle]")&&!rule.includes("round-stamp")&&!rule.includes("round-pop")).join("\n");
+          return {css,markup:root.outerHTML};
+        });
+        const assets="../../apps/web/public/";
+        const localize=css=>css.replace(/url\((["']?)\/(?!\/)/g,"url($1"+assets);
+        const html=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; img-src file: data:; font-src file: data:; form-action 'none'">
+          <style>${localize(snapshot.css)}</style>
+          <link rel="stylesheet" href="../../apps/web/app/round-jungle.css">
+          <style>.results-overlay{--winner:url('${assets}round-jungle.webp');--back-art:url('${assets}stack-media/cards/back-140.webp');--three-art:url('${assets}stack-media/cards/face-2-140.webp');--burn-art:url('${assets}stack-media/cards/face-14-140.webp')}</style>
+          <main class="game-shell game-table-shell arena-v2" data-phase="over"><div class="tabletop arena-surface">${snapshot.markup}</div></main>`;
+        fs.writeFileSync(path.resolve(ROOT,"artifacts/next/"+name+".html"),html);
+      }
+      await host.screenshot({path:path.resolve(ROOT,"artifacts/next/"+name+".png"),fullPage:true,animations:"disabled"});
+      assert.ok(await host.locator(".results-overlay").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"round fits width: "+name);
+    };
+    const initialSize=host.viewportSize();
+    for(const width of [320,390,1280]){
+      await host.setViewportSize({width,height:800});
+      await captureRound("deck-banner-"+width);
+    }
+    await host.setViewportSize(initialSize);
+    await offer.click();
+    const updateForm=host.getByRole("form",{name:"Physical deck updates"});
+    await updateForm.waitFor();
+    await captureRound("deck-open");
+    await updateForm.getByRole("textbox",{name:"Email address"}).fill("round@example.invalid");
+    await updateForm.getByRole("checkbox").check();
+    await updateForm.getByRole("button",{name:"Notify me"}).click();
+    await host.getByRole("heading",{name:"Check your inbox."}).waitFor({timeout:6000});
+    await captureRound("deck-confirmation");
+    if(process.env.ROUND_PREVIEW==="1" && process.env.STACK_ACCEPTANCE_SCENARIO==="online")return;
+
     await host.emulateMedia({reducedMotion:"reduce"});
     await host.waitForFunction(()=>getComputedStyle(document.querySelector(".results-overlay")).animationName==="none");
     assert.ok(await host.locator(".results-overlay h2").isVisible(),
@@ -2283,10 +2347,14 @@ async function localInterruptParityScenarios(browser) {
     assert.equal(await mini.getAttribute("aria-label"),"5 DOWN: next number must be 1–5");
     await page.getByRole("button",{name:"Bot 1 face-up cards"}).click();
     const inspector=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
+    await inspector.locator(".opponent-inspect-grid").getByText("5 DOWN",{exact:true}).first().waitFor({timeout:3000});
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-inspector.png"),animations:"disabled"});
     assert.equal(await inspector.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count()>=1,true,"public inspector provides an accessible card identity");
     await inspector.getByRole("button",{name:"Close"}).click();
     await page.getByRole("button",{name:"Inspect pile"}).click();
     const pile=page.getByRole("dialog",{name:"All played pile cards"});
+    assert.equal(await pile.locator(".react-pile-item").first().locator(".pile-top-label").textContent(),"Top card");
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-history.png"),animations:"disabled"});
     assert.equal(await pile.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count(),1,"pile inspection exposes the real public card name");
     await pile.getByRole("button",{name:"Close"}).click();
   });
