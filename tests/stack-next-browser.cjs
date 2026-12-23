@@ -1116,11 +1116,11 @@ async function onlineScenarios(browser, server) {
           root.querySelectorAll("input").forEach(input=>input.removeAttribute("value"));
           const css=Array.from(document.styleSheets).flatMap(sheet=>{
             try{return Array.from(sheet.cssRules,r=>r.cssText)}catch{return []}
-          }).filter(rule=>!rule.includes("[data-jungle]")&&!rule.includes("round-stamp")&&!rule.includes("round-pop")).join("\\n");
+          }).filter(rule=>!rule.includes("[data-jungle]")&&!rule.includes("round-stamp")&&!rule.includes("round-pop")).join("\n");
           return {css,markup:root.outerHTML};
         });
         const assets="../../apps/web/public/";
-        const localize=css=>css.replace(/url\\((["']?)\\/(?!\\/)/g,"url($1"+assets);
+        const localize=css=>css.replace(/url\((["']?)\/(?!\/)/g,"url($1"+assets);
         const html=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; img-src file: data:; font-src file: data:; form-action 'none'">
           <style>${localize(snapshot.css)}</style>
