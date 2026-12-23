@@ -97,9 +97,9 @@ export default function DeckShare({url,title=DEFAULT_TITLE,text=DEFAULT_TEXT,com
     {!compact&&<p>Share this page with your game-night crew. The link carries no tracking parameters.</p>}
     <div className={styles.actions}>
       <button type="button" className="secondary-button" disabled={busy} onClick={()=>void share()}>
-        {canShare?"Share this page":compact?"Copy link":"Share by copying the link"}
+        {canShare?"Share this page":"Copy link"}
       </button>
-      {(!compact||canShare)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void copy()}>
+      {canShare&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void copy()}>
         Copy link
       </button>}
     </div>
