@@ -33,3 +33,60 @@ test("channel counting uses closed categories only",async()=>{
  assert.equal(byChannel.game_started.instagram,0);
  assert.deepEqual(Object.keys(byChannel.game_started).sort(),["direct","facebook","instagram","other","reddit","referral_room","tiktok","youtube"]);
 });
+
+test("countAuto detects schema, caches, and survives migration transition",async()=>{
+  // Fake DB whose schema flips when state.migrated changes; INSERTs enforce
+  // the matching unique index like Postgres (42P10 / 42703, nothing commits).
+  const state={migrated:false,probes:0,rows:new Map(),failNextProbe:false};
+  const db=async(q,p)=>{
+    if(q===A.DETECT_SQL){state.probes++;if(state.failNextProbe){state.failNextProbe=false;throw Object.assign(Error("conn reset"),{code:"08006"});}return[{ready:state.migrated}];}
+    const channelPath=q.includes("(day,metric,channel");
+    if(channelPath&&!state.migrated)throw Object.assign(Error('column "channel" does not exist'),{code:"42703"});
+    if(!channelPath&&state.migrated)throw Object.assign(Error("no unique or exclusion constraint matching the ON CONFLICT specification"),{code:"42P10"});
+    const key=channelPath?p.join("|"):p[0]+"|legacy";
+    state.rows.set(key,(state.rows.get(key)||0)+1);return[];
+  };
+  // Pre-migration: legacy bucket, channel discarded, probe cached.
+  await A.countAuto(db,"game_started","reddit");
+  await A.countAuto(db,"game_started","reddit");
+  assert.equal(state.rows.get("game_started|legacy"),2);
+  assert.equal(state.probes,1);
+  assert.equal(await A.summaryByChannelAuto(db),null);
+  // Migration lands while negative cache is stale: first insert mismatches
+  // atomically, retries once on channel path, counted exactly once.
+  state.migrated=true;
+  await A.countAuto(db,"game_started","reddit");
+  assert.equal(state.rows.get("game_started|reddit"),1);
+  assert.equal(state.rows.get("game_started|legacy"),2);
+  // Now cached positive: direct channel counting, no extra probes.
+  const probesBefore=state.probes;
+  await A.countAuto(db,"game_completed","reddit");
+  await A.countAuto(db,"game_completed"); // old client, no channel -> other
+  assert.equal(state.rows.get("game_completed|reddit"),1);
+  assert.equal(state.rows.get("game_completed|other"),1);
+  assert.equal(state.probes,probesBefore);
+  // Concurrent requests share one probe after invalidation.
+  A.invalidateChannelSchema(db);
+  await Promise.all(Array.from({length:10},()=>A.countAuto(db,"home_view","direct")));
+  assert.equal(state.rows.get("home_view|direct"),10);
+  assert.equal(state.probes,probesBefore+1);
+});
+test("detection failure is not cached and counting still works both ways",async()=>{
+  const state={migrated:true,rows:new Map()};
+  let probeFails=true;
+  const db=async(q,p)=>{
+    if(q===A.DETECT_SQL){if(probeFails){probeFails=false;throw Object.assign(Error("timeout"),{code:"57014"});}return[{ready:state.migrated}];}
+    const channelPath=q.includes("(day,metric,channel");
+    if(!channelPath&&state.migrated)throw Object.assign(Error("no unique or exclusion constraint matching"),{code:"42P10"});
+    const key=channelPath?p.join("|"):p[0]+"|legacy";
+    state.rows.set(key,(state.rows.get(key)||0)+1);return[];
+  };
+  // Probe fails post-migration: legacy attempt mismatches, retry channel.
+  await A.countAuto(db,"game_started","reddit");
+  assert.equal(state.rows.get("game_started|reddit"),1);
+  // Hard DB failure on insert propagates, no phantom retry double-count.
+  const down=async(q)=>{if(q===A.DETECT_SQL)return[{ready:false}];throw Object.assign(Error("db down"),{code:"08006"});};
+  await assert.rejects(()=>A.countAuto(down,"game_started","reddit"),/db down/);
+  assert.equal(A.schemaMismatch(Object.assign(Error("x"),{code:"42P10"})),true);
+  assert.equal(A.schemaMismatch(Object.assign(Error("x"),{code:"08006"})),false);
+});

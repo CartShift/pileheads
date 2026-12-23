@@ -4,12 +4,12 @@
 -- category (e.g. reddit) without storing any raw UTM value, URL,
 -- referrer, room code, or row-level event. Existing rows predate channel
 -- attribution and are labelled 'other'.
--- Apply after growth-v3, verify on an isolated database/branch, and only
--- then set PILEHEAD_AGGREGATE_CHANNEL_SCHEMA_READY=1. Until that flag is
--- set, api/growth.js validates the channel and discards it, so deploying
--- the code before this migration is safe. Set the flag immediately after
--- applying: once the primary key includes channel, the legacy insert path
--- no longer matches a unique index.
+-- Apply after growth-v3 and verify on an isolated database/branch first.
+-- No flag and no redeploy afterwards: api/growth.js detects this schema
+-- automatically (channel column + unique (day,metric,channel)), caches the
+-- probe briefly, and switches counting and the /growth breakdown by
+-- itself. Before the migration the validated channel is discarded and the
+-- legacy bucket is counted, so deploying the code first is safe.
 ALTER TABLE pileheads_aggregate_daily
   ADD COLUMN IF NOT EXISTS channel text NOT NULL DEFAULT 'other'
   CHECK (channel IN ('instagram','facebook','reddit','tiktok','youtube','direct','referral_room','other'));

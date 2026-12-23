@@ -22,9 +22,8 @@ function validEvent(body){
 async function count(db,metric,channel){
   // No event rows, IDs, geography, URLs, IP, referrer, or user agent.
   // Limit each daily bucket to bound write volume effects; counts are not fraud-proof.
-  // Channel counting only after db/growth-v8-aggregate-channel.sql; the
-  // caller passes channel only when that schema flag is set, otherwise the
-  // validated channel is discarded and the legacy bucket is used.
+  // Direct callers choose the bucket; countAuto below picks it from the
+  // detected schema so no flag has to be flipped after the migration.
   if(CHANNELS.has(channel)){
     await db("INSERT INTO pileheads_aggregate_daily(day,metric,channel,hits) VALUES((now() AT TIME ZONE 'UTC')::date,$1,$2,1) ON CONFLICT(day,metric,channel) DO UPDATE SET hits=pileheads_aggregate_daily.hits+1 WHERE pileheads_aggregate_daily.hits<100000",[metric,channel]);
   }else{
@@ -43,4 +42,92 @@ async function summaryByChannel(db){
   }
   return out;
 }
-module.exports={policy,validEvent,count,summary,summaryByChannel,CHANNELS};
+
+// --- Automatic growth-v8 (channel) schema detection ---------------------
+// No env flag: the running instance probes the catalog, caches the answer
+// briefly, and switches paths by itself once the migration lands.
+// Negative results expire fast so the migration is discovered within
+// NEGATIVE_TTL_MS; positive results are stable, so they live longer.
+const NEGATIVE_TTL_MS=30000;
+const POSITIVE_TTL_MS=300000;
+const DETECT_SQL=`SELECT (
+  EXISTS(SELECT 1 FROM information_schema.columns
+    WHERE table_schema=current_schema() AND table_name='pileheads_aggregate_daily' AND column_name='channel')
+  AND EXISTS(
+    SELECT 1 FROM pg_index i
+    JOIN pg_class t ON t.oid=i.indrelid
+    JOIN pg_namespace n ON n.oid=t.relnamespace
+    WHERE t.relname='pileheads_aggregate_daily' AND n.nspname=current_schema()
+      AND i.indisunique AND i.indpred IS NULL AND i.indnatts=3
+      AND (SELECT array_agg(a.attname ORDER BY k.ord)
+             FROM unnest(i.indkey) WITH ORDINALITY AS k(attnum,ord)
+             JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.attnum)
+          = ARRAY['day','metric','channel']::name[])
+) AS ready`;
+const schemaCache=new WeakMap(); // db fn -> {ready,expiresAt,promise}
+function schemaMismatch(error){
+  // 42P10: no unique index matches ON CONFLICT. 42703: undefined column.
+  // Both mean the single INSERT statement did not commit, so retrying once
+  // on the other path cannot double-count.
+  return !!error&&(error.code==="42P10"||error.code==="42703"||
+    /no unique or exclusion constraint matching|column .* does not exist/i.test(String(error.message||"")));
+}
+async function detectChannelSchema(db,now=Date.now()){
+  let entry=schemaCache.get(db);
+  if(entry&&entry.ready!==undefined&&now<entry.expiresAt)return entry.ready;
+  if(entry&&entry.promise)return entry.promise;
+  const promise=(async()=>{
+    try{
+      const rows=await db(DETECT_SQL,[]);
+      const ready=rows?.[0]?.ready===true;
+      schemaCache.set(db,{ready,expiresAt:Date.now()+(ready?POSITIVE_TTL_MS:NEGATIVE_TTL_MS)});
+      return ready;
+    }catch(error){
+      // Missing table means the aggregate schema is not there at all:
+      // treat as not ready, briefly. Other failures are not cached, so a
+      // transient DB error never pins the instance to the wrong path.
+      if(error?.code==="42P01"){schemaCache.set(db,{ready:false,expiresAt:Date.now()+NEGATIVE_TTL_MS});return false;}
+      schemaCache.delete(db);
+      throw error;
+    }
+  })();
+  schemaCache.set(db,{...(entry||{}),promise});
+  try{return await promise;}finally{
+    const current=schemaCache.get(db);
+    if(current&&current.promise===promise)delete current.promise;
+  }
+}
+function invalidateChannelSchema(db){schemaCache.delete(db);}
+// Count one aggregate event, choosing legacy vs channel bucket from the
+// detected schema. Migration race: if the cached answer is stale, the
+// INSERT fails atomically with a schema-mismatch error (nothing committed),
+// so invalidate, re-detect, and retry exactly once on the correct path.
+async function countAuto(db,metric,channel){
+  const safeChannel=CHANNELS.has(channel)?channel:"other";
+  let ready;
+  try{ready=await detectChannelSchema(db);}
+  catch{ready=false;} // detection failure: legacy first, mismatch retry below covers post-migration
+  try{
+    await count(db,metric,ready?safeChannel:undefined);
+  }catch(error){
+    if(!schemaMismatch(error))throw error;
+    // The mismatch itself proves the other schema is live, whatever a
+    // re-probe would say mid-migration. Cache that and retry once there.
+    schemaCache.set(db,{ready:!ready,expiresAt:Date.now()+(!ready?POSITIVE_TTL_MS:NEGATIVE_TTL_MS)});
+    await count(db,metric,!ready?safeChannel:undefined);
+  }
+}
+// Channel breakdown only when the schema supports it; null before the
+// migration so the dashboard simply omits the section.
+async function summaryByChannelAuto(db){
+  let ready;
+  try{ready=await detectChannelSchema(db);}catch{return null;}
+  if(!ready)return null;
+  try{return await summaryByChannel(db);}
+  catch(error){
+    if(!schemaMismatch(error))throw error;
+    invalidateChannelSchema(db);
+    return null;
+  }
+}
+module.exports={policy,validEvent,count,countAuto,summary,summaryByChannel,summaryByChannelAuto,detectChannelSchema,invalidateChannelSchema,schemaMismatch,CHANNELS,DETECT_SQL,NEGATIVE_TTL_MS,POSITIVE_TTL_MS};
