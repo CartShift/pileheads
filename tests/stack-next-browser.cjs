@@ -1483,9 +1483,8 @@ async function consentedFunnelScenario(browser) {
     assert.deepEqual(start.attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
     assert.ok(!JSON.stringify(start).includes("PRIVATE"));
     await page.getByRole("link",{name:"Play now",exact:true}).click();
-    await page.getByRole("button",{name:"Learn with a bot"}).waitFor();
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
-    await page.getByRole("button",{name:"Start round"}).click();
+    await page.getByRole("heading",{name:"Your move."}).waitFor();
+    assert.equal((await readGame(page)).phase,"play","primary CTA starts the measured round");
     for(let i=0;i<80&&!posts.some(p=>p.event==="first_started");i++)await sleep(100);
     assert.deepEqual(posts.filter(p=>p.action==="funnel_event").map(p=>p.event),["play_opened","first_started"]);
     assert.ok(posts.every(p=>p.id===start.id&&p.token===start.token),"session is consistent across navigation");
