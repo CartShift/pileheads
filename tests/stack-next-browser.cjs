@@ -28,6 +28,8 @@ function readGame(page) {
 
 async function resumeFixture(page, game) {
   await page.evaluate(saved => localStorage.setItem("stack-next-local-save-v1", JSON.stringify({version:1,game:saved})), game);
+  // Synthetic fixtures start in the lobby; active game reloads auto-resume.
+  await page.evaluate(()=>history.replaceState(null,"",location.pathname+location.search));
   await page.reload({waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:"Resume game"}).click();
   await page.getByRole("heading",{name:"Your move."}).waitFor();
@@ -161,8 +163,9 @@ async function endgameSettingsAndBridge(browser) {
     await regular.getByRole("button",{name:"Settings",exact:true}).click();
     assert.equal(await regular.getByRole("dialog",{name:"Game settings"})
       .getByRole("checkbox",{name:/Final Duel/i}).isDisabled(),true,"live round rules must be locked");
+    assert.equal(new URL(regular.url()).hash,"#resume-local");
     await regular.reload();
-    await regular.getByRole("button",{name:"Resume game"}).click();
+    await regular.locator(".game-table-shell").waitFor();
     assert.equal((await readGame(regular)).endgameRule,"classic",
       "saved games preserve the rule last selected during setup");
     console.log("PASS Next Settings: default OFF, opt-in, setup changes, round lock and persistence");
@@ -463,8 +466,9 @@ async function localScenarios(browser) {
       assert.equal(await page.getByRole("combobox", { name: "Deck style" }).count(),0);
       await page.evaluate(()=>localStorage.setItem("stack-next-deck-theme-v1","original"));
       assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
+      assert.equal(new URL(page.url()).hash,"#resume-local");
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: "Resume game" }).click();
+      await page.locator(".game-table-shell").waitFor();
       assert.equal((await readGame(page)).moves, 0, "resume recovers saved state");
       assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
       assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-deck-theme-v1")),"refined");
@@ -1579,8 +1583,9 @@ async function roundChoreographyScenario(browser) {
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     assert.equal((await readGame(page)).phase,"play");
     assert.equal(await table.locator("[data-deal-motion]").count(),0,"first input settles the decorative deal");
+    assert.equal(new URL(page.url()).hash,"#resume-local");
     await page.reload();
-    await page.getByRole("button",{name:"Resume game"}).click();
+    await table.waitFor();
     assert.equal(await table.getAttribute("data-round-cue"),null,"resume is silent");
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator(".arena-menu summary").click();
