@@ -27,9 +27,12 @@ function readGame(page) {
 }
 
 async function resumeFixture(page, game) {
+  // Return to the lobby before replacing the fixture so a running bot
+  // cannot overwrite the fixture during the reload. Active games auto-resume.
+  await page.locator(".arena-menu summary").click();
+  await page.getByRole("button",{name:"Leave table",exact:true}).click();
+  await page.locator(".stack-lobby").waitFor();
   await page.evaluate(saved => localStorage.setItem("stack-next-local-save-v1", JSON.stringify({version:1,game:saved})), game);
-  // Synthetic fixtures start in the lobby; active game reloads auto-resume.
-  await page.evaluate(()=>history.replaceState(null,"",location.pathname+location.search));
   await page.reload({waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:"Resume game"}).click();
   await page.getByRole("heading",{name:"Your move."}).waitFor();
@@ -178,7 +181,9 @@ async function sameOriginNavigation(browser) {
   try {
     await page.goto(WEB + "/stack", {waitUntil:"domcontentloaded"});
     await page.getByRole("link",{name:"Play now",exact:true}).click();
-    await page.getByRole("button",{name:/Start game/}).waitFor();
+    // The primary homepage CTA now starts the guided match directly.
+    await page.getByRole("heading",{name:"Your move."}).waitFor();
+    assert.equal((await readGame(page)).phase,"play","primary CTA must create a playable round");
     assert.equal(new URL(page.url()).pathname,"/play","Next landing should lead to the real playable table");
     await page.getByRole("link", {name:"PILEHEADS home", exact:true}).click();
     await page.getByRole("heading",{name:/GOOD CARDS\.\s*BAD DECISIONS\./}).waitFor();
@@ -3047,6 +3052,7 @@ async function main() {
     if(selected){
       const scenarios={
         launch:()=>publicLaunch(browser),
+        sameOriginNavigation:()=>sameOriginNavigation(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
         matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
         accountJourney:()=>quickPlayAccountReturn(browser),
