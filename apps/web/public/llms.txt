@@ -1,0 +1,19 @@
+# PILEHEADS
+
+> PILEHEADS is a free online card game for 2 to 5 players, playable in the browser with bots or friends, no download and no account needed to start. It is a tactical shedding game inspired by traditional Shithead and Palace, played with a custom illustrated 58-card deck: ten numbers including 5 DOWN, and five action types, RESET, GHOST, SKIP, BURN and DUMP. The last player still holding cards loses. Ages 8+, a round takes about 10 to 20 minutes. The physical deck is in playtesting and is not yet for sale; no retail price or launch date has been announced, and no player reviews have been published yet.
+
+## Play
+- [Play free online](https://pileheads.com/play): solo against bots or private rooms with friends.
+- [Play with friends](https://pileheads.com/play-with-friends): how private browser tables and invitations work.
+
+## Learn
+- [How to play](https://pileheads.com/how-to-play): full rules, action cards, SNAP and SLAM, common questions.
+- [The deck](https://pileheads.com/deck): all 58 cards and 15 unique faces.
+- [Strategy](https://pileheads.com/strategy): tactical examples.
+- [Shithead vs. PILEHEADS](https://pileheads.com/guides/shithead-vs-pileheads): how the games differ.
+- [Shithead card game rules](https://pileheads.com/guides/shithead-card-game-rules): the traditional game.
+
+## About
+- [Our story](https://pileheads.com/our-story): how PILEHEADS was made.
+- [Physical deck](https://pileheads.com/shop): playtest status and deck updates. Not yet for sale, no price or release date announced.
+- [Press kit](https://pileheads.com/press): game facts, short description, media contact.
