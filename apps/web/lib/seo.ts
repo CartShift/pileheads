@@ -34,7 +34,10 @@ export const gameSchema = {
   "@context": "https://schema.org", "@type": "VideoGame",
   "@id": SITE_ORIGIN + "/play#game", name: "PILEHEADS", url: SITE_ORIGIN + "/play",
   description: routes["/play"].description, inLanguage: "en", gamePlatform: "Web browser",
-  applicationCategory: "GameApplication", genre: "Card game",
+  applicationCategory: "GameApplication", genre: ["Card game", "Party game", "Shedding game"],
+  playMode: ["SinglePlayer", "MultiPlayer"],
+  audience: { "@type": "PeopleAudience", suggestedMinAge: 8 },
+  sameAs: ["https://www.instagram.com/pile.heads/"],
   image: new URL(config.socialImage, SITE_ORIGIN).href,
   isAccessibleForFree: true, isPartOf: { "@id": SITE_ORIGIN + "/#website" },
   numberOfPlayers: { "@type": "QuantitativeValue", minValue: 2, maxValue: 5 },
@@ -48,4 +51,25 @@ export const storySchema = {
   isPartOf: { "@id": SITE_ORIGIN + "/#website" },
   about: { "@id": SITE_ORIGIN + "/play#game" },
   creator: { "@type": "Person", name: "Yotam" },
+};
+
+// FAQ schema for /play-with-friends. Answers mirror the visible FAQ on that
+// page and state only verified facts: no price, launch date or reviews.
+export const friendsFaqSchema = {
+  "@context": "https://schema.org", "@type": "FAQPage",
+  "@id": SITE_ORIGIN + "/play-with-friends#faq",
+  url: SITE_ORIGIN + "/play-with-friends", inLanguage: "en",
+  isPartOf: { "@id": SITE_ORIGIN + "/#website" },
+  about: { "@id": SITE_ORIGIN + "/play#game" },
+  mainEntity: [
+    ["What is PILEHEADS?", "A tactical shedding card game inspired by Shithead and Palace, with a custom illustrated 58-card deck, five action types and 5 DOWN. The last player still holding cards loses."],
+    ["How many players can play PILEHEADS?", "2 to 5 players. You can play solo against bots or open a private room and invite friends. SKIP is not used in two-player games."],
+    ["Is PILEHEADS free to play online?", "Yes. The online game is free in the browser, with no download and no account needed to start a solo or friends game."],
+    ["How long does a game of PILEHEADS take?", "A round takes about 10 to 20 minutes. The game is for ages 8 and up."],
+    ["How is PILEHEADS different from Shithead?", "A purpose-built 58-card deck instead of a standard deck, five named actions, 5 DOWN restricts the next number to 1-5, DUMP sends the pile to a chosen opponent who can counter, plus SNAP and SLAM interrupts. A single 10 is an ordinary number, not a burn card."],
+    ["Can I buy the physical PILEHEADS deck?", "Not yet. The physical 58-card deck is in playtesting. Pricing, shipping and the release date have not been announced, and joining the update list is not a preorder."],
+  ].map(([name, text]) => ({
+    "@type": "Question", name,
+    acceptedAnswer: { "@type": "Answer", text },
+  })),
 };
