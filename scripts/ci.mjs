@@ -32,12 +32,18 @@ const stages = {
     npm('run', 'test:integrated'),
     node('tests/seo-static.cjs'),
   ],
+  // PR fast checks already run syntax, types and units at the same SHA.
+  'acceptance-core': [
+    npm('run', 'build'),
+    npm('run', 'test:integrated'),
+    node('tests/seo-static.cjs'),
+  ],
   'browser-setup': [
     npm('install', '--no-save', '--no-audit', '--no-fund', 'playwright@' + playwrightVersion),
     npm('exec', '--', 'playwright', 'install', '--only-shell', 'chromium'),
     'browser-dependencies',
   ],
-  'browser-test': [
+  'browser-functional': [
     node('tests/stack-homepage-browser.cjs'),
     node('tests/stack-ga4-browser.cjs'),
     node('tests/stack-central-funnel-browser.cjs'),
@@ -47,12 +53,15 @@ const stages = {
     node('tests/stack-next-browser.cjs'),
     node('tests/stack-player-profile-browser.cjs'),
     node('tests/creative-studio-browser.cjs'),
+  ],
+  load: [
     // High-volume ephemeral sockets run last: fixed-port browser tests must
     // not collide with loopback connections in TIME_WAIT.
     node('scripts/bench-realtime.cjs','--connections=1000','--hubs=5','--rounds=5'),
     node('scripts/bench-realtime.cjs','--connections=1000','--hubs=5','--rounds=5','--signal'),
   ],
 };
+stages['browser-test'] = [...stages['browser-functional'], ...stages.load];
 stages.full = [...stages['full-core'], ...stages['browser-setup'], ...stages['browser-test']];
 
 function checkSharedBoundaries() {
@@ -97,7 +106,7 @@ for (const step of stages[mode]) {
   const [command, ...commandArgs] = step;
   // Exercise the flagged PWA only in CI's isolated integrated build.
   // Normal npm run build (Vercel/Render) retains the default-off flag.
-  const pwaTestBuild = ['build','full-core','full'].includes(mode) && commandArgs.slice(-2).join(' ') === 'run build';
+  const pwaTestBuild = ['build','acceptance-core','full-core','full'].includes(mode) && commandArgs.slice(-2).join(' ') === 'run build';
   const result = spawnSync(command, commandArgs, {
     cwd: root,
     stdio: ['ignore','pipe','pipe'],

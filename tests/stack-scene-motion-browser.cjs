@@ -73,7 +73,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
     }
     assert.equal(await page.locator("html").getAttribute("data-pileheads-motion"), reduced ? "reduced" : preference || "balanced");
 
-    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+    await page.getByRole("link", { name: "Play", exact: true }).click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
     if (!reduced) {
@@ -89,7 +89,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
         // A warmed repeat should produce a real snapshot, not merely a fallback.
         await page.goBack();
         await page.getByTestId("official-home").waitFor();
-        await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+        await page.getByRole("link", { name: "Play", exact: true }).click();
         await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
         await page.waitForFunction(() => window.__nativeCutLog.includes("ready"));
       }
@@ -187,7 +187,7 @@ async function exerciseChapters(browser, base) {
       document.dispatchEvent(new Event("visibilitychange"));
       return { cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length };
     });
-    await page.getByRole("link", { name: /^(?:Play online|Play free online|Play now)$/i }).first().click();
+    await page.getByRole("link", { name: "Play", exact: true }).click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
     await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
     assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");

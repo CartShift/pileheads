@@ -27,6 +27,11 @@ function readGame(page) {
 }
 
 async function resumeFixture(page, game) {
+  // Return to the lobby before replacing the fixture so a running bot
+  // cannot overwrite the fixture during the reload. Active games auto-resume.
+  await page.locator(".arena-menu summary").click();
+  await page.getByRole("button",{name:"Leave table",exact:true}).click();
+  await page.locator(".stack-lobby").waitFor();
   await page.evaluate(saved => localStorage.setItem("stack-next-local-save-v1", JSON.stringify({version:1,game:saved})), game);
   await page.reload({waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:"Resume game"}).click();
@@ -161,8 +166,9 @@ async function endgameSettingsAndBridge(browser) {
     await regular.getByRole("button",{name:"Settings",exact:true}).click();
     assert.equal(await regular.getByRole("dialog",{name:"Game settings"})
       .getByRole("checkbox",{name:/Final Duel/i}).isDisabled(),true,"live round rules must be locked");
+    assert.equal(new URL(regular.url()).hash,"#resume-local");
     await regular.reload();
-    await regular.getByRole("button",{name:"Resume game"}).click();
+    await regular.locator(".game-table-shell").waitFor();
     assert.equal((await readGame(regular)).endgameRule,"classic",
       "saved games preserve the rule last selected during setup");
     console.log("PASS Next Settings: default OFF, opt-in, setup changes, round lock and persistence");
@@ -175,7 +181,9 @@ async function sameOriginNavigation(browser) {
   try {
     await page.goto(WEB + "/stack", {waitUntil:"domcontentloaded"});
     await page.getByRole("link",{name:"Play now",exact:true}).click();
-    await page.getByRole("button",{name:/Start game/}).waitFor();
+    // The primary homepage CTA now starts the guided match directly.
+    await page.getByRole("heading",{name:"Your move."}).waitFor();
+    assert.equal((await readGame(page)).phase,"play","primary CTA must create a playable round");
     assert.equal(new URL(page.url()).pathname,"/play","Next landing should lead to the real playable table");
     await page.getByRole("link", {name:"PILEHEADS home", exact:true}).click();
     await page.getByRole("heading",{name:/GOOD CARDS\.\s*BAD DECISIONS\./}).waitFor();
@@ -463,8 +471,9 @@ async function localScenarios(browser) {
       assert.equal(await page.getByRole("combobox", { name: "Deck style" }).count(),0);
       await page.evaluate(()=>localStorage.setItem("stack-next-deck-theme-v1","original"));
       assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
+      assert.equal(new URL(page.url()).hash,"#resume-local");
       await page.reload({ waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: "Resume game" }).click();
+      await page.locator(".game-table-shell").waitFor();
       assert.equal((await readGame(page)).moves, 0, "resume recovers saved state");
       assert.equal(await page.locator(".player-hand .playing-card.theme-refined").count(), 3);
       assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-deck-theme-v1")),"refined");
@@ -1474,9 +1483,8 @@ async function consentedFunnelScenario(browser) {
     assert.deepEqual(start.attribution,{source:"instagram",medium:"organic_social",campaign:"launch"});
     assert.ok(!JSON.stringify(start).includes("PRIVATE"));
     await page.getByRole("link",{name:"Play now",exact:true}).click();
-    await page.getByRole("button",{name:"Learn with a bot"}).waitFor();
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
-    await page.getByRole("button",{name:"Start round"}).click();
+    await page.getByRole("heading",{name:"Your move."}).waitFor();
+    assert.equal((await readGame(page)).phase,"play","primary CTA starts the measured round");
     for(let i=0;i<80&&!posts.some(p=>p.event==="first_started");i++)await sleep(100);
     assert.deepEqual(posts.filter(p=>p.action==="funnel_event").map(p=>p.event),["play_opened","first_started"]);
     assert.ok(posts.every(p=>p.id===start.id&&p.token===start.token),"session is consistent across navigation");
@@ -1579,8 +1587,9 @@ async function roundChoreographyScenario(browser) {
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     assert.equal((await readGame(page)).phase,"play");
     assert.equal(await table.locator("[data-deal-motion]").count(),0,"first input settles the decorative deal");
+    assert.equal(new URL(page.url()).hash,"#resume-local");
     await page.reload();
-    await page.getByRole("button",{name:"Resume game"}).click();
+    await table.waitFor();
     assert.equal(await table.getAttribute("data-round-cue"),null,"resume is silent");
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator(".arena-menu summary").click();
@@ -3042,6 +3051,7 @@ async function main() {
     if(selected){
       const scenarios={
         launch:()=>publicLaunch(browser),
+        sameOriginNavigation:()=>sameOriginNavigation(browser),
         unifiedNavigation:()=>unifiedNavigationScenario(browser),
         matchmakingLobby:()=>multiplayerLobbyMatchmaking(browser),
         accountJourney:()=>quickPlayAccountReturn(browser),

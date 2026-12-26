@@ -50,7 +50,8 @@ async function waitReady(){
         event.userChoice=Promise.resolve({outcome:"dismissed"});
         window.dispatchEvent(event);
       });
-      await page.getByRole("link",{name:"Play now",exact:true}).click();
+      // The primary CTA starts a bot match; device settings belong to the lobby.
+      await page.getByRole("link",{name:"Play",exact:true}).click();
       await page.waitForURL("**/play");
       await page.getByRole("button",{name:"Game settings",exact:true}).click();
       await page.locator(".game-room-device-settings summary").click();
