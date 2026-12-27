@@ -1,0 +1,112 @@
+/* Handbook, deck, story and press pages. One open title scene, then a calm
+   reading surface. Loaded after game-world.css, which owns the shared palette. */
+.game-world-public.launch-public {
+  --page-width:1180px;
+  & .public-main {width:min(var(--page-width),calc(100% - 32px));padding-top:0}
+  & .public-main>h2 {margin-top:clamp(44px,5.5vw,72px)}
+  & .public-main>h2+p {margin-bottom:22px}
+  & .public-main>:is(.public-steps,.public-deck)+p {margin-top:22px}
+  & .public-main>p {font-size:17px;line-height:1.65;max-width:68ch}
+  & :is(.public-steps,.public-deck) article p {font-size:15px;line-height:1.55}
+}
+/* Logo and menu sit on the same edges as the content below them. */
+@media(min-width:1072px) {
+  .game-world.game-world-public.launch-public:not(.deck-updates-shell) .game-room-hud {width:min(1180px,calc(100% - 32px))}
+}
+.game-world-public.deck-updates-shell .public-main {max-width:760px}
+
+/* Scenery belongs to the title. It ends before the reading starts. */
+@media(forced-colors:none) {
+  .game-world.game-world-public.launch-public::before {
+    inset:0 0 auto;height:clamp(420px,46vw,620px);
+    background:
+      linear-gradient(180deg,transparent 45%,#103638 98%),
+      linear-gradient(90deg,#0c2e31f7 0%,#0c2e31d9 38%,#0c2e3159 72%,#0c2e3180 100%),
+      url("/stack-media/pile-city/environment-1120.webp") center 30%/cover no-repeat;
+  }
+  .game-world.game-world-public.launch-public .public-hero {
+    border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;margin-bottom:0;
+    padding:clamp(30px,4.6vw,66px) 0 clamp(26px,3.6vw,48px);
+  }
+  .game-world.game-world-public.launch-public .public-hero::before {content:none}
+}
+.game-world-public.launch-public .public-hero {
+  & h1 {font-size:clamp(44px,6.6vw,92px);line-height:.92;margin-bottom:18px;text-wrap:balance}
+  &>p:not(:first-child),&>div>p:not(:first-child) {font-size:clamp(16px,1.35vw,19px);line-height:1.55;max-width:50ch;color:#ffefd0}
+}
+
+/* A spread of real deck faces, different on each page. */
+.game-world.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/our-story"],[data-public-page="/play-with-friends"],[data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) .public-hero {
+  padding-inline-end:min(42%,500px);
+  &::after {
+    content:"";position:absolute;z-index:0;right:0;top:50%;bottom:auto;left:auto;
+    width:min(38%,430px);height:auto;aspect-ratio:43/29;
+    transform:translateY(-50%) rotate(7deg);transform-origin:center;
+    background-image:var(--spread-a),var(--spread-b),var(--spread-c);
+    background-repeat:no-repeat;background-size:auto 100%,auto 90%,auto 80%;
+    background-position:0 0,56% 72%,100% 100%;
+    filter:drop-shadow(0 10px 12px #06191bb3);pointer-events:none;
+  }
+}
+.launch-public[data-public-page="/deck"] {--spread-a:url("/stack-media/cards/face-14-280.webp");--spread-b:url("/stack-media/cards/face-8-280.webp");--spread-c:url("/stack-media/cards/face-11-280.webp")}
+.launch-public[data-public-page="/strategy"] {--spread-a:url("/stack-media/home-under-five-360.webp");--spread-b:url("/stack-media/cards/face-15-280.webp");--spread-c:url("/stack-media/cards/face-7-280.webp")}
+.launch-public[data-public-page="/our-story"] {--spread-a:url("/stack-media/cards/face-0-280.webp");--spread-b:url("/stack-media/cards/face-3-280.webp");--spread-c:url("/stack-media/cards/back-280.webp")}
+.launch-public[data-public-page="/play-with-friends"] {--spread-a:url("/stack-media/cards/face-1-280.webp");--spread-b:url("/stack-media/cards/face-2-280.webp");--spread-c:url("/stack-media/cards/face-6-280.webp")}
+.launch-public:is([data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) {--spread-a:url("/stack-media/cards/face-9-280.webp");--spread-b:url("/stack-media/cards/face-13-280.webp");--spread-c:url("/stack-media/cards/face-10-280.webp")}
+
+/* Deck gallery: full rows, larger faces, copy that reads from the left. */
+.game-world-public.launch-public .public-deck {
+  gap:18px;
+  & article {text-align:start;padding:18px}
+  & .public-card {width:min(100%,190px);margin-bottom:16px}
+  & h3 {margin-bottom:6px}
+  & p+p {margin-top:8px}
+  @media(min-width:900px) {
+    &:has(>:nth-child(5):last-child),&:has(>:nth-child(10):last-child) {grid-template-columns:repeat(5,minmax(0,1fr))}
+  }
+  /* A single card, such as the shared back, sits beside its own caption. */
+  &:has(>:only-child) {grid-template-columns:minmax(0,460px)}
+  &>:only-child {display:grid;grid-template-columns:150px 1fr;column-gap:22px;align-content:center;align-items:end}
+  &>:only-child .public-card {grid-row:1/3;margin:0}
+  &>:only-child p {align-self:start}
+}
+@media(max-width:600px) {
+  .game-world-public.launch-public .public-deck {
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+    & article {padding:12px}
+    &:has(>:only-child) {grid-template-columns:minmax(0,1fr)}
+    &>:only-child {grid-template-columns:120px 1fr}
+    /* An odd last card uses the full row. */
+    &>:last-child:nth-child(odd):not(:only-child) {
+      grid-column:1/-1;display:grid;grid-template-columns:38% 1fr;column-gap:16px;align-content:start;
+      & .public-card {grid-row:1/9;margin:0}
+    }
+  }
+  .game-world-public.launch-public .public-main {width:calc(100% - 28px)}
+  .game-world-public.launch-public .public-hero h1 {font-size:clamp(40px,12vw,58px)}
+}
+@media(max-width:600px) and (forced-colors:none) {
+  .game-world.game-world-public.launch-public::before {
+    height:min(150vw,640px);
+    background:
+      linear-gradient(180deg,#0c2e31c9 0%,#0c2e31bf 45%,#103638 97%),
+      url("/stack-media/pile-city/environment-mobile-600.webp") center top/cover no-repeat;
+  }
+  .game-world.game-world-public.launch-public[data-public-page] .public-hero {padding:26px 0 22px}
+}
+@media(max-width:600px) {
+  .game-world.game-world-public.launch-public:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/our-story"],[data-public-page="/play-with-friends"],[data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) .public-hero {
+    padding-inline-end:0;
+    &::after {position:relative;display:block;right:auto;top:auto;width:min(74%,280px);margin:22px auto 6px;transform:rotate(5deg)}
+  }
+}
+
+/* Footer links line up in columns. */
+.game-world-public.launch-public .public-footer {
+  width:min(var(--page-width),calc(100% - 32px));margin-top:clamp(40px,6vw,72px);
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:0 20px;font-size:14px;
+  @media(max-width:600px) {grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+}
+@media(forced-colors:active) {
+  .game-world-public.launch-public .public-hero::after {forced-color-adjust:none}
+}

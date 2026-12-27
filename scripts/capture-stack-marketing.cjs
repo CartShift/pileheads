@@ -20,7 +20,7 @@ async function ready(){for(let i=0;i<100;i++){try{if((await fetch(BASE+"/livez")
   const page=await context.newPage();
   await context.addInitScript(()=>localStorage.setItem("stack-next-deck-theme-v1","refined"));
   await page.goto(BASE+"/play",{waitUntil:"networkidle"});
-  await page.getByRole("button",{name:"Learn with a bot"}).click();
+  await page.getByRole("button",{name:"Choose my opening cards first"}).click();
   await page.getByRole("button",{name:"Start round"}).click();
   await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:15000});
   await page.getByRole("combobox",{name:"Deck style"}).selectOption("refined");

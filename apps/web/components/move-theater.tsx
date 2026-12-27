@@ -118,6 +118,19 @@ function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-f
   return { backgroundPosition:
     ((index % 4) * 100 / 3) + "% " + (Math.floor(index / 4) * 100 / 3) + "%" };
 }
+/** The four table-changing moves get one comic burst over the pile. The
+ * caption underneath still carries the accessible, factual description. */
+function MoveBurst({kind,label,at,character}: {kind: string; label: string; at: Point; character: string}) {
+  const x=Math.max(130,Math.min(window.innerWidth-130,at.x));
+  return <div className="move-burst" data-burst={kind} aria-hidden="true" style={{left:x,top:Math.max(120,at.y)}}>
+    <svg viewBox="0 0 260 200" focusable="false">
+      <path className="move-burst-edge" d="M130 4l19 34 39-25 2 41 52-6-26 36 42 18-42 20 24 38-51-7-5 40-38-26-20 31-20-31-38 26-5-40-51 7 24-38-42-20 42-18-26-36 52 6 2-41 39 25z"/>
+      <path className="move-burst-fill" d="M130 24l14 29 32-20 2 34 41-4-20 28 33 13-33 16 19 30-40-5-4 31-30-21-14 24-14-24-30 21-4-31-40 5 19-30-33-16 33-13-20-28 41 4 2-34 32 20z"/>
+    </svg>
+    <strong>{label}!</strong>
+    <span className="arena-cue-character" data-character={character}/>
+  </div>;
+}
 function flightVector(from: Point, to: Point): CSSProperties {
   return {
     left: from.x, top: from.y,
@@ -270,6 +283,8 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
           </>}
         </g>
       </svg>}
+      {motionLevel !== "reduced" && (["burn","slam","snap"] as string[]).includes(scene.kind) &&
+        <MoveBurst kind={scene.kind} label={scene.label} at={scene.at} character={scene.kind === "snap" ? "hero" : "burn"}/>}
       <span className="move-story-impact" data-kind={scene.kind}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true" />
       {scene.burnFace && <div className="move-story-burn-face" data-face={scene.burnFace.action??scene.burnFace.rank} style={{left:scene.at.x,top:scene.at.y}} aria-hidden="true"><div className={"playing-card theme-"+theme}><div className="card-art" style={cardFaceStyle(scene.burnFace,ruleSet)}/></div></div>}
@@ -325,6 +340,7 @@ function DumpBeat({scene, theme, motionLevel}: {scene: Scene; theme: Props["them
     <span className="dump-kickoff" aria-hidden="true" style={{left:start.x, top:Math.max(33, start.y - 42)}}>
       {scene.label}
     </span>
+    {!compact && <MoveBurst kind="dump" label={scene.label} at={start} character="chef"/>}
     {!compact && scene.to && scene.count > 0 && <>
       {scene.counter && <div className="dump-return-card" aria-hidden="true"
         style={{left:start.x,top:start.y}}>

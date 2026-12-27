@@ -17,7 +17,7 @@ const ev = (event, ctx = {}) => eventExplanation(event, {me: 0, actorName: "You"
 assert.match(ev({type:"take",seat:0,takenCount:1}).text, /collected 1 card from the pile/);
 assert.match(ev({type:"take",seat:1,takenCount:6},{actorName:"Bot 1"}).text, /Bot 1 collected 6 cards/);
 assert.match(ev({type:"blind-fail",seat:0,takenCount:4}).text, /blind card that was not legal.*collected 4 cards/);
-assert.match(ev({type:"followup",seat:0,rank:7}).text, /SNAP.*matching 7.*7 or higher.*does not steal/);
+assert.match(ev({type:"followup",seat:0,rank:7}).text, /SNAP.*matching 7.*7 or higher.*turn does not change/);
 assert.match(ev({type:"followup",seat:0,rank:5}).text, /5 DOWN stays active: the next number must be 1–5/);
 assert.match(ev({type:"slam",seat:1,burnedCount:5},{actorName:"Bot 1"}).text, /SLAM.*four matching.*burned 5 cards.*Bot 1 plays again/);
 assert.match(ev({type:"play",seat:0,rank:5}).text, /5 DOWN.*next number must be 1–5.*another 5 keeps/);
@@ -46,14 +46,24 @@ assert.match(illegal({}, {selection:[1,2],
   selectedCards:[{kind:"number",rank:9,source:"hand"},{kind:"number",rank:10,source:"hand"}]}),
   /Only identical numbers/);
 
+// Tips must stay short enough for two lines on a phone.
+for (const [g, c] of [[{phase:"setup"},{}],[{moves:0,legal:[{type:"play"}]},{}],[{limit:{type:"under"},legal:[{type:"play"}]},{}],
+    [{limit:null,legal:[{type:"play"}]},{}],[{legal:[{type:"play"}]},{}],[{},{}],[{},{stage:"down"}],[{legal:[{type:"play"}]},{stage:"up"}],
+    [{stockCount:0,legal:[{type:"play"}]},{}],[{followup:[{}]},{}],[{slam:[{}]},{}],[{pendingDump:{seat:0}},{}],[{pendingDump:{seat:1}},{}],
+    [{pendingCounter:{seat:0,count:12}},{}],[{pendingCounter:{seat:1}},{}],[{},{active:false}],
+    [{},{selection:[1],canPlay:true}],[{},{selection:[1],canPlay:true,selectedAction:"dump"}],[{},{selection:[1],canPlay:true,selectedAction:"burn"}]]) {
+  const tip = coachTip({...game,...g}, {me:0,active:true,stage:"hand",selection:[],canPlay:false,needsTarget:false,...c});
+  assert.ok(tip.text.length <= 84, tip.id + " tip is " + tip.text.length + " characters: " + tip.text);
+}
+
 // Coach copy is specific to the live restriction and interrupt.
 const ctx = {me:0,active:true,stage:"hand",selection:[],canPlay:false,needsTarget:false};
 assert.match(coachTip({...game,limit:{type:"under"},legal:[{type:"play"},{type:"take"}]}, ctx).text,
-  /^5 DOWN: .*1–5.*another 5 keeps/);
+  /^5 DOWN: .*1–5.*another 5 keeps/i);
 assert.match(coachTip({...game,followup:[{type:"followup"}]}, {...ctx,active:false}).text,
-  /SNAP! Your freshly drawn 9 matches the pile/);
+  /SNAP! Your new 9 matches the pile/);
 assert.match(coachTip({...game,slam:[{type:"slam"}],pile:[1,2,3]}, {...ctx,active:false}).text,
-  /SLAM!.*burn the pile \(3 cards plus your SLAM cards\)/);
+  /SLAM!.*burn the pile \(3 cards\)/);
 assert.match(coachTip(game, {...ctx,selection:[1],
   selectedCards:[{kind:"number",rank:7,source:"hand"}]}).text, /below the current minimum/);
 assert.match(coachTip({...game,pendingCounter:{seat:0,count:1}}, ctx).text,
@@ -61,17 +71,17 @@ assert.match(coachTip({...game,pendingCounter:{seat:0,count:1}}, ctx).text,
 
 // Lobby structure: saved game, mode chooser, selected solo on-ramp and panels.
 const table = fs.readFileSync(path.join(root, "apps/web/components/game-table.tsx"), "utf8");
-const order = ["Resume game", 'className="lobby-mode-switch"', "Learn with a bot", "Play now vs bot", 'id="solo-table"', 'id="daily-challenge"',
+const order = ["Resume game", 'className="lobby-mode-switch"', "lobby-play-now", "lobby-bot-options", "Choose my opening cards first", 'id="solo-table"', 'id="daily-challenge"',
   'id="private-table"', 'id="online-table"'].map(marker => table.indexOf(marker));
 assert.ok(order.every(index => index >= 0), "all lobby markers present: " + order);
 assert.deepEqual([...order].sort((a, b) => a - b), order,
-  "resume -> grouped modes -> Learn -> Play now -> panels");
+  "resume -> grouped modes -> Play now -> options -> panels");
 for (const anchor of ["#solo-table", "#private-table", "#online-table", "#practice-drills",
     "#daily-challenge", "#resume-local"])
   assert.ok(table.includes(anchor), "deep link preserved: " + anchor);
 assert.match(table, /inviteEntry \? <form className="mode-card invite-mode"/,
   "invite entry still bypasses the lobby choices");
-assert.match(table, /className="cta learn-primary"/, "Learn is the prominent primary choice");
+assert.match(table, /className="cta lobby-play-now"/, "Play now is the one prominent start button");
 
 // Event status is a polite live region; rules open at the top with anchors.
 assert.match(table, /className="event-status" role="status" aria-live="polite" aria-atomic="true"/);

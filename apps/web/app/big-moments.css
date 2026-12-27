@@ -1,0 +1,55 @@
+/* SNAP, SLAM, BURN and DUMP: one comic burst over the pile, a short shake of
+   the table and a flash of light. Decorative only. The move is already
+   committed, input stays live, and reduced motion keeps the plain caption. */
+.move-burst {
+  --burst-fill:#f6452f;--burst-edge:#ffd44f;--burst-ink:#fff6dc;--burst-shadow:#5b130c;
+  position:absolute;z-index:86;width:clamp(250px,27vw,400px);aspect-ratio:260/200;translate:-50% -50%;
+  display:grid;place-items:center;pointer-events:none;
+  animation:burst-pop var(--story-ms) cubic-bezier(.2,.9,.25,1) both;
+  &>* {grid-area:1/1}
+  & svg {width:100%;height:100%;overflow:visible;filter:drop-shadow(0 7px 0 #1b120d99)}
+  & .move-burst-edge {fill:var(--burst-edge);stroke:#28160f;stroke-width:4;stroke-linejoin:round}
+  & .move-burst-fill {fill:var(--burst-fill)}
+  & strong {
+    position:relative;z-index:1;rotate:-8deg;white-space:nowrap;
+    font:italic 900 clamp(54px,6vw,88px)/1 var(--brand-display,Impact,sans-serif);letter-spacing:-.01em;
+    color:var(--burst-ink);text-shadow:3px 4px 0 var(--burst-shadow);
+  }
+  & .arena-cue-character {
+    position:absolute;right:-1%;bottom:-6%;width:33%;height:44%;z-index:2;
+    animation:burst-character var(--story-ms) ease-out both;
+  }
+}
+.move-burst[data-burst="slam"] {--burst-fill:#ffc62e;--burst-edge:#e2382b;--burst-ink:#a3170d;--burst-shadow:#fff3cf;width:clamp(280px,32vw,470px)}
+.move-burst[data-burst="snap"] {--burst-fill:#12897f;--burst-edge:#ffe17a;--burst-shadow:#04302d}
+.move-burst[data-burst="dump"] {--burst-fill:#7440a8;--burst-edge:#ffb7dd;--burst-shadow:#2a1144;z-index:84}
+/* The burst speaks for these moves. The caption stays for screen readers. */
+.move-story-stable:has(.move-burst) :is(.move-story-caption,.move-story-sigil,.arena-move-ink) {visibility:hidden}
+.dump-boomerang:has(.move-burst) .dump-kickoff {visibility:hidden}
+
+@keyframes burst-pop {
+  0% {opacity:0;transform:scale(.25) rotate(-14deg)}
+  14% {opacity:1;transform:scale(1.16) rotate(4deg)}
+  24%,72% {opacity:1;transform:none}
+  100% {opacity:0;transform:scale(1.1) translateY(-14px)}
+}
+@keyframes burst-character {
+  0%,16% {opacity:0;transform:translate(-30%,40%) scale(.5)}
+  34%,100% {opacity:1;transform:none}
+}
+@keyframes table-hit {
+  0%,12%,100% {translate:0 0}
+  18% {translate:0 7px}
+  26% {translate:-5px -4px}
+  36% {translate:4px 3px}
+  48% {translate:-2px -1px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:has(.move-burst:is([data-burst="slam"],[data-burst="burn"])) .arena-v2 .tabletop {animation:table-hit .62s ease-out}
+}
+@media(prefers-reduced-motion:reduce) {.move-burst {display:none}
+  .move-story-stable:has(.move-burst) .move-story-caption,.dump-boomerang:has(.move-burst) .dump-kickoff {visibility:visible}
+}
+@media(forced-colors:active) {
+  .move-burst {forced-color-adjust:none}
+}

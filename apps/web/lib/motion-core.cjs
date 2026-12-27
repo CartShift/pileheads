@@ -10,7 +10,7 @@
  * regression suite execute the *same* classification code.
  */
 const EFFECTS = Object.freeze({
-  burn:   { label: "BURN",  symbol: "✹",  duration: 560, accent: "ember" },
+  burn:   { label: "BURN",  symbol: "✹",  duration: 960, accent: "ember" },
   dump:   { label: "DUMP",  symbol: "➜",  duration: 620, accent: "pink" },
   pickup: { label: "TAKE",  symbol: "↑",  duration: 500, accent: "gold" },
   reject: { label: "NO",    symbol: "×",  duration: 1330, accent: "red" },
@@ -18,8 +18,8 @@ const EFFECTS = Object.freeze({
   ghost:  { label: "GHOST", symbol: "◌",  duration: 800, accent: "violet" },
   under:  { label: "1–4",   symbol: "1–4",duration: 480, accent: "mint" },
   skip:   { label: "SKIP",  symbol: "»",  duration: 820, accent: "yellow" },
-  snap:   { label: "SNAP",  symbol: "✦",  duration: 460, accent: "lime" },
-  slam:   { label: "SLAM",  symbol: "✹",  duration: 620, accent: "ember" },
+  snap:   { label: "SNAP",  symbol: "✦",  duration: 860, accent: "lime" },
+  slam:   { label: "SLAM",  symbol: "✹",  duration: 1080, accent: "ember" },
   combo:  { label: "COMBO", symbol: "✦",  duration: 410, accent: "lime" }
 });
 

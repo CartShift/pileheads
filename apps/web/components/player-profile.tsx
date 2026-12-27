@@ -52,7 +52,7 @@ export default function PlayerProfile(){
   router.push("/play");
  }
  return <section className="hq-panel hq-guest" aria-label="Guest profile">
-  <div className="hq-panel-top"><div><div className="hq-label">LOCAL / GUEST PASS</div><h2>Keep it casual.</h2></div><span className="hq-status hq-local-status">This browser only</span></div>
+  <div className="hq-panel-top"><div><div className="hq-label">Guest pass</div><h2>Keep it casual.</h2></div><span className="hq-status hq-local-status">This browser only</span></div>
   {!data&&!error?<ProfileLoading label="Loading guest pass…"/>:busy?<p role="status">Updating your profile…</p>:null}
   {error&&<p role="alert">{error} <button type="button" className="learn-button" disabled={busy} onClick={()=>void update()}>Retry</button></p>}
   {data&&!data.enabled&&!data.profile&&<p>Guest profiles are not available yet. You can still play for free.</p>}
