@@ -1182,6 +1182,11 @@ async function onlineScenarios(browser, server) {
       "reduced motion must preserve the result content without an entrance animation");
     await host.getByRole("button", { name: "Play another round" }).click();
     await host.getByRole("button", { name: "Deal again" }).click();
+    // Every human confirms before the server deals the next round.
+    await host.getByRole("button", { name: "Cancel ready" }).waitFor();
+    assert.equal((await host.locator(".game-table-shell").getAttribute("data-phase")),"over","one confirmation must not deal");
+    await guest.getByRole("button", { name: "Play another round" }).click();
+    await guest.getByRole("button", { name: "Deal again" }).click();
     await host.getByRole("button", { name: "I'm ready" }).waitFor({ timeout: 15000 });
     assert.equal(new URL(host.url()).searchParams.get("room"), code,
       "rematch must preserve private room identity");
@@ -1452,8 +1457,12 @@ async function playtestInsightsScenario(browser) {
     await optIn.check();
     await dialog.getByText("Local: 0 of 0 started rounds completed. Online: 0 of 0 started rounds completed.").waitFor();
     assert.equal(await dialog.getByLabel("How fun was the game?").inputValue(),"");
+    assert.equal(new URL(page.url()).hash,"#resume-local");
     await page.reload();
-    await page.getByRole("button",{name:"Playtest report",exact:true}).click();
+    // The active round resumes directly, so reopen Settings from the table menu.
+    await page.locator(".game-table-shell").waitFor();
+    await page.locator(".arena-menu summary").click();
+    await page.getByRole("button",{name:"Settings",exact:true}).click();
     assert.equal(await page.getByRole("checkbox",{name:/Help improve PILEHEADS/}).isChecked(),false);
     console.log("PASS voluntary playtest report: opt-in, observed start, ratings, download, clear and reload");
   } finally { await context.close(); }
@@ -2271,7 +2280,9 @@ async function localStarterAndRematchScenario(browser) {
   try {
     await replay.goto(WEB+"/play");
     assert.equal(await replay.getByRole("button",{name:"Resume game"}).count(),0,"finished round is not offered as active save");
+    // A hash-only change stays in the same document; the resume link is read on load.
     await replay.goto(WEB+"/play#resume-local");
+    await replay.reload();
     await replay.locator(".results-overlay").waitFor();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
