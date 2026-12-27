@@ -88,7 +88,7 @@ export default function AccountPanel(){
  return <section className="hq-account" aria-label="Persistent account">
   <div className="hq-hero" id={!data?.profile?"hq-friends":undefined} tabIndex={!data?.profile?-1:undefined}>
    <div className="hq-hero-copy">
-    <div className="hq-stamp">{data?.profile?"MEMBER / SIGNED IN":data?"PLAY YOUR WAY":"PLAYER CLUB"}</div>
+    <div className="hq-stamp">{data?.profile?"SIGNED IN":data?"PLAY YOUR WAY":"PLAYER CLUB"}</div>
     <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
     <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
     {pendingInvite&&!data?.profile&&<p role="status">A friend invited you to PILEHEADS. Sign in to accept.</p>}

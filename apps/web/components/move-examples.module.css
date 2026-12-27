@@ -35,3 +35,14 @@
 @media(max-width:900px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.choice{min-height:88px}.choice small{display:block;font-size:10px}}
 @media(max-width:380px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.choice:last-child{grid-column:1/-1;flex-direction:row;min-height:64px}}
+
+/* The cards carry the demo, so the table grows with the room it is given. */
+@media(min-width:901px){
+ .demo{max-width:1180px}.board{min-height:400px;padding:22px}
+ .slot{height:188px}.pile{width:124px;height:166px}.layer{width:106px}
+ .hand{min-height:124px}.hand>.face{width:84px}.burst{width:158px;height:146px}.burst span{font-size:48px}.burst small{font-size:11px}
+}
+/* Three moves above, two below, both rows filling the full width. */
+@media(min-width:381px) and (max-width:900px){
+ .choices{grid-template-columns:repeat(6,minmax(0,1fr))}.choice{grid-column:span 2}.choice:nth-child(n+4){grid-column:span 3}
+}

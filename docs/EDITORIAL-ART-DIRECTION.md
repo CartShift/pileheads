@@ -15,7 +15,7 @@ One illustration, one editorial placement. Do not copy the same decorative pose 
 | character-ten-victory, state-defeat-keep-cool | Round outcome only |
 | state-explorer-lost | Not-found page |
 
-The Player HQ uses its own club emblem, and homepage benefits use unique pictograms. Game mode headings are typography-only. The main brand, card backs, authentic card faces used to explain/show the product, shared textures and background scenery, functional bot avatars, gameplay effect characters and accessibility icons are not editorial decorations and may recur when necessary.
+The Player HQ uses its own club emblem, and homepage benefits are explained with the authentic card faces they describe. Game mode headings are typography-only. The main brand, card backs, authentic card faces used to explain/show the product, shared textures and background scenery, functional bot avatars, gameplay effect characters and accessibility icons are not editorial decorations and may recur when necessary.
 
 Before adding decorative art, check the ownership table and the actual rendered page (including CSS pseudo-elements). Do not solve repetition by creating an indistinguishable crop, mirror or recolour of the same illustration. Preserve existing mobile composition, reduced-motion settings and transition continuity. Browser acceptance checks mascot and universe image uniqueness across the main public routes; manual visual review still matters for composite imagery and alternate asset filenames.
 

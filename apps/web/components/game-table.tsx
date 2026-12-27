@@ -90,6 +90,7 @@ const Daily=require("../lib/daily-challenge.cjs") as {KEY:string;challengeFor:(n
 type Mode = "home" | "local" | "online";
 const SAVE_KEY = "stack-next-local-save-v1";
 const THEME_KEY = "stack-next-deck-theme-v1";
+const BOT_TIPS_KEY = "pileheads-bot-tips-v1";
 const PRACTICE_KEY = "stack-next-practice-mode-v1";
 const FINAL_DUEL_KEY = "stack-final-duel-default-v1";
 const HAND_SORT_STORAGE = "pileheads.hand-sort.v1";
@@ -207,7 +208,8 @@ export default function GameTable() {
     const hash=next==="friends"?"#private-table":next==="online"?"#online-table":"#solo-table";
     if(window.location.hash!==hash)history.replaceState(history.state,"",hash);
   }
-  const [players, setPlayers] = useState(4);
+  const [players, setPlayers] = useState(2);
+  const [botTips,setBotTips]=useState(true);
   const [onlineHumans, setOnlineHumans] = useState(2);
   const [onlineBots, setOnlineBots] = useState(0);
   const [roundLimit,setRoundLimit]=useState<3|5|10|null>(null);
@@ -444,6 +446,7 @@ export default function GameTable() {
     setResumeGame(loadSavedGame());
     const last=readPreference("pileheads-last-room-v1");if(last&&readPreference(sessionKey(last)))setLastRoom(last);
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
+    setBotTips(readPreference(BOT_TIPS_KEY) !== "false");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
     const savedSort=readPreference(HAND_SORT_STORAGE);
     if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
@@ -1005,7 +1008,7 @@ export default function GameTable() {
     setPracticeMode(withCoach);
     setCoachDismissed(false);
     arrivalChannel();
-    const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach, "under-five");
+    const game = createGame(seatCount ?? players, endgameRule, previousWinner, withCoach, "under-five");
     if(autoStart){Engine.autoSetup(game,0);Engine.start(game);}
     history.replaceState(history.state,"",location.pathname+location.search+"#resume-local");
     freshDealKey.current = "local:" + game.seed;
@@ -1016,7 +1019,7 @@ export default function GameTable() {
   function requestLocalGame(coach:boolean,auto=false){
     const saved=loadSavedGame();
     if(saved&&saved.phase!=="over"){setNewLocalRequest({coach,auto});return;}
-    startLocalGame(coach,null,auto?2:null,auto);
+    startLocalGame(coach,null,null,auto);
   }
 
   function newRound() {
@@ -1275,31 +1278,19 @@ export default function GameTable() {
           <section id="solo-start" className="lobby-first-choices" aria-label="Start playing" hidden={visibleLobbyMode!=="solo"}>
 
             <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"Play against a bot"}</h2>
-            <div className="lobby-first-grid">
-              <div className="lobby-guided-table lobby-first-learn">
-                <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
-                <small>Choose your opening cards. Learn each move with tips.</small>
-              </div>
-              <div className="lobby-first-now">
-                <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
-                <small className="lobby-start-note">One opponent · Cards ready · Tips included</small>
-              </div>
+            <button type="button" className="cta lobby-play-now" onClick={()=>requestLocalGame(botTips,true)}>Play now</button>
+            <div className="lobby-bot-options" role="group" aria-label="Bot table options">
+              <fieldset className="lobby-seat-picker"><legend>Opponents</legend>
+                {[2,3,4,5].map(n=><label key={n}><input type="radio" name="bot-opponents" value={n} checked={players===n} onChange={()=>setPlayers(n)}
+                  aria-label={Coach.countLabel(n-1,"opponent")}/><span aria-hidden="true">{n-1}</span></label>)}
+              </fieldset>
+              <label className="lobby-tips-switch"><span>Show tips</span><input type="checkbox" checked={botTips}
+                onChange={event=>{setBotTips(event.target.checked);writePreference(BOT_TIPS_KEY,String(event.target.checked));}}/></label>
             </div>
+            <button type="button" className="lobby-pick-cards" onClick={()=>requestLocalGame(botTips)}>Choose my opening cards first</button>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
-            <p className="lobby-first-more">Sharpen your skills with the{" "}
-              <a href="#daily-challenge" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#daily-challenge");setLobbyDestination("daily-challenge");}}>Daily challenge</a>{" "}
-              and <a href="#practice-drills" onClick={event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();setLobbyMode("solo");history.replaceState(history.state,"","#practice-drills");setLobbyDestination("practice-drills");}}>Training Academy</a>.</p>
           </section>
           <div className="mode-card solo-ticket" id="solo-table" data-ge5-mode-panel="solo" tabIndex={-1} hidden={visibleLobbyMode!=="solo"}>
-            <h2>Custom bot table</h2>
-            <p>Choose your table size and play without tips.</p>
-            <div className="lobby-custom-table" role="group" aria-label="Custom bot table">
-
-            <label>Players <select value={players} onChange={e => setPlayers(Number(e.target.value))}>
-              {[2, 3, 4, 5].map(n => <option key={n} value={n}>{Coach.countLabel(n,"player")}</option>)}
-            </select></label>
-            <button className="cta" onClick={() => requestLocalGame(false)}>Start game <span aria-hidden>→</span></button>
-            </div>
             {daily&&<section className="drill-picker" id="daily-challenge" tabIndex={-1} aria-label="Daily challenge">
               <div className="eyebrow">DAILY CHALLENGE · {daily.date} UTC</div>
               <h3>{dailyDone?"Challenge complete!":Drills.DRILLS.find(d=>d.id===daily.id)?.label}</h3>
@@ -1344,7 +1335,7 @@ export default function GameTable() {
       </section>
       <footer className="lobby-footer">{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
       {notice && (offlineNetwork||visibleLobbyMode!=="friends") && !inviteEntry && <div className="alert" role="status">{notice}</div>}
-      {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,next.auto?2:null,next.auto)}}>Replace saved game</button></div></section></div>}
+      {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,null,next.auto)}}>Replace saved game</button></div></section></div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
         <section className="game-modal" role="dialog" aria-label="Game settings" aria-modal="true"
           onClick={event => event.stopPropagation()}>
@@ -1464,7 +1455,7 @@ export default function GameTable() {
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
           <div><strong>LEARN BY PLAYING</strong>
             <span role="status" aria-live="polite" aria-atomic="true">{(!drill && selectionStatus) || coach.text}</span></div>
-          <button type="button" onClick={() => {if(mode==="online"){setOnlineCoachDismissed(true);writePreference("pileheads-online-coach-dismissed-v1","true");}else setCoachDismissed(true);}}>Hide tips</button>
+          <button type="button" onClick={() => {if(mode==="online"){setOnlineCoachDismissed(true);writePreference("pileheads-online-coach-dismissed-v1","true");}else setCoachDismissed(true);}} aria-label="Hide tips"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/></svg></button>
         </aside> :
         statusText && !drillPassed &&
         <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?(canPlay?"selection":"pending"):lastExplanation?"event":"rule"} aria-label="Table status">

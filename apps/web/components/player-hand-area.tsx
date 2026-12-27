@@ -45,7 +45,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}:${interactionLocked}`;
   return <div className="player-zones" data-active-zone={stage} aria-busy={busy||undefined} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
           <div className="zone-heading">
-            <strong>{g.phase === "setup" ? "Face-up cards" : stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong>
+            <strong>{g.phase === "setup" ? "Face-up cards" : stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"Play these now":"Flip one"}</b>}</strong>
             <span>{g.phase === "setup" ? `${current.downCount} blind underneath` : `${current.up.length} ${current.up.length===1?"card":"cards"} · ${current.downCount} blind`}</span>
           </div>
           <div className="faceup-row">
@@ -72,7 +72,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               </div>;
             })}
           </div>
-          <div className="zone-heading hand-heading"><strong>In hand · {current.handCount}{g.phase==="play"&&stage==="hand"&&<b className="arena-stage-number" aria-hidden="true">1/3</b>}</strong>
+          <div className="zone-heading hand-heading"><strong>In hand · {current.handCount}{g.phase==="play"&&stage==="hand"&&<b className="arena-stage-number" aria-hidden="true">Play first</b>}</strong>
             <span className="hand-utilities">
               {handCount>=9 && <button type="button" className="hand-tool" aria-label="Spread hand"
                 aria-pressed={expanded} onClick={()=>setSpread(value=>!value)}>{expanded?"Compact":"Spread"}</button>}

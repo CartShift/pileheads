@@ -28,7 +28,7 @@ const ROOT=path.resolve(__dirname,"../vercel-static"),ORIGIN="https://pileheads.
   const page=await ctx.newPage();page.on("pageerror",e=>errors.push(e.message));
   await ctx.addInitScript(()=>{if(!sessionStorage.getItem("test-seeded")){sessionStorage.setItem("pileheads-arrival-channel-v1","direct");sessionStorage.setItem("test-seeded","1");}});
   await page.goto(ORIGIN+"/play?utm_source=reddit");
-  await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+  await page.getByRole("button",{name:"Play now",exact:true}).click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
   await page.waitForFunction(()=>sessionStorage.getItem("pileheads-round-progress-v2")?.includes('"started":true'));
   for(let i=0;i<30&&!events.some(e=>e.metric==="game_started");i++)await page.waitForTimeout(100);

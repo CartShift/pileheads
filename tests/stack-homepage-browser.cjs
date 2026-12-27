@@ -97,19 +97,19 @@ async function check(browser,width,height){
     await page.getByRole("heading",{name:"Deck updates are not open yet."}).waitFor();
     const lower=await page.evaluate(()=>{
       const box=el=>{const r=el.getBoundingClientRect();return {x:r.x,w:r.width,y:r.y,h:r.height,right:r.right,bottom:r.bottom};};
-      const physical=document.querySelector("#physical"),copy=document.querySelector('[data-testid="physical-copy"]'),art=document.querySelector('[data-testid="physical-artwork"]'),extra=document.querySelector('[data-testid="physical-extras"]'),proof=document.querySelector('section[aria-label="Player feedback"]'),closing=proof.nextElementSibling;
+      const physical=document.querySelector("#physical"),copy=document.querySelector('[data-testid="physical-copy"]'),art=document.querySelector('[data-testid="physical-artwork"]'),extra=document.querySelector('[data-testid="physical-extras"]'),proof=document.querySelector('[data-testid="home-finale"]');
       const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
       const lum=s=>rgb(s).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
       const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
       const bg=getComputedStyle(proof).backgroundColor;
-      return {physical:box(physical),copy:box(copy),art:box(art),extra:box(extra),proof:box(proof),closing:box(closing),contrast:contrast(getComputedStyle(proof.querySelector("p:not([class])")).color,bg),headingContrast:contrast(getComputedStyle(proof.querySelector("h2")).color,bg),proofActions:[...proof.querySelectorAll("a")].map(box),bodyFont:parseFloat(getComputedStyle(extra.querySelector("p")).fontSize),bodyWeight:getComputedStyle(extra.querySelector("p")).fontWeight,contained:[...extra.querySelectorAll("section,form,p,button,input")].every(el=>{const r=box(el),e=box(extra);return r.w===0||r.x>=e.x-1&&r.right<=e.right+1;})};
+      return {physical:box(physical),copy:box(copy),art:box(art),extra:box(extra),proof:box(proof),contrast:contrast(getComputedStyle(proof.querySelector("p:not([class])")).color,bg),headingContrast:contrast(getComputedStyle(proof.querySelector("h2")).color,bg),proofActions:[...proof.querySelectorAll("a")].map(box),bodyFont:parseFloat(getComputedStyle(extra.querySelector("p")).fontSize),bodyWeight:getComputedStyle(extra.querySelector("p")).fontWeight,contained:[...extra.querySelectorAll("section,form,p,button,input")].every(el=>{const r=box(el),e=box(extra);return r.w===0||r.x>=e.x-1&&r.right<=e.right+1;})};
     });
-    assert.ok(Math.abs(lower.proof.x-lower.physical.x)<=1&&Math.abs(lower.proof.w-lower.physical.w)<=1,"feedback panel aligns with homepage chapters: "+JSON.stringify(lower));
-    assert.ok(Math.abs(lower.proof.x-lower.closing.x)<=1,"closing chapter aligns with feedback");
-    assert.ok(lower.contrast>=4.5&&lower.headingContrast>=4.5,"readable feedback contrast");
-    assert.ok(lower.proofActions.every(r=>r.h>=44&&r.x>=lower.proof.x&&r.right<=lower.proof.right+1),"feedback CTA targets stay within panel");
+    assert.ok(Math.abs(lower.proof.x-lower.physical.x)<=1&&Math.abs(lower.proof.w-lower.physical.w)<=1,"closing invitation aligns with homepage chapters: "+JSON.stringify(lower));
+    assert.ok(await page.evaluate(()=>{const demo=document.querySelector("#moves-heading"),why=document.querySelector("#why-stack");return !!(demo.compareDocumentPosition(why)&Node.DOCUMENT_POSITION_FOLLOWING)&&!!document.querySelector("#what-is-pileheads");}),"playable demo comes first and the definition stays on the page");
+    assert.ok(lower.contrast>=4.5&&lower.headingContrast>=4.5,"readable closing invitation contrast");
+    assert.ok(lower.proofActions.every(r=>r.h>=44&&r.x>=lower.proof.x&&r.right<=lower.proof.right+1),"closing CTA targets stay within panel");
     if(width<=600){
-      assert.ok(lower.proofActions.every(r=>r.h<=56&&Math.abs(r.w-lower.proofActions[0].w)<=1),"phone feedback actions have consistent full-width targets, without awkward wrapped labels: "+JSON.stringify(lower.proofActions));
+      assert.ok(lower.proofActions.every(r=>r.h<=64),"phone closing actions stay on one line: "+JSON.stringify(lower.proofActions));
     }
     assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.8,"utility row stays below product artwork and copy");
     if(width>600){
@@ -144,7 +144,7 @@ async function check(browser,width,height){
     await page.screenshot({path:path.join(ARTIFACTS,"homepage-"+width+".png"),fullPage:true,animations:"disabled"});
     if([320,390,1350,1696].includes(width)){
       await page.locator("#physical").screenshot({path:path.join(ARTIFACTS,"physical-chapter-"+width+".png"),animations:"disabled"});
-      await page.getByRole("region",{name:"Player feedback"}).screenshot({path:path.join(ARTIFACTS,"playtest-chapter-"+width+".png"),animations:"disabled"});
+      await page.getByTestId("home-finale").screenshot({path:path.join(ARTIFACTS,"playtest-chapter-"+width+".png"),animations:"disabled"});
     }
     for(const [href,title] of [["/privacy","Privacy notice"],["/terms","Terms of use"],["/impressum","Impressum"]]){
       const legalResponse=await page.goto(BASE+href);assert.equal(legalResponse.status(),200,href);assert.equal(await page.getByRole("heading",{level:1,name:title,exact:true}).count(),1);

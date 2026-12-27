@@ -31,9 +31,9 @@ function Button({href, children, kind = "red", resumeWhenSaved=false}: {href: st
   return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href} resumeWhenSaved={resumeWhenSaved}>{children}</CampaignPlayLink> : href.startsWith("/") && !href.includes("#") ? <Link className={cls} href={href}>{children}</Link> : <a className={cls} href={href}>{children}</a>;
 }
 const benefits = [
-  {title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",number:"01"},
-  {title:"Better together",copy:"Send the pile to a friend with DUMP.",number:"02"},
-  {title:"One more round",copy:"One last card can change everything.",number:"03"},
+  {title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",cards:["6","8"]},
+  {title:"Better together",copy:"Send the pile to a friend with DUMP.",cards:["DUMP"]},
+  {title:"One more round",copy:"One last card can change everything.",cards:["9"]},
 ] as const;
 const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
@@ -73,18 +73,19 @@ export default function HomePage() {
         <Button href="/deck" kind="cream">Explore the crew →</Button>
       </div>
     </section>
-    <section className={styles.benefits + " " + polish.paperEdge + " " + scene.benefitChapter} aria-labelledby="why-stack">
-      <p className={scene.originalTagline}>ONE PILE. ONE LOSER.</p><h2 id="why-stack">Why PILEHEADS?</h2><div className={scene.comicStrip} data-testid="illustrated-benefits">
-        {benefits.map(b=><article key={b.number} className={scene.comicPanel}>
-          <div className={scene.panelArt} aria-hidden="true"><span>{b.number}</span><svg className={scene.benefitSymbol} viewBox="0 0 96 96" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">{b.number==="01"?<><rect x="22" y="12" width="46" height="66" rx="8" transform="rotate(-12 45 45)"/><path d="m38 46 10 10 20-25"/></>:b.number==="02"?<><rect x="12" y="28" width="32" height="46" rx="5" transform="rotate(-12 28 51)"/><rect x="52" y="22" width="32" height="46" rx="5" transform="rotate(12 68 45)"/><path d="M37 17h22m-7-7 7 7-7 7"/></>:<><path d="M72 34A28 28 0 1 0 76 58M72 17v18H54"/><path d="m50 33-11 19h13l-6 15"/></>}</svg></div>
-          <div className={scene.panelCopy}><h3>{b.title}</h3><p>{b.copy}</p></div>
-        </article>)}
-      </div>
-    </section>
     <section className={polish.moveStrip + " " + scene.moveChapter} aria-labelledby="moves-heading">
       <div className={polish.moveInner}><header className={scene.chapterHeading}><p className={styles.kicker}>Small cards. Big consequences.</p><h2 id="moves-heading">Turn the tables<span>.</span></h2></header>
       <MoveExamples/>
 <Button href="/play">Try it yourself →</Button></div>
+    </section>
+    <section className={styles.benefits + " " + polish.paperEdge + " " + scene.benefitChapter} aria-labelledby="why-stack">
+      <p className={scene.originalTagline}>ONE PILE. ONE LOSER.</p><h2 id="why-stack">Why PILEHEADS?</h2><div className={scene.comicStrip} data-testid="illustrated-benefits">
+        {benefits.map(b=><article key={b.title} className={scene.comicPanel}>
+          <div className={scene.panelArt} aria-hidden="true">{b.cards.map(name=><HomeCardFace key={name} index={faces.indexOf(name)} className={styles.card+" "+scene.benefitCard}/>)}</div>
+          <div className={scene.panelCopy}><h3>{b.title}</h3><p>{b.copy}</p></div>
+        </article>)}
+      </div>
+      <div className={scene.definition}><h3 id="what-is-pileheads">What is PILEHEADS?</h3><div><p>PILEHEADS is a free online card game for 2 to 5 players. Match or beat the pile, use action cards like DUMP to send the pile to a rival, and empty your hand, face-up and face-down cards before everyone else. The last player holding cards loses. Play against bots or invite friends to a private room, no download and no account needed. The illustrated physical edition, with 58 playing cards and 2 rule cards, is in playtesting and not yet for sale.</p><p><Link href="/how-to-play">Read the rules</Link> · <Link href="/play-with-friends">Play with friends</Link> · <Link href="/deck">See the deck</Link></p></div></div>
     </section>
     <section className={styles.deck + " " + scene.deckChapter} id="the-deck"><div className={styles.split}>
       <div><p className={styles.kicker}>58 playing cards. 5 special actions. 5 DOWN.</p><h2>Meet<br/>the cards<span>.</span></h2><p>Numbers keep the game moving. Action cards shake things up.</p><Button href="/deck" kind="cream">Explore the full deck →</Button></div>
@@ -100,8 +101,7 @@ export default function HomePage() {
       <div className={scene.physicalCopy} data-testid="physical-copy"><p className={styles.kicker}>From screen to table</p><h2>The physical<br/>game<span>.</span></h2><p>Big fun for game nights, holidays and spontaneous showdowns.</p><ul aria-label="Physical game facts"><li>2–5 players</li><li>Ages 8+</li><li>10–20 minutes</li><li>60 cards (58 + 2 rules)</li></ul><Button href="/shop" kind="yellow">Meet the physical deck →</Button><p className={styles.releaseNote}>In playtesting. Physical retail launch to be announced.</p></div>
       <div className={polish.physicalExtras} data-testid="physical-extras"><DeckWaitlist source="home"/><DeckShare compact url="https://pileheads.com/shop"/></div>
     </div></section>
-    <section className={styles.closing} aria-labelledby="what-is-pileheads"><div className={styles.closingCopy}><p className={styles.kicker}>The game in one paragraph</p><h2 id="what-is-pileheads">What is PILEHEADS?</h2><p>PILEHEADS is a free online card game for 2 to 5 players. Match or beat the pile, use action cards like DUMP to send the pile to a rival, and empty your hand, face-up and face-down cards before everyone else. The last player holding cards loses. Play against bots or invite friends to a private room, no download and no account needed. The illustrated physical edition, with 58 playing cards and 2 rule cards, is in playtesting and not yet for sale.</p><p><Link href="/how-to-play">Read the rules</Link> · <Link href="/play-with-friends">Play with friends</Link> · <Link href="/deck">See the deck</Link></p></div></section>
-    <SocialProof home/><section className={styles.closing + " " + scene.closingChapter}><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><p className={styles.kicker}>Good games. Great company.</p><h2>Bring PILEHEADS<br/>to your table<span>.</span></h2><Button href="/play" kind="yellow">One more round? →</Button></div></section>
+    <SocialProof home/><section className={styles.closing + " " + scene.closingChapter} data-testid="home-finale" aria-labelledby="finale-heading"><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><h2 id="finale-heading">Bring PILEHEADS<br/>to your table<span>.</span></h2><p>Grab your friends, play a few rounds and help shape the physical game.</p><Button href="/play" kind="yellow">One more round? →</Button><nav className={scene.finaleLinks} aria-label="Before you play"><a href="/pilehead/print.html">Print playtest cards</a><Link href="/how-to-play">Read the rules</Link></nav></div></section>
     <footer className={styles.footer}><Link href="/" aria-label="PILEHEADS home"><Brand/></Link><nav aria-label="Footer navigation"><CampaignPlayLink href="/play">Play online</CampaignPlayLink><Link href="/play#online-table">Quick Play</Link><Link href="/how-to-play">How to play</Link><Link href="/deck">The deck</Link><Link href="/strategy">Game strategy</Link><Link href="/shop">The physical game</Link><Link href="/profile">Profile</Link><Link href="/privacy">Privacy</Link><AnalyticsPreferences/><Link href="/terms">Terms</Link><Link href="/impressum">Impressum</Link><Link href="/play-with-friends">Playing with friends</Link><Link href="/our-story">Our story</Link><Link href="/guides/shithead-vs-pileheads">Shithead vs. PILEHEADS</Link><Link href="/press">Press kit</Link></nav><small>© PILEHEADS</small><FunnelConsent/></footer>
   </main>;
 }

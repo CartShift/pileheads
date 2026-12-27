@@ -75,7 +75,7 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
 
     await page.getByRole("link", { name: "Play", exact: true }).click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
-    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    await page.getByRole("button", { name: "Choose my opening cards first" }).waitFor();
     if (!reduced) {
       await page.waitForFunction(() => window.__sceneMotionLog.includes("pileheads-scene:route-title") || window.__nativeCutLog.includes("ready") || window.__nativeCutLog.includes("skipped"));
       if (disableNative) {
@@ -90,16 +90,16 @@ async function exercise(browser, base, { width, reducedMotion, preference, disab
         await page.goBack();
         await page.getByTestId("official-home").waitFor();
         await page.getByRole("link", { name: "Play", exact: true }).click();
-        await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+        await page.getByRole("button", { name: "Choose my opening cards first" }).waitFor();
         await page.waitForFunction(() => window.__nativeCutLog.includes("ready"));
       }
     } else assert.deepEqual(await page.evaluate(() => window.__nativeCutLog), []);
     await page.goBack();
     await page.getByTestId("official-home").waitFor();
     await page.goForward();
-    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    await page.getByRole("button", { name: "Choose my opening cards first" }).waitFor();
 
-    await page.getByRole("button", { name: "Learn with a bot" }).click();
+    await page.getByRole("button", { name: "Choose my opening cards first" }).click();
     await page.locator(".game-table-shell").waitFor();
     if (!reduced) {
       await expectMotion(page, "table-reveal");
@@ -189,7 +189,7 @@ async function exerciseChapters(browser, base) {
     });
     await page.getByRole("link", { name: "Play", exact: true }).click();
     await page.waitForURL(/\/play\/?(?:\?.*)?$/);
-    await page.getByRole("button", { name: "Learn with a bot" }).waitFor();
+    await page.getByRole("button", { name: "Choose my opening cards first" }).waitFor();
     assert.deepEqual(await page.evaluate(() => ({ cuts: window.__nativeCutLog.length, motion: window.__sceneMotionLog.length })), before, "hidden navigation must not start decorative work");
     assert.equal(await page.locator("html").getAttribute("data-pileheads-document"),"hidden","hidden document suppresses decorative queue pulses");
     await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });

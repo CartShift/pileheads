@@ -35,6 +35,9 @@ function isVerified(entry:VerifiedProofEntry):boolean{
 export default function SocialProof({entries=VERIFIED_SOCIAL_PROOF,home=false}:{entries?:readonly VerifiedProofEntry[];home?:boolean}={}){
   const verified=entries.filter(isVerified);
   const panelClass=styles.proof+(home?" "+styles.homeProof:"");
+  // The homepage closes with its own playtest invitation, so an empty list
+  // needs no second one there.
+  if(!verified.length&&home)return null;
   if(!verified.length){
     return <section aria-label="Player feedback" className={panelClass}>
       <div className={styles.intro}>

@@ -1,0 +1,270 @@
+/* Table composition and lobby finish for /play. Loaded after the arena layers.
+   Card sizes follow the height of the window, so a large screen shows large
+   cards instead of empty felt. Hit targets, drag handling, the hand solver
+   (it measures the real card width) and every game state stay where they are. */
+
+/* ---- Tablet and desktop: card scale ---- */
+@media(min-width:721px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(91px,10.6dvh,140px);
+    --arena-pile-card:clamp(80px,9.4dvh,120px);
+    --arena-stock-card:var(--arena-pile-card);
+    --arena-faceup-card:clamp(70px,8.2dvh,104px);
+    --arena-seat-card:clamp(28px,3.8dvh,44px);
+    --arena-slot-air:16px;
+    --table-card-row-height:calc(var(--arena-faceup-card) * 355 / 252 + 10px);
+    --hand-card-row-height:calc(var(--arena-hand-card) * 355 / 252 + 6px);
+
+    & .coach-tip {width:100%;max-width:none;box-sizing:border-box}
+    & .player-hand.is-adaptive .playing-card {width:var(--arena-hand-card)}
+    & .faceup-pair {
+      width:calc(var(--arena-faceup-card) + 8px);
+      height:calc(var(--arena-faceup-card) * 355 / 252 + 9px);
+    }
+    & .faceup-pair .playing-card {width:var(--arena-faceup-card)}
+    & .pile-slot,& .pile-slot.played {
+      width:calc(var(--arena-pile-card) + 30px);
+      height:calc(var(--arena-pile-card) * 355 / 252 + var(--arena-slot-air));
+    }
+    & .pile-slot :is(.playing-card,.slot-empty),& .burn-mark {width:var(--arena-pile-card)}
+    & .pile-slot .slot-empty,& .burn-mark {height:calc(var(--arena-pile-card) * 355 / 252)}
+    & .stack-depth {
+      width:var(--arena-pile-card);height:calc(var(--arena-pile-card) * 355 / 252);
+      bottom:5px;left:18px;
+    }
+    & .pile-counter,& .zone-heading strong,& .seat-heading strong {font-size:14px}
+    & .zone-heading span,& .pile-rule-marker {font-size:13px}
+    & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-up {height:calc(var(--arena-seat-card) * 1.41 + 4px)}
+    & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) :is(.mini-pair,.mini-face,.mini-back) {
+      width:var(--arena-seat-card);height:calc(var(--arena-seat-card) * 1.41);
+    }
+  }
+}
+
+/* ---- Desktop: one centered table. Table cards left, hand on the axis. ---- */
+@media(min-width:1050px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(99px,13.8dvh,164px);
+    --arena-pile-card:clamp(76px,11.2dvh,138px);
+    --arena-faceup-card:clamp(60px,min(9.2dvh,5.8vw),112px);
+
+    & :is(.tabletop,.game-meta,.game-header,.coach-tip) {max-width:clamp(1240px,138dvh,1560px)}
+    & .player-zones {width:100%;column-gap:12px}
+    /* Long hands keep the wider two-column split. */
+    &:not(:has(.player-hand>:nth-child(9))) .player-zones {
+      grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,1.2fr);
+    }
+    & .faceup-row {
+      gap:clamp(4px,.7vw,12px);align-self:end;justify-content:flex-end;
+      padding-inline-end:clamp(0px,1vw,20px);
+    }
+    & .player-zones>.zone-heading:first-child {justify-content:flex-end;align-self:end;padding-inline-end:clamp(0px,1vw,20px)}
+    & .hand-heading {margin-block:0;padding-block:0}
+    & .hand-stage {padding-block:8px 4px}
+    & .arena-board .table-center {gap:6px clamp(20px,4vw,64px)}
+  }
+}
+@media(min-width:1050px) and (max-height:800px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-slot-air:9px;
+    & .hand-stage {padding-block:4px 0}
+    & .arena-board .table-center {row-gap:2px}
+  }
+}
+
+/* ---- Small laptops: the turn title shares the logo row and an opponent
+   sits in one line, so the whole table fits without scrolling. ---- */
+@media(min-width:1050px) and (max-height:800px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] {
+    --arena-hand-card:max(92px,calc(92px + (100dvh - 650px) * .38));
+    --arena-pile-card:max(72px,calc(72px + (100dvh - 650px) * .2));
+    --arena-faceup-card:max(58px,calc(58px + (100dvh - 650px) * .24));
+    padding-bottom:0;
+    & .game-meta {margin-top:-50px;padding-inline:116px 76px;box-sizing:border-box;pointer-events:none}
+    & .coach-tip {padding-block:1px;margin-bottom:2px}
+    & .arena-board .opponents-row {padding-bottom:0}
+    & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-seat {
+      display:flex;align-items:center;justify-content:center;gap:12px;width:auto;min-width:max-content;padding:4px 18px 6px;
+    }
+  }
+}
+
+@media(min-width:1050px) and (max-height:800px) {
+  /* Three and four rivals add seats beside and above the pile. */
+  .arena-v2.game-table-shell.game-shell[data-phase="play"]:has(.opponents-row:is([data-seat-count="3"],[data-seat-count="4"])) {
+    --arena-hand-card:max(84px,calc(92px + (100dvh - 720px) * .3));
+    --arena-pile-card:max(66px,calc(72px + (100dvh - 720px) * .2));
+    --arena-faceup-card:max(54px,calc(58px + (100dvh - 720px) * .2));
+  }
+}
+
+/* ---- Tables of every size ---- */
+.arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+  /* Counts stay in front of the card shadows. */
+  & .pile-counter {z-index:3;position:relative}
+  /* The opponent's place hangs from the rim instead of floating as a box. */
+  & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-seat {border-radius:6px 6px 20px 20px}
+
+  @media(forced-colors:none) {
+    /* Light marks the pile. Remove the extra panel around it. */
+    & .pile-zone.is-main::before {
+      border:0;box-shadow:none;
+      background:radial-gradient(ellipse at 50% 55%,#8ff5cf2e,transparent 70%);
+    }
+    /* The gold outline follows the card, not the full drop area. */
+    & .pile-slot.played.is-drop-ready {background:none;box-shadow:none;outline:0}
+    & .pile-slot.played.is-drop-ready .slot-empty,
+    & .pile-slot.played.is-drop-ready [data-pile-top="true"] .playing-card {
+      outline:3px solid var(--sun);outline-offset:4px;border-radius:9px;
+      box-shadow:0 0 26px #ffcf5359;
+    }
+    & .pile-slot.played.is-drop-ready .slot-empty {border-color:transparent;background:#ffdf7824}
+    /* A single quiet wash marks the active row. No ruled box under the fan. */
+    &[data-phase="play"][data-turn="self"] .player-zones[data-active-zone="hand"] .hand-stage,
+    &[data-phase="play"][data-turn="self"] .player-zones:is([data-active-zone="up"],[data-active-zone="down"]) .faceup-row {
+      background:radial-gradient(ellipse at 50% 60%,#ffda6d2e,transparent 68%);
+      box-shadow:none;
+    }
+    & .coach-tip {border-radius:12px;border-color:#d9b876;box-shadow:0 3px #03201d}
+  }
+}
+
+/* ---- Phones ---- */
+@media(max-width:720px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    /* The corner engraving runs through the hand at this size. */
+    & .arena-engraving>g:first-of-type {display:none}
+    /* Labels and tools clear the curved rim. */
+    & .player-zones .hand-heading {padding-inline:12px}
+    & .arena-action-lip .button-group {padding-inline:8px;box-sizing:border-box}
+    & .player-zones[data-active-zone]:not([data-active-zone="hand"])>.zone-heading:first-child {justify-content:center}
+  }
+}
+@media(max-width:600px) and (max-height:760px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] {
+    padding-bottom:0;
+    & .game-meta {margin-block:-4px -3px}
+    & .coach-tip {padding-block:0;margin-bottom:0}
+    & .coach-tip[data-coach-step] span {font-size:14px;line-height:1.25}
+    & .player-zones .hand-heading {margin-block:0}
+  }
+}
+@media(max-width:600px) and (min-height:820px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(78px,22.5vw,108px);
+    --arena-pile-card:clamp(74px,20vw,92px);
+  }
+}
+
+/* ---- Settings: switches in the deck palette ---- */
+.game-shell .game-modal .rule-toggle input[type="checkbox"] {
+  appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;
+  border:2px solid #d9b876;border-radius:20px;background:#062b29;cursor:pointer;
+}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]::after {
+  content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#ffedc5;
+}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:checked {background:#ffc93f;border-color:#ffe6a2}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:checked::after {left:21px;background:#062b29}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:disabled {opacity:.55;cursor:default}
+.game-shell .game-modal input[type="range"] {accent-color:#ffc93f}
+.game-shell .game-modal .rule-toggle:has(input:checked) {border-color:#ffc93f99}
+@media(prefers-reduced-motion:no-preference) {
+  .game-shell .game-modal .rule-toggle input[type="checkbox"]::after {transition:left .16s ease-out}
+}
+@media(forced-colors:active) {
+  .game-shell .game-modal .rule-toggle input[type="checkbox"] {appearance:auto;width:22px;height:22px}
+  .game-shell .game-modal .rule-toggle input[type="checkbox"]::after {content:none}
+}
+
+/* ---- Tips: two short lines at most, and a compact close button ---- */
+.arena-v2.game-table-shell.game-shell .coach-tip[data-coach-step] button {
+  display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;
+  & svg {width:18px;height:18px}
+}
+.arena-v2.game-table-shell.game-shell .coach-tip[data-coach-step] strong {display:none}
+.arena-v2.game-table-shell.game-shell .coach-tip[data-coach-step] span {font-size:15px;font-weight:650;line-height:1.35}
+
+/* ---- Pile tools and stage labels in plain words ---- */
+.arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+  & .pile-action-bar .pile-icon-action {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;
+    padding-inline:12px 14px;border-radius:24px;
+    font:italic 900 17px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;letter-spacing:.01em;
+    & svg {flex:none;width:20px;height:20px}
+  }
+  & .arena-stage-number {
+    font:800 11px/1 var(--brand-body,system-ui,sans-serif);padding:4px 8px;margin-inline-start:8px;border-radius:12px;
+  }
+}
+/* A 44px grid column squeezes a worded button into one letter per line, so the row sizes to its labels. */
+.arena-v2.game-table-shell.game-shell[data-phase="play"] .pile-action-bar {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  & button {white-space:nowrap}
+  & .pile-direct-action {flex:0 1 160px;min-width:max-content;padding-inline:12px}
+}
+@media(max-width:420px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] .pile-action-bar {
+    gap:6px;
+    & .pile-icon-action {padding-inline:9px 11px;font-size:15px;gap:4px}
+  }
+}
+
+/* ---- Lobby: one start button, options below it ---- */
+.lobby-main-menu.game-room-lobby.stack-lobby {
+  & .lobby-play-now {
+    position:relative;width:100%;min-height:84px;margin:0;border-radius:16px;
+    font:italic 900 clamp(38px,5vw,50px)/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;
+    color:#fff4d5;text-shadow:2px 3px #6f2018;
+    background:var(--brand-grain),linear-gradient(180deg,#dc4a3a,#b52f29);background-size:180px 180px,auto;
+    border:3px solid #ffe2a0;box-shadow:0 6px #6f2018,0 14px 22px #3a1a1266;
+  }
+  & .lobby-play-now:hover {filter:brightness(1.07)}
+  & .lobby-play-now:active {translate:0 4px;box-shadow:0 2px #6f2018}
+  & .lobby-bot-options {display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;justify-content:space-between;margin:22px 0 6px}
+  & .lobby-seat-picker {display:flex;align-items:center;gap:6px;border:0;margin:0;padding:0;min-width:0}
+  & .lobby-seat-picker legend,& .lobby-tips-switch {font-size:15px;font-weight:750;color:#3a2f22}
+  & .lobby-seat-picker legend {float:left;padding:0;margin-inline-end:6px}
+  & .lobby-seat-picker label {position:relative;display:block;width:44px;height:44px;margin:0;cursor:pointer}
+  & .lobby-seat-picker input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  & .lobby-seat-picker label span {
+    display:grid;place-items:center;height:100%;box-sizing:border-box;border-radius:8px;
+    font:italic 900 24px/1 var(--brand-display,Impact,sans-serif);color:#28231b;background:#fffaf0;border:2px solid #b69a63;
+  }
+  & .lobby-seat-picker input:checked+span {background:#1f5a50;border-color:#1f5a50;color:#fff4d5;box-shadow:0 3px #0c2a25}
+  & .lobby-seat-picker input:focus-visible+span {outline:3px solid #145b52;outline-offset:3px}
+  & .lobby-tips-switch {display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}
+  & .lobby-tips-switch input {
+    appearance:none;flex:none;position:relative;width:50px;height:30px;min-height:0;margin:0;padding:0;border-radius:20px;
+    border:2px solid #8f7748;background:#d9c69a;cursor:pointer;
+  }
+  & .lobby-tips-switch input::after {content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fffaf0;box-shadow:0 1px 2px #0005}
+  & .lobby-tips-switch input:checked {background:#1f5a50;border-color:#1f5a50}
+  & .lobby-tips-switch input:checked::after {left:23px}
+  & .lobby-tips-switch input:focus-visible {outline:3px solid #145b52;outline-offset:3px}
+  @media(max-width:480px) {
+    & .lobby-bot-options {justify-content:flex-start;margin-top:20px}
+    & .lobby-tips-switch,& .lobby-seat-picker {width:100%}
+    & :is(.lobby-tips-switch span,.lobby-seat-picker legend) {margin-inline-end:auto}
+  }
+  & .lobby-pick-cards {
+    min-height:44px;padding:6px 0;border:0;background:none;color:#145b52;cursor:pointer;text-align:start;
+    font-size:15px;font-weight:750;text-decoration:underline;text-underline-offset:4px;
+  }
+  & .lobby-solo-stage .solo-ticket>.drill-picker:first-child {border-top:0;margin-top:0;padding-top:0}
+  & #daily-challenge .learn-button {
+    font:italic 900 21px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;
+    border-radius:12px;min-height:48px;margin-bottom:10px;
+  }
+  & #daily-challenge h3 {
+    font:italic 900 25px/1.05 var(--brand-display,Impact,sans-serif);
+    text-transform:uppercase;margin:4px 0 6px;
+  }
+}
+@media(forced-colors:active) {
+  .lobby-main-menu.game-room-lobby.stack-lobby {
+    & .lobby-tips-switch input {appearance:auto;width:24px;height:24px}
+    & .lobby-tips-switch input::after {content:none}
+    & .lobby-seat-picker input:checked+span {forced-color-adjust:none;background:Highlight;color:HighlightText}
+  }
+}
