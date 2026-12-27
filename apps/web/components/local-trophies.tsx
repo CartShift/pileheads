@@ -20,7 +20,7 @@ export default function LocalTrophies(){
   catch{setMessage("Could not clear local trophies. Check browser storage settings.")}
  }
  return <section className="hq-panel hq-guest" id="hq-local-trophies" aria-label="Bot match trophies">
-  <div className="hq-label">COLLECTION / LOCAL PLAY</div><h3>Bot match trophies.</h3>
+  <div className="hq-label">Saved on this device</div><h3>Bot match trophies.</h3>
   <p>Optional one-time trophies for real moves and completed bot matches on this device. They never affect account XP or rankings. Academy drills do not count; no past rounds are scanned.</p>
   {!state.enabled?<button className="hq-secondary" type="button" onClick={enable}>Enable local trophies</button>:<>
    <strong>{state.earned.length} / {Core.TROPHIES.length} collected</strong>

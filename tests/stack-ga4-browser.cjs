@@ -75,7 +75,7 @@ const ID="G-CITEST0001";
     assert.equal(await page.evaluate(()=>!!window.gtag),false,"private page must not initialize GA");
     assert.equal(requests.length,before,"private route must not request the tag");
     await page.goto(ORIGIN+"/play");
-    await button("Play now vs bot").click();
+    await button("Play now").click();
     await page.getByLabel("Game menu",{exact:true}).waitFor();
     assert.equal(await button("Analytics preferences").isVisible(),false,"preferences must not cover an active table");
     assert.equal(await page.locator(".ga4-privacy").count(),0,"no floating privacy widget during gameplay");

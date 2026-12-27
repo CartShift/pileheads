@@ -150,7 +150,7 @@ async function endgameSettingsAndBridge(browser) {
     assert.equal(await input.isChecked(),false,"Final Duel defaults OFF in clean local storage");
     await input.check();
     await settings.getByRole("button",{name:"Done"}).click();
-    await regular.getByRole("button",{name:/Start game/}).click();
+    await startUncoachedTable(regular,4);
     assert.equal((await readGame(regular)).endgameRule,"final-duel",
       "chosen Final Duel rule must be in actual local engine state");
     await regular.locator(".arena-menu summary").click();
@@ -287,6 +287,12 @@ async function assertOrdinaryViewport(page, label) {
 }
 
 // Capture real current gameplay for the public website, without private data.
+// The lobby has one start button. Table size and tips are options below it.
+async function startUncoachedTable(page,players){
+  await page.getByRole("radio",{name:players===2?"1 opponent":(players-1)+" opponents"}).check();
+  await page.getByRole("checkbox",{name:"Show tips"}).uncheck();
+  await page.getByRole("button",{name:"Choose my opening cards first"}).click();
+}
 async function brandCaptureScenarios(browser) {
   const dir=path.resolve(ROOT,"artifacts/next"); fs.mkdirSync(dir,{recursive:true});
   for(const [name,width,height] of [["mobile",390,844],["wide",768,900],["desktop",1280,860]]){
@@ -294,7 +300,7 @@ async function brandCaptureScenarios(browser) {
     try{
       const page=await context.newPage();
       await page.goto(WEB+"/play",{waitUntil:"domcontentloaded"});
-      await page.getByRole("button",{name:"Learn with a bot"}).click();
+      await page.getByRole("button",{name:"Choose my opening cards first"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor();
       assert.equal(await page.getByRole("combobox",{name:"Deck style"}).count(),0);
@@ -323,7 +329,7 @@ async function localScenarios(browser) {
     page.on("pageerror", error => errors.push(error.message));
     try {
       await page.goto(WEB + "/play", { waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: "Learn with a bot" }).click();
+      await page.getByRole("button", { name: "Choose my opening cards first" }).click();
       await assertOrdinaryViewport(page, "practice setup "+device.width+"x"+device.height);
       await page.getByRole("button", { name: "Start round" }).click();
       await page.getByRole("heading", { name: "Your move." }).waitFor({ timeout: 10000 });
@@ -751,7 +757,7 @@ async function viewportResilienceScenarios(browser) {
     const errors=[];page.on("pageerror",error=>errors.push(error.message));
     try{
       await page.goto(WEB+"/play");
-      await page.getByRole("button",{name:"Learn with a bot"}).click();
+      await page.getByRole("button",{name:"Choose my opening cards first"}).click();
       if(device.fit) await assertOrdinaryViewport(page,"extended setup "+device.width+"x"+device.height);
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor();
@@ -788,8 +794,7 @@ async function seatLayoutScenarios(browser) {
     const page = await context.newPage();
     try {
       await page.goto(WEB + "/play");
-      await page.getByRole("combobox", {name:"Players"}).selectOption(String(players));
-      await page.getByRole("button", {name:/Start game/}).click();
+      await startUncoachedTable(page,players);
       await assertOrdinaryViewport(page, players+"-seat local setup");
       await page.getByRole("button", {name:"Start round"}).click();
       await assertOrdinaryViewport(page, players+"-seat local play");
@@ -831,8 +836,7 @@ async function seatLayoutScenarios(browser) {
     try{
       const page=await context.newPage();
       await page.goto(WEB+"/play");
-      await page.getByRole("combobox",{name:"Players"}).selectOption(String(players));
-      await page.getByRole("button",{name:/Start game/}).click();
+      await startUncoachedTable(page,players);
       await page.getByRole("button",{name:"Start round"}).click();
       await assertOrdinaryViewport(page,players+"-seat desktop play");
       const seats=await page.locator(".opponent-seat").evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}}));
@@ -1319,7 +1323,7 @@ async function specialMoveDrillsScenario(browser) {
   const page=await context.newPage();
   try {
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("button",{name:"Choose my opening cards first"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     const original=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
@@ -1432,7 +1436,7 @@ async function playtestInsightsScenario(browser) {
     await dialog.getByText("Device performance diagnostics",{exact:true}).click();
     await optIn.check();
     await dialog.getByRole("button",{name:"Done"}).click();
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("button",{name:"Choose my opening cards first"}).click();
     await page.getByRole("button",{name:"Start round"}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await page.locator(".arena-menu summary").click();
@@ -1586,7 +1590,7 @@ async function roundChoreographyScenario(browser) {
   const page=await context.newPage();
   try {
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("button",{name:"Choose my opening cards first"}).click();
     const table=page.locator(".tabletop");
     await table.locator("xpath=self::*[@data-round-cue='deal']").waitFor({timeout:3000});
     assert.ok(await table.locator(".card-art[data-deal-motion]").count()>0,"actual existing artwork moves during a fresh deal");
@@ -1603,7 +1607,7 @@ async function roundChoreographyScenario(browser) {
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("button",{name:"Choose my opening cards first"}).click();
     await page.getByRole("dialog",{name:"Replace saved game"}).getByRole("button",{name:"Replace saved game"}).click();
     assert.equal(await table.getAttribute("data-round-cue"),null,"OS reduced motion suppresses deal");
     await page.getByRole("button",{name:"Start round"}).click();
@@ -1618,7 +1622,7 @@ async function guidedPracticeScenario(browser) {
   const page=await context.newPage();
   try {
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:"Learn with a bot"}).click();
+    await page.getByRole("button",{name:"Choose my opening cards first"}).click();
     await page.getByRole("complementary",{name:"Learning coach"}).waitFor();
     assert.equal(await page.locator(".opponent-seat").count(),1,"practice uses one opponent");
     await page.getByRole("button",{name:"Start round"}).click();
@@ -2178,7 +2182,7 @@ async function abandonedRoomScenario(browser) {
     // Returning from an online table preserves Friends mode. Explicitly
     // switch to Solo, just as a player would, before starting a bot game.
     await page.locator('.lobby-mode-switch [data-mode="solo"]').click();
-    await page.getByRole("button", { name: "Learn with a bot" }).click();
+    await page.getByRole("button", { name: "Choose my opening cards first" }).click();
     await page.getByRole("heading", { name: "Choose your opening cards" }).waitFor();
     releaseMove();
     await page.waitForTimeout(650);
@@ -2252,7 +2256,7 @@ async function localStarterAndRematchScenario(browser) {
   try {
     await page.addInitScript(()=>{Math.random=()=>0.65});
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:/Start game/}).click();
+    await startUncoachedTable(page,4);
     await page.waitForFunction(()=>
       JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="setup",
       null,{timeout:5000});
@@ -2641,12 +2645,11 @@ async function publicLaunch(browser){
     assert.equal(await page.evaluate(()=>document.activeElement?.id),"lobby-choices","keyboard skip reaches game choices");
     assert.equal(await page.locator('.lobby-mode-switch [aria-current="true"]').getAttribute("data-mode"),"friends","leaving an invitation returns to multiplayer");
     await page.locator('.lobby-mode-switch [data-mode="solo"]').click();
-    const guided=page.locator(".lobby-guided-table");
-    await guided.getByRole("button",{name:"Learn with a bot"}).waitFor();
-    assert.match(await page.locator(".lobby-start-note").innerText(),/One opponent/,"one-click bot mode describes its single opponent");
-    assert.match(await guided.innerText(),/Choose your opening cards/,"guided setup describes manual opening choices");
-    const custom=page.getByRole("group",{name:"Custom bot table"});
-    assert.equal(await custom.getByRole("button",{name:"Learn with a bot"}).count(),0,"guided setup is separate from custom player count");
+    const solo=page.getByRole("region",{name:"Start playing"});
+    await solo.getByRole("button",{name:"Play now",exact:true}).waitFor();
+    assert.equal(await solo.locator(".cta").count(),1,"one primary start button");
+    assert.equal(await solo.getByRole("radio",{name:"1 opponent"}).isChecked(),true,"a first game defaults to one opponent");
+    assert.equal(await solo.getByRole("checkbox",{name:"Show tips"}).isChecked(),true,"tips are on for a new player");
     const modes=page.getByRole("navigation",{name:"Choose a play mode"});
     assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"solo");
     assert.equal(await page.locator("#private-table").isVisible(),false,"only the active mode is visible");
@@ -2669,7 +2672,7 @@ async function publicLaunch(browser){
     assert.deepEqual(await bots.locator("option").allTextContents(),["1","2","3","4"]);
     assert.equal(await bots.inputValue(),"1");
     await modes.locator('[data-mode="solo"]').click();
-    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+    await page.getByRole("button",{name:"Play now",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.phase==="play");
     assert.equal(await page.locator(".game-table-shell").getAttribute("data-turn"),"self");
     assert.equal((await readGame(page)).people.length,2);
@@ -2677,7 +2680,7 @@ async function publicLaunch(browser){
     await page.getByRole("button",{name:"Resume game"}).waitFor();
     await page.getByText("Starting a new bot game replaces your saved local match.",{exact:false}).waitFor();
     const savedBefore=await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1"));
-    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+    await page.getByRole("button",{name:"Play now",exact:true}).click();
     const replace=page.getByRole("dialog",{name:"Replace saved game"});
     await replace.getByRole("button",{name:"Cancel",exact:true}).click();
     assert.equal(await page.evaluate(()=>localStorage.getItem("stack-next-local-save-v1")),savedBefore,"cancel preserves the unfinished game");
@@ -2838,7 +2841,7 @@ async function unifiedNavigationScenario(browser) {
           assert.ok(await hud.evaluate(el=>el.getBoundingClientRect().height<=85),"compact game HUD");
           assert.equal(await page.locator(".game-room-heading-art").count(),0,"heading is typography only");
           assert.equal(await page.locator('[data-mode="solo"] .game-room-mode-art').count(),1,"Solo keeps its mascot");
-          assert.equal(await page.locator("#solo-table > h2").evaluate(el=>getComputedStyle(el,"::after").content),"none","Solo panel does not repeat the mascot");
+          assert.equal(await page.locator("#solo-start > h2").evaluate(el=>getComputedStyle(el,"::after").content),"none","Solo panel does not repeat the mascot");
           assert.equal(await hud.locator(".stack-skip-link").evaluate(el=>getComputedStyle(el).clipPath),"inset(50%)","skip link is visually hidden until focused");
           const modeNav=page.getByRole("navigation",{name:"Choose a play mode"});
           const geometry=await modeNav.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,width:el.scrollWidth,client:el.clientWidth}));
@@ -2932,7 +2935,7 @@ async function unifiedNavigationScenario(browser) {
       assert.equal(await page.getByRole("heading",{name:"Deck updates"}).count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"deck updates fits "+width);
       await page.goto(WEB+"/play");
-      await page.getByRole("button",{name:"Learn with a bot"}).click();
+      await page.getByRole("button",{name:"Choose my opening cards first"}).click();
       await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Rules",exact:true}).click();
       const dialog=page.getByRole("dialog",{name:"PILEHEADS quick rules"});
@@ -2967,7 +2970,7 @@ async function deniedTabletopStorageScenario(browser) {
     });
     const page=await context.newPage();
     await page.goto(WEB+"/play");
-    await page.getByRole("button",{name:"Play now vs bot",exact:true}).click();
+    await page.getByRole("button",{name:"Play now",exact:true}).click();
     await page.locator('.game-table-shell[data-phase="play"]').waitFor();
     await page.goto(WEB+"/play");
     await page.locator('.lobby-mode-switch [data-mode="friends"]').click();

@@ -144,7 +144,7 @@ async function waitReady(){
       await page.getByRole("checkbox",{name:/Sound feedback/}).waitFor();
       await page.getByText("Device performance diagnostics",{exact:true}).waitFor();
       await page.getByRole("button",{name:"Done",exact:true}).click();
-      await page.getByRole("button",{name:"Learn with a bot"}).click();
+      await page.getByRole("button",{name:"Choose my opening cards first"}).click();
       await page.getByRole("button",{name:"Start round"}).click();
       await page.getByRole("heading",{name:"Your move."}).waitFor({timeout:10000});
       fs.mkdirSync(path.join(ROOT,"artifacts/next"),{recursive:true});

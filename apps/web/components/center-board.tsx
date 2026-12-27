@@ -76,7 +76,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
           {(g.phase === "play" || g.pile.length > 0) && <div className="pile-action-bar">
             {offerTake && (!mustTake || offerPlay) && <button type="button" className="pile-icon-action pile-take-optional"
               aria-label="Take pile" title="Take pile" data-hotkey="take" disabled={busy} onClick={event => commitFromButton(event, takePile)}>
-              <TakePileIcon/>
+              <TakePileIcon/><span>Take</span>
             </button>}
             {offerPlay && <button type="button" className="pile-direct-action pile-play-action" data-hotkey="play"
               disabled={busy} onClick={event => commitFromButton(event, playSelected)}>Play cards ({selectedCount})</button>}
@@ -87,7 +87,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
                 strokeLinecap="round" aria-hidden="true" focusable="false">
                 <circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>
-              </svg>
+              </svg><span>Inspect</span>
             </button>}
           </div>}
         </div>;
