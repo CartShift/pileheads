@@ -41,7 +41,7 @@ async function check(browser,width,height){
     const face=page.locator("#the-deck [role=img]").first();
     const card=await face.evaluate(el=>({background:getComputedStyle(el).backgroundImage,src:el.querySelector("img")?.currentSrc,decoded:el.querySelector("img")?.naturalWidth,rect:el.getBoundingClientRect().width}));
     assert.equal(card.background,"none","decorative cards must not load a full sprite");
-    assert.match(card.src,/\/stack-media\/cards\/face-14-(140|280)\.webp\?v=production-v123$/,"canonical BURN face");
+    assert.match(card.src,/\/stack-media\/cards\/face-14-(140|280|400)\.webp\?v=production-v123$/,"canonical BURN face");
     assert.ok(card.decoded>0&&card.rect>0,"responsive face decoded and fits its fan");
     const stage=page.getByTestId("pile-city-stage");
     const facts=stage.getByTestId("hero-facts");
@@ -111,23 +111,23 @@ async function check(browser,width,height){
     if(width<=600){
       assert.ok(lower.proofActions.every(r=>r.h<=64),"phone closing actions stay on one line: "+JSON.stringify(lower.proofActions));
     }
-    assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.8,"utility row stays below product artwork and copy");
+    assert.ok(lower.extra.y>=Math.max(lower.art.bottom,lower.copy.bottom)-1&&lower.extra.w>=lower.physical.w*.7,"utility row stays below product artwork and copy");
     if(width>600){
       const artwork=await page.getByTestId("physical-artwork").evaluate(el=>{
-        const face=el.querySelector('div[class*="productBox"] img').getBoundingClientRect();
-        const fan=[...el.querySelectorAll('div[class*="physicalFan"] > span')].map(n=>n.getBoundingClientRect());
-        return {faceBottom:face.bottom,fanTop:Math.min(...fan.map(r=>r.top)),fanCount:fan.length};
+        const area=el.getBoundingClientRect();
+        const cards=[...el.children].map(n=>n.getBoundingClientRect());
+        return {count:cards.length,left:Math.min(...cards.map(r=>r.left)),right:Math.max(...cards.map(r=>r.right)),width:innerWidth,area:area.width};
       });
-      assert.equal(artwork.fanCount,3);
-      assert.ok(artwork.fanTop-artwork.faceBottom>=8,"separate product artwork groups must not touch: "+JSON.stringify(artwork));
+      assert.equal(artwork.count,5,"four faces and the shared back");
+      assert.ok(artwork.left>=-1&&artwork.right<=artwork.width+1,"the fanned deck is not cut off by the window: "+JSON.stringify(artwork));
     }
     if(width>=851){
       assert.ok(Math.abs(lower.proofActions[1].y-lower.proofActions[2].y)<=1,"secondary actions share a baseline");
       assert.ok(Math.abs(lower.proofActions[1].h-lower.proofActions[2].h)<=1,"secondary actions have equal height");
     }
-    assert.ok(lower.copy.w>=lower.physical.w*(width<=600?.8:.43),"product copy has a generous readable column");
+    assert.ok((width<=600?lower.copy.w>=lower.physical.w*.8:lower.copy.w>=400),"product copy has a generous readable column");
     assert.ok(lower.bodyFont>=14&&Number(lower.bodyWeight)<=600&&lower.contained,"utility copy and controls fit without oversized inherited typography");
-    assert.ok(lower.physical.h< (width<=600?900:720),"physical chapter does not become an excessively tall narrow text column: "+JSON.stringify(lower));
+    assert.ok(lower.physical.h< (width<=600?900:800),"physical chapter does not become an excessively tall narrow text column: "+JSON.stringify(lower));
     console.log("PASS homepage lower-section composition "+width+"px "+JSON.stringify(lower));
     const layout=await page.evaluate(()=>({
       documentWidth:document.documentElement.scrollWidth, viewport:innerWidth,

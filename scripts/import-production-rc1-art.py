@@ -47,7 +47,7 @@ OLD = {
  W+"stack-home-faces-web-desktop.webp": "c9a2d653b7afb423022e709d418d4f9f6d39d520b938af8e530c4ea0e88a9b18",
  W+"stack-home-faces-web-mobile.webp": "b3a6213e2232f5d083d78eb145a71fd229ccb7bd767e34a09645f4db3a7c9ff3",
 }
-CACHE_FILES = ["apps/web/app/globals.css", "apps/web/app/official-home.module.css",
+CACHE_FILES = ["apps/web/app/globals.css", "apps/web/app/home.module.css",
  W+"stack-design-system.css", "dist/pilehead/deck-raster.css", "dist/pilehead/deck-raster.js"]
 TEST = "tests/pilehead-raster-assets.cjs"
 OLD_CACHE = "white-border-v7.1-back-v8"

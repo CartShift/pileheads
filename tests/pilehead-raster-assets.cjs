@@ -95,7 +95,7 @@ test('V12.3 faces and retained RC3 back and packaging assets match the reviewed 
   assert.equal(bytes.subarray(8,12).toString(),'WEBP',name);
   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),sha,name);
  }
- for(const p of ['apps/web/app/globals.css','apps/web/app/official-home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
+ for(const p of ['apps/web/app/globals.css','apps/web/app/home.module.css','apps/web/public/stack-media/stack-design-system.css','dist/pilehead/deck-raster.css'])
   assert.match(read(p),/production-v123/,p+' face cache version');
 });
 test('canonical deck version reaches public and derived graphics',()=>{

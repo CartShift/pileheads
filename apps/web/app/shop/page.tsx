@@ -16,9 +16,9 @@ export default function Shop(){
   <section className="public-hero"><p>THE PHYSICAL GAME</p><h1>Bring the pile<br/>to your table.</h1><p>The illustrated card game, beyond the screen. Our original deck is currently in playtesting.</p></section>
   <article className={styles.product}>
    <div className={styles.art} aria-label="Preview of the original card artwork">
-    <PublicCard index={-1} label="Official card back" eager/>
-    <PublicCard index={2} label="Number three card" eager/>
-    <PublicCard index={14} label="Burn action card" eager/>
+    <PublicCard index={-1} label="Official card back" eager sizes="(max-width: 900px) 40vw, 270px"/>
+    <PublicCard index={2} label="Number three card" eager sizes="(max-width: 900px) 40vw, 270px"/>
+    <PublicCard index={14} label="Burn action card" eager sizes="(max-width: 900px) 40vw, 270px"/>
    </div>
    <div>
     <p className={styles.status}>IN DEVELOPMENT · NOT YET FOR SALE</p>

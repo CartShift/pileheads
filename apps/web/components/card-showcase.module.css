@@ -1,0 +1,66 @@
+/* Character select. One chosen card, its name at poster size behind it, and
+   the full cast underneath. The ground is printed in the card's own colour. */
+.showcase{--cream:#fff2d2;--ink:#1c1510;position:relative;isolation:isolate;overflow:hidden;color:var(--cream);background-color:var(--ground);background-image:radial-gradient(ellipse 46% 78% at 36% 48%,var(--glow),transparent 72%)}
+.showcase *{box-sizing:border-box}
+.rays{position:absolute;z-index:-1;left:47%;top:44%;width:max(150vw,1500px);aspect-ratio:1;translate:-50% -50%;pointer-events:none;background:repeating-conic-gradient(#fff2d21f 0 7deg,transparent 7deg 18deg);mask-image:radial-gradient(closest-side,transparent 12%,#000 26%,transparent 88%)}
+/* Halftone print, heavier towards the edges like a comic cover. */
+.showcase::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#0000004d 32%,transparent 35%) 0 0/11px 11px;mask-image:linear-gradient(200deg,transparent 45%,#000 115%)}
+.inner{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(290px,1fr);grid-template-areas:"heading heading" "spot about" "roster roster";column-gap:clamp(20px,4vw,72px);width:min(1320px,100% - clamp(32px,8vw,120px));margin:auto}
+.heading{grid-area:heading}
+.heading h1,.heading h2{margin:0;font:italic 900 clamp(38px,5.2vw,80px)/.9 var(--brand-display,Impact,sans-serif);letter-spacing:-.015em;text-transform:uppercase;color:var(--cream);text-shadow:3px 4px 0 var(--ink);text-wrap:balance}
+.spot{grid-area:spot;position:relative;display:grid;place-items:end;min-height:clamp(440px,41vw,610px);padding:0 2% 22px 0;perspective:1100px}
+/* A number stands behind its card. An action name runs up the card's side. */
+.showcase .title{position:absolute;z-index:0;margin:0;white-space:nowrap;font:italic 900 clamp(360px,42vw,640px)/.8 var(--brand-display,Impact,sans-serif);letter-spacing:-.035em;color:var(--cream);-webkit-text-stroke:clamp(8px,.9vw,14px) var(--ink);paint-order:stroke fill;text-shadow:.02em .03em 0 var(--ink);pointer-events:none;user-select:none;left:0;top:4%;rotate:-4deg}
+.showcase .title[data-length="2"]{left:-3%;font-size:clamp(300px,36vw,540px);top:10%}
+.showcase .title:not([data-length="1"],[data-length="2"]){--size:clamp(230px,20.4vw,296px);left:auto;right:calc(clamp(230px,24vw,350px) + 34px);top:auto;bottom:18px;writing-mode:vertical-rl;rotate:184deg;font-size:var(--size);line-height:.82;-webkit-text-stroke-width:clamp(6px,.7vw,10px);text-shadow:-.03em -.03em 0 var(--ink)}
+.showcase .title[data-length="5"]{--size:clamp(180px,16.6vw,240px)!important}
+.showcase .title[data-length="6"]{--size:clamp(150px,13.4vw,196px)!important}
+.lean{position:relative;z-index:1;width:clamp(230px,24vw,350px);transform-style:preserve-3d;transform:rotateX(var(--lean-y,0deg)) rotateY(var(--lean-x,0deg)) rotate(4deg);transition:transform .22s ease-out}
+.deal{position:relative;border-radius:5.5%}
+.card{display:block;aspect-ratio:252/355;border-radius:5.5%;overflow:hidden;box-shadow:0 0 0 3px var(--ink),9px 12px 0 3px #00000059,0 34px 50px #0000005e}
+.shine{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--shine-x,24%) var(--shine-y,10%),#ffffff73,#ffffff1f 22%,transparent 46%);mix-blend-mode:soft-light}
+.about{grid-area:about;align-self:center;min-height:310px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.showcase .about h3{margin:0;font:italic 900 clamp(36px,3.9vw,60px)/.95 var(--brand-display,Impact,sans-serif);letter-spacing:-.01em;text-transform:uppercase;text-wrap:balance}
+.showcase .about p{margin:0;color:var(--cream)}
+.showcase .about>p:not([class]){margin-top:8px;font-weight:600}
+.showcase .about .bio{margin-top:14px;font-size:clamp(18px,1.6vw,23px);font-weight:600;line-height:1.4;max-width:24ch;min-height:2.8em}
+.showcase .about .rule{margin-top:22px;padding:14px 18px 15px;max-width:380px;background:var(--cream);color:var(--ink);font-size:16px;font-weight:600;line-height:1.45;clip-path:polygon(0 6px,99% 0,100% 94%,1.5% 100%)}
+.rule strong{display:block;font:italic 900 25px/1 var(--brand-display,Impact,sans-serif);margin-bottom:4px}
+.showcase .about .copies{margin-top:12px;font-size:15px;font-weight:700}
+.about>a{margin-top:20px}
+/* The cast. Leaning tiles, like a row of cards held on their edge. */
+.roster{grid-area:roster;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:clamp(4px,.55vw,9px);padding-top:clamp(18px,2.4vw,34px)}
+.roster button{position:relative;display:block;padding:0;border:0;border-radius:7px;background:none;cursor:pointer;transition:transform .16s cubic-bezier(.2,.8,.3,1.3)}
+.thumb{display:block;aspect-ratio:252/355;border-radius:7px;overflow:hidden;box-shadow:0 0 0 2px var(--ink),2px 4px 0 2px #00000059}
+.roster button:hover{transform:translateY(-8px) rotate(-2deg)}
+.roster button[aria-pressed=true]{transform:translateY(-14px);z-index:1}
+.roster button[aria-pressed=true] .thumb{box-shadow:0 0 0 4px #ffd23c,0 0 0 7px var(--ink)}
+.roster button:focus-visible{outline:4px solid #fff;outline-offset:6px;border-radius:9px}
+@media(max-width:900px){
+  .inner{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "spot" "about" "roster";width:min(620px,100% - 32px)}
+  .spot{min-height:clamp(320px,88vw,440px)}
+  .lean{width:clamp(196px,54vw,270px)}
+  .spot{padding-right:clamp(6px,5vw,60px)}
+  .showcase .title{font-size:clamp(300px,96vw,460px);left:2%}
+  .showcase .title[data-length="2"]{font-size:clamp(230px,72vw,360px);left:-2%}
+  .showcase .title:not([data-length="1"],[data-length="2"]){--size:clamp(136px,40vw,200px);right:calc(clamp(196px,54vw,270px) + clamp(6px,5vw,60px) + 18px);bottom:14px}
+  .showcase .title[data-length="5"]{--size:clamp(108px,32vw,160px)!important}
+  .showcase .title[data-length="6"]{--size:clamp(88px,26vw,130px)!important}
+  .about{align-items:center;text-align:center;min-height:272px;padding-top:20px;justify-content:flex-start}
+  .showcase .about .bio{margin-top:8px;font-size:17px;max-width:32ch;min-height:0}
+  .showcase .about .rule{margin-top:14px;max-width:340px}
+  .showcase .about .copies{display:none}
+  .roster{grid-template-columns:repeat(8,minmax(0,1fr));gap:12px 7px}
+}
+@media(max-width:420px){.roster{grid-template-columns:repeat(5,minmax(48px,62px));justify-content:center;gap:12px 9px}}
+@media(prefers-reduced-motion:no-preference){
+  .rays{animation:rays-turn 90s linear infinite}
+  .showcase{transition:background-color .3s}
+  .showcase[data-picked] .deal{animation:card-slam .42s cubic-bezier(.2,.85,.25,1.15) both}
+  .showcase[data-picked] .title{animation:title-stamp .34s cubic-bezier(.2,.8,.3,1.1) both}
+}
+@keyframes rays-turn{to{rotate:360deg}}
+@keyframes card-slam{0%{opacity:0;transform:translate(26%,-34%) scale(1.45) rotate(17deg)}62%{opacity:1;transform:scale(.965) rotate(-1.5deg)}100%{opacity:1;transform:none}}
+@keyframes title-stamp{0%{opacity:0;scale:1.28}100%{opacity:1;scale:1}}
+@media(prefers-reduced-motion:reduce){.lean{transform:rotate(4deg);transition:none}.roster button{transition:none}}
+@media(forced-colors:active){.showcase{background:Canvas;color:CanvasText}.rays,.shine,.title{display:none}.roster button[aria-pressed=true]{outline:4px solid Highlight}.showcase .about p,.showcase .about h3{color:CanvasText}}

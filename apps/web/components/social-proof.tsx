@@ -46,7 +46,7 @@ export default function SocialProof({entries=VERIFIED_SOCIAL_PROOF,home=false}:{
         <p>Grab your friends, play a few rounds and help shape the physical game. No player reviews have been published yet.</p>
       </div>
       <div className={styles.actions}>
-        <Link href="/play" className={styles.primary}>Play online for free <span aria-hidden="true">→</span></Link>
+        <Link href="/play" className={styles.primary}>Play online for free</Link>
         <a href="/pilehead/print.html" className={styles.secondary}>Print playtest cards</a>
         <Link href="/how-to-play" className={styles.secondary}>Read the rules</Link>
       </div>

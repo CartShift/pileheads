@@ -21,4 +21,14 @@ Before adding decorative art, check the ownership table and the actual rendered 
 
 ## Authentic product capture
 
-Use actual browser gameplay, not synthetic tabletop illustrations, for the online game showcase and press kit. The current mobile capture comes from the integrated 58-card edition at `9d3b777`, with a fresh local bot match at 390 × 844. Refresh after meaningful game UI or deck changes. Run the integrated build, launch the local server, start a solo bot match in a fresh Playwright context, wait for the real hand and play phase, and export a WebP from the unmodified screenshot. Desktop and tablet captures should be added only when independently captured and verified.
+Use actual browser gameplay, not synthetic tabletop illustrations, for the online game showcase and press kit. The current mobile capture was taken on 2026-12-27 from the redesigned table (`table-spectacle.css`), in a real three-player bot match at 390 × 844 and double pixel density. Refresh after meaningful game UI or deck changes. Run the integrated build, launch the local server, start a solo bot match in a fresh Playwright context, wait for the real hand and play phase, and export a WebP from the unmodified screenshot. Desktop and tablet captures should be added only when independently captured and verified.
+
+## The comic register
+
+One graphic language runs through the site and the game: heavy ink (`#1a120d`) around flat, saturated printed colour, a sunburst behind the subject, and the display face set very large with an ink stroke.
+
+- `lib/crew.ts` is the cast list: each of the fifteen faces has its own ground and glow colour, a nickname and one exact rule sentence. The homepage showcase and the deck page read from it. Colours in `public-spectacle.css` repeat the same pairs, so change both together.
+- `home.module.css` owns the homepage, `public-spectacle.css` the other public pages and Player HQ, `table-spectacle.css` the lobby, table, dialogs and round results.
+- Every public page has one poster colour, set by its `data-public-page` route. The shared page ground stays `#103638`.
+- First out is gold, escaped is teal and the Pilehead is plum. Outcome art stays on the results screen.
+- Text sits on solid colour or an ink plate, never directly on the bright rays. Forced colours drop all of it.

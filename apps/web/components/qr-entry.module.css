@@ -19,3 +19,12 @@
 /* Match Game Room mode tickets on entry and owner screens. */
 .hero,.owners{background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto;border:1px solid #c6a674;border-radius:12px;box-shadow:0 4px #071f21,inset 0 0 0 2px #112c2a70}
 .main{width:min(1040px,calc(100% - 24px));padding:clamp(16px,3vw,34px) 0;max-width:none}
+
+/* A dare deserves a poster: same printed sunburst and ink as every title page. */
+@media(forced-colors:none) {
+  .hero.hero{border:4px solid #1a120d;border-radius:22px;color:#fff3d8;background:var(--brand-grain),radial-gradient(circle at 76% 50%,transparent 20%,#7d161b 110%),repeating-conic-gradient(from 5deg at 76% 50%,#e2503a 0 7deg,#c2312a 7deg 14deg);background-size:180px 180px,auto,auto;box-shadow:0 10px 0 #1a120d}
+  .hero.hero h1{font-size:clamp(54px,8vw,118px);line-height:.87;color:#fff3d2;-webkit-text-stroke:clamp(9px,1.1vw,15px) #1a120d;paint-order:stroke fill;text-shadow:0 7px 0 #1a120d;text-wrap:balance}
+  .hero.hero p:not(.eyebrow){font-size:18px;font-weight:600;color:#fff6e2}
+  .hero.hero .eyebrow{display:none}
+  .hero.hero .links a{color:#ffe08a}
+}

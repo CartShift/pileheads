@@ -215,6 +215,8 @@ async function main(){
        {playedAt:new Date(Date.now()-2*86400000).toISOString(),round:1,players:2,humans:2,place:2,rulesVersion:'pilehead-1.7.0',endgameRule:'classic',roundLimit:null}
       ]}:{ok:false})});
       if(input.action.startsWith('rivalry-extended-')){
+        // The signed-in lobby lists rivals on entry, friends or not. Like the server, answer with none.
+        if(input.action==='rivalry-extended-list'&&account&&!friendConnected)return route.fulfill({json:{ok:true,rivals:[]}});
         assert.ok(account&&friendConnected);extendedActions.push(input.action);
         const stats={games:7,higher:4,duels:3,duelWins:2,groupGames:4,groupHigher:2,streak:1,recent:['W','L','W','W','L']};
         if(input.action==='rivalry-extended-list')return route.fulfill({json:{ok:true,rivals:extendedOptedIn&&extendedMutual?[{id:friendId,name:'Table Friend',stats,challenge:modernFriends?null:'CHALLNG2',outgoing:modernFriends&&challengeSent}]:[]}});
