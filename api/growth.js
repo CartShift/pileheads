@@ -186,7 +186,16 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
             if(flags.waitlistChannelSchemaReady)await db("INSERT INTO pileheads_waitlist_source_daily(day,source,channel,requests) VALUES(current_date,$1,$2,1) ON CONFLICT(day,source,channel) DO UPDATE SET requests=pileheads_waitlist_source_daily.requests+1",[request.source,request.channel]);
             else if(request.source!=="post_round_first")await db("INSERT INTO pileheads_waitlist_source_daily(day,source,requests) VALUES(current_date,$1,1) ON CONFLICT(day,source) DO UPDATE SET requests=pileheads_waitlist_source_daily.requests+1",[request.source]);
           }
-          catch{console.warn("PILEHEADS waitlist source counting failed");}
+          catch(error){
+            // Pre-growth-v12 constraint: 'itch' is not yet allowed, and the
+            // failed INSERT counted nothing. Retry once as 'other', its
+            // historical bucket, so a signup is never lost to attribution.
+            let counted=false;
+            if(flags.waitlistChannelSchemaReady&&request.channel==="itch"&&error?.code==="23514"){
+              try{await db("INSERT INTO pileheads_waitlist_source_daily(day,source,channel,requests) VALUES(current_date,$1,$2,1) ON CONFLICT(day,source,channel) DO UPDATE SET requests=pileheads_waitlist_source_daily.requests+1",[request.source,"other"]);counted=true;}catch{}
+            }
+            if(!counted)console.warn("PILEHEADS waitlist source counting failed");
+          }
         }
         if(claimed)try{await mail(env,email,confirm,unsubscribe);}catch{
           await db("DELETE FROM pileheads_waitlist WHERE confirm_hash=$1 AND confirmed_at IS NULL",[hash]);

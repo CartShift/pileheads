@@ -1,7 +1,60 @@
 # Public pages are crawlable. Private and playtest routes stay crawlable on
 # purpose so crawlers can read their noindex directives; only the API is
 # blocked. Do not add Disallow rules for noindex pages here.
+# Named AI search groups repeat the /api/ disallow because a named group
+# is not bound by the wildcard group.
+
 User-agent: *
 Allow: /
 Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+
+# Training bots are allowed: this is marketing content we want learned.
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+
 Sitemap: https://pileheads.com/sitemap.xml

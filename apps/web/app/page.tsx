@@ -1,5 +1,5 @@
 import SeoJsonLd from "../components/seo-json-ld";
-import {websiteSchema} from "../lib/seo";
+import {websiteSchema, gameSchema} from "../lib/seo";
 import {routeMetadata} from "../lib/seo";
 import Link from "../components/scene-link";
 import {GameRoomHeader} from "../components/site-header";
@@ -37,7 +37,7 @@ const benefits = [
 ] as const;
 const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
-  return <main className={styles.home + " " + polish.refined + " " + scene.home + " game-world game-world-title"} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
+  return <main className={styles.home + " " + polish.refined + " " + scene.home + " game-world game-world-title"} data-testid="official-home"><SeoJsonLd data={websiteSchema}/><SeoJsonLd data={gameSchema}/>
     <a href="#main-content" className={styles.skip}>Skip to content</a>
     <GameRoomHeader current="/"/>
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
@@ -100,6 +100,7 @@ export default function HomePage() {
       <div className={scene.physicalCopy} data-testid="physical-copy"><p className={styles.kicker}>From screen to table</p><h2>The physical<br/>game<span>.</span></h2><p>Big fun for game nights, holidays and spontaneous showdowns.</p><ul aria-label="Physical game facts"><li>2–5 players</li><li>Ages 8+</li><li>10–20 minutes</li><li>58 illustrated cards</li></ul><Button href="/shop" kind="yellow">Meet the physical deck →</Button><p className={styles.releaseNote}>In playtesting. Physical retail launch to be announced.</p></div>
       <div className={polish.physicalExtras} data-testid="physical-extras"><DeckWaitlist source="home"/><DeckShare compact url="https://pileheads.com/shop"/></div>
     </div></section>
+    <section className={styles.closing} aria-labelledby="what-is-pileheads"><div className={styles.closingCopy}><p className={styles.kicker}>The game in one paragraph</p><h2 id="what-is-pileheads">What is PILEHEADS?</h2><p>PILEHEADS is a free online card game for 2 to 5 players. Match or beat the pile, use action cards like DUMP to send the pile to a rival, and empty your hand, face-up and face-down cards before everyone else. The last player holding cards loses. Play against bots or invite friends to a private room, no download and no account needed. The illustrated 58-card physical deck is in playtesting and not yet for sale.</p><p><Link href="/how-to-play">Read the rules</Link> · <Link href="/play-with-friends">Play with friends</Link> · <Link href="/deck">See the deck</Link></p></div></section>
     <SocialProof home/><section className={styles.closing + " " + scene.closingChapter}><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><p className={styles.kicker}>Good games. Great company.</p><h2>Bring PILEHEADS<br/>to your table<span>.</span></h2><Button href="/play" kind="yellow">One more round? →</Button></div></section>
     <footer className={styles.footer}><Link href="/" aria-label="PILEHEADS home"><Brand/></Link><nav aria-label="Footer navigation"><CampaignPlayLink href="/play">Play online</CampaignPlayLink><Link href="/play#online-table">Quick Play</Link><Link href="/how-to-play">How to play</Link><Link href="/deck">The deck</Link><Link href="/strategy">Game strategy</Link><Link href="/shop">The physical game</Link><Link href="/profile">Profile</Link><Link href="/privacy">Privacy</Link><AnalyticsPreferences/><Link href="/terms">Terms</Link><Link href="/impressum">Impressum</Link><Link href="/play-with-friends">Playing with friends</Link><Link href="/our-story">Our story</Link><Link href="/guides/shithead-vs-pileheads">Shithead vs. PILEHEADS</Link><Link href="/press">Press kit</Link></nav><small>© PILEHEADS</small><FunnelConsent/></footer>
   </main>;

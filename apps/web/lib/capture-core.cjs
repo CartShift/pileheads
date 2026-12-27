@@ -2,14 +2,14 @@
 // Post-first-round email capture: pure, privacy-closed helpers.
 // Only fixed categories ever leave the browser: no email, player name,
 // room code, full URL or free-form query value is accepted here.
-const CHANNELS=Object.freeze(["instagram","facebook","reddit","tiktok","youtube","direct","referral_room","other"]);
+const CHANNELS=Object.freeze(["instagram","facebook","reddit","tiktok","youtube","itch","direct","referral_room","other"]);
 const PLACEMENTS=Object.freeze(["home","shop","deck","post_round_first","unknown"]);
 const MODES=Object.freeze(["bot","quick","friends","daily"]);
 const RESULTS=Object.freeze(["win","loss","other"]);
 const LANDING_PAGES=Object.freeze(["home","play","shop","deck","other"]);
 const DURATION_BUCKETS=Object.freeze(["under_2m","2_5m","5_10m","over_10m","unknown"]);
-const UTM_CHANNELS={instagram:"instagram",ig:"instagram",facebook:"facebook",fb:"facebook",reddit:"reddit",tiktok:"tiktok",tt:"tiktok",youtube:"youtube",yt:"youtube"};
-const REFERRER_CHANNELS=[["instagram.com","instagram"],["facebook.com","facebook"],["fb.com","facebook"],["reddit.com","reddit"],["tiktok.com","tiktok"],["youtube.com","youtube"],["youtu.be","youtube"]];
+const UTM_CHANNELS={instagram:"instagram",ig:"instagram",facebook:"facebook",fb:"facebook",reddit:"reddit",tiktok:"tiktok",tt:"tiktok",youtube:"youtube",yt:"youtube",itch:"itch","itch.io":"itch"};
+const REFERRER_CHANNELS=[["instagram.com","instagram"],["facebook.com","facebook"],["fb.com","facebook"],["reddit.com","reddit"],["tiktok.com","tiktok"],["youtube.com","youtube"],["youtu.be","youtube"],["itch.io","itch"],["itch.zone","itch"]];
 
 function channelFrom(search,referrer){
   const params=new URLSearchParams(typeof search==="string"?search:"");
