@@ -216,9 +216,6 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:44px 44px 16px 1
 .panelArt{position:relative;isolation:isolate;overflow:hidden;background:var(--brand-grain),repeating-conic-gradient(from 6deg at 50% 65%,#efc55c 0deg 12deg,#e8b94e 12deg 24deg);background-size:180px 180px,auto;border-bottom:2px solid #29221a}
 .comicPanel:nth-child(2) .panelArt{background:var(--brand-grain),repeating-conic-gradient(from 8deg at 50% 65%,#b8392d 0deg 12deg,#c34632 12deg 24deg);background-size:180px 180px,auto}
 .comicPanel:nth-child(3) .panelArt{background:var(--brand-grain),repeating-conic-gradient(from 8deg at 50% 65%,#126763 0deg 12deg,#1b7770 12deg 24deg);background-size:180px 180px,auto}
-.panelArt span{position:absolute;z-index:0;left:8px;top:-8px;font:italic 900 clamp(58px,8.5vw,124px)/1 var(--brand-display,Impact,sans-serif);color:#fff3d4;opacity:.65;-webkit-text-stroke:1px #28231b;paint-order:stroke fill}
-.panelArt img{position:absolute;z-index:1;left:50%;bottom:-10%;width:auto;height:107%;max-width:75%;object-fit:contain;transform:translateX(-50%) rotate(-5deg);filter:drop-shadow(3px 4px 0 #27231b80)}
-.comicPanel:nth-child(2) .panelArt img{transform:translateX(-50%) rotate(5deg)}
 .panelCopy{position:relative;padding:clamp(16px,2vw,24px);text-align:left;background:var(--brand-grain),#fff1d2;background-size:180px 180px,auto}
 .panelCopy h3{font-size:clamp(23px,2.4vw,33px);line-height:1;text-transform:uppercase;margin-bottom:5px}
 .panelCopy p{font-size:clamp(13px,1.3vw,16px);line-height:var(--brand-reading-leading);font-weight:550}
@@ -245,8 +242,6 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:44px 44px 16px 1
  .comicStrip{grid-template-columns:1fr;gap:12px;max-width:400px}
  .comicPanel{grid-template-columns:33% 1fr;grid-template-rows:minmax(108px,auto);border-width:2px;box-shadow:var(--brand-panel-shadow)}
  .panelArt{border-bottom:0;border-right:2px solid #29221a}
- .panelArt img{height:92%;max-width:91%;bottom:0}
- .panelArt span{font-size:56px;top:0;left:4px}
  .panelCopy{padding:14px 12px;align-content:center}
  .panelCopy h3{font-size:26px}
  .panelCopy p{font-size:14px}
@@ -274,7 +269,6 @@ section.hero.hero.hero[id="main-content"]>.ribbon{border-radius:44px 44px 16px 1
 .home .moveChapter .chapterHeading h2 span{color:#b82e25}
 .chapterMascot{position:absolute;width:clamp(72px,16%,137px);height:auto;left:2%;bottom:3%;transform:rotate(-8deg);filter:drop-shadow(2px 3px #8f632e50);pointer-events:none}
 .home .comicStrip{gap:clamp(10px,1.8vw,25px)}
-.panelArt span{opacity:.42}
 .panelCopy h3{letter-spacing:-.02em}
 .home section.closingChapter{color:#fff0d0;background:var(--brand-grain),radial-gradient(ellipse at 22% 55%,#227e74,#0d5355 75%);background-size:180px 180px,auto;border-top:4px solid #d5ab64;isolation:isolate}
 .home section.closingChapter::before{z-index:-1;background:repeating-conic-gradient(from 4deg at 24% 65%,#f2c56b30 0deg 6deg,transparent 6deg 23deg);mask-image:radial-gradient(ellipse at 24% 65%,#000,transparent 68%)}
@@ -314,8 +308,6 @@ section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%
 .foreground .ghost{width:12%;right:19%;top:24%}
 .foreground .skater{width:22%;right:7%;bottom:11%}
 .foreground .burn{width:19%;left:37%;bottom:7%}
-.panelArt .benefitSymbol{position:absolute;width:clamp(62px,9vw,112px);height:auto;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);color:#fff3d4;filter:drop-shadow(2px 3px #31241c)}
-.comicPanel:first-child .benefitSymbol{color:#322619;filter:drop-shadow(1px 2px #fff3d4)}
 .home .moveChapter .chapterHeading{min-height:0;padding:12px 4%;margin-bottom:25px}
 .home .moveChapter .chapterHeading::before{mask-image:radial-gradient(ellipse at 50% 58%,#000,transparent 70%)}
 @media(max-width:600px){
@@ -323,13 +315,55 @@ section.hero.hero.hero .heroFacts{display:block;width:fit-content;max-width:100%
  .foreground .ghost{width:14%;right:5%;top:44%}
  .foreground .skater{width:34%;right:1%;bottom:12%}
  .foreground .burn{width:30%;left:34%;bottom:7%}
- .panelArt .benefitSymbol{width:62px}
  .home .moveChapter .chapterHeading{padding:8px 2%;margin-bottom:18px}
 }
 
 /* Title-screen chapters use the lobby's framed game panels rather than full-bleed site bands. */
-.home:global(.game-world-title){background:#103638}
-.home:global(.game-world-title) :is(.benefitChapter,.moveChapter,.deckChapter,.onlineChapter,.physicalChapter,.closingChapter){width:min(1040px,calc(100% - 24px));margin:18px auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff2cc25;overflow:hidden}
+.home:global(.game-world-title){--chapter-width:1180px;background:#103638}
+.home:global(.game-world-title) :is(.benefitChapter,.moveChapter,.deckChapter,.onlineChapter,.physicalChapter,.closingChapter){width:min(var(--chapter-width),calc(100% - 24px));margin:18px auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff2cc25;overflow:hidden}
 .home:global(.game-world-title) .comicPanel{border-radius:12px;border:1px solid #b68b53;box-shadow:0 4px #32271b}
 .home:global(.game-world-title) .deckChapter{background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto}
 .home:global(.game-world-title) .physicalChapter{background:var(--brand-grain),radial-gradient(ellipse at 86% 20%,#db7652,#a33129 65%,#842820);background-size:180px 180px,auto}
+
+/* Real cards explain the three benefits. Same faces as the deck, no icons. */
+.home .panelArt{display:grid;place-items:center}
+.home .panelArt .benefitCard{grid-area:1/1;width:auto;height:88%;aspect-ratio:140/197;border-radius:8px;transform:rotate(-7deg);box-shadow:0 2px #b69a70,0 9px 14px #1b120d80}
+.home .panelArt .benefitCard:not(:only-child):first-child{transform:translateX(-42%) rotate(-11deg)}
+.home .panelArt .benefitCard:not(:only-child):last-child{transform:translateX(34%) rotate(7deg)}
+.home:global(.game-world-title) .comicPanel{grid-template-rows:clamp(170px,19vw,236px) 1fr}
+/* The crew ribbon and every chapter share one measure. */
+section.hero.hero.hero[id="main-content"]>.ribbon{width:min(var(--chapter-width),calc(100% - 24px));margin-inline:auto;box-sizing:border-box}
+/* Comic sparks sit behind the action cards, never across a face. */
+.home .posterFan>span{z-index:1}
+/* The waitlist and share panels read as one pair. */
+.home [data-testid="physical-extras"]{align-items:stretch}
+.home [data-testid="physical-extras"]>*{align-content:start}
+.home [data-testid="physical-extras"] button{white-space:nowrap;padding-inline:16px}
+/* Definition chapter: heading on the left, a readable paragraph on the right. */
+.home section[aria-labelledby="what-is-pileheads"]{display:block;width:min(var(--chapter-width),calc(100% - 24px));min-height:0;box-sizing:border-box;margin:18px auto;padding:clamp(24px,4vw,52px) clamp(20px,4vw,52px);border:1px solid #b68b53;border-radius:12px;background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff2cc25;color:#fff0d0}
+.home section[aria-labelledby="what-is-pileheads"]>div{width:auto;padding:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:clamp(24px,5vw,72px);align-items:start;grid-template-rows:auto auto 1fr auto}
+.home section[aria-labelledby="what-is-pileheads"] p{grid-area:1/2/4/3;margin:0;font-size:17px;line-height:1.65;max-width:62ch;color:#fbe9c8}
+.home section[aria-labelledby="what-is-pileheads"] h2{grid-area:2/1;transform:none;font-size:clamp(38px,4.8vw,66px);line-height:.98;text-shadow:2px 3px #0b2728;margin:0}
+.home section[aria-labelledby="what-is-pileheads"] p:first-child{grid-area:1/1;font-size:12px;color:#f0c675;margin-bottom:10px}
+.home section[aria-labelledby="what-is-pileheads"] p:last-child{grid-area:4/2;margin-top:14px}
+.home section[aria-labelledby="what-is-pileheads"] a{display:inline-flex;align-items:center;min-height:44px;color:#ffdc91;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.home section[aria-labelledby="what-is-pileheads"] a:focus-visible{outline:3px solid #fff4d0;outline-offset:3px}
+/* Footer links line up in columns instead of one long wrapped sentence. */
+.home>footer nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:0 20px;width:100%}
+.home>footer nav>*{display:flex;align-items:center;justify-content:flex-start;min-height:44px;text-align:start}
+@media(max-width:600px){
+ .home:global(.game-world-title) .comicPanel{grid-template-columns:38% 1fr;grid-template-rows:minmax(138px,auto)}
+ .home .panelArt .benefitCard{height:auto;width:62%;max-height:none}
+ .home .panelArt .benefitCard:not(:only-child){width:54%}
+ .home .panelArt .benefitCard:not(:only-child):first-child{transform:translate(-30%,-5%) rotate(-11deg)}
+ .home .panelArt .benefitCard:not(:only-child):last-child{transform:translate(28%,6%) rotate(7deg)}
+ .home section[aria-labelledby="what-is-pileheads"]>div{grid-template-columns:minmax(0,1fr)}
+ .home section[aria-labelledby="what-is-pileheads"] :is(p,p:first-child,p:last-child,h2){grid-area:auto;grid-column:1}
+ .home section[aria-labelledby="what-is-pileheads"] h2{margin-bottom:14px}
+ .home section[aria-labelledby="what-is-pileheads"] p{font-size:16px}
+ .home section[aria-labelledby="what-is-pileheads"] :is(p,h2,p:first-child){text-align:start}
+ .home .playPaths{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ .home .playPaths a{justify-content:center;font-size:15px}
+ .home>footer nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+}
+@media(forced-colors:active){.home section[aria-labelledby="what-is-pileheads"]{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}.home section[aria-labelledby="what-is-pileheads"] :is(h2,p,p:first-child){color:CanvasText;text-shadow:none}}

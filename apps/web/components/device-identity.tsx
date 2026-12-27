@@ -22,11 +22,11 @@ export default function DeviceIdentity(){
  const portrait=Core.PORTRAITS.find(p=>p.id===choice.portrait)||Core.PORTRAITS[0];
  const title=Core.TITLES.find(t=>t.id===choice.title)||Core.TITLES[0];
  return <section className="hq-panel hq-guest" id="hq-collection" data-player-portrait-picker="" aria-label="Device player card">
-  <div className="hq-label">COLLECTION / DEVICE</div><h3>Make it yours.</h3>
+  <div className="hq-label">Saved on this device</div><h3>Make it yours.</h3>
   <div className={styles.preview}><img src={portrait.asset} alt="" width={100} height={100}/><div><strong>{title.name}</strong><small>{portrait.name} · Local player card</small><span>{count} / 9 Academy stamps</span></div></div>
   <p>Practice to collect original PILEHEADS character portraits and titles. This card is private to this browser, not a public profile or competitive rank.</p>
-  <div className={styles.options} role="group" aria-label="Choose portrait">{Core.PORTRAITS.map(item=><button type="button" key={item.id} disabled={count<item.needed} aria-pressed={choice.portrait===item.id} onClick={()=>equip("portrait",item.id)}><img src={item.asset} width={48} height={48} alt=""/><strong>{item.name}</strong><small>{count<item.needed?`Requires ${item.needed} stamps`:choice.portrait===item.id?"Equipped":"Available"}</small></button>)}</div>
-  <div className={styles.titles} role="group" aria-label="Choose title">{Core.TITLES.map(item=><button type="button" key={item.id} disabled={count<item.needed} aria-pressed={choice.title===item.id} onClick={()=>equip("title",item.id)}>{item.name}<small>{count<item.needed?`Requires ${item.needed} stamps`:choice.title===item.id?"Equipped":"Available"}</small></button>)}</div>
+  <div className={styles.options} role="group" aria-label="Choose portrait">{Core.PORTRAITS.map(item=><button type="button" key={item.id} disabled={count<item.needed} aria-pressed={choice.portrait===item.id} onClick={()=>equip("portrait",item.id)}><img src={item.asset} width={48} height={48} alt=""/><strong>{item.name}</strong><small>{count<item.needed?`Requires ${item.needed} ${item.needed===1?"stamp":"stamps"}`:choice.portrait===item.id?"Equipped":"Available"}</small></button>)}</div>
+  <div className={styles.titles} role="group" aria-label="Choose title">{Core.TITLES.map(item=><button type="button" key={item.id} disabled={count<item.needed} aria-pressed={choice.title===item.id} onClick={()=>equip("title",item.id)}>{item.name}<small>{count<item.needed?`Requires ${item.needed} ${item.needed===1?"stamp":"stamps"}`:choice.title===item.id?"Equipped":"Available"}</small></button>)}</div>
   <div className="hq-actions"><Link href="/play#practice-drills" className="hq-secondary">Visit the Academy →</Link><button type="button" className="learn-button" onClick={reset}>Reset device player card</button></div>
   {message&&<p role="status">{message}</p>}
  </section>;

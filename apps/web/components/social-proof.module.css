@@ -1,5 +1,5 @@
 .proof{margin:clamp(20px,4vw,36px) auto;max-width:1040px;min-width:0;text-align:start;display:grid;gap:18px;color:#28231b;background:#fff0d0;border:1px solid #b68b53;border-radius:12px;padding:clamp(20px,4vw,40px);box-sizing:border-box}
-.proof.homeProof{width:min(1040px,calc(100% - 24px));margin:18px auto;background:#fff0d0;background-image:none;color:#28231b;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff9e8}
+.proof.homeProof{max-width:none;width:min(var(--chapter-width,1040px),calc(100% - 24px));margin:18px auto;background:#fff0d0;background-image:none;color:#28231b;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff9e8}
 .proof.homeProof[aria-label="Player feedback"]{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;column-gap:30px}
 .proof .intro{display:grid;gap:12px;min-width:0}
 .proof h2,.proof.homeProof h2{font-size:clamp(32px,4.3vw,54px);line-height:1.02;color:#28231b;margin:0;text-shadow:none;transform:none}
@@ -29,3 +29,6 @@
  .proof.homeProof .actions{display:grid;grid-template-columns:minmax(0,1fr)}
  .proof.homeProof .actions a{width:100%;font-size:15px}
 }
+
+/* Action labels use the same display face as every other PILEHEADS button. */
+.proof.homeProof .actions a{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;font-size:18px;line-height:1.15}

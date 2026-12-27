@@ -11,6 +11,7 @@ function plural(count, singular, pluralForm) {
 function countLabel(count, singular, pluralForm) {
   return count + " " + plural(count, singular, pluralForm);
 }
+/** Returned without a closing full stop: every caller finishes the sentence. */
 function restrictionText(game) {
   if (game.limit?.type === "under") {
     return game.ruleSet === "under-five"
@@ -19,8 +20,8 @@ function restrictionText(game) {
   }
   if (game.limit?.type === "min") {
     const five = game.ruleSet === "under-five" && game.limit.value <= 5
-      ? " A 5 also works and flips the table to 5 DOWN (next number 1–5)." : "";
-    return "the next number must be " + game.limit.value + " or higher, or play a special card." + five;
+      ? ". A 5 also works and flips the table to 5 DOWN (next number 1–5)" : "";
+    return "the next number must be " + game.limit.value + " or higher, or play a special card" + five;
   }
   return game.ruleSet === "under-five"
     ? "any number or special card can follow; playing a 5 triggers 5 DOWN (next number 1–5)"
@@ -57,7 +58,7 @@ function illegalSelectionText(game, {active, stage, selection, selectedCards, ca
   if (card?.source === "hand" && stage === "up")
     return "Your hand is empty: play a visible face-up card before touching the blind cards.";
   if (card?.kind === "number" && game.limit?.type === "min" && card.rank < game.limit.value)
-    return faceLabel(card) + " is below the current minimum: " + restrictionText(game) + takeHint;
+    return faceLabel(card) + " is below the current minimum: " + restrictionText(game) + "." + takeHint;
   if (card?.kind === "number" && game.limit?.type === "under") {
     const cap = game.ruleSet === "under-five" ? 5 : 4;
     if (card.rank > cap)

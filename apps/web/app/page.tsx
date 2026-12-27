@@ -31,9 +31,9 @@ function Button({href, children, kind = "red", resumeWhenSaved=false}: {href: st
   return href.startsWith("/play") ? <CampaignPlayLink className={cls} href={href} resumeWhenSaved={resumeWhenSaved}>{children}</CampaignPlayLink> : href.startsWith("/") && !href.includes("#") ? <Link className={cls} href={href}>{children}</Link> : <a className={cls} href={href}>{children}</a>;
 }
 const benefits = [
-  {title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",number:"01"},
-  {title:"Better together",copy:"Send the pile to a friend with DUMP.",number:"02"},
-  {title:"One more round",copy:"One last card can change everything.",number:"03"},
+  {title:"Easy to learn",copy:"Match or beat the pile. Empty your hand.",cards:["6","8"]},
+  {title:"Better together",copy:"Send the pile to a friend with DUMP.",cards:["DUMP"]},
+  {title:"One more round",copy:"One last card can change everything.",cards:["9"]},
 ] as const;
 const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
@@ -75,8 +75,8 @@ export default function HomePage() {
     </section>
     <section className={styles.benefits + " " + polish.paperEdge + " " + scene.benefitChapter} aria-labelledby="why-stack">
       <p className={scene.originalTagline}>ONE PILE. ONE LOSER.</p><h2 id="why-stack">Why PILEHEADS?</h2><div className={scene.comicStrip} data-testid="illustrated-benefits">
-        {benefits.map(b=><article key={b.number} className={scene.comicPanel}>
-          <div className={scene.panelArt} aria-hidden="true"><span>{b.number}</span><svg className={scene.benefitSymbol} viewBox="0 0 96 96" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">{b.number==="01"?<><rect x="22" y="12" width="46" height="66" rx="8" transform="rotate(-12 45 45)"/><path d="m38 46 10 10 20-25"/></>:b.number==="02"?<><rect x="12" y="28" width="32" height="46" rx="5" transform="rotate(-12 28 51)"/><rect x="52" y="22" width="32" height="46" rx="5" transform="rotate(12 68 45)"/><path d="M37 17h22m-7-7 7 7-7 7"/></>:<><path d="M72 34A28 28 0 1 0 76 58M72 17v18H54"/><path d="m50 33-11 19h13l-6 15"/></>}</svg></div>
+        {benefits.map(b=><article key={b.title} className={scene.comicPanel}>
+          <div className={scene.panelArt} aria-hidden="true">{b.cards.map(name=><HomeCardFace key={name} index={faces.indexOf(name)} className={styles.card+" "+scene.benefitCard}/>)}</div>
           <div className={scene.panelCopy}><h3>{b.title}</h3><p>{b.copy}</p></div>
         </article>)}
       </div>

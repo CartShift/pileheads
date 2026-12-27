@@ -1,0 +1,164 @@
+/* Table composition and lobby finish for /play. Loaded after the arena layers.
+   Card sizes follow the height of the window, so a large screen shows large
+   cards instead of empty felt. Hit targets, drag handling, the hand solver
+   (it measures the real card width) and every game state stay where they are. */
+
+/* ---- Tablet and desktop: card scale ---- */
+@media(min-width:721px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(91px,10.6dvh,140px);
+    --arena-pile-card:clamp(80px,9.4dvh,120px);
+    --arena-stock-card:var(--arena-pile-card);
+    --arena-faceup-card:clamp(70px,8.2dvh,104px);
+    --arena-seat-card:clamp(28px,3.8dvh,44px);
+    --arena-slot-air:16px;
+    --table-card-row-height:calc(var(--arena-faceup-card) * 355 / 252 + 10px);
+    --hand-card-row-height:calc(var(--arena-hand-card) * 355 / 252 + 6px);
+
+    & .coach-tip {width:100%;max-width:none;box-sizing:border-box}
+    & .player-hand.is-adaptive .playing-card {width:var(--arena-hand-card)}
+    & .faceup-pair {
+      width:calc(var(--arena-faceup-card) + 8px);
+      height:calc(var(--arena-faceup-card) * 355 / 252 + 9px);
+    }
+    & .faceup-pair .playing-card {width:var(--arena-faceup-card)}
+    & .pile-slot,& .pile-slot.played {
+      width:calc(var(--arena-pile-card) + 30px);
+      height:calc(var(--arena-pile-card) * 355 / 252 + var(--arena-slot-air));
+    }
+    & .pile-slot :is(.playing-card,.slot-empty),& .burn-mark {width:var(--arena-pile-card)}
+    & .pile-slot .slot-empty,& .burn-mark {height:calc(var(--arena-pile-card) * 355 / 252)}
+    & .stack-depth {
+      width:var(--arena-pile-card);height:calc(var(--arena-pile-card) * 355 / 252);
+      bottom:5px;left:18px;
+    }
+    & .pile-counter,& .zone-heading strong,& .seat-heading strong {font-size:14px}
+    & .zone-heading span,& .pile-rule-marker {font-size:13px}
+    & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-up {height:calc(var(--arena-seat-card) * 1.41 + 4px)}
+    & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) :is(.mini-pair,.mini-face,.mini-back) {
+      width:var(--arena-seat-card);height:calc(var(--arena-seat-card) * 1.41);
+    }
+  }
+}
+
+/* ---- Desktop: one centered table. Table cards left, hand on the axis. ---- */
+@media(min-width:1050px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(99px,13.8dvh,164px);
+    --arena-pile-card:clamp(76px,11.2dvh,138px);
+    --arena-faceup-card:clamp(60px,min(9.2dvh,5.8vw),112px);
+
+    & :is(.tabletop,.game-meta,.game-header,.coach-tip) {max-width:clamp(1240px,138dvh,1560px)}
+    & .player-zones {width:100%;column-gap:12px}
+    /* Long hands keep the wider two-column split. */
+    &:not(:has(.player-hand>:nth-child(9))) .player-zones {
+      grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,1.2fr);
+    }
+    & .faceup-row {
+      gap:clamp(4px,.7vw,12px);align-self:end;justify-content:flex-end;
+      padding-inline-end:clamp(0px,1vw,20px);
+    }
+    & .player-zones>.zone-heading:first-child {justify-content:flex-end;align-self:end;padding-inline-end:clamp(0px,1vw,20px)}
+    & .hand-heading {margin-block:0;padding-block:0}
+    & .hand-stage {padding-block:8px 4px}
+    & .arena-board .table-center {gap:6px clamp(20px,4vw,64px)}
+  }
+}
+@media(min-width:1050px) and (max-height:800px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-slot-air:9px;
+    & .hand-stage {padding-block:4px 0}
+    & .arena-board .table-center {row-gap:2px}
+  }
+}
+
+/* ---- Tables of every size ---- */
+.arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+  /* Counts stay in front of the card shadows. */
+  & .pile-counter {z-index:3;position:relative}
+  /* The opponent's place hangs from the rim instead of floating as a box. */
+  & .opponents-row:is([data-seat-count="1"],[data-seat-count="2"]) .opponent-seat {border-radius:6px 6px 20px 20px}
+
+  @media(forced-colors:none) {
+    /* Light marks the pile. Remove the extra panel around it. */
+    & .pile-zone.is-main::before {
+      border:0;box-shadow:none;
+      background:radial-gradient(ellipse at 50% 55%,#8ff5cf2e,transparent 70%);
+    }
+    /* The gold outline follows the card, not the full drop area. */
+    & .pile-slot.played.is-drop-ready {background:none;box-shadow:none;outline:0}
+    & .pile-slot.played.is-drop-ready .slot-empty,
+    & .pile-slot.played.is-drop-ready [data-pile-top="true"] .playing-card {
+      outline:3px solid var(--sun);outline-offset:4px;border-radius:9px;
+      box-shadow:0 0 26px #ffcf5359;
+    }
+    & .pile-slot.played.is-drop-ready .slot-empty {border-color:transparent;background:#ffdf7824}
+    /* A single quiet wash marks the active row. No ruled box under the fan. */
+    &[data-phase="play"][data-turn="self"] .player-zones[data-active-zone="hand"] .hand-stage,
+    &[data-phase="play"][data-turn="self"] .player-zones:is([data-active-zone="up"],[data-active-zone="down"]) .faceup-row {
+      background:radial-gradient(ellipse at 50% 60%,#ffda6d2e,transparent 68%);
+      box-shadow:none;
+    }
+    & .coach-tip {border-radius:12px;border-color:#d9b876;box-shadow:0 3px #03201d}
+  }
+}
+
+/* ---- Phones ---- */
+@media(max-width:720px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    /* The corner engraving runs through the hand at this size. */
+    & .arena-engraving>g:first-of-type {display:none}
+    /* Labels and tools clear the curved rim. */
+    & .player-zones .hand-heading {padding-inline:12px}
+    & .arena-action-lip .button-group {padding-inline:8px;box-sizing:border-box}
+    & .player-zones[data-active-zone]:not([data-active-zone="hand"])>.zone-heading:first-child {justify-content:center}
+  }
+}
+@media(max-width:600px) and (min-height:820px) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --arena-hand-card:clamp(78px,22.5vw,108px);
+    --arena-pile-card:clamp(74px,20vw,92px);
+  }
+}
+
+/* ---- Settings: switches in the deck palette ---- */
+.game-shell .game-modal .rule-toggle input[type="checkbox"] {
+  appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;
+  border:2px solid #d9b876;border-radius:20px;background:#062b29;cursor:pointer;
+}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]::after {
+  content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#ffedc5;
+}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:checked {background:#ffc93f;border-color:#ffe6a2}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:checked::after {left:21px;background:#062b29}
+.game-shell .game-modal .rule-toggle input[type="checkbox"]:disabled {opacity:.55;cursor:default}
+.game-shell .game-modal input[type="range"] {accent-color:#ffc93f}
+.game-shell .game-modal .rule-toggle:has(input:checked) {border-color:#ffc93f99}
+@media(prefers-reduced-motion:no-preference) {
+  .game-shell .game-modal .rule-toggle input[type="checkbox"]::after {transition:left .16s ease-out}
+}
+@media(forced-colors:active) {
+  .game-shell .game-modal .rule-toggle input[type="checkbox"] {appearance:auto;width:22px;height:22px}
+  .game-shell .game-modal .rule-toggle input[type="checkbox"]::after {content:none}
+}
+
+/* ---- Lobby: every start button speaks in the same voice ---- */
+.lobby-main-menu.game-room-lobby.stack-lobby {
+  & .lobby-first-grid .cta,
+  & .lobby-custom-table .cta:not(:disabled),
+  & #daily-challenge .learn-button {
+    font:italic 900 24px/1 var(--brand-display,Impact,sans-serif);
+    text-transform:uppercase;letter-spacing:.01em;border-radius:12px;
+  }
+  & .lobby-first-grid .cta {box-shadow:0 4px #7a4d12}
+  & .lobby-first-now .cta {box-shadow:0 4px #0c2a25}
+  & .lobby-custom-table .cta:not(:disabled) {font-size:21px;box-shadow:0 4px #7a4d12}
+  & #daily-challenge .learn-button {font-size:21px;min-height:48px;margin-bottom:10px}
+  & .lobby-first-grid>div {gap:12px}
+  & .lobby-first-grid small {color:#4c4231;font-size:14px}
+  & .lobby-first-more {font-size:14px}
+  & #daily-challenge h3 {
+    font:italic 900 25px/1.05 var(--brand-display,Impact,sans-serif);
+    text-transform:uppercase;margin:4px 0 6px;
+  }
+}

@@ -11,7 +11,7 @@ export default function ProfilePage(){
  return <main className="game-shell stack-lobby player-hq game-world game-world-profile" data-ge5-scene="club">
   <GameRoomHeader current="/profile" skipTo="player-hq-content"/>
   <div className="hq-content" id="player-hq-content" tabIndex={-1}>
-   <div className="hq-kicker"><span>THE PLAYER CLUB / 01</span><Link href="/play">Back to the table →</Link></div>
+   <div className="hq-kicker"><span>Your account</span><Link href="/play">Back to the table →</Link></div>
    <h1 className="hq-title">Player <em>HQ.</em></h1>
    <AccountPanel/>
    <DeviceIdentity/>
