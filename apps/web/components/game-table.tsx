@@ -1428,12 +1428,12 @@ export default function GameTable() {
             onClick={() => void copyInvite()}
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
             <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
-          {room&&!g.publicMatch&&<button className="exit-button" onClick={shareInvite} aria-label="Share room invitation">Share invite</button>}
           {manualInvite&&<div role="dialog" aria-label="Copy invitation" className="invite-copy-panel"><label>Room invitation <input readOnly value={manualInvite} autoFocus onFocus={e=>e.target.select()}/></label><button className="secondary-button" onClick={()=>setManualInvite("")}>Close</button></div>}
           {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
             role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}
           <ArenaMenu>
+          {room&&!g.publicMatch&&<button className="exit-button" onClick={shareInvite} aria-label="Share room invitation">Share invite</button>}
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           {mode==="online"&&room&&<button className="exit-button" disabled={busy||manualSync} onClick={async()=>{const token=tokenRef.current;if(!token)return;setManualSync(true);try{await synchronize(room.code,token,false,true)}finally{setManualSync(false)}}}>{manualSync?"Refreshing table…":"Refresh table"}</button>}
           <button className="exit-button" onClick={() => setShowSettings(true)}>Settings</button>
