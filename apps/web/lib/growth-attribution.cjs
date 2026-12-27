@@ -16,15 +16,22 @@ function attributionFromSearch(search) {
   const p=new URLSearchParams(search);
   return attribution({source:p.get("utm_source"),medium:p.get("utm_medium"),campaign:p.get("utm_campaign")});
 }
+function linkAttributionFromSearch(search){
+  const a=attributionFromSearch(search);
+  const channel=new URLSearchParams(search).get("utm_source")?.toLowerCase();
+  if(["reddit","facebook"].includes(channel))a.source=channel;
+  return a;
+}
 function playHref(href,source) {
   const a=attribution(source);
+  if(["reddit","facebook"].includes(source?.source))a.source=source.source;
   const p=new URLSearchParams();
   if(a.source)p.set("utm_source",a.source);
   if(a.medium)p.set("utm_medium",a.medium);
   if(a.campaign)p.set("utm_campaign",a.campaign);
   // Only public lobby destinations may inherit the fixed campaign categories.
   // Never rewrite room invitations, arbitrary query strings or other origins.
-  const allowed=new Set(["/play","/play#private-table","/play#solo-table","/play#online-table","/play#practice-drills"]);
+  const allowed=new Set(["/play","/play#private-table","/play#solo-table","/play#online-table","/play#practice-drills","/play#play-bot"]);
   if(!allowed.has(href)||!p.size)return href;
   const hash=href.slice("/play".length);
   return "/play?"+p.toString()+hash;
@@ -33,4 +40,4 @@ function legacyAttribution(input){
  const a=attribution(input),qr=Object.values(QR).find(v=>v.source===a.source);
  return qr?{source:qr.legacy,medium:qr.legacy==="creator"?"creator":"community",campaign:"launch"}:a;
 }
-module.exports={SOURCES,MEDIUMS,CAMPAIGNS,MEASUREMENT_SOURCES,MEASUREMENT_MEDIUMS,MEASUREMENT_CAMPAIGNS,QR_SOURCES,attribution,legacyAttribution,attributionFromSearch,playHref};
+module.exports={SOURCES,MEDIUMS,CAMPAIGNS,MEASUREMENT_SOURCES,MEASUREMENT_MEDIUMS,MEASUREMENT_CAMPAIGNS,QR_SOURCES,attribution,legacyAttribution,attributionFromSearch,linkAttributionFromSearch,playHref};

@@ -18,3 +18,7 @@ The full CI build uses a synthetic G-CITEST0001 measurement ID only. The GA4 Pla
 
 ## Security scan evidence
 On 2026-11-28, the workflow's checksum-pinned Gitleaks version independently scanned the public repository history in a temporary sandbox. Both flagged generic-api-key matches were verified to equal the public localStorage consent preference key, not credentials. The two exact historical fingerprints are in `.gitleaksignore`; a full history scan passed with those exceptions. No rule, path, branch or class of secrets is excluded. No scanner report or raw credential was published.
+
+## Central funnel policy (2026-12-23)
+
+GA4 is public-site-only and opt-in; /play and /deck-updates do not initialize it. The obsolete gameplay, invite and capture GA4 event definitions and call sites have been retired. Use the first-party daily aggregate layer for gameplay and capture; it contains closed metric and arrival-channel categories only, not identifiers or individual events. Confirmations remain a separate total, unlinked to email-source aggregates. Do not divide GA4 visitors by first-party events to calculate conversion.

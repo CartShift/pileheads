@@ -18,9 +18,9 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null;
 }) {
-  const [spread,setSpread]=useState(false);
+  const [spread,setSpread]=useState(true);
   const expanded=spread && handCount>=9;
-  useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
+  useEffect(()=>{if(handCount<9)setSpread(true);},[handCount]);
   // The engine supplies one exact group per interrupt. Prefer the last
   // visible matching card, so a fanned hand cannot hide its action.
   const visible=[...current.up,...handCards];

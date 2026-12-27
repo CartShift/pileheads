@@ -46,7 +46,7 @@ async function check(browser,width,height){
     const stage=page.getByTestId("pile-city-stage");
     const facts=stage.getByTestId("hero-facts");
     assert.ok(await facts.isVisible(),"game format and free access are visible in the title screen");
-    assert.match(await facts.innerText(),/2–5 players.*Free online.*No account required/);
+    assert.match(await facts.innerText(),/2–5 players.*Free online.*Solo and Friends need no account/);
     for(const layer of ["environment","lighting","characters","cards","effects"]){
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,layer);
     }
@@ -125,7 +125,7 @@ async function check(browser,width,height){
     assert.deepEqual(layout.broken,[]);
     assert.deepEqual(layout.buttons,[]);
     const cta=page.getByRole("link",{name:"Play now",exact:true});
-    assert.equal(await cta.getAttribute("href"),"/play");
+    assert.equal(await cta.getAttribute("href"),"/play#play-bot");
     const rect=await cta.boundingBox();assert.ok(rect&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,"primary CTA must fit and be touch-friendly");
     for(const href of ["/play","/deck","/how-to-play","/privacy","/terms","/impressum"]){assert.ok(await page.locator('a[href="'+href+'"]').count(),href);assert.equal((await page.request.get(BASE+href)).status(),200,href)}
     await page.screenshot({path:path.join(ARTIFACTS,"homepage-"+width+".png"),fullPage:true,animations:"disabled"});
@@ -164,7 +164,7 @@ async function check(browser,width,height){
     assert.ok(["/stack-media/home-under-five-180.webp","/stack-media/home-under-five-360.webp"].includes(await downFive.evaluate(img=>new URL(img.currentSrc).pathname)),"1x gallery uses a responsive derivative; cached 360px variants may be reused");
     await page.goto(BASE+"/stack");
     await page.getByRole("link",{name:"Play now",exact:true}).click();
-    await page.waitForURL("**/play");
+    await page.waitForURL(/\/play(?:[#?].*)?$/);
     assert.deepEqual(errors,[],"client errors");
     console.log("PASS official homepage "+width+"px: layout, media, links, game navigation");
   }finally{await context.close()}

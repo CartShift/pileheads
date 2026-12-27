@@ -10,6 +10,8 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
 }) {
   const ruleSet=useContext(CardRuleSetContext);
   const botCharacter=botIndex>=0?["hero","chef","skater","zen"][botIndex%4]:undefined;
+  // Only public counts reach this fan. Large hands use a representative stack.
+  const fanSize=Math.min(7,handCount);
   const initial=Array.from(name.trim())[0]?.toUpperCase()||"?";
   return <div className={`opponent-seat theme-${theme} ${active ? "seat-active" : ""} ${out ? "seat-out" : ""} ${targetable ? "is-dump-target" : ""}`}
     data-seat={seat} data-setup-state={setupState} role={targetable ? "button" : undefined} tabIndex={targetable ? 0 : undefined}
@@ -21,16 +23,20 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
     <div className="seat-heading">
       <span className="avatar" data-bot-character={botCharacter} data-human={botIndex<0?"true":undefined} aria-hidden="true">{setupState==="empty"?"+":self?"Y":botIndex>=0?String(botIndex+1):initial}</span>
       <div><strong>{setupState==="empty"?"Open seat":name}</strong><small>{out ? "Finished" : setupState==="empty"?"Awaiting invite":presence === "offline" ? "Offline" :
-          presence === "away" ? "Away" : setupState==="bot"?"Bot · ready":setupState==="ready"?"Ready":setupState==="arranging"?"Arranging cards":active ? (botIndex>=0?"Bot · playing":"Playing now") : `${botIndex>=0?"Bot · ":""}${handCount} in hand`}</small></div>
+          presence === "away" ? "Away" : setupState==="bot"||setupState==="ready"?"Ready":setupState==="arranging"?"Arranging":active?"Playing":null}</small></div>
       {active && <span className="turn-dot" aria-label="Current turn" />}
       {reaction && <span className="seat-reaction" role="status">{reaction}</span>}
     </div>
-    <div className="opponent-card-stack" aria-hidden="true">
-      {Array.from({ length: Math.min(5, handCount) }, (_, i) =>
-        <span className="hand-back" key={i} style={{ transform: `translateX(${i * 12}px) rotate(${(i - 2) * 5}deg)` }} />)}
-      {!!handCount && <span className="hand-stack-count">{handCount}</span>}
-      {!handCount && <span className="empty-seat">No hand cards</span>}
-    </div>
+    {setupState!=="empty" && !out && <div className="opponent-card-stack"
+      role="img" aria-label={name+": "+handCount+" in hand"}>
+      {Array.from({length:fanSize},(_,i)=>{
+        const offset=i-(fanSize-1)/2;
+        return <span className="hand-back" aria-hidden="true" key={i}
+          style={{transform:`translateY(${Math.abs(offset)*0.6}px) rotate(${offset*6}deg)`}}/>;
+      })}
+      <span className="hand-stack-count">{handCount}</span>
+      {!targetable && up.length>0 && onInspect && <span className="fan-lens" aria-hidden="true"/>}
+    </div>}
     <div className="opponent-up">
       {Array.from({ length: Math.max(up.length, downCount) }, (_, i) => {
         const card = up[i];
@@ -44,11 +50,11 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
             style={downFive?{backgroundImage:"url(/experimental/pileheads-under-five.webp)",backgroundSize:"100% 100%",backgroundPosition:"center",backgroundRepeat:"no-repeat"}:{ backgroundPosition: `${(artIndex % 4) * 100 / 3}% ${Math.floor(artIndex / 4) * 100 / 3}%` }} />}
         </div>;
       })}
-      {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&
-        <button className="opponent-inspect-hit" type="button"
-          aria-label={`${name} face-up cards`} title="Inspect visible cards"
-          onClick={onInspect} />}
     </div>
+    {!targetable && setupState!=="empty" && up.length > 0 && onInspect &&
+      <button className="opponent-inspect-hit" type="button" aria-haspopup="dialog"
+        aria-label={`${name} face-up cards`} title="Inspect visible cards"
+        onClick={onInspect} />}
   </div>;
 }
 

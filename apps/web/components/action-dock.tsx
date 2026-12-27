@@ -12,6 +12,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
   active: boolean; rule: string; onAutoArrange: () => void; onStart: () => void; onReady: () => void;
   onInvite?:()=>void; inviteCopied?:boolean;
 }) {
+  const canStart=room?.host||(!g.publicMatch&&!g.roundLimit&&room?.members.some(m=>m.seat===(room.hostSeat??0)&&m.recoverable));
   const requiredHumans=g.players.length-g.botSeats.length;
   const joinedHumans=room?.members.length??0;
   const readyHumans=room?.members.filter(member=>g.setupReady[member.seat]).length??0;
@@ -32,7 +33,7 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
           <div className="setup-controls" data-setup-state={mode==="online"?!joined?"waiting":allReady?"ready":"arranging":"local"}>
             <div className="setup-instructions">{mode === "online" && <strong>{!joined?`${joinedHumans}/${requiredHumans} players joined`:`${readyHumans}/${requiredHumans} players ready`}</strong>}
               <p>{mode === "online" && !joined ? `${missingHumans} more ${missingHumans===1?"player":"players"} needed. Invite friends while you arrange your cards.` : ready ?
-                allReady ? room?.host ? "Everyone is ready. Start the round!" : "Everyone is ready. Waiting for the host to start." : "You’re ready. Waiting for other players." :
+                allReady ? canStart ? "Everyone is ready. Start the round!" : "Everyone is ready. Waiting for the host to start." : "You’re ready. Waiting for other players." :
                 "Select a hand card, then a face-up card to swap them."}</p></div>
             {mode === "local" ? <div className="button-group">
               <button className="secondary-button" onClick={onAutoArrange}>Auto arrange</button>
@@ -41,15 +42,15 @@ export default function ActionDock({g, mode, room, ready, allReady, joined, busy
                 {!joined&&onInvite&&<button type="button" className="primary-button lobby-invite-action" onClick={onInvite}>{inviteCopied?"Invite copied":"Invite friends"}</button>}
                 <button className={joined&&!ready?"primary-button":"secondary-button"} disabled={busy}
                   onClick={onReady}>{ready ? "Change cards" : "I'm ready"}</button>
-                {room?.host&&allReady&&joined&&<button className="primary-button" disabled={busy}
+                {canStart&&allReady&&joined&&<button className="primary-button" disabled={busy}
                   onClick={onStart}>Start round</button>}
               </div>}
           </div>
         ) : g.phase === "over" ? <div className="setup-controls">
-          <div><strong>{g.roundLimit&&g.round>=g.roundLimit?"Tournament complete":g.roundLimit?"Next round":"Round complete"}</strong>{g.roundLimit&&g.round<g.roundLimit&&<p role="status">{g.rematchReady?.filter(Boolean).length??0}/{g.humanCount??g.players.length-g.botSeats.length} humans ready for round {g.round+1}</p>}</div>
+          <div><strong>{g.roundLimit&&g.round>=g.roundLimit?"Tournament complete":g.roundLimit?"Next round":"Round complete"}</strong>{mode==="online"&&(!g.roundLimit||g.round<g.roundLimit)&&<p role="status">{g.rematchReady?.filter(Boolean).length??0}/{g.humanCount??g.players.length-g.botSeats.length} humans ready for round {g.round+1}</p>}</div>
           <div className="button-group">
             {mode==="online"&&!g.publicMatch&&!g.roundLimit&&g.botSeats.length===0&&g.loser===me&&<p className="standings-personal">Revenge pending. Same table, fresh cards.</p>}
-            {!(g.roundLimit && g.round>=g.roundLimit) && (g.roundLimit&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
+            {!(g.roundLimit && g.round>=g.roundLimit) && (mode==="online"&&g.rematchReady?.[me]?<button className="secondary-button" disabled={busy} onClick={onCancelRematch}>Cancel ready</button>:<button className="primary-button" disabled={busy}
               onClick={onRematch}>Play another round</button>)}
             {resultShare}
           </div>

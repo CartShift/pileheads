@@ -57,6 +57,9 @@ async function seatWriteQuota(room,seat){
  if(Number(rows[0]?.hits)>300)fail(429,'rate_limited');
 }
 function humanCount(g){return Number.isInteger(g.humanCount)?g.humanCount:g.people.length}
+const recoveryWait=60000;
+function hostSeat(g){return Number.isInteger(g.hostSeat)?g.hostSeat:0}
+function recoverable(member){return Boolean(member)&&Date.now()-new Date(member.last_seen_at).getTime()>=recoveryWait}
 function botSeats(g){return Array.isArray(g.botSeats)?g.botSeats:[]}
 const tournamentLimits=new Set([3,5,10]);
 function tournamentLimit(g){return tournamentLimits.has(g.roundLimit)?g.roundLimit:null}
@@ -68,6 +71,7 @@ function redacted(g,seat){return{phase:g.phase,turn:g.turn,moves:g.moves,stockCo
  round:g.round||1,humanCount:humanCount(g),botSeats:botSeats(g),
  standings:Standings.publicStandings(g),
  roundLimit:tournamentLimit(g),
+ ...(g.assistedRound===true?{assistedRound:true}:{}),
  tournamentWithdrawal:g.tournamentWithdrawal?{seat:g.tournamentWithdrawal.seat,...(g.tournamentWithdrawal.reason==='deadline'?{reason:'deadline',deadlineKind:g.tournamentWithdrawal.deadlineKind}:{})}:null,
  ...(g.publicMatch===true?{publicMatch:true,deadline:Deadlines.projection(g)}:{}),
  rematchReady:Array.from({length:humanCount(g)},(_,i)=>g.rematchReady?.[i]===true),
@@ -88,14 +92,15 @@ function redacted(g,seat){return{phase:g.phase,turn:g.turn,moves:g.moves,stockCo
 async function view(r,seat,env){const members=await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
  return {ok:true,code:r.code,revision:r.revision,capacity:r.capacity,
  humanCount:humanCount(r.state),botCount:botSeats(r.state).length,
- status:r.status,expiresAt:r.expires_at,me:seat,host:seat===0,
+ status:r.status,expiresAt:r.expires_at,me:seat,host:seat===hostSeat(r.state),hostSeat:hostSeat(r.state),
  ...(env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{extendedRivalriesAvailable:true}:{}),
  ...(env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{friendshipRivalriesEnabled:true}:{}),
  ...(env.PILEHEAD_TABLE_FRIENDS_ENABLED==='1'&&PrivateHistory.available(r.state,env)&&r.state.version===E.VERSION&&(!r.state.publicMatch||(env.PILEHEAD_PUBLIC_TABLE_FRIENDS_ENABLED==='1'&&r.state.phase==='over'&&r.state.round===3&&r.state.roundLimit===3))&&humanCount(r.state)===r.state.people.length?{tableFriendsAvailable:true}:{}),
  historyAvailable:PrivateHistory.available(r.state,env),progressionAvailable:Progression.eligible(r.state,env),
   roundRewardAvailable:Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over',
  members:members.map(m=>({seat:m.seat,name:m.display_name,
-  presence:Date.now()-new Date(m.last_seen_at).getTime()>25000?'offline':m.is_away?'away':'online'})),
+  presence:Date.now()-new Date(m.last_seen_at).getTime()>25000?'offline':m.is_away?'away':'online',
+  ...(!r.state.publicMatch&&!tournamentLimit(r.state)&&recoverable(m)?{recoverable:true}:{})})),
  game:redacted(r.state,seat)}}
 function requireSession(req){
  const header=req.headers.authorization;
@@ -169,10 +174,32 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   g.rematchReady=Array.from({length:humanCount(g)},()=>false);
   // Freeze the unfinished engine state; never synthesize placements or points.
  }
+ else if(b.action==='recover-seat'){
+  // Private endless tables only. A present player can help a disconnected
+  // seat after one minute; no takeover of public or tournament matches.
+  if(g.publicMatch||tournamentLimit(g)||!['setup','play','over'].includes(g.phase))fail(409,'recovery_unavailable');
+  const target=b.seat;
+  if(!Number.isInteger(target)||target===seat||target<0||target>=humanCount(g))fail(400,'invalid_recovery_seat');
+  const members=await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
+  if(!recoverable(members.find(m=>m.seat===target)))fail(409,'player_not_disconnected');
+  if(seat!==hostSeat(g)&&!recoverable(members.find(m=>m.seat===hostSeat(g))))fail(403,'host_only');
+  if(seat!==hostSeat(g))g.hostSeat=seat;
+  if(g.phase==='setup'){
+    if(g.setupReady[target])fail(409,'already_ready');
+    E.autoSetup(g,target);g.setupReady[target]=true;
+  }else if(g.phase==='play'){
+    const actor=g.pendingDump?.seat??g.pendingCounter?.seat??g.turn;
+    if(actor!==target)fail(409,'not_player_turn');
+    if(g.pendingDump)E.resolveDump(g,target,E.botDumpTarget(g,target));
+    else E.move(g,target,E.choose(g,target,'greedy'));
+  }else fail(409,'recovery_unavailable');
+  // A bot-assisted round must not award account history, rivalry or XP.
+  g.assistedRound=true;
+ }
  else if(b.action==='swap'){if(g.phase!=='setup')fail(409,'already_started');if(g.setupReady[seat])fail(409,'unready_to_swap');
   if(!Number.isInteger(b.handId)||!Number.isInteger(b.upId))fail(400,'bad_swap');try{E.swap(g,seat,b.handId,b.upId)}catch{fail(400,'illegal_swap')}}
  else if(b.action==='settings'){
-  if(seat!==0)fail(403,'host_only');
+  if(seat!==hostSeat(g))fail(403,'host_only');
   if(g.phase!=='setup')fail(409,'already_started');
   if(tournamentLimit(g)!==null)fail(409,'tournament_rules_locked');
   if(b.endgameRule!=='classic'&&b.endgameRule!=='final-duel')fail(400,'invalid_endgame_rule');
@@ -181,7 +208,12 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
  else if(b.action==='ready'){if(g.phase!=='setup')fail(409,'already_started');
   if(typeof b.ready!=='boolean')fail(400,'bad_ready');g.setupReady[seat]=b.ready}
  else if(b.action==='start'){
-  if(seat!==0)fail(403,'host_only');
+  if(seat!==hostSeat(g)){
+   if(g.publicMatch||tournamentLimit(g))fail(403,'host_only');
+   const members=await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
+   if(!recoverable(members.find(m=>m.seat===hostSeat(g))))fail(403,'host_only');
+   g.hostSeat=seat;
+  }
   if(g.phase!=='setup')fail(409,'already_started');
   const m=await query('SELECT seat FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
   if(m.length!==humanCount(g)||m.some((p,i)=>p.seat!==i)||!g.setupReady.every(Boolean))fail(409,'waiting_for_players');
@@ -194,14 +226,11 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
  else if(b.action==='rematch'||b.action==='rematch-ready'){
   if(g.phase!=='over')fail(409,'game_not_finished');
   if(tournamentLimit(g)!==null&&(g.round||1)>=tournamentLimit(g))fail(409,'tournament_complete');
-  // Fixed tournaments require every human to explicitly opt in. Endless rooms retain legacy behavior.
-  if(b.action==='rematch-ready'&&!tournamentLimit(g))fail(400,'not_tournament');
-  if(tournamentLimit(g)){
-   if(b.action==='rematch-ready'&&typeof b.ready!=='boolean')fail(400,'bad_ready');
-   g.rematchReady=Array.from({length:humanCount(g)},(_,i)=>g.rematchReady?.[i]===true);
-   g.rematchReady[seat]=b.action==='rematch'||b.ready;
-  }
-  if(!tournamentLimit(g)||g.rematchReady.every(Boolean)){
+  // Every human chooses when to leave the result screen, including endless rooms.
+  if(b.action==='rematch-ready'&&typeof b.ready!=='boolean')fail(400,'bad_ready');
+  g.rematchReady=Array.from({length:humanCount(g)},(_,i)=>g.rematchReady?.[i]===true);
+  g.rematchReady[seat]=b.action==='rematch'||b.ready;
+  if(g.rematchReady.every(Boolean)){
   // In STACK the first player to get rid of their cards wins this round,
   // whereas the final player still holding cards is the PILEHEAD.
   const winner=g.finishedOrder?.[0];
@@ -210,6 +239,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
    round:(g.round||1)+1,starterSeat:Number.isInteger(winner)?winner:null,
    endgameRule:g.endgameRule==='final-duel'?'final-duel':'classic',roundLimit:tournamentLimit(g),ruleSet:'under-five'});
   next.roomStandings=standings;
+  delete g.assistedRound;
   Object.assign(g,next);
   }
  }
@@ -247,7 +277,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   // Online clients use the recent 24 events; bound persisted history to avoid JSONB growth.
   if(g.events.length>96)g.events.splice(0,g.events.length-96);
   const status=g.tournamentWithdrawal||g.phase==='over'?'finished':g.phase==='play'?'playing':'lobby';
- const receipt=g.version!==E.EXPERIMENTAL_VERSION&&RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
+ const receipt=!g.assistedRound&&g.version!==E.EXPERIMENTAL_VERSION&&RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
  const args=[JSON.stringify(g),status,r.code,r.revision];
  // The terminal state and its receipt must commit together, or neither does.
  const rows=receipt?await query(Progression.eligible(g,env)?(Progression.rewardsEnabled(env)?Progression.SQL.archiveWithRewards:Progression.SQL.archive):PrivateHistory.available(g,env)?PrivateHistory.SQL.archive:RoundHistory.ARCHIVE_ROUND_SQL,[...args,...RoundHistory.params(receipt)]):

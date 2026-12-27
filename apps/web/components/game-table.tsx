@@ -4,7 +4,7 @@ import Link from "./scene-link";
 import SiteHeader, {BrandLink, GameRoomHeader} from "./site-header";
 import PwaInstall from "./pwa-install";
 import SocialInvite from "./social-invite";
-import OfflineControl, {offlineEnabled} from "./offline-control";
+import OfflineControl from "./offline-control";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import dynamic from "next/dynamic";
@@ -26,6 +26,10 @@ import { useGameFeedback } from "../lib/use-game-feedback";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
 import {FunnelConsent,useFunnel} from "./funnel-provider";
 import {useRoundFunnel} from "../lib/use-round-funnel";
+import "../app/round-jungle.css";
+import PostRoundCapture from "./post-round-capture";
+import {recordAggregate} from "../lib/aggregate-client";
+import {arrivalChannel} from "../lib/ga4-events";
 import MoveTheater, { type MotionLevel } from "./move-theater";
 import { useCommittedCardTravel } from "../lib/use-committed-card-travel";
 import { useRoundChoreography } from "../lib/use-round-choreography";
@@ -124,6 +128,14 @@ const ROOM_ERRORS: Record<string,string> = {
   room_expired: "This room expired. Create a new one to play.",
   not_member: "This browser no longer owns a seat in this room.",
   room_not_found: "We couldn't find that room.",
+  full: "This table is full. Ask for a new invitation or create a room.",
+  host_only: "Only the host can do this.",
+  player_not_disconnected: "That player has reconnected or has not been away long enough.",
+  recovery_unavailable: "Recovery is not available in this match.",
+  not_player_turn: "That player is not currently holding up the table.",
+  already_ready: "That player is already ready.",
+  illegal_move: "That move is not allowed. Choose a legal card or take the pile.",
+  wrong_layer: "Choose cards from your current hand or table layer.",
   room_full: "This table is full. Ask your friend for a new invitation or create a room.",
   invalid_code: "Enter the eight-character room code from your invitation.",
   room_rules_changed: "This room uses old rules and can no longer be opened.",
@@ -134,7 +146,7 @@ const ROOM_ERRORS: Record<string,string> = {
   bad_origin: "This game frontend is not authorized by the multiplayer server."
 };
 const messageForError = (message: string) =>
-  ROOM_ERRORS[message] || message.replaceAll("_", " ");
+  ROOM_ERRORS[message] || "The action could not be completed. Try again or refresh the table.";
 const humanLabel = (n: number) => n === 0 ? "You" : `Bot ${n}`;
 const sameFace = (a?: Card, b?: Card) => !!a && !!b &&
   a.kind === b.kind && (a.kind === "number" ? a.rank === b.rank : a.action === b.action);
@@ -158,7 +170,6 @@ export default function GameTable() {
   const [mode, setMode] = useState<Mode>("home");
   const [offlineNetwork,setOfflineNetwork]=useState(false);
   useEffect(()=>{
-    if(!offlineEnabled)return;
     const detect=()=>setOfflineNetwork(!navigator.onLine);
     detect();
     window.addEventListener("online",detect);window.addEventListener("offline",detect);
@@ -169,6 +180,8 @@ export default function GameTable() {
   const [name, setName] = useState("Player");
   const [joinCode, setJoinCode] = useState("");
   const [inviteEntry, setInviteEntry] = useState(false);
+  const [restoringSeat,setRestoringSeat]=useState(false);
+  const [lastRoom,setLastRoom]=useState<string|null>(null);
   const [selectedRival,setSelectedRival]=useState<string|null>(null);
   const [challengeNotice,setChallengeNotice]=useState<{code:string;text:string}|null>(null);
   const challengeFlight=useRef(false);
@@ -184,7 +197,7 @@ export default function GameTable() {
       if(rival){setSelectedRival(rival);setLobbyMode("friends");history.replaceState(history.state,"","#private-table");return}
       if(hash==="#private-table")setLobbyMode("friends");
       else if(hash==="#online-table")setLobbyMode("online");
-      else if(hash==="#solo-table"||hash==="#practice-drills"||hash==="#daily-challenge")setLobbyMode("solo");
+      else if(hash==="#solo-start"||hash==="#solo-table"||hash==="#practice-drills"||hash==="#daily-challenge")setLobbyMode("solo");
     };
     sync();
     window.addEventListener("hashchange",sync);
@@ -263,6 +276,8 @@ export default function GameTable() {
     writePreference(Academy.KEY,Academy.encode(next));
   },[mode,drill,drillPassed,mastered]);
   const [coachDismissed, setCoachDismissed] = useState(false);
+  const [onlineCoachDismissed,setOnlineCoachDismissed]=useState(false);
+  useEffect(()=>{setOnlineCoachDismissed(readPreference("pileheads-online-coach-dismissed-v1")==="true");},[]);
   const [lobbyDestination,setLobbyDestination]=useState<"private-table"|"practice-drills"|"online-table"|"daily-challenge"|null>(null);
   useEffect(()=>{
     if(mode!=="home"||!lobbyDestination)return;
@@ -297,6 +312,7 @@ export default function GameTable() {
   // cards just because an identical HTTP state was polled.
   const lastSyncAt = useRef(0);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [manualInvite,setManualInvite]=useState("");
   useEffect(()=>{
     if(!copiedInvite)return;
     const timer=window.setTimeout(()=>setCopiedInvite(false),3000);
@@ -367,6 +383,8 @@ export default function GameTable() {
         setNotice("This browser cannot save your room session. Keep this tab open to retain your seat.");
       }
     }
+    arrivalChannel(); // capture arrival before rewriting URL to a room code
+    writePreference("pileheads-last-room-v1",next.code);setLastRoom(next.code);
     roomRef.current = next;
     setRoom(next);
     setHttpSyncFailed(false);
@@ -417,21 +435,23 @@ export default function GameTable() {
   }, [applyRoom]);
 
   useEffect(() => {
+    arrivalChannel();
     const params = new URLSearchParams(window.location.search);
     const code = params.get("room")?.trim().toUpperCase();
     const savedName = readPreference("stack-next-display-name");
     if (savedName) setName(savedName);
     writePreference(THEME_KEY, "refined");
     setResumeGame(loadSavedGame());
+    const last=readPreference("pileheads-last-room-v1");if(last&&readPreference(sessionKey(last)))setLastRoom(last);
     setPracticeMode(readPreference(PRACTICE_KEY) === "true");
     setEndgameRule(readPreference(FINAL_DUEL_KEY) === "final-duel" ? "final-duel" : "classic");
     const savedSort=readPreference(HAND_SORT_STORAGE);
     if(savedSort==="asc"||savedSort==="desc"||savedSort==="dealt")setHandSort(savedSort);
     if(!params.has("room")){
+      if(window.location.hash==="#play-bot"){requestLocalGame(true,true);return;}
       if(window.location.hash==="#resume-local"){
-        history.replaceState(history.state,"","/play");
         const saved=loadSavedGame();
-        if(saved&&saved.phase!=="over")resumeLocal();
+        if(saved)resumeLocal();
         else setNotice("Your saved match is no longer available. Start a new game to keep playing.");
       }
       return;
@@ -442,7 +462,8 @@ export default function GameTable() {
     setInviteEntry(true);
     setJoinCode(code);
     const token = readPreference(sessionKey(code));
-    if (token) { tokenRef.current = token; void synchronize(code, token); }
+    if (token) { tokenRef.current = token; setRestoringSeat(true);void synchronize(code, token).finally(()=>setRestoringSeat(false)); }
+    else arrivalChannel(true);
   }, [synchronize]);
 
   const submit = useCallback(async (payload: Record<string, unknown>, noAuth = false) => {
@@ -461,7 +482,7 @@ export default function GameTable() {
       if (!noAuth && payload.code === next.code && live?.readyState === WebSocket.OPEN) {
         try { live.send(JSON.stringify({type: "sync-hint"})); } catch { /* polling still converges */ }
       }
-      if(payload.action==="join")emitFunnel("room_joined");
+      if(payload.action==="join"){emitFunnel("room_joined");void recordAggregate("room_joined",arrivalChannel());}
       // Background bot progress is not a user gesture. applyRoom already
       // reconciles selection against its authoritative snapshot.
       if (payload.action !== "advance") {
@@ -472,6 +493,7 @@ export default function GameTable() {
       if (epoch !== roomEpoch.current) return;
       const message = err instanceof Error ? err.message : "network_unavailable";
       setNotice(messageForError(message));
+      if(payload.action==="join")void recordAggregate("join_error",arrivalChannel());
       // A transport failure can occur AFTER the database committed a move.
       // Keep the command locked during one bounded, read-only reconciliation;
       // never replay an unknown-result mutation, including SNAP or SLAM.
@@ -673,7 +695,7 @@ export default function GameTable() {
   const localBotSchedule = mode === "local" && local && local.phase === "play" &&
     !(drill && local.moves === drill.startMove) ? LocalTable.localBotSchedule(Engine,local) : null;
   const localBotKey = localBotSchedule?.key;
-  const localBotDelay = localBotSchedule?.delayMs;
+  const localBotDelay = localBotSchedule?.delayMs===2200&&practiceMode?5000:localBotSchedule?.delayMs;
   useEffect(() => {
     if (!localBotKey || localBotDelay === undefined) return;
     const timer = window.setTimeout(() => {
@@ -712,8 +734,16 @@ export default function GameTable() {
     [mode, local, room]);
   const visualGameKey = mode === "local" ? "local:" + local?.seed :
     mode === "online" ? "online:" + room?.code + ":" + room?.game.round : "home";
+  useEffect(()=>{
+    if(!g||drill||g.phase!=="play")return;
+    const exit=()=>{void recordAggregate("game_page_exit",arrivalChannel());};
+    window.addEventListener("pagehide",exit);return()=>window.removeEventListener("pagehide",exit);
+  },[g?.phase,!!drill]);
   const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
-  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill});
+  const gaMode=drill?.dailyDate?"daily":mode==="local"?"bot":g?.publicMatch?"quick":"friends";
+  const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill,fresh:freshDealKey.current===visualGameKey,mode:gaMode,
+    result:g?.phase!=="over"?"other":g.loser===(mode==="local"?0:room?.me??0)?"loss":g.finishedOrder[0]===(mode==="local"?0:room?.me??0)?"first":g.finishedOrder.includes(mode==="local"?0:room?.me??0)?"escaped":"other",
+    myMove:!!g&&g.moves>0&&g.events.some(event=>event.seat===(mode==="local"?0:room?.me??0))});
   useEffect(() => {
     const move = g?.moves ?? 0;
     const previous = blindMotionCursor.current;
@@ -974,8 +1004,10 @@ export default function GameTable() {
     setDrill(null);
     setPracticeMode(withCoach);
     setCoachDismissed(false);
+    arrivalChannel();
     const game = createGame(seatCount ?? (withCoach ? 2 : players), endgameRule, previousWinner, withCoach, "under-five");
     if(autoStart){Engine.autoSetup(game,0);Engine.start(game);}
+    history.replaceState(history.state,"",location.pathname+location.search+"#resume-local");
     freshDealKey.current = "local:" + game.seed;
     localRef.current = game;
     setLocal(game); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
@@ -1008,7 +1040,7 @@ export default function GameTable() {
     setEndgameRule(saved.endgameRule === "final-duel" ? "final-duel" : "classic");
     setCoachDismissed(false);
     setLocal(saved); setRoom(null); setMode("local"); setSelection([]); setSwapHand(null);setNeedsTarget(false);setNotice("");
-    history.replaceState(null, "", "/play");
+    history.replaceState(null, "", location.pathname+location.search+"#resume-local");
   }
 
   function returnToLobby(destination:"private-table"|"practice-drills"|"online-table") {
@@ -1018,6 +1050,13 @@ export default function GameTable() {
   }
 
   function leaveTable() {
+    if(g&&!drill&&g.phase==="setup")void recordAggregate("game_abandoned_setup",arrivalChannel());
+    if(g&&!drill&&g.phase==="play"){
+      // Explicit exit only; refresh/backgrounding is not abandonment.
+      const ms=g.startedAt?Date.now()-new Date(g.startedAt).getTime():-1;
+      const bucket=ms<0?"unknown":ms<120000?"under_2m":ms<300000?"2_5m":ms<600000?"5_10m":"over_10m";
+      void recordAggregate("game_abandoned_play_"+bucket,arrivalChannel());
+    }
     setLocalTrophyReveals([]);
     roomEpoch.current++;
     reconnectAttempts.current = 0;
@@ -1029,6 +1068,7 @@ export default function GameTable() {
     setConnected(false); setHttpSyncFailed(false);setManualSync(false);setConfirmRestart(false); setShowRules(false); setPileOpen(false);setInspectSeat(null);
     setShowSettings(false); setPendingRule(null); setCopiedInvite(false);
     setSelection([]); setSwapHand(null);setNeedsTarget(false);setNewLocalRequest(null);setNotice("");
+    arrivalChannel();
     history.replaceState(null, "", "/play");
   }
 
@@ -1134,11 +1174,11 @@ export default function GameTable() {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard_unsupported");
       await navigator.clipboard.writeText(invite);
       setCopiedInvite(true);
-      emitFunnel("invite_copied");
+      emitFunnel("invite_copied");void recordAggregate("invite_shared",arrivalChannel());
     } catch {
       // Explicit user interaction only. Even a browser without clipboard
       // permissions must still let the player share the invite.
-      window.prompt("Copy this private room invite link:", invite);
+      setManualInvite(invite);
     }
   }
 
@@ -1198,6 +1238,7 @@ export default function GameTable() {
   async function joinOnlineRoom() {
     if(!/^[A-Z0-9]{8}$/.test(joinCode.trim().toUpperCase())){setNotice("Enter the eight-character room code from your invitation.");return}
     if(offlineNetwork){setNotice("Reconnect to join an online room.");return;}
+    if(inviteEntry)arrivalChannel(true);
     writePreference("stack-next-display-name", name);
     await submit({ action: "join", name, code: joinCode.trim().toUpperCase() }, true);
   }
@@ -1205,38 +1246,39 @@ export default function GameTable() {
   if (g?.tournamentWithdrawal && mode==="online") return <main className="game-shell stack-lobby"><SiteHeader current="/play"/><section className="entry launch-entry"><div className="entry-intro"><div className="eyebrow">TOURNAMENT ENDED</div><h1>Table<br/><em>closed.</em></h1><p>{g.tournamentWithdrawal.reason==="deadline"?(g.tournamentWithdrawal.deadlineKind==="setup"||g.tournamentWithdrawal.deadlineKind==="intermission"?"The ready window expired.":`${nameForSeat(g.tournamentWithdrawal.seat)} ran out of time.`):`${nameForSeat(g.tournamentWithdrawal.seat)} withdrew.`} No points are awarded for an unfinished round, and no tournament winner is declared.</p><div className="lobby-links"><button className="secondary-button entry-settings" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button></div></div><div className="entry-options"><section className="mode-card"><h2>Completed rounds</h2>{g.standings?.completedRounds?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat}/>:<p>No completed rounds.</p>}</section></div></section></main>;
 
   if (!g || !current) return (
-    <main className={"game-shell stack-lobby ge5-lobby game-room-lobby"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
+    <main className={"game-shell stack-lobby ge5-lobby game-room-lobby lobby-main-menu"+(!inviteEntry&&visibleLobbyMode==="online"?" quick-play-arena":"")} data-play-mode={inviteEntry?"invite":visibleLobbyMode}>
       <GameRoomHeader current="/play" offline={offlineNetwork} skipTo="lobby-choices" onSettings={()=>setShowSettings(true)}/>
       <section className="entry launch-entry" data-lobby-entry={inviteEntry ? "invite" : "choose"}>
         <div className="entry-options" id="lobby-choices" tabIndex={-1}>
-          <div className="game-room-heading"><div><div className="eyebrow">{inviteEntry?"PRIVATE TABLE":"THE GAME ROOM"}</div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1><p>{inviteEntry?"Your friends are waiting.":"Choose how to play."}</p></div></div>
-          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||!name.trim()}>{busy?"Joining…":"Join table"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("friends");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Back to all tables</button></form> : <>
-          {resumeGame && (visibleLobbyMode==="solo"||resumeGame.phase!=="over") && <div className="resume-panel">
-            <div><div className="eyebrow">SAVED LOCAL MATCH</div>
-              <strong>{resumeGame.phase==="over"?"Your last result":"Pick up where you left off"}</strong>
-              <p>{resumeGame.phase === "over" ? "Last round finished" : `${Coach.countLabel(resumeGame.moves,"move")} · ${Coach.countLabel(resumeGame.people.length,"player")}`}</p>
+          <div className="game-room-heading"><div><h1>{inviteEntry?<>You’re <em>invited.</em></>:<>Let’s <em>play.</em></>}</h1>{inviteEntry&&<p>Your friends are waiting.</p>}</div></div>
+          {inviteEntry ? <form className="mode-card invite-mode" onSubmit={event=>{event.preventDefault();if(!busy&&!restoringSeat&&name.trim()&&joinCode.length===8)void joinOnlineRoom();}}><div className="eyebrow">PRIVATE INVITATION</div><h2>Room {joinCode}</h2>{notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}<label>Your name <input maxLength={24} autoComplete="nickname" required value={name} onChange={e=>setName(e.target.value)}/></label><button className="cta" type="submit" disabled={busy||restoringSeat||!name.trim()}>{restoringSeat?"Reconnecting to your seat…":busy?"Joining…":"Join table"} <span aria-hidden>→</span></button><button type="button" className="learn-button" onClick={()=>{setInviteEntry(false);setLobbyMode("friends");setJoinCode("");setNotice("");history.replaceState(null,"","/play");}}>Create a new room or choose another table</button></form> : <>
+          {lastRoom&&!offlineNetwork&&<div className="resume-panel"><div><strong>Last online table</strong><p>Room {lastRoom}</p></div><button className="secondary-button" disabled={restoringSeat} onClick={()=>{const token=readPreference(sessionKey(lastRoom));if(!token){setLastRoom(null);return;}setRestoringSeat(true);setInviteEntry(true);setJoinCode(lastRoom);tokenRef.current=token;void synchronize(lastRoom,token).finally(()=>setRestoringSeat(false));}}>Return to table</button></div>}
+          {resumeGame && resumeGame.phase!=="over" && <div className="resume-panel">
+            <div><strong>Saved match</strong>
+              <p>{`${Coach.countLabel(resumeGame.moves,"move")} · ${Coach.countLabel(resumeGame.people.length,"player")}`}</p>
             </div>
             <button className="secondary-button" onClick={resumeLocal}>Resume game</button>
           </div>}
           {!offlineNetwork&&<nav className="lobby-mode-switch" aria-label="Choose a play mode">
-            {([{id:"online",target:"online-table",title:"Quick Play",hint:"Find a rival"},{id:"solo",target:"solo-table",title:"Solo",hint:"Play a bot"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"}] as const).map(item=>
+            {([{id:"solo",target:"solo-table",title:"Solo",hint:"Play against bots"},{id:"friends",target:"private-table",title:"Friends",hint:"Invite or join"},{id:"online",target:"online-table",title:"Quick Play",hint:"Sign-in required"}] as const).map(item=>
               <a key={item.id} href={"#"+item.target} data-mode={item.id} aria-current={visibleLobbyMode===item.id?"true":undefined}
                 aria-controls={item.target} onClick={event=>{
                   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
                   event.preventDefault();selectLobbyMode(item.id);
-                }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">›</span></a>)}
+                }}><span className="game-room-mode-art" aria-hidden="true"/><span className="game-room-mode-copy"><strong>{item.title}</strong><small>{item.hint}</small></span><span className="game-room-mode-arrow" aria-hidden="true">{visibleLobbyMode===item.id?"✓":"›"}</span></a>)}
           </nav>}
-          <section className="lobby-first-choices" aria-label="Start playing" hidden={visibleLobbyMode!=="solo"}>
+          <div className="lobby-solo-stage" hidden={visibleLobbyMode!=="solo"}>
+          <section id="solo-start" className="lobby-first-choices" aria-label="Start playing" hidden={visibleLobbyMode!=="solo"}>
 
             <h2>{resumeGame&&resumeGame.phase!=="over"?"Start a new bot game":"Play against a bot"}</h2>
             <div className="lobby-first-grid">
               <div className="lobby-guided-table lobby-first-learn">
                 <button type="button" className="cta learn-primary" onClick={() => requestLocalGame(true)}>Learn with a bot</button>
-                <small>Choose your opening cards and learn each move as you play. Tips explain special moves as they happen.</small>
+                <small>Choose your opening cards. Learn each move with tips.</small>
               </div>
               <div className="lobby-first-now">
                 <button type="button" className="cta quick-start" onClick={()=>requestLocalGame(true,true)}>Play now vs bot <span aria-hidden>→</span></button>
-                <small className="lobby-start-note">One opponent · Opening cards arranged · Tips as you play</small>
+                <small className="lobby-start-note">One opponent · Cards ready · Tips included</small>
               </div>
             </div>
             {resumeGame&&resumeGame.phase!=="over"&&<p className="lobby-save-warning">Starting a new bot game replaces your saved local match. Resume above to keep playing it. Special move drills keep your save.</p>}
@@ -1263,17 +1305,17 @@ export default function GameTable() {
               <small>Rotating practice challenge. Same lesson worldwide each UTC day. Your saved game stays untouched.</small>
             </section>}
             <TrainingAcademy drills={Drills.DRILLS} completed={mastered} choice={drillChoice} onChoice={setDrillChoice} onStart={()=>startDrill(drillChoice)}/>
-          </div>
+          </div></div>
           {offlineNetwork?<section className="mode-card" role="status"><h2>You’re offline.</h2><p>Bot games are available. Reconnect for private rooms and online matchmaking.</p></section>:<><div className="mode-card" id="private-table" data-ge5-mode-panel="friends" tabIndex={-1} hidden={visibleLobbyMode!=="friends"}>
-            <div className="eyebrow">PRIVATE MULTIPLAYER</div><h2>Play with friends</h2>
-            <p>Start a table and send your friends a link. They can join directly.</p>
+            <h2>Play with friends</h2>
+            <p>Invite your crew with a link, or join their table.</p>
             {notice&&<p className="lobby-inline-notice" role="status">{notice}</p>}
-            <label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
+            <div className="lobby-friends-create"><label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
             <div className="lobby-create-primary">
               <button className="cta" disabled={busy||creatingChallenge||!name.trim()} onClick={()=>void createOnlineRoom()}>
                 {busy?"Connecting…":"Create a room"} <span aria-hidden>→</span></button>
               <p className="lobby-table-summary" aria-live="polite">{onlineHumans} {onlineHumans===1?"player":"players"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {roundLimit?roundLimit+" rounds":"No round limit"}</p>
-              <details className="lobby-table-options">
+              <div className="button-group"><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setOnlineHumans(1);setOnlineBots(1);}}>Play with a bot (no waiting)</button><button type="button" className="secondary-button" disabled={busy||onlineHumans+onlineBots>=5} onClick={()=>setOnlineBots(n=>n+1)}>Add a bot</button></div><details className="lobby-table-options">
                 <summary>Customize table</summary>
                 <div className="field-pair"><label>Humans <select value={onlineHumans} onChange={e=>{const humans=Number(e.target.value);setOnlineHumans(humans);setOnlineBots(bots=>Math.max(2-humans,Math.min(5-humans,bots)));}}>
                   {[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}
@@ -1283,7 +1325,7 @@ export default function GameTable() {
                 <label>Table format <select value={roundLimit??"endless"} onChange={e=>setRoundLimit(e.target.value==="endless"?null:Number(e.target.value) as 3|5|10)}><option value="endless">Endless table</option><option value="3">Quick tournament · 3 rounds</option><option value="5">Classic tournament · 5 rounds</option><option value="10">Grand tournament · 10 rounds</option></select></label>
               </details>
             </div>
-            <form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
+            </div><div className="lobby-friends-social"><form className="lobby-join-form" aria-label="Join an existing room" onSubmit={event=>{event.preventDefault();if(!busy&&!creatingChallenge&&joinCode.length===8&&name.trim())void joinOnlineRoom();}}>
               <div className="lobby-join-label">Joining a friend's table?</div>
               <div className="join-row"><input aria-label="Room code" maxLength={8} placeholder="8-character code" autoCapitalize="characters" autoComplete="off" spellCheck={false}
                 value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/>
@@ -1292,10 +1334,11 @@ export default function GameTable() {
             {!backendOrigin&&<Link className="secondary-button" href="/profile#hq-friends">Add friends &amp; manage rivalries</Link>}
             {visibleLobbyMode==="friends"&&!backendOrigin&&<RivalryHub key="lobby" mode="lobby" selectedRival={selectedRival} onChallenge={r=>void createRivalChallenge(r)} creating={creatingChallenge||busy||!name.trim()}/>}
 
+            </div>
           </div><div id="online-table" tabIndex={-1} hidden={visibleLobbyMode!=="online"}>{visibleLobbyMode==="online"&&<QuickPlayPreview/>}</div></>}</>}
         </div>
       </section>
-      <footer className="lobby-footer"><span>PILEHEADS · The card game with character.</span>{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
+      <footer className="lobby-footer">{!offlineNetwork&&<><Link href="/how-to-play">Read the rules ↗</Link><a href="/pilehead/print.html">Print playtest cards</a></>}<button type="button" className="secondary-button" onClick={() => setShowSettings(true)}>Playtest report</button><FunnelConsent/><AnalyticsPreferences/></footer>
       {notice && (offlineNetwork||visibleLobbyMode!=="friends") && !inviteEntry && <div className="alert" role="status">{notice}</div>}
       {newLocalRequest&&<div className="modal-backdrop" onClick={()=>setNewLocalRequest(null)}><section className="game-modal" role="dialog" aria-modal="true" aria-label="Replace saved game" onClick={e=>e.stopPropagation()}><div className="eyebrow">SAVED GAME</div><h2>Start a new game?</h2><p>Your unfinished bot match will be replaced. Resume it if you want to keep your progress.</p><div className="button-group"><button className="secondary-button" onClick={()=>setNewLocalRequest(null)}>Cancel</button><button className="primary-button" onClick={()=>{const next=newLocalRequest;setNewLocalRequest(null);startLocalGame(next.coach,null,next.auto?2:null,next.auto)}}>Replace saved game</button></div></section></div>}
       {showSettings && <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
@@ -1336,7 +1379,7 @@ export default function GameTable() {
     g.stockCount === 0 && g.players.filter(p => !p.out).length === 2;
   const coach = Coach.coachTip(g,{me,active,stage,selection,canPlay,needsTarget,selectedAction,
     selectedCards:coachCardsFor(selection)});
-  const lastExplanation = g.phase==="play" ? Coach.eventExplanation(lastEvent, {me,
+  const lastExplanation = (g.phase==="play"||g.phase==="over") ? Coach.eventExplanation(lastEvent, {me,
     actorName: lastEvent ? (lastEvent.seat===me ? "You" : nameForSeat(lastEvent.seat)) : undefined,
     targetName: lastEvent?.target!==undefined && lastEvent?.target!==null
       ? (lastEvent.target===me ? "you" : nameForSeat(lastEvent.target)) : undefined,
@@ -1345,7 +1388,7 @@ export default function GameTable() {
   // the current restriction so the strip height is stable during play.
   const selectionStatus = Coach.selectionStatus(g,{active,busy,needsTarget,canPlay,selectedCards:coachCardsFor(selection)});
   const statusText = selectionStatus ?? lastExplanation?.text ??
-    (g.phase==="play" ? Coach.turnTitle(g,{me,active,needsTarget,nameForSeat}) + " " + rule + "." : null);
+    (g.phase==="play" ? rule + "." : null);
   const outcome = Coach.roundOutcome(g,me);
   const sharePayload = ResultShareCore.resultShare({phase:g.phase,kind:outcome?.kind ?? "",players:g.players.length,drill:!!drill,moves:g.moves});
   const shareCard=resultCardData({phase:g.phase,kind:outcome?.kind??"",players:g.players.length,moves:g.moves,drill:!!drill});
@@ -1363,9 +1406,10 @@ export default function GameTable() {
   const allReady = g.setupReady.every(Boolean);
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
 
+  const recoveryMember=room&&!g.publicMatch&&!g.roundLimit&&(room.host||room.members.some(m=>m.seat===(room.hostSeat??0)&&m.recoverable))?room.members.find(m=>m.seat!==me&&m.recoverable&&(g.phase==="setup"?!g.setupReady[m.seat]:g.phase==="play"&&(g.pendingDump?.seat??g.pendingCounter?.seat??g.turn)===m.seat)):undefined;
   const actionDock = (<ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
           onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
-           resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>emitFunnel("result_shared")} /> : null} me={me}
+           resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>{emitFunnel("result_shared");void recordAggregate("result_shared",arrivalChannel());}} /> : null} me={me}
           nameForSeat={nameForSeat} playMove={playMove} liveSeats={liveSeats} chooseDumpSeat={chooseDumpSeat}
           needsTarget={needsTarget} playSelected={playSelected} onCancelTarget={cancelDumpTarget}
           selectedCards={selectedCards} active={active} rule={rule}
@@ -1376,7 +1420,7 @@ export default function GameTable() {
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
     <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
-      {room&&!g.publicMatch&&socialInviteCode===room.code&&<SocialInvite code={room.code} onClose={()=>setSocialInviteCode(null)} onCopied={()=>{setCopiedInvite(true);emitFunnel("invite_copied")}}/>}
+      {room&&!g.publicMatch&&socialInviteCode===room.code&&<SocialInvite code={room.code} onClose={()=>setSocialInviteCode(null)} onCopied={()=>{setCopiedInvite(true);emitFunnel("invite_copied");void recordAggregate("invite_shared",arrivalChannel());}}/>}
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
         <div className="game-head-actions">
@@ -1385,6 +1429,7 @@ export default function GameTable() {
             title="Copy invitation link" aria-label={"Copy invitation for room " + room.code}>
             <span className="invite-code">ROOM {room.code}</span> <span className="invite-feedback" aria-live="polite">{copiedInvite ? "Copied" : "Copy invite"}</span></button>}
           {room&&!g.publicMatch&&<button className="exit-button" onClick={shareInvite} aria-label="Share room invitation">Share invite</button>}
+          {manualInvite&&<div role="dialog" aria-label="Copy invitation" className="invite-copy-panel"><label>Room invitation <input readOnly value={manualInvite} autoFocus onFocus={e=>e.target.select()}/></label><button className="secondary-button" onClick={()=>setManualInvite("")}>Close</button></div>}
           {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
             role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}
@@ -1409,15 +1454,17 @@ export default function GameTable() {
             Coach.turnTitle(g,{me,active,needsTarget,nameForSeat})}</h1></div>
         <div className="meta-right">{mode==="online"&&<span>{g.roundLimit?"Tournament · "+g.round+"/"+g.roundLimit:"Round "+g.round}</span>}{g.deadline&&<PublicDeadline key={g.deadline.expiresAt} deadline={g.deadline} me={me}/>}<span className="arena-stat">{Coach.countLabel(g.moves,"move")}</span><span className="arena-stat">{Coach.countLabel(g.players.length,"player")}</span></div>
       </section>}
+      {recoveryMember&&room&&<aside className="coach-tip" aria-label="Disconnected player recovery"><div><strong>{recoveryMember.name} is offline</strong><span>Continue with one automatic action for this seat. Assisted rounds do not earn account rewards.</span></div><button type="button" disabled={busy} onClick={()=>void submit({action:"recover-seat",seat:recoveryMember.seat,code:room.code,revision:room.revision})}>{g.phase==="setup"?"Arrange their cards":"Continue their turn"}</button></aside>}
+      {g.assistedRound&&<p className="lobby-inline-notice">This round includes disconnected-player assistance. No account rewards.</p>}
       {drill&&drillPassed&&<aside className="coach-tip" aria-label="Drill mastery"><div><strong>{drill.dailyDate?"DAILY CHALLENGE COMPLETE":"MASTERY STAMP"}</strong><span role="status">{Drills.DRILLS.find(d=>d.id===drill.id)?.label.split(" · ")[0]} mastered. Practice only; no account XP.</span></div><button type="button" onClick={()=>returnToLobby("practice-drills")}>Academy</button></aside>}
-      {mode === "local" && practiceMode && !coachDismissed && coach && !drillPassed ?
+      {((mode === "local" && practiceMode && !coachDismissed)||(mode==="online"&&!g.publicMatch&&g.round===1&&!onlineCoachDismissed)) && coach && !drillPassed ?
         <aside className="coach-tip" aria-label="Learning coach" data-coach-step={coach.id}>
           <div><strong>LEARN BY PLAYING</strong>
             <span role="status" aria-live="polite" aria-atomic="true">{(!drill && selectionStatus) || coach.text}</span></div>
-          <button type="button" onClick={() => setCoachDismissed(true)}>Hide tips</button>
+          <button type="button" onClick={() => {if(mode==="online"){setOnlineCoachDismissed(true);writePreference("pileheads-online-coach-dismissed-v1","true");}else setCoachDismissed(true);}}>Hide tips</button>
         </aside> :
         statusText && !drillPassed &&
-        <aside className="coach-tip event-status-strip" aria-label="Table status">
+        <aside className="coach-tip event-status-strip" data-feedback={selectionStatus?(canPlay?"selection":"pending"):lastExplanation?"event":"rule"} aria-label="Table status">
           <div>{!selectionStatus && lastExplanation && <strong>LAST MOVE</strong>}
             <span className="event-status" role="status" aria-live="polite" aria-atomic="true">{statusText}</span></div>
         </aside>}
@@ -1451,17 +1498,15 @@ export default function GameTable() {
             void synchronize(room.code,tokenRef.current,true,false);
             if(wsRef.current?.readyState===WebSocket.OPEN){try{wsRef.current.send(JSON.stringify({type:"sync-hint"}));}catch{}}
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
-        {outcome && !finishBeatActive && <section className="results-overlay" data-outcome={outcome.kind} data-motion={motionLevel}
+        {outcome && !finishBeatActive && <section className="results-overlay" data-jungle={!drill || undefined} data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results" style={{position:"static",inset:"auto",translate:"none",transform:"none",maxHeight:"none",overflow:"visible"}}>
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span></div>
-          {!drill && !offlineNetwork && (outcome.kind === "first" || outcome.kind === "loss") && <UniverseIllustration name={outcome.kind === "first" ? "character-ten-victory" : "state-defeat-keep-cool"} className="universe-round-result"/>}
+          {!drill && !offlineNetwork && outcome.kind === "loss" && <UniverseIllustration name="state-defeat-keep-cool" className="universe-round-result"/>}
+          {!drill && outcome.kind==="escaped" && <div aria-hidden="true" className="round-escape"/>}
           <h2 ref={resultTitleRef} tabIndex={-1}>{outcome.title}</h2>
-          <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.description}</p>
+          <p>{drill ? "Practice complete. Repeat the drill or leave the table." : outcome.kind==="first" ? "You crushed it!" : outcome.description}</p>
           </div>
-          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
-            {mode==="online"&&!!g.roundLimit&&g.round>=g.roundLimit?<button className="primary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
-          </section>
           <ol className="results-standings" aria-label="Finishing order">
             {[...g.finishedOrder, ...(g.loser === null ? [] : [g.loser])].map((seat, index) =>
               <li key={seat} data-self={seat === me} className={seat === g.loser ? "results-loser" : ""}>
@@ -1469,10 +1514,16 @@ export default function GameTable() {
                 <small>{seat === g.loser ? "PILEHEAD" : index === 0 ? "First out" : "Escaped"}</small>
               </li>)}
           </ol>
-          {mode==="online"&&g.standings&&<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/>}
+          {lastExplanation&&<p role="status">{lastExplanation.text}</p>}
+          <section className="arena-round-actions" aria-label="Round actions">{actionDock}
+            {mode==="online"?<button className="secondary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
+          </section>
+          {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey} channel={roundFunnel.roundChannel}/>}
+          <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+          {mode==="online"&&g.standings&&(g.roundLimit||g.standings.completedRounds>1?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/> : <details className="round-score"><summary>Table standings</summary><TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0}/></details>)}
 
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
-          <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
+
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
           {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
@@ -1499,20 +1550,21 @@ export default function GameTable() {
             {inspectedOpponent.up.length ? inspectedOpponent.up.map(card =>
               <div className="react-pile-item" key={card.id}>
                 <PlayingCard card={card} theme={deckTheme} />
-                <small>{card.kind === "number" ? String(card.rank) : card.action?.toUpperCase()}</small>
+                <small>{card.kind === "number" ? (card.rank===5 && g.ruleSet==="under-five" ? "5 DOWN" : String(card.rank)) : card.action?.toUpperCase()}</small>
               </div>) : <p>No face-up cards remain.</p>}
           </div>
-          <p>Only publicly visible cards are shown. Hands and face-down cards stay private.</p>
+          <p>Hands and face-down cards stay private.</p>
         </section>
       </div>}
       {pileOpen && <div className="react-pile-backdrop" onClick={() => setPileOpen(false)}>
          <section className="react-pile-panel" role="dialog" aria-modal="true" aria-label="All played pile cards"
            onClick={e => e.stopPropagation()}>
-           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · oldest to newest</small></div>
+           <header><div><strong>THE PILE</strong><small>{Coach.countLabel(g.pile.length,"played card")} · newest first</small></div>
              <button type="button" className="secondary-button" onClick={() => setPileOpen(false)}>Close</button></header>
            <div className="react-pile-grid">{g.pile.length
              ? g.pile.map(card => <div className="react-pile-item" key={card.id}>
-                 <PlayingCard card={card} theme={deckTheme} /></div>)
+                 {card.id===g.pile.at(-1)?.id && <small className="pile-top-label">Top card</small>}
+                 <PlayingCard card={card} theme={deckTheme} /></div>).reverse()
              : <p>The pile is empty.</p>}</div>
            <p>Only cards that have been played are visible. The draw deck stays hidden.</p>
          </section>
@@ -1590,7 +1642,7 @@ export default function GameTable() {
         <section className="game-modal" role="dialog" aria-modal="true" aria-label="Confirm next round"
           onClick={e => e.stopPropagation()}>
           <div className="eyebrow">FRESH SHUFFLE</div><h2>Another round?</h2>
-          <p>{drill ? "Repeat the same isolated practice drill?" : mode === "local" ? "Start a fresh local game against the bots?" : g.roundLimit ? "Ready for the next round? The cards are dealt only after every human player confirms." : "Keep the same players and room, and deal a new round?"} {!drill && g.finishedOrder.length > 0 ? `${nameForSeat(g.finishedOrder[0])} starts the next round.` : ""}</p>
+          <p>{drill ? "Repeat the same isolated practice drill?" : mode === "local" ? "Start a fresh local game against the bots?" : "Ready for the next round? The cards are dealt only after every human player confirms."} {!drill && g.finishedOrder.length > 0 ? `${nameForSeat(g.finishedOrder[0])} starts the next round.` : ""}</p>
           <div className="button-group">
             <button className="secondary-button" onClick={() => setConfirmRestart(false)}>Cancel</button>
             <button className="primary-button" onClick={() => {setConfirmRestart(false);newRound();}}>Deal again</button>

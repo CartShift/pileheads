@@ -21,7 +21,8 @@ function emailAddress(value) {
      domain.split(".").some(p=>p.length>63||p.startsWith("-")||p.endsWith("-")))return null;
   return email;
 }
-const WAITLIST_SOURCES=["home","shop","deck","unknown"];
+const WAITLIST_SOURCES=["home","shop","deck","post_round_first","unknown"];
+const {CHANNELS:WAITLIST_CHANNELS}=require("../apps/web/lib/capture-core.cjs");
 // Pure waitlist payload validation. Accepts the legacy four-field payload and
 // the current payload with an optional fixed page source plus a honeypot
 // field. The source is a page category only: it must never carry an email,
@@ -32,15 +33,20 @@ const WAITLIST_SOURCES=["home","shop","deck","unknown"];
 function validateWaitlistRequest(b,noticeVersion) {
   if(!b||typeof b!=="object"||Array.isArray(b))return null;
   const keys=Object.keys(b);
-  const allowed=["action","consent","email","noticeVersion","source","contactWebsite"];
+  const allowed=["action","consent","email","noticeVersion","source","channel","contactWebsite"];
   if(keys.some(k=>!allowed.includes(k)))return null;
   if(b.action!=="waitlist_request"||b.consent!==true||b.noticeVersion!==noticeVersion)return null;
   const email=emailAddress(b.email);
   if(!email)return null;
   const source=b.source===undefined?"unknown":b.source;
   if(!WAITLIST_SOURCES.includes(source))return null;
+  // Aggregate arrival channel from a closed list only. It is counted with
+  // the source in aggregate and never joined to the address; a full URL,
+  // referrer or free-form value is rejected outright.
+  const channel=b.channel===undefined?"direct":b.channel;
+  if(!WAITLIST_CHANNELS.includes(channel))return null;
   if(b.contactWebsite!==undefined&&(typeof b.contactWebsite!=="string"||b.contactWebsite.length>200))return null;
-  return {email,source,honeypot:typeof b.contactWebsite==="string"&&b.contactWebsite.trim().length>0};
+  return {email,source,channel,honeypot:typeof b.contactWebsite==="string"&&b.contactWebsite.trim().length>0};
 }
 function summarizeRows(rows) {
   const all=aggregateReports(rows.map(r=>r.report));
@@ -51,4 +57,4 @@ function summarizeRows(rows) {
   }
   return {all,sources};
 }
-module.exports={attribution,attributionFromSearch,validateSubmission,emailAddress,summarizeRows,WAITLIST_SOURCES,validateWaitlistRequest};
+module.exports={attribution,attributionFromSearch,validateSubmission,emailAddress,summarizeRows,WAITLIST_SOURCES,WAITLIST_CHANNELS,validateWaitlistRequest};

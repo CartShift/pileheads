@@ -1,12 +1,14 @@
 "use client";
 import {useEffect,useId,useRef,useState} from "react";
 import {growthStatus} from "../lib/growth-api";
+import {recordAggregate,type AggregateChannel} from "../lib/aggregate-client";
+import {arrivalChannel} from "../lib/ga4-events";
 
 /** Fixed page category sent with a signup request for aggregate counting.
  * It is never joined to the email address; see
  * docs/WAITLIST-ACTIVATION.md. Callers pass their own page: the homepage
  * passes "home", /shop passes "shop" and /deck passes "deck". */
-export type DeckWaitlistSource="home"|"shop"|"deck";
+export type DeckWaitlistSource="home"|"shop"|"deck"|"post_round_first";
 
 type Notice={privacyUrl:string;noticeVersion:string};
 type Phase="loading"|"disabled"|"status-error"|"ready"|"submitted";
@@ -30,7 +32,10 @@ function emailProblem(value:string):string{
 const sectionStyle:React.CSSProperties={display:"grid",gap:12,maxWidth:460,marginTop:20,textAlign:"start"};
 const visuallyHidden:React.CSSProperties={position:"absolute",width:1,height:1,overflow:"hidden",clip:"rect(0 0 0 0)",clipPath:"inset(50%)",whiteSpace:"nowrap"};
 
-export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSource|"unknown"}={}){
+export default function DeckWaitlist({source="unknown",onDismiss,onSubmitted,onShown,channel}:{channel?:AggregateChannel;source?:DeckWaitlistSource|"unknown";onDismiss?:()=>void;onSubmitted?:()=>void;onShown?:()=>void}={}){
+  const postRound=source==="post_round_first";
+  const measure=(stage:string)=>void recordAggregate("capture_"+source+"_"+stage,channel??arrivalChannel());
+  const [expanded,setExpanded]=useState(false);
   const [phase,setPhase]=useState<Phase>("loading");
   const [notice,setNotice]=useState<Notice|null>(null);
   const [email,setEmail]=useState(""),[consent,setConsent]=useState(false),[honeypot,setHoneypot]=useState("");
@@ -49,6 +54,9 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
   const emailErrorId=`${emailId}-error`,consentErrorId=`${consentId}-error`,hintId=`${emailId}-hint`;
 
   useEffect(()=>{
+    if(expanded)emailInput.current?.focus();
+  },[expanded]);
+  useEffect(()=>{
     if(phase==="submitted")confirmationHeading.current?.focus({preventScroll:true});
     else if(phase==="ready"&&returningToForm.current){
       returningToForm.current=false;
@@ -61,7 +69,7 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     setPhase("loading");
     growthStatus().then(status=>{
       if(!active)return;
-      if(status.waitlist&&status.privacyUrl&&status.noticeVersion){
+      if(status.waitlist&&(!postRound||status.postRoundCapture)&&status.privacyUrl&&status.noticeVersion){
         setNotice({privacyUrl:status.privacyUrl,noticeVersion:status.noticeVersion});
         setPhase("ready");
       }else{
@@ -74,6 +82,15 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     return()=>{active=false};
   },[retry]);
 
+  const shownRef=useRef(false);
+  useEffect(()=>{
+    if(phase==="ready"&&!shownRef.current){
+      shownRef.current=true;
+      measure(postRound?"button_shown":"form_shown");
+      onShown?.();
+    }
+  },[postRound,phase,onShown]);
+
   async function submit(event:React.FormEvent){
     event.preventDefault();
     if(lock.current||!notice)return;
@@ -81,8 +98,8 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     setEmailError(problem);
     setConsentError(consent?"":"Tick the box to agree to deck update emails. Without it we cannot add you.");
     setFormError("");
-    if(problem){emailInput.current?.focus();return;}
-    if(!consent){consentInput.current?.focus();return;}
+    if(problem){measure("failed_validation");emailInput.current?.focus();return;}
+    if(!consent){measure("failed_validation");consentInput.current?.focus();return;}
     lock.current=true;setPending(true);
     try{
       const response=await fetch("/api/growth",{
@@ -94,30 +111,39 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
           consent:true,
           noticeVersion:notice.noticeVersion,
           source,
+          channel:channel??arrivalChannel(),
           contactWebsite:honeypot,
         }),
       });
       if(response.ok){
+        measure("request_accepted");
         setEmail("");setConsent(false);setHoneypot("");
+        onSubmitted?.();
         setPhase("submitted");
         return;
       }
       const data=await response.json().catch(()=>null) as {error?:string}|null;
       if(response.status===429){
-        setFormError("Too many requests today, so signups are paused for now. Nothing was added. Please try again tomorrow.");
+        measure("failed_rate_limit");
+        setFormError("Too many requests right now. Nothing was added. Please try again tomorrow.");
       }else if(data?.error==="disabled"){
+        measure("failed_unavailable");
         setNotice(null);
         setPhase("disabled");
         return;
       }else if(response.status===503){
+        measure("failed_unavailable");
         setFormError("Could not confirm your request. Nothing was added; please try again in a moment.");
       }else if(response.status===400){
+        measure("failed_validation");
         setFormError("That request could not be accepted. Check your email address, and reload the page in case the privacy notice changed. Nothing was added.");
       }else{
+        measure("failed_network");
         setFormError("Something went wrong and we cannot tell whether your request arrived. Check your inbox before trying again, so you do not get duplicate emails.");
       }
       requestAnimationFrame(()=>errorSummary.current?.focus({preventScroll:true}));
     }catch{
+      measure("failed_network");
       setFormError("The request did not complete and we cannot tell whether it arrived. Check your inbox (and spam folder) before trying again.");
       requestAnimationFrame(()=>errorSummary.current?.focus({preventScroll:true}));
     }finally{
@@ -125,6 +151,7 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     }
   }
 
+  if(postRound&&(phase==="loading"||phase==="status-error"||phase==="disabled"))return null;
   if(phase==="loading"){
     return <section aria-label="Physical deck updates" style={sectionStyle}>
       <h3>Get physical deck updates.</h3>
@@ -168,33 +195,37 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
     // must not claim to know which case applies.
     return <section aria-label="Deck update request" style={sectionStyle}>
       <h3 ref={confirmationHeading} tabIndex={-1}>Check your inbox.</h3>
-      <p>Request received.</p>
+      {!postRound&&<p>Request received.</p>}
       <p role="status" aria-live="polite">
-        If this address still needs confirmation, a confirmation link is on
-        its way: open it to activate your subscription, and check your spam
-        folder if you do not see it. If you had already confirmed this
+        {postRound?"If your address needs confirmation and the request can be processed, check your inbox and spam for the link. Already confirmed? You’re all set.":<>If this address needs confirmation and the request can be processed, look for a confirmation link in your inbox or spam folder. Open it to activate your subscription. If you had already confirmed this
         address, you are already on the list and no new confirmation is
         needed. Your subscription is not active until confirmed. You can
-        unsubscribe at any time.
+        unsubscribe at any time.</>}
       </p>
-      <p>
+      {!postRound&&<p>
         <button className="secondary-button" type="button" onClick={()=>{
           returningToForm.current=true;
           setFormError("");
           setPhase("ready");
         }}>Use another email address</button>
-      </p>
+      </p>}
     </section>;
   }
 
+  if(postRound&&!expanded)return (
+    <div><button type="button" className="round-deck" onClick={()=>{measure("form_shown");setExpanded(true);}}>
+      <span className="round-pack" aria-hidden="true"/>
+      <strong>The physical deck is coming!</strong>
+      <span className="round-notify">Get notified</span>
+    </button><button type="button" className="secondary-button" onClick={()=>{measure("dismissed");onDismiss?.();}}>Not now</button></div>
+  );
+
   return <form onSubmit={submit} noValidate aria-label="Physical deck updates" aria-busy={pending} style={sectionStyle}>
-    <h3>Get physical deck updates.</h3>
+    <h3>{postRound?"Get deck updates":"Get physical deck updates."}</h3>
     <p id={hintId}>
-      One email address, only for updates about the physical PILEHEADS deck.
-      Confirm by email; unsubscribe anytime. This is not a preorder and no
-      payment or reservation is taken.{" "}
+      {postRound?"Confirm by email. Unsubscribe anytime.":"One email address, only for updates about the physical PILEHEADS deck. Confirm by email; unsubscribe anytime. This is not a preorder and no payment or reservation is taken."}{" "}
       <a href={notice?.privacyUrl} target="_blank" rel="noreferrer">Privacy notice</a>
-      {notice?<> (notice version {notice.noticeVersion})</>:null}.
+      {!postRound&&notice?<> (notice version {notice.noticeVersion})</>:null}.
     </p>
     <div>
       <label htmlFor={emailId}>Email address</label>
@@ -229,15 +260,17 @@ export default function DeckWaitlist({source="unknown"}:{source?:DeckWaitlistSou
           aria-describedby={consentError?consentErrorId:undefined}
           onChange={event=>{setConsent(event.target.checked);if(consentError)setConsentError("");}}
         />
-        <span>I agree to receive physical deck updates by email, including launch
-        news and availability. I understand I must confirm by email and can
-        unsubscribe at any time.</span>
+        <span>{postRound?"Email me about the PILEHEADS deck launch and playtests.":"I agree to receive physical deck updates by email, including launch news and availability. I understand I must confirm by email and can unsubscribe at any time."}</span>
       </label>
       {consentError?<p id={consentErrorId} role="alert" style={{margin:"6px 0 0"}}>{consentError}</p>:null}
     </div>
-    <button className="secondary-button" disabled={pending} type="submit">
-      {pending?"Requesting…":"Notify me"}
-    </button>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+      <button className="secondary-button" disabled={pending} type="submit" style={{minHeight:44}}>
+        {pending?"Requesting…":"Notify me"}
+      </button>
+      {postRound&&<button className="secondary-button" disabled={pending} type="button" style={{minHeight:44}}
+        onClick={()=>{measure("dismissed");onDismiss?.();}}>Not now</button>}
+    </div>
     {formError
       ?<p ref={errorSummary} tabIndex={-1} role="alert" aria-live="assertive">{formError}</p>
       :<p role="status" aria-live="polite">{pending?"Sending your request…":""}</p>}
