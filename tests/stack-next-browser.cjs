@@ -2480,6 +2480,7 @@ async function privateTournament(browser,server){
   await page.getByRole("button",{name:/Create a room/}).click();
   await page.waitForURL(/room=[A-HJ-NP-Z2-9]{8}/);
   const code=new URL(page.url()).searchParams.get("room");
+  await page.locator(".arena-menu summary").click();
   await page.getByRole("button",{name:"Share room invitation"}).click();
   const share=page.getByRole("dialog",{name:"Think you can beat me?"});
   await share.getByRole("link",{name:"Facebook"}).waitFor();
