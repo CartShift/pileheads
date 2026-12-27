@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const Push=require('../scripts/challenge-push.cjs');
+const secret='x'.repeat(40),env={PILEHEAD_ACCOUNT_FLOW_SECRET:secret};
+const keys=Push.vapid(secret),browser=crypto.createECDH('prime256v1');browser.generateKeys();
+const p256dh=browser.getPublicKey().toString('base64url'),auth=crypto.randomBytes(16).toString('base64url');
+const endpoint='https://fcm.googleapis.com/fcm/send/example',raw=crypto.randomBytes(32).toString('base64url'),id=crypto.randomUUID();
+assert.deepEqual(Push.vapid(secret),keys);assert.notEqual(Push.vapid('y'.repeat(40)).publicKey,keys.publicKey);assert.equal(Push.vapid('short'),null);
+for(const url of ['https://fcm.googleapis.com/wp/example','https://updates.push.services.mozilla.com/wpush/v2/example','https://web.push.apple.com/example','https://wns1.notify.windows.com/example?token=example'])assert(Push.endpoint(url),url);
+for(const url of ['http://fcm.googleapis.com/fcm/send/x','https://fcm.googleapis.com.evil.test/fcm/send/x','https://evil.test/fcm/send/x','https://fcm.googleapis.com:444/fcm/send/x','https://x@fcm.googleapis.com/fcm/send/x','https://fcm.googleapis.com/fcm/send/x#secret','https://127.0.0.1/example'])assert(!Push.endpoint(url),url);
+assert(Push.validAction({action:'push-enable',endpoint,p256dh,auth}));
+assert(!Push.validAction({action:'push-enable',endpoint,p256dh,auth,account:'another'}));
+assert(!Push.validKeys(Buffer.alloc(65,4).toString('base64url'),auth));
+(async()=>{
+ const calls=[],sent=[];
+ const query=async(sql,args)=>{calls.push({sql,args});if(sql===Push.SQL.action)return [{result:{ok:true,registered:true}}];if(sql===Push.SQL.claim)return [{id,endpoint,p256dh,auth,ttl:999},{id,endpoint:'https://evil.test',p256dh,auth,ttl:100}];return []};
+ const p=Push.createPush(query,env,{makeRequest:(sub,payload,options)=>{
+  assert.equal(options.TTL,300);assert.equal(options.vapidDetails.publicKey,keys.publicKey);
+  assert.deepEqual(JSON.parse(payload),{version:1,kind:'challenge',rivalId:id});
+  return {endpoint:sub.endpoint,method:'POST',headers:{},body:Buffer.from('encrypted')};
+ },send:async(url,options)=>{sent.push({url,options});return {status:410,body:null}}});
+ const state=await p.action(raw,{action:'push-enable',endpoint,p256dh,auth});
+ assert.deepEqual(state,{ok:true,registered:true,publicKey:keys.publicKey});
+ assert(!JSON.stringify(state).includes(keys.privateKey));
+ await p.challenge(raw,{id,code:'ABCDEFGH',roomToken:'never transmitted'});
+ assert.equal(sent.length,1);assert.equal(sent[0].options.redirect,'error');
+ assert(calls.some(c=>c.sql===Push.SQL.drop));
+ assert(!JSON.stringify(calls).includes('never transmitted'));
+ await p.challenge(raw,{id:'invalid',code:'ABCDEFGH'});
+ assert.equal(sent.length,1);
+ console.log('Challenge push server contracts passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

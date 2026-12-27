@@ -20,5 +20,8 @@ const index=publishPwaWorker(root,{
   offlineEnabled:process.env.NEXT_PUBLIC_PILEHEADS_OFFLINE==='1',
   template:path.resolve('scripts/pwa-offline-worker.js')
 });
+if(process.env.NEXT_PUBLIC_PILEHEADS_PWA==='1'){
+  fs.appendFileSync(path.join(root,'pwa-sw.js'),'\n'+fs.readFileSync(path.resolve('scripts/pwa-push-worker.js'),'utf8'));
+}
 if(index)console.log('Published opt-in offline snapshot '+index.version+' ('+index.totalBytes+' bytes)');
 console.log('Published Next.js as the only tabletop and homepage');

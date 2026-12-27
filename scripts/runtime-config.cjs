@@ -8,6 +8,8 @@ const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_his
  (to_regclass('public.pileheads_owner_codes') IS NOT NULL) AS owner_redemption_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'clubs'='true',false) AS clubs,
  (to_regprocedure('public.pileheads_club_action(text,text,uuid,text)') IS NOT NULL AND to_regclass('public.pileheads_clubs') IS NOT NULL AND to_regclass('public.pileheads_club_members') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS clubs_ready,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'challenge_push'='true',false) AS challenge_push,
+ (to_regclass('public.pileheads_push_subscriptions') IS NOT NULL AND to_regprocedure('public.pileheads_push_subscription_action(text,text,text,text,text,text)') IS NOT NULL AND to_regprocedure('public.pileheads_claim_challenge_push(text,uuid,text,text)') IS NOT NULL AND to_regprocedure('public.pileheads_drop_expired_push(uuid,text,text)') IS NOT NULL) AS challenge_push_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
  COALESCE(to_jsonb(pileheads_product_settings)->>'rivalries'='true',false) AS rivalries,
  COALESCE(to_jsonb(pileheads_product_settings)->>'rivalry_extended'='true',false) AS rivalry_extended,
@@ -67,6 +69,8 @@ function effective(e,room,player){
  const extendedReady=history&&ready('friends_ready')&&ready('rivalries_ready')&&ready('rivalry_extended_ready');
  flag('PILEHEAD_RIVALRY_EXTENDED_SCHEMA_READY',extendedReady);
  flag('PILEHEAD_RIVALRY_EXTENDED_ENABLED',extendedReady&&historyOn&&on('friends')&&on('rivalries')&&on('rivalry_extended'));
+ flag('PILEHEAD_PUSH_SCHEMA_READY',account&&ready('challenge_push_ready'));
+ flag('PILEHEAD_PUSH_ENABLED',extendedReady&&historyOn&&on('friends')&&on('rivalries')&&on('rivalry_extended')&&ready('challenge_push_ready')&&on('challenge_push'));
  const friendshipReady=extendedReady&&ready('friendship_rivalries_ready');
  flag('PILEHEAD_FRIENDSHIP_RIVALRIES_SCHEMA_READY',friendshipReady);
  flag('PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED',friendshipReady&&historyOn&&on('friends')&&on('rivalries')&&on('rivalry_extended')&&on('friendship_rivalries'));
