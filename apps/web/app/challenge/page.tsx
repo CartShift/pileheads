@@ -1,0 +1,4 @@
+import type {Metadata} from "next";
+import ChallengeEntry from "../../components/challenge-entry";
+export const metadata:Metadata={title:"You've been challenged! | PILEHEADS",description:"Think you can beat me? Join my PILEHEADS table. Free to play, no account needed.",robots:{index:false,follow:false},referrer:"no-referrer",openGraph:{type:"website",siteName:"PILEHEADS",title:"Think you can beat me?",description:"You've been challenged to PILEHEADS. Free to play, no account needed.",images:[{url:"/stack-media/pileheads-social.png",width:1200,height:630,alt:"Official illustrated PILEHEADS cards and logo"}]},twitter:{card:"summary_large_image",title:"Think you can beat me?",description:"Join a PILEHEADS table.",images:["/stack-media/pileheads-social.png"]}};
+export default function Page(){return <ChallengeEntry/>}

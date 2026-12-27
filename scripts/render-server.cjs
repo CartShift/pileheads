@@ -98,6 +98,7 @@ async function serveFile(req, res, url) {
     return res.end();
   }
   if (pathname === '/play' || pathname === '/play/') pathname = '/play.html';
+  else if (pathname === '/challenge' || pathname === '/challenge/') pathname = '/challenge.html';
   else if (pathname === '/stack' || pathname === '/stack/') pathname = '/stack.html';
   else if (['/growth','/growth/','/deck-updates','/deck-updates/','/how-to-play','/how-to-play/','/deck','/deck/','/shop','/shop/','/commerce-admin','/commerce-admin/','/control-center','/control-center/','/profile','/profile/','/quick-play','/quick-play/','/privacy','/privacy/','/terms','/terms/','/impressum','/impressum/','/strategy','/strategy/','/guides/shithead-vs-pileheads','/guides/shithead-vs-pileheads/','/pilehead/print','/pilehead/print/','/pilehead/playtest','/pilehead/playtest/','/pilehead/endgame-lab','/pilehead/endgame-lab/','/pilehead/gallery','/pilehead/gallery/'].includes(pathname)) pathname = pathname.replace(/\/$/,'') + '.html';
   if (pathname.includes('\0') || pathname.includes('\\')) return respond(res, 400, 'Bad Request');
@@ -117,7 +118,7 @@ async function serveFile(req, res, url) {
   if (path.extname(filename) === '.html' && /(?:^|\.)onrender\.com(?::\d+)?$/i.test(req.headers.host || '')) res.setHeader('X-Robots-Tag', 'noindex');
   res.setHeader('Content-Type', contentTypes[path.extname(filename).toLowerCase()] || 'application/octet-stream');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Referrer-Policy', pathname === '/challenge.html' ? 'no-referrer' : 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Content-Security-Policy', "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
