@@ -3,9 +3,12 @@ import type { Card } from "../lib/engine";
 import type { Room, RoomGame, Reaction } from "../lib/room";
 import { useContext } from "react";
 import { ACTIONS, CardRuleSetContext, cardLabel, type DeckTheme } from "./card-view";
-function PlayerPosition({ name, seat, active, self, out, handCount, up, downCount, presence, setupState, botIndex, reaction, theme, targetable = false, onTarget, onInspect }: {
+/** Public counts only: one card left and nothing to draw. */
+export const holdsLastCard=(g:RoomGame,p:RoomGame["players"][number])=>
+  !p.out&&g.stockCount===0&&p.handCount+p.up.length+p.downCount===1;
+function PlayerPosition({ name, seat, active, self, out, handCount, up, downCount, presence, setupState, botIndex, reaction, lastCard=false, theme, targetable = false, onTarget, onInspect }: {
   name: string; seat: number; active: boolean; self: boolean; out: boolean;
-  handCount: number; up: Card[]; downCount: number; presence?: string; setupState?:"empty"|"bot"|"ready"|"arranging"; botIndex:number; reaction?: string; theme: DeckTheme;
+  handCount: number; up: Card[]; downCount: number; presence?: string; setupState?:"empty"|"bot"|"ready"|"arranging"; botIndex:number; reaction?: string; lastCard?: boolean; theme: DeckTheme;
   targetable?: boolean; onTarget?: () => void; onInspect?: () => void;
 }) {
   const ruleSet=useContext(CardRuleSetContext);
@@ -25,6 +28,7 @@ function PlayerPosition({ name, seat, active, self, out, handCount, up, downCoun
       <div><strong>{setupState==="empty"?"Open seat":name}</strong><small>{out ? "Finished" : setupState==="empty"?"Awaiting invite":presence === "offline" ? "Offline" :
           presence === "away" ? "Away" : setupState==="bot"||setupState==="ready"?"Ready":setupState==="arranging"?"Arranging":active?"Playing":null}</small></div>
       {active && <span className="turn-dot" aria-label="Current turn" />}
+      {lastCard && <b className="last-card-badge">Last card!</b>}
       {reaction && <span className="seat-reaction" role="status">{reaction}</span>}
     </div>
     {setupState!=="empty" && !out && <div className="opponent-card-stack"
@@ -71,6 +75,7 @@ export default function OpponentsStrip({g, me, theme: deckTheme, room, nameForSe
               targetable={choosingDumpTarget && !p.out} onTarget={() => chooseDumpSeat(p.seat)}
               onInspect={() => onInspect(p.seat)}
               active={g.phase === "play" && g.turn === p.seat}
+              lastCard={g.phase==="play"&&holdsLastCard(g,p)}
               handCount={p.handCount} up={p.up} downCount={p.downCount} botIndex={g.botSeats.indexOf(p.seat)}
               setupState={g.phase==="setup"&&room?g.botSeats.includes(p.seat)?"bot":!room.members.some(m=>m.seat===p.seat)?"empty":g.setupReady[p.seat]?"ready":"arranging":undefined}
               presence={room?.members.find(m => m.seat === p.seat)?.presence}

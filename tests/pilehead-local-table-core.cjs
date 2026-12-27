@@ -1,7 +1,9 @@
 'use strict';
 const assert=require('node:assert/strict');
 const E=require('../packages/game-engine').createEngine({now:()=>0});
-const {localBotOpportunity,localBotSchedule,asLocalRoom}=require('../apps/web/lib/local-table-core.cjs');
+const {localBotOpportunity,localBotSchedule,asLocalRoom,REACTION_MS,FINISHING_MS}=require('../apps/web/lib/local-table-core.cjs');
+const {fromCommittedEvent,presentationMs}=require('../apps/web/lib/motion-core.cjs');
+const beats=new Set();
 let snapWindows=0,normalWindows=0;
 for(const players of [2,3,4,5])for(let seed=1;seed<=12;seed++){
  const g=E.create({players,seed});
@@ -29,7 +31,14 @@ for(const players of [2,3,4,5])for(let seed=1;seed<=12;seed++){
    assert.ok(bot.seat>0&&!g.people[bot.seat].out);
    const humanCanSnap=E.followUpOptions(g,0).length>0;
    const humanCanSlam=E.slamOptions(g,0).length>0;
-   assert.equal(schedule.delayMs,humanCanSnap||humanCanSlam?2200:680);
+   const cue=fromCommittedEvent(g.events.at(-1),g.ruleSet);
+   if(humanCanSnap||humanCanSlam)assert.equal(schedule.delayMs,REACTION_MS);
+   else if(g.people[0].out)assert.equal(schedule.delayMs,FINISHING_MS);
+   else{
+    assert.ok(schedule.delayMs>=720&&schedule.delayMs<=2000,'bot beat stays brisk: '+schedule.delayMs);
+    if(cue)assert.ok(schedule.delayMs>presentationMs(cue),'a bot never talks over a big move');
+    beats.add(schedule.delayMs);
+   }
    assert.deepEqual(localBotSchedule(E,structuredClone(g)),schedule,'unchanged state keeps its timer');
    if(humanCanSnap)snapWindows++;else if(!humanCanSlam)normalWindows++;
   }else assert.equal(schedule,null);
@@ -51,7 +60,9 @@ const state={phase:'play',seed:42,turn:1,moves:3,events:[{type:'play',move:3}],p
 const fake={followUpOptions:(g,seat)=>seat===0&&g.canSnap?[{ids:[1]}]:[],slamOptions:(g,seat)=>seat===0&&g.canSlam?[{ids:[2]}]:[]};
 const normal=localBotSchedule(fake,state);
 const snap=localBotSchedule(fake,{...state,canSnap:true});
-assert.equal(normal.delayMs,680);
+assert.ok(normal.delayMs>=720&&normal.delayMs<=1060);
+assert.ok(beats.size>20,'bot turns vary instead of ticking');
+assert.equal(localBotSchedule(fake,{...state,people:[{seat:0,out:true},{seat:1}]}).delayMs,FINISHING_MS,'bots finish quickly once the human is out');
 assert.equal(snap.delayMs,2200);
 const slam=localBotSchedule(fake,{...state,canSlam:true});
 assert.equal(slam.delayMs,2200);

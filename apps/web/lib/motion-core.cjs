@@ -114,6 +114,13 @@ function fromCommittedEvent(event, ruleSet) {
   });
 }
 
+// A public burning card first lands on the pile, then the burst and the ashes
+// transfer play. Everything that waits for a scene uses this single number.
+const LANDING_MS = 300;
+function presentationMs(cue) {
+  return !cue ? 0 : cue.duration + (cue.burnFace ? LANDING_MS : 0);
+}
+
 /**
  * A pure, testable version of the event cursor used by the React director.
  * The newest *committed* move wins. We never display historical scenes after
@@ -201,5 +208,6 @@ function advanceRoundCursor(previous, input) {
 }
 
 module.exports = {
+  LANDING_MS, presentationMs,
   EFFECTS, chooseKind, fromCommittedEvent, advanceCursor, advanceSoundCursor, advanceRoundCursor, dumpSequenceEvents, isDumpReturn
 };

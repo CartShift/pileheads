@@ -1,0 +1,122 @@
+/* How the table responds during play: landing cards, live rule changes,
+   reaction windows, decisions and the final card. Presentation only. */
+
+/* ---- A burning card lands first; the burst and the ashes answer it. ---- */
+.move-story-stable[data-burn-face="true"] {
+  --landing:300ms;
+  & .move-burst {animation-delay:var(--landing);animation-duration:calc(var(--story-ms) - var(--landing))}
+  & .move-burst .arena-cue-character {animation-delay:var(--landing);animation-duration:calc(var(--story-ms) - var(--landing))}
+  & .move-story-burn-face {animation:burn-card-lands 400ms cubic-bezier(.2,.72,.24,1) both}
+}
+@keyframes burn-card-lands {
+  0% {opacity:.85;transform:translate(var(--from-x,0),var(--from-y,0)) scale(.7) rotate(-7deg)}
+  58% {opacity:1;transform:none}
+  68% {transform:scale(1.07,.96)}
+  82% {opacity:1;transform:none}
+  100% {opacity:0;transform:scale(.9)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:has(.move-story-stable[data-burn-face="true"] .move-burst) .arena-v2 .tabletop {animation-delay:.3s}
+  /* The rule badge remounts only when the rule changes. */
+  .arena-v2:not([data-motion-level="reduced"]) .pile-rule-marker {animation:rule-change .34s cubic-bezier(.2,.9,.25,1)}
+}
+@keyframes rule-change {0% {scale:.72}55% {scale:1.16}100% {scale:1}}
+
+/* ---- SNAP and SLAM against bots show how long the window stays open. ---- */
+.arena-v2 .card-special-action {position:relative;overflow:hidden}
+.card-special-timer {
+  position:absolute;inset:auto 0 0;height:5px;background:#2e2419;transform-origin:left;
+  animation:reaction-window linear both;
+}
+.slam-button .card-special-timer {background:#ffdf78}
+@keyframes reaction-window {to {transform:scaleX(0)}}
+@media(prefers-reduced-motion:no-preference) {
+  .arena-v2:not([data-motion-level="reduced"]) .playing-card[data-special-anchor] {animation:special-ready .7s ease-in-out infinite alternate}
+}
+@keyframes special-ready {from {translate:0 0}to {translate:0 -7px}}
+
+/* ---- One card from the exit ---- */
+.arena-v2 .last-card-badge {
+  position:absolute;z-index:6;inset:auto auto -12px 50%;translate:-50% 0;rotate:-3deg;white-space:nowrap;
+  padding:4px 10px 5px;border:2px solid #28160f;border-radius:4px;background:#f6452f;color:#fff6dc;
+  font:italic 900 15px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;box-shadow:2px 3px 0 #1b120d99;
+}
+.arena-v2 .opponent-seat:has(.last-card-badge) {position:relative}
+
+/* ---- DUMP decisions stay on screen without moving the table. ---- */
+.arena-v2.game-table-shell .decision-sheet.arena-action-lip {
+  position:fixed;z-index:60;inset:auto 0 0;width:auto;
+  padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  pointer-events:none;
+  & .control-panel {
+    pointer-events:auto;max-width:620px;margin:0 auto;padding:12px;box-sizing:border-box;
+    border:2px solid #ffe2a0;border-radius:16px;background:#3f2333;color:#fff0d9;box-shadow:0 10px 34px #000a;
+  }
+  & .setup-controls {margin:0;padding:0;border:0;background:none;box-shadow:none}
+  & .setup-controls :is(strong,p) {color:#fff0d9}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .arena-v2:not([data-motion-level="reduced"]) .decision-sheet {animation:sheet-in .24s cubic-bezier(.2,.8,.24,1)}
+}
+@keyframes sheet-in {from {opacity:0;transform:translateY(40px)}}
+@media(forced-colors:active) {.arena-v2.game-table-shell .decision-sheet .control-panel {background:Canvas;color:CanvasText}}
+
+/* ---- The status line keeps its height, so the table never hops. ---- */
+@media(max-width:720px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] .event-status-strip {
+    min-block-size:58px;align-items:center;
+  }
+}
+
+/* ---- The last card of the round gets the table to itself. ---- */
+.arena-v2[data-finish-beat] {
+  & .pile-action-bar {visibility:hidden}
+  @media(prefers-reduced-motion:no-preference) {
+    & .pile-layer[data-pile-top] .playing-card {animation:final-card .8s .2s ease-out both}
+    & :is(.opponents-row,.player-zones) {animation:final-dim .4s .1s ease-out both}
+  }
+}
+@keyframes final-card {
+  0% {filter:none}
+  35% {filter:drop-shadow(0 0 26px #ffd15a) brightness(1.12)}
+  100% {filter:drop-shadow(0 0 16px #ffd15a)}
+}
+@keyframes final-dim {to {opacity:.35}}
+.victory-confetti {
+  position:fixed;z-index:70;inset:0;overflow:hidden;pointer-events:none;
+  & i {
+    position:absolute;left:var(--x);top:-24px;border-radius:2px;
+    animation:confetti-fall var(--fall) var(--delay) cubic-bezier(.3,.3,.6,1) both;
+  }
+}
+@keyframes confetti-fall {
+  0% {opacity:1;transform:none}
+  80% {opacity:1}
+  100% {opacity:0;transform:translate(var(--drift),105vh) rotate(var(--turn))}
+}
+@media(prefers-reduced-motion:reduce) {.victory-confetti {display:none}}
+
+/* ---- Sound: one tap in the header ---- */
+.arena-v2 .sound-toggle {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:2px solid #d6b77c;border-radius:50%;
+  background:#0b3b37;color:#ffedc5;cursor:pointer;
+  & svg {width:23px;height:23px}
+}
+.arena-v2 .sound-toggle[aria-pressed="true"] {background:#ffc93f;color:#0b2b28}
+.arena-v2 .sound-toggle:focus-visible {outline:3px solid #ffe3a2;outline-offset:3px}
+@media(min-width:1050px) and (max-height:800px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"]:has(.sound-toggle) .game-meta {padding-inline-end:128px}
+}
+/* A phone seat has no room for a second line, and the title names the turn. */
+@media(max-width:720px) {
+  .arena-v2.game-table-shell[data-phase="play"] .seat-active .seat-heading small {display:none}
+  .arena-v2 .last-card-badge {bottom:-3px;font-size:14px}
+}
+
+/* ---- Long hands use smaller cards, so every card stays on screen. ---- */
+.arena-v2.game-table-shell.game-shell[data-phase="play"]:has(.player-hand>:nth-child(9)) {
+  @media(max-width:720px) {--arena-hand-card:clamp(62px,17.5vw,76px)}
+}
+.arena-v2.game-table-shell.game-shell[data-phase="play"]:has(.player-hand>:nth-child(13)) {
+  @media(min-width:721px) {--arena-hand-card:clamp(80px,11dvh,112px)}
+}

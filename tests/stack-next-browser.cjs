@@ -555,8 +555,7 @@ async function adaptiveHandFitScenarios(browser) {
       const cards=page.locator(".player-hand .card-hit");
       assert.equal(await cards.count(),count,"fixture must show every saved hand card");
       if(count>=9){
-        assert.ok(await page.locator(".player-hand.is-spread").isVisible(),"large hands default to spread");
-        await page.getByRole("button",{name:"Spread hand"}).click();
+        assert.equal(await page.locator(".player-hand.is-spread").count(),0,"large hands start compact, with every card on screen");
       }
       await page.locator(".hand-stage").scrollIntoViewIfNeeded();
       await page.waitForFunction(expected=>{
@@ -2204,6 +2203,73 @@ async function abandonedRoomScenario(browser) {
  * Inject full valid engine states via localStorage, not synthetic UI events.
  */
 
+/** How a round feels: decisions stay on screen, a double tap plays, sound is
+ * one tap away and really starts a decoded cue. */
+async function tableFeelScenario(browser) {
+  const E=require("../dist/pilehead/engine.js");
+  const deal=(players,hands,pileRank)=>{
+    const g=E.create({players,seed:20261227});
+    for(let seat=0;seat<players;seat++)E.autoSetup(g,seat);
+    g.starterSeat=0;E.start(g);
+    const pool=[...g.stock,...g.pile,...g.people.flatMap(p=>[...p.hand,...p.up,...p.down])];
+    const take=face=>pool.splice(pool.findIndex(c=>typeof face==="number"?c.rank===face:c.action===face),1)[0];
+    g.people.forEach((p,seat)=>{p.hand=hands[seat].map(take);p.up=[take(1)];p.down=[take(10)];});
+    g.pile=[take(pileRank)];g.stock=[];g.ashes=pool;g.turn=0;g.limit={type:"min",value:pileRank};
+    g.events=[];g.followUp=null;E.invariant(g);return g;
+  };
+  const open=async(game,options={})=>{
+    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,...options});
+    await context.addInitScript(saved=>{
+      localStorage.setItem("stack-next-local-save-v1",saved);
+      window.__cues=0;
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){window.__cues++;return start.apply(this,args);};
+    },JSON.stringify({version:1,game}));
+    const page=await context.newPage();
+    await page.goto(WEB+"/play");
+    await page.getByRole("button",{name:"Resume game"}).click();
+    await page.locator(".player-hand .card-hit").first().waitFor();
+    return {context,page};
+  };
+  const dump=await open(deal(4,[["dump",6,8],[3,4],[3,4],[2,2]],5));
+  try{
+    const {page}=dump;
+    const tableTop=()=>page.locator(".tabletop").evaluate(el=>({top:el.getBoundingClientRect().top,height:el.offsetHeight}));
+    const before=await tableTop();
+    await page.locator('.player-hand [data-card-face="a:dump"] .card-hit').click();
+    await page.getByRole("button",{name:/Play cards/}).click();
+    const sheet=page.locator(".decision-sheet");
+    await sheet.waitFor();await page.waitForTimeout(350);
+    assert.deepEqual(await tableTop(),before,"a DUMP choice does not move or resize the table");
+    for(const button of await sheet.getByRole("button").all()){
+      const box=await button.boundingBox();
+      assert.ok(box&&box.y>=0&&box.y+box.height<=844&&box.height>=40,"every DUMP choice is on screen: "+JSON.stringify(box));
+    }
+    await sheet.getByRole("button",{name:"Cancel"}).click();
+    assert.equal(await sheet.count(),0);
+  }finally{await dump.context.close();}
+  const tap=await open(deal(2,[[7,8,9],[3,4]],5));
+  try{
+    const {page}=tap;
+    const sound=page.getByRole("button",{name:"Sound",exact:true});
+    assert.equal(await sound.getAttribute("aria-pressed"),"false","sound waits for the player");
+    await sound.click();
+    assert.equal(await sound.getAttribute("aria-pressed"),"true");
+    await page.waitForFunction(()=>performance.getEntriesByType("resource").some(e=>e.name.endsWith("/sound-v2/play.mp3")&&e.responseEnd>0));
+    await page.waitForTimeout(300);
+    const cues=await page.evaluate(()=>window.__cues);
+    await page.locator('.player-hand [data-card-face="n:7"] .card-hit').dblclick();
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game.events.some(e=>e.seat===0&&e.rank===7));
+    await page.waitForFunction(count=>window.__cues>count,cues);
+    // The table address resumes the round by itself.
+    await page.reload();
+    await sound.waitFor();
+    await page.waitForFunction(()=>document.querySelector(".sound-toggle")?.getAttribute("aria-pressed")==="true");
+    assert.equal(await sound.getAttribute("aria-pressed"),"true","the sound choice is remembered");
+  }finally{await tap.context.close();}
+  console.log("PASS table feel: on-screen DUMP choice, steady table, double-tap play, one-tap sound");
+}
+
 async function finalCardPresentationScenario(browser) {
   const E=require("../dist/pilehead/engine.js");
   const game=E.create({players:2,seed:2026120307,ruleSet:"under-five"});
@@ -2228,8 +2294,9 @@ async function finalCardPresentationScenario(browser) {
         window.__finishPresentation=[];
         const observer=new MutationObserver(()=>{
           const shell=document.querySelector(".game-table-shell");
-          if(shell?.getAttribute("data-phase")!=="over")return;
-          const beat=shell.getAttribute("data-finish-beat")==="true";
+          // The final beat keeps the live table skin until the results appear.
+          const beat=shell?.getAttribute("data-finish-beat")==="true";
+          if(shell?.getAttribute("data-phase")!=="over"&&!beat)return;
           const result=!!shell.querySelector(".results-overlay");
           const pile=shell.querySelector(".pile-layer[data-pile-top] .playing-card");
           window.__finishPresentation.push({beat,result,face:pile?.getAttribute("data-card-face")});
@@ -3084,6 +3151,7 @@ async function main() {
         viewport:()=>viewportResilienceScenarios(browser),
         hand:()=>adaptiveHandFitScenarios(browser),
         rematch:()=>localStarterAndRematchScenario(browser),
+        tableFeel:()=>tableFeelScenario(browser),
         finalCard:()=>finalCardPresentationScenario(browser),
         round:()=>roundChoreographyScenario(browser),
         feedback:()=>feedbackSettingsScenario(browser),
@@ -3123,6 +3191,7 @@ async function main() {
     await deckWaitlistScenario(browser);
     await specialMoveDrillsScenario(browser);
     await localStarterAndRematchScenario(browser);
+    await tableFeelScenario(browser);
     await finalCardPresentationScenario(browser);
     await localInterruptParityScenarios(browser);
     await onlineScenarios(browser, apiProc);
