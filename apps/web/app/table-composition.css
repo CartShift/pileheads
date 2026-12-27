@@ -197,6 +197,12 @@
     font:800 11px/1 var(--brand-body,system-ui,sans-serif);padding:4px 8px;margin-inline-start:8px;border-radius:12px;
   }
 }
+/* A 44px grid column squeezes a worded button into one letter per line, so the row sizes to its labels. */
+.arena-v2.game-table-shell.game-shell[data-phase="play"] .pile-action-bar {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  & button {white-space:nowrap}
+  & .pile-direct-action {flex:0 1 160px;min-width:max-content;padding-inline:12px}
+}
 @media(max-width:420px) {
   .arena-v2.game-table-shell.game-shell[data-phase="play"] .pile-action-bar {
     gap:6px;
