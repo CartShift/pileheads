@@ -15,11 +15,11 @@ export const ACTION_DESCRIPTIONS: Record<string, string> = {
 export const cardLabel = (card: Card, ruleSet: "original" | "under-five" = "original") => card.kind === "number" ? (ruleSet==="under-five"&&card.rank===5?"5 DOWN: next number must be 1–5":`Number ${card.rank}`) :
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
-export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, disabled = false, interactionLocked = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[] }: {
+export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, onQuickPlay, disabled = false, interactionLocked = false, theme = "refined",
+  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[], reactionMs, reactionKey }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; disabled?: boolean; interactionLocked?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
-  specialGroup?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
+  onClick?: () => void; onDrop?: () => void; onQuickPlay?: () => void; disabled?: boolean; interactionLocked?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
+  specialGroup?:string; reactionMs?:number; reactionKey?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
 }) {
   const ruleSet=useContext(CardRuleSetContext);
   const index = !hidden && card
@@ -190,7 +190,8 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
             }
             blockClick.current = false;
             onClick();
-          }} />
+          }}
+          onDoubleClick={()=>{if(!interactionLocked)onQuickPlay?.();}} />
       ) : null}
       {!hidden&&specialActions.length>0&&<div className="card-special-actions">
         {specialActions.map(action=><button type="button" key={action.kind}
@@ -199,6 +200,7 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
           disabled={action.disabled} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();action.activate();}}>
           <span aria-hidden="true" className="card-special-sigil">{action.kind==="snap"?"✦":"✹"}</span>
           {action.kind.toUpperCase()}{action.count>1&&<small aria-hidden="true">×{action.count}</small>}
+          {reactionMs!==undefined&&<i key={reactionKey} className="card-special-timer" aria-hidden="true" style={{animationDuration:reactionMs+"ms"}}/>}
         </button>)}
       </div>}
       {floating && createPortal(

@@ -1,6 +1,8 @@
 'use strict';
 // Web-local presentation and scheduler selectors. The engine is injected;
 // rules, legal moves and hidden-card decisions still belong to the canonical engine.
+const {fromCommittedEvent,presentationMs}=require("./motion-core.cjs");
+const REACTION_MS = 2200, FINISHING_MS = 320;
 function localBotOpportunity(Engine,game) {
   if (game.phase !== "play") return null;
   if (game.pendingDump) return game.pendingDump.seat === 0 ? null :
@@ -16,8 +18,20 @@ function localBotOpportunity(Engine,game) {
     { seat: game.turn, kind: "turn", ids: "" };
 }
 
+// An ordinary bot turn takes a varied beat, so it reads as a decision rather
+// than a metronome. After a big move the bot lets the table finish reacting.
+// Both parts derive from committed state only: an unchanged game keeps its timer.
+function turnBeat(game) {
+  const last = game.events.at(-1);
+  const mixed = Math.imul((game.seed ^ Math.imul(game.moves + 1, 0x9E3779B1)) >>> 0, 0x85EBCA6B) >>> 0;
+  const thinking = 720 + (mixed >>> 16) % 341;
+  const cue = last?.move === game.moves ? fromCommittedEvent(last, game.ruleSet) : null;
+  return cue ? Math.max(thinking, presentationMs(cue) + 160) : thinking;
+}
+
 // Keep normal play brisk, but give a human a real reaction window when
-// the canonical engine permits an out-of-turn SNAP or SLAM.
+// the canonical engine permits an out-of-turn SNAP or SLAM. Once the human
+// is safely out, the remaining bots settle the round quickly.
 function localBotSchedule(Engine,game) {
   const opportunity = localBotOpportunity(Engine,game);
   if (!opportunity) return null;
@@ -27,7 +41,7 @@ function localBotSchedule(Engine,game) {
   const lastOrdinary = game.events.findLast(e => e.type !== "followup");
   const key = [game.seed, opportunity.seat, opportunity.kind, opportunity.ids,
     lastOrdinary?.move ?? 0, reaction ? `reaction:${humanCanSnap}:${humanCanSlam}:${game.moves}` : "normal"].join(":");
-  return {key,delayMs:reaction ? 2200 : 680};
+  return {key,delayMs:reaction ? REACTION_MS : game.people[0]?.out ? FINISHING_MS : turnBeat(game)};
 }
 
 function asLocalRoom(Engine,game) {
@@ -56,4 +70,4 @@ function asLocalRoom(Engine,game) {
   };
 }
 
-module.exports={localBotOpportunity,localBotSchedule,asLocalRoom};
+module.exports={REACTION_MS,FINISHING_MS,localBotOpportunity,localBotSchedule,asLocalRoom};

@@ -5,6 +5,7 @@ import type { Event } from "../lib/engine";
 const Policy = require("../lib/feedback-core.cjs") as {
   volumeValue: (value: unknown) => number;
   committedFeedback: (event: Event, cue: {kind:string}|null, phase: string, me:number, loser:number|null) => SoundEffect;
+  soundTiming: (event: Event, cue: {kind:string}|null, phase: string, me:number) => {delayMs:number;rate:number};
   HAPTICS: Partial<Record<SoundEffect,number|number[]>>;
 };
 type RoundCursor={key:string;room:string|null;phase:string;move:number;turn:number};
@@ -74,8 +75,9 @@ export function useGameFeedback({gameKey, moveNo, phase, event, me, loser, roomC
       enabled:soundEnabled||(haptics&&supported),visible:document.visibilityState==="visible"});
     cursor.current=result.cursor;
     if(!result.shouldPlay||!event) return;
-    const effect=Policy.committedFeedback(event,Motion.fromCommittedEvent(event),phase,me,loser);
-    if(soundEnabled) playSound(effect);
+    const cue=Motion.fromCommittedEvent(event);
+    const effect=Policy.committedFeedback(event,cue,phase,me,loser);
+    if(soundEnabled) playSound(effect,Policy.soundTiming(event,cue,phase,me));
     // Remote ordinary moves must not vibrate the user's device continuously.
     if(haptics&&supported&&(event.seat===me||phase==="over")){
       const pattern=Policy.HAPTICS[effect]; if(pattern) vibrate(pattern);

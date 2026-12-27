@@ -219,6 +219,7 @@ function turnTitle(game,{me,active,needsTarget,nameForSeat}){
   if(game.pendingCounter)return game.pendingCounter.seat===me?"Counter DUMP?":nameForSeat(game.pendingCounter.seat)+" is deciding.";
   if(game.pendingDump)return game.pendingDump.seat===me?"Choose a DUMP target.":nameForSeat(game.pendingDump.seat)+" is choosing.";
   if(needsTarget)return "Choose a DUMP target.";
+  if(game.phase==="play"&&game.players?.[me]?.out)return "You're out! Finishing the round.";
   return active?"Your move.":nameForSeat(game.turn)+" is playing.";
 }
 module.exports={coachTip,roundOutcome,actionHint,eventExplanation,illegalSelectionText,selectionStatus,turnTitle,plural,countLabel,restrictionText};

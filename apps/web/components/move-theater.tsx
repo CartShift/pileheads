@@ -30,6 +30,7 @@ type Cue = {
 };
 type Cursor = { key: string; move: number };
 const Motion = require("../lib/motion-core.cjs") as {
+  presentationMs: (cue: Cue) => number;
   dumpSequenceEvents: (previous: Cursor, input: {gameKey: string; moveNo: number; phase: string; events: Event[]; visible: boolean}) => Event[];
   isDumpReturn: (out: Event, back: Event) => boolean;
   fromCommittedEvent: (event: Event) => Cue | null;
@@ -50,6 +51,7 @@ type Scene = {
   ruleEffect: Cue["ruleEffect"];
   ruleMarker: Bounds | null;
   burnFace: BlindReveal["card"] | null;
+  playedFrom: Point | null;
 };
 type Props = {
   gameKey: string; moveNo: number; phase: string; events: Event[];
@@ -103,12 +105,12 @@ function buildScene(event: Event, cue: Cue, gameKey: string, me: number,
     key: gameKey + ":" + cue.move,
     move: cue.move, kind: cue.kind, label: cue.label, symbol: event.type === "counter-dump" ? "↩" : cue.symbol,
     counter: event.type === "counter-dump",
-    duration: cue.burnFace?Math.max(900,cue.duration):cue.duration,
+    duration: Motion.presentationMs(cue),
     detail: cue.erodedCount ? detail + ". The visible top card was burned first" : detail,
     at: pile, from: event.type === "counter-dump" ? seatPoint(event.seat) || pile : pile, to: cue.hasTransfer ? destination : null,
     target, count, erodedCount: cue.erodedCount,
     erodedTo: cue.erodedCount > 0 ? ashes : null,
-    reveal, ashes, skipped, ruleEffect: cue.ruleEffect, ruleMarker, burnFace:cue.burnFace, recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
+    reveal, ashes, skipped, ruleEffect: cue.ruleEffect, ruleMarker, burnFace:cue.burnFace, playedFrom: cue.burnFace ? seatPoint(event.seat) : null, recipientName: cue.recipient === null ? null : nameForSeat(cue.recipient)
   };
 }
 function cardFaceStyle(card: BlindReveal["card"], ruleSet: "original" | "under-five"): CSSProperties {
@@ -287,7 +289,8 @@ export default function MoveTheater({ gameKey, moveNo, phase, events, me, theme,
         <MoveBurst kind={scene.kind} label={scene.label} at={scene.at} character={scene.kind === "snap" ? "hero" : "burn"}/>}
       <span className="move-story-impact" data-kind={scene.kind}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true" />
-      {scene.burnFace && <div className="move-story-burn-face" data-face={scene.burnFace.action??scene.burnFace.rank} style={{left:scene.at.x,top:scene.at.y}} aria-hidden="true"><div className={"playing-card theme-"+theme}><div className="card-art" style={cardFaceStyle(scene.burnFace,ruleSet)}/></div></div>}
+      {scene.burnFace && <div className="move-story-burn-face" data-face={scene.burnFace.action??scene.burnFace.rank}
+        style={{left:scene.at.x,top:scene.at.y,"--from-x":((scene.playedFrom?.x??scene.at.x)-scene.at.x)+"px","--from-y":((scene.playedFrom?.y??scene.at.y)-scene.at.y)+"px"} as CSSProperties} aria-hidden="true"><div className={"playing-card theme-"+theme}><div className="card-art" style={cardFaceStyle(scene.burnFace,ruleSet)}/></div></div>}
       {scene.reveal && <div className={"move-story-flip theme-" + theme}
         style={{left: scene.at.x, top: scene.at.y}} aria-hidden="true">
         <div className={"playing-card theme-" + theme}>

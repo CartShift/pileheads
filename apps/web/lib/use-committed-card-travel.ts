@@ -115,6 +115,7 @@ export function useCommittedCardTravel({
     // Only cards actually present in the committed pile may fly. They are
     // already rendered in their final state; no second face is ever created.
     const limit = Math.min(Math.max(event.count ?? 1, 0), arrived.length, 4);
+    let landing=0;
     const placements=arrived.slice(0,limit).map(node=>({
       node, from:before.sources.get(Number(node.dataset.cardId)) ||
         (event.seat !== me ? before.opponents.get(event.seat) : null),
@@ -129,7 +130,9 @@ export function useCommittedCardTravel({
       node.dataset.arrivalMotion = String(moveNo);
       const bank=Math.max(-8,Math.min(8,dx/45));
       const arc=Math.min(24,Math.hypot(dx,dy)*.09);
-      const duration=Math.round(Math.max(190,Math.min(300,160+Math.hypot(dx,dy)*.26))*(motionLevel==="full"?1.2:1));
+      // A rival's card is news, so it travels a little slower than your own.
+      const duration=Math.round(Math.max(190,Math.min(300,160+Math.hypot(dx,dy)*.26))*(motionLevel==="full"?1.2:1)*(event.seat===me?1:1.35));
+      landing=Math.max(landing,i*18+duration*.8);
       const animation = node.animate([
         { translate: `${dx}px ${dy}px`, rotate: `${bank}deg`, scale:".96",
           opacity: .88, offset: 0 },
@@ -143,6 +146,41 @@ export function useCommittedCardTravel({
       });
       animation.onfinish = () => animation.cancel();
       running.current.push(animation);
+    }
+
+    // The table answers the card: one short press of the pile as it lands.
+    const slot=landing?table.querySelector<HTMLElement>(".pile-slot.played"):null;
+    if(slot&&typeof slot.animate==="function"){
+      const press=slot.animate([
+        {scale:"1",translate:"0px 0px"},{scale:"1.05 .97",translate:"0px 3px",offset:.35},{scale:"1",translate:"0px 0px"}
+      ],{duration:190,delay:landing,easing:"ease-out"});
+      press.onfinish=()=>press.cancel();
+      running.current.push(press);
+    }
+
+    // Collected cards belong to the same transfer as the travelling stack.
+    // The real cards stay in place and interactive; they only become visible
+    // as the stack reaches the hand, then fan out from where it landed.
+    const collected=(event.type==="take"||event.type==="blind-fail")?event.seat===me:
+      (event.action==="dump"||event.type==="counter-dump")&&event.target===me;
+    if(collected){
+      const area=midpoint(table.querySelector(".hand-stage"));
+      const added=area?Array.from(table.querySelectorAll<HTMLElement>(".player-hand .playing-card[data-card-id]"))
+        .filter(node=>!before.handIds.has(Number(node.dataset.cardId))).map(node=>({node,to:midpoint(node)})):[];
+      const arrival=event.type==="blind-fail"?1030:event.erodedCount?620:event.type==="take"?330:500;
+      const step=Math.min(34,320/Math.max(1,added.length));
+      for(const [i,{node,to}] of added.entries()){
+        if(!area||!to||typeof node.animate!=="function")continue;
+        node.dataset.collectMotion=String(moveNo);
+        const animation=node.animate([
+          {translate:`${area.x-to.x}px ${area.y-to.y}px`,scale:".7",opacity:0,offset:0},
+          {opacity:1,offset:.3},
+          {translate:"0px -3px",scale:"1.03",opacity:1,offset:.8},
+          {translate:"0px 0px",scale:"1",opacity:1,offset:1}
+        ],{duration:260,delay:arrival+i*step,easing:"cubic-bezier(.19,.8,.24,1)",fill:"both"});
+        animation.onfinish=()=>animation.cancel();
+        running.current.push(animation);
+      }
     }
 
     // Draw-to-three is a genuine physical card transfer too. Animate the
@@ -167,12 +205,18 @@ export function useCommittedCardTravel({
         const art=node.querySelector<HTMLElement>(".card-art");
         if (!art || typeof art.animate !== "function") continue;
         node.dataset.drawMotion = String(moveNo);
+        // No blank card waits at the destination while its artwork is in flight.
+        const flight=motionLevel === "full" ? 320 : 230;
+        const frame = node.animate([{backgroundColor:"transparent",boxShadow:"none"},{backgroundColor:"transparent",boxShadow:"none"}],
+          {duration:flight*.8,delay:i*24,fill:"backwards"});
+        frame.onfinish = () => frame.cancel();
+        running.current.push(frame);
         const animation = art.animate([
           { translate:`${dx}px ${dy}px`,rotate:"-6deg",scale:".84",opacity:.5,offset:0 },
           { translate:"0px -2px",rotate:"1deg",scale:"1.025",opacity:1,offset:.8 },
           { translate:"0px 0px",rotate:"0deg",scale:"1",opacity:1,offset:1 }
         ], {
-          duration: motionLevel === "full" ? 320 : 230,
+          duration: flight,
           delay: i * 24,
           easing: "cubic-bezier(.19,.8,.24,1)",
           fill: "both"

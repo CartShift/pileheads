@@ -6,36 +6,45 @@
 export type SoundEffect = "select" | "play" | "take" | "burn" | "snap" | "win" | "slam" | "dump" | "reset" | "ghost" | "under" | "skip" | "counter" | "reject" | "loss" | "deal";
 let audioContext: AudioContext | null = null;
 let volume = .7;
-let generation = 0;
-let activeAudio: HTMLAudioElement | null = null;
-let activeBus: GainNode | null = null;
+// Cues overlap like real sounds: a quick reply must not cut off a BURN.
+// Only the oldest voice is dropped when the table gets very busy.
+const MAX_VOICES = 4;
+const voices = new Set<GainNode>();
 let selectionBus: GainNode | null = null;
 
 function stopSelection() {
   if(selectionBus){selectionBus.disconnect();selectionBus=null;}
 }
+function openVoice(ctx: AudioContext): GainNode {
+  if (voices.size >= MAX_VOICES) { const [oldest] = voices; closeVoice(oldest); }
+  const bus = ctx.createGain();
+  bus.gain.value = volume;
+  bus.connect(ctx.destination);
+  voices.add(bus);
+  return bus;
+}
+function closeVoice(bus: GainNode) { bus.disconnect(); voices.delete(bus); }
 
 export function stopSound() {
-  generation++;
   stopSelection();
-  if (activeAudio) { activeAudio.pause(); activeAudio = null; }
-  if (activeBus) { activeBus.disconnect(); activeBus = null; }
+  for (const bus of [...voices]) closeVoice(bus);
 }
 export function setSoundVolume(percent: number) {
   volume = Math.max(0, Math.min(1, percent / 100));
-  if (activeAudio) activeAudio.volume = .65 * volume;
-  if (activeBus) activeBus.gain.value = volume;
+  for (const bus of voices) bus.gain.value = volume;
   if (selectionBus) selectionBus.gain.value = .55 * volume;
   if (volume === 0) stopSound();
 }
-export function unlockSound() { context(); }
-
+/** Call from a user gesture. Also decodes the cues, so the first one is on time. */
+export function unlockSound() {
+  if (context()) for (const name of Object.values(brandedSounds)) void loadCue(name);
+}
 
 function context(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
     audioContext ??= new AudioContext();
-    if (audioContext.state === "suspended") void audioContext.resume().catch(() => {});
+    if (audioContext.state !== "running") void audioContext.resume().catch(() => {});
     return audioContext;
   } catch { return null; }
 }
@@ -57,31 +66,33 @@ const brandedSounds: Partial<Record<SoundEffect, string>> = {
   play: "play", burn: "burn", snap: "snap", dump: "dump", reset: "reset",
   ghost: "ghost", under: "under", skip: "skip", win: "victory"
 };
-const cuePlayers = new Map<string, HTMLAudioElement>();
-const failedCues = new Set<string>();
-function playBranded(effect: SoundEffect, ticket: number): boolean {
-  const name = brandedSounds[effect];
-  if (!name || typeof Audio === "undefined" || failedCues.has(name)) return false;
+const cues = new Map<string, AudioBuffer | null>();
+const loading = new Set<string>();
+async function loadCue(name: string) {
+  const ctx = audioContext;
+  if (!ctx || cues.has(name) || loading.has(name)) return;
+  loading.add(name);
   try {
-    let audio = cuePlayers.get(name);
-    if (!audio) {
-      audio = new Audio("/pilehead/assets/sound-v2/" + name + ".mp3");
-      audio.preload = "auto";
-      if (!audio.canPlayType("audio/mpeg")) return false;
-      cuePlayers.set(name, audio);
-    }
-    activeAudio = audio;
-    audio.volume = .65 * volume;
-    audio.currentTime = 0;
-    void audio.play().catch(error => {
-      // Autoplay is recoverable on the next gesture. Do not blacklist it.
-      if (error?.name === "NotSupportedError") failedCues.add(name);
-      if (generation !== ticket || document.visibilityState === "hidden") return;
-      activeAudio = null;
-      synthesize(effect);
-    });
-    return true;
-  } catch { failedCues.add(name); return false; }
+    const response = await fetch("/pilehead/assets/sound-v2/" + name + ".mp3");
+    if (!response.ok) throw new Error("cue_unavailable");
+    cues.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
+  } catch {
+    // An undecodable file stays on the synthesized fallback for this visit;
+    // a network failure may be retried by the next gesture.
+    if (navigator.onLine) cues.set(name, null);
+  } finally { loading.delete(name); }
+}
+function playBranded(ctx: AudioContext, effect: SoundEffect, start: number, rate: number): boolean {
+  const name = brandedSounds[effect], buffer = name ? cues.get(name) : null;
+  if (!buffer) return false;
+  const bus = openVoice(ctx), level = ctx.createGain(), source = ctx.createBufferSource();
+  level.gain.value = .65;
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  source.connect(level).connect(bus);
+  source.onended = () => closeVoice(bus);
+  source.start(start);
+  return true;
 }
 function playSelection() {
   // A quiet physical card tap must not cancel a committed BURN/SNAP/result
@@ -98,22 +109,17 @@ function playSelection() {
   tone(ctx,bus,690,start+.006,.026,.004,330,"sine");
   window.setTimeout(()=>{if(selectionBus===bus)stopSelection();},120);
 }
-export function playSound(effect: SoundEffect) {
+export function playSound(effect: SoundEffect, {delayMs = 0, rate = 1}: {delayMs?: number; rate?: number} = {}) {
   if (typeof document === "undefined" || document.visibilityState === "hidden" || volume === 0) return;
   if(effect==="select"){playSelection();return;}
-  stopSound();
-  const ticket = generation;
-  if (!playBranded(effect, ticket)) synthesize(effect);
-}
-function synthesize(effect: SoundEffect) {
   const ctx = context();
   if (!ctx || ctx.state !== "running") return;
-  const bus = ctx.createGain();
-  bus.gain.value = volume;
-  bus.connect(ctx.destination);
-  activeBus = bus;
-  window.setTimeout(() => { if (activeBus === bus) { bus.disconnect(); activeBus = null; } }, 900);
-  const start = ctx.currentTime + 0.004;
+  const start = ctx.currentTime + 0.004 + delayMs / 1000;
+  if (!playBranded(ctx, effect, start, rate)) synthesize(ctx, effect, start);
+}
+function synthesize(ctx: AudioContext, effect: SoundEffect, start: number) {
+  const bus = openVoice(ctx);
+  window.setTimeout(() => closeVoice(bus), 900 + (start - ctx.currentTime) * 1000);
   switch (effect) {
     case "select": tone(ctx, bus, 280, start, .055, .014, 170, "triangle"); break;
     case "play":

@@ -48,7 +48,7 @@ export default function CenterBoard({g, theme: deckTheme, canPlay, canTake, must
           </div>
           <div className="pile-zone is-main" data-pile-kind="played" data-pile-size={g.pile.length}>
             <span className="pile-title" ref={pileTitleRef} tabIndex={-1}>The pile</span>
-            <span title={rule} className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? g.limit.value + " or higher" : "Any number"}</span>
+            <span key={rule} title={rule} className="pile-rule-marker" data-rule={g.limit?.type ?? "open"} aria-label={rule}>{g.limit?.type === "under" ? (g.ruleSet==="under-five"?"1–5":"1–4") : g.limit?.type === "min" ? g.limit.value + " or higher" : "Any number"}</span>
             <div className={"pile-slot played " + (offerPlay && !busy ? "is-drop-ready" : "")}
               data-drop-target="pile" data-pile-action={offerPlay?"play":offerTake?"take":"none"}
               onClick={offerPlay && !busy ? () => playSelected() : undefined}>

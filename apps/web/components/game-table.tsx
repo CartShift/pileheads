@@ -13,6 +13,8 @@ import OpponentsStrip from "./opponents-strip";
 import CenterBoard from "./center-board";
 import PlayerHandArea, { type HandSort } from "./player-hand-area";
 import ActionDock from "./action-dock";
+import SoundToggle from "./sound-toggle";
+import VictoryConfetti from "./victory-confetti";
 import {ArenaMenu,ArenaSurface} from "./arena-scene";
 import {AnalyticsPreferences} from "./google-analytics";
 import TableStandings from "./table-standings";
@@ -51,6 +53,7 @@ const RoundReward=dynamic(()=>import("./round-reward"),{ssr:false});
 const LocalTrophyReveal=dynamic(()=>import("./local-trophy-reveal"),{ssr:false});
 
 const LocalTable = require("../lib/local-table-core.cjs") as {
+  REACTION_MS:number;
   localBotOpportunity:(engine:typeof Engine,game:Game)=>{seat:number;kind:"dump"|"snap"|"slam"|"turn";ids:string}|null;
   localBotSchedule:(engine:typeof Engine,game:Game)=>{key:string;delayMs:number}|null;
   asLocalRoom:(engine:typeof Engine,game:Game)=>RoomGame;
@@ -698,7 +701,8 @@ export default function GameTable() {
   const localBotSchedule = mode === "local" && local && local.phase === "play" &&
     !(drill && local.moves === drill.startMove) ? LocalTable.localBotSchedule(Engine,local) : null;
   const localBotKey = localBotSchedule?.key;
-  const localBotDelay = localBotSchedule?.delayMs===2200&&practiceMode?5000:localBotSchedule?.delayMs;
+  const reactionWindow = localBotSchedule?.delayMs === LocalTable.REACTION_MS;
+  const localBotDelay = reactionWindow&&practiceMode?5000:localBotSchedule?.delayMs;
   useEffect(() => {
     if (!localBotKey || localBotDelay === undefined) return;
     const timer = window.setTimeout(() => {
@@ -823,7 +827,7 @@ export default function GameTable() {
        !["play","followup","slam"].includes(lastEvent.type)||reduced||document.hidden)return;
     setFinishBeat(visualGameKey);
     const settle=()=>{if(finishTimer.current!==null)clearTimeout(finishTimer.current);finishTimer.current=null;setFinishBeat(null);};
-    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"||lastEvent.burned?900:480);
+    finishTimer.current=setTimeout(settle,lastEvent.action==="burn"||lastEvent.burned?1400:1050);
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
     const hidden=()=>{if(document.hidden)settle()};
     const preference=()=>{if(media.matches)settle()};
@@ -1398,6 +1402,7 @@ export default function GameTable() {
   const joined = mode === "local" ? true : room?.members.length === g.players.length - g.botSeats.length;
 
   const recoveryMember=room&&!g.publicMatch&&!g.roundLimit&&(room.host||room.members.some(m=>m.seat===(room.hostSeat??0)&&m.recoverable))?room.members.find(m=>m.seat!==me&&m.recoverable&&(g.phase==="setup"?!g.setupReady[m.seat]:g.phase==="play"&&(g.pendingDump?.seat??g.pendingCounter?.seat??g.turn)===m.seat)):undefined;
+  const decisionSheet = g.phase==="play"&&!!(g.pendingDump||g.pendingCounter||needsTarget);
   const actionDock = (<ActionDock g={g} mode={mode} room={room} ready={ready} allReady={allReady} joined={joined} busy={busy}
           onRematch={() => {if(mode==="local")newRound();else setConfirmRestart(true);}} onCancelRematch={()=>{if(room)void submit({action:"rematch-ready",ready:false,code:room.code,revision:room.revision});}}
            resultShare={sharePayload ? <ResultShare key={visualGameKey} payload={sharePayload} card={shareCard} onShared={()=>{emitFunnel("result_shared");void recordAggregate("result_shared",arrivalChannel());}} /> : null} me={me}
@@ -1410,7 +1415,7 @@ export default function GameTable() {
           onReady={() => { if (room) void submit({action:"ready",ready:!ready,code:room.code,revision:room.revision}); }}
            onInvite={room&&!g.publicMatch?()=>void shareInvite():undefined} inviteCopied={copiedInvite} />);
   return (
-    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={g.phase} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
+    <CardRuleSetContext.Provider value={g.ruleSet??"original"}><main className="game-shell game-table-shell arena-v2" data-ruleset={g.ruleSet??"original"} data-phase={finishBeatActive ? "play" : g.phase} data-motion-level={motionLevel} data-finish-beat={finishBeatActive?"true":undefined} data-drill={drill?.id} data-learning-step={mode==="local"&&practiceMode&&!coachDismissed?coach?.id:undefined} data-hand-count={handCount} data-turn={g.phase === "play" ? active ? "self" : "other" : "none"}>
       {room&&!g.publicMatch&&socialInviteCode===room.code&&<SocialInvite code={room.code} onClose={()=>setSocialInviteCode(null)} onCopied={()=>{setCopiedInvite(true);emitFunnel("invite_copied");void recordAggregate("invite_shared",arrivalChannel());}}/>}
       <header className="game-header">
         <BrandLink compact offline={offlineNetwork}/>
@@ -1423,7 +1428,9 @@ export default function GameTable() {
           {mode === "online" && <span className={`connection-chip ${connected&&!httpSyncFailed ? "is-online" : "is-offline"}`}
             title={`Last sync: ${lastSyncAt.current ? new Date(lastSyncAt.current).toLocaleTimeString() : "pending"}`}
             role="status">{httpSyncFailed?"Sync interrupted":connected?"Live":"Reconnecting"}</span>}
+          {!room&&<SoundToggle feedback={feedback}/>}
           <ArenaMenu>
+          {room&&<SoundToggle feedback={feedback} labelled/>}
           {room&&!g.publicMatch&&<button className="exit-button" onClick={shareInvite} aria-label="Share room invitation">Share invite</button>}
           <button className="exit-button" onClick={() => setShowRules(true)}>Rules</button>
           {mode==="online"&&room&&<button className="exit-button" disabled={busy||manualSync} onClick={async()=>{const token=tokenRef.current;if(!token)return;setManualSync(true);try{await synchronize(room.code,token,false,true)}finally{setManualSync(false)}}}>{manualSync?"Refreshing table…":"Refresh table"}</button>}
@@ -1482,8 +1489,9 @@ export default function GameTable() {
            busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_STORAGE,next);}}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
-          handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand} />
-        {g.phase!=="over"&&(g.phase==="setup"||g.pendingDump||g.pendingCounter||needsTarget?
+          handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand}
+          reactionMs={reactionWindow?localBotDelay:undefined} reactionKey={localBotKey} />
+        {g.phase!=="over"&&!decisionSheet&&(g.phase==="setup"?
           <div className="arena-action-lip">{actionDock}{room&&g.phase==="setup"&&challengeNotice?.code===room.code&&<p className="lobby-inline-notice" role="status">{challengeNotice.text}</p>}{room?.extendedRivalriesAvailable&&!room.friendshipRivalriesEnabled&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{
             if(roomRef.current?.code!==room.code||!tokenRef.current)return;
             void synchronize(room.code,tokenRef.current,true,false);
@@ -1491,6 +1499,7 @@ export default function GameTable() {
           }}/>} {room?.extendedRivalriesAvailable&&room.host&&g.phase==="setup"&&!g.publicMatch&&!joined&&tokenRef.current&&!backendOrigin&&<details><summary>Challenge a rival</summary><RivalryHub key={"host:"+room.code} mode="host" code={room.code} roomToken={tokenRef.current}/></details>}</div>:actionDock)}
         {outcome && !finishBeatActive && <section className="results-overlay" data-jungle={!drill || undefined} data-outcome={outcome.kind} data-motion={motionLevel}
           role="region" aria-label="Round results" style={{position:"static",inset:"auto",translate:"none",transform:"none",maxHeight:"none",overflow:"visible"}}>
+          {!drill&&outcome.kind==="first"&&motionLevel!=="reduced"&&<VictoryConfetti/>}
           <div className="ge5-result-hero">
           <div className="arena-result-kicker"><span className="eyebrow">{g.roundLimit&&g.round>=g.roundLimit?"TOURNAMENT COMPLETE":"ROUND COMPLETE"}</span></div>
           {!drill && !offlineNetwork && outcome.kind === "loss" && <UniverseIllustration name="state-defeat-keep-cool" className="universe-round-result"/>}
@@ -1525,6 +1534,9 @@ export default function GameTable() {
           </nav>}
         </section>}
       </ArenaSurface>
+      {/* A DUMP decision floats over the screen edge: the table never moves and
+          the buttons are always in reach, even under a long hand. */}
+      {decisionSheet&&<div className="arena-action-lip decision-sheet">{actionDock}</div>}
 
       {inspectedOpponent && <div className="react-pile-backdrop"
         onClick={() => setInspectSeat(null)}>
