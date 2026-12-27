@@ -409,6 +409,14 @@ body:has(.arena-v2 .results-overlay),.arena-v2.game-table-shell.game-shell:has(.
 .arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="local"] .setup-instructions {
   display:none;
 }
+/* Online tips already explain the swap. On phones keep the ready count beside
+   the button so "I'm ready" stays inside the first viewport. */
+@media(max-width:720px){
+  .arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="arranging"]:has(.primary-button) {flex-direction:row; flex-wrap:nowrap; align-items:center; gap:10px}
+  .arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="arranging"]:has(.primary-button) .setup-instructions {flex:0 1 auto; margin:0}
+  .arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="arranging"]:has(.primary-button) .setup-instructions p {display:none}
+  .arena-v2.game-table-shell[data-phase="setup"]:has([data-coach-step="setup"]) .setup-controls[data-setup-state="arranging"]:has(.primary-button) .button-group {flex:1 1 auto; width:auto}
+}
 /* Keep the top card fully visible, with its rule and controls in reading order. */
 .arena-v2.game-table-shell:is([data-phase="setup"],[data-phase="play"]) .arena-board .table-center {
   --pile-rule-height:22px;

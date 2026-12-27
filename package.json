@@ -27,6 +27,9 @@
     "ci:install": "node scripts/ci.mjs install",
     "ci:fast": "node scripts/ci.mjs fast",
     "ci:build": "node scripts/ci.mjs build",
+    "ci:acceptance-core": "node scripts/ci.mjs acceptance-core",
+    "ci:browser-functional": "node scripts/ci.mjs browser-functional",
+    "ci:load": "node scripts/ci.mjs load",
     "ci:full-core": "node scripts/ci.mjs full-core",
     "ci:browser-setup": "node scripts/ci.mjs browser-setup",
     "ci:browser-test": "node scripts/ci.mjs browser-test",
@@ -38,7 +41,7 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
     "jose": "6.2.19",
-    "ws": "8.23.1",
+    "ws": "8.23.4",
     "web-push": "3.6.7"
   },
   "description": "PILEHEADS physical-first card game and online multiplayer",
