@@ -6,6 +6,7 @@ import "../arena-ge5.css";
 import "../arena-jungle.css";
 import "../lobby-main-menu.css";
 import "../table-composition.css";
+import "../big-moments.css";
 import GameTable from "../../components/game-table";
 import MobileScenePreload from "../../components/mobile-scene-preload";
 import SeoJsonLd from "../../components/seo-json-ld";

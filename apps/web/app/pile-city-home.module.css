@@ -339,15 +339,18 @@ section.hero.hero.hero[id="main-content"]>.ribbon{width:min(var(--chapter-width)
 .home [data-testid="physical-extras"]{align-items:stretch}
 .home [data-testid="physical-extras"]>*{align-content:start}
 .home [data-testid="physical-extras"] button{white-space:nowrap;padding-inline:16px}
-/* Definition chapter: heading on the left, a readable paragraph on the right. */
-.home section[aria-labelledby="what-is-pileheads"]{display:block;width:min(var(--chapter-width),calc(100% - 24px));min-height:0;box-sizing:border-box;margin:18px auto;padding:clamp(24px,4vw,52px) clamp(20px,4vw,52px);border:1px solid #b68b53;border-radius:12px;background:var(--brand-grain),linear-gradient(135deg,#29635a,#153632);background-size:180px 180px,auto;box-shadow:0 5px #091f20,inset 0 0 0 2px #fff2cc25;color:#fff0d0}
-.home section[aria-labelledby="what-is-pileheads"]>div{width:auto;padding:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:clamp(24px,5vw,72px);align-items:start;grid-template-rows:auto auto 1fr auto}
-.home section[aria-labelledby="what-is-pileheads"] p{grid-area:1/2/4/3;margin:0;font-size:17px;line-height:1.65;max-width:62ch;color:#fbe9c8}
-.home section[aria-labelledby="what-is-pileheads"] h2{grid-area:2/1;transform:none;font-size:clamp(38px,4.8vw,66px);line-height:.98;text-shadow:2px 3px #0b2728;margin:0}
-.home section[aria-labelledby="what-is-pileheads"] p:first-child{grid-area:1/1;font-size:12px;color:#f0c675;margin-bottom:10px}
-.home section[aria-labelledby="what-is-pileheads"] p:last-child{grid-area:4/2;margin-top:14px}
-.home section[aria-labelledby="what-is-pileheads"] a{display:inline-flex;align-items:center;min-height:44px;color:#ffdc91;font-weight:750;text-decoration:underline;text-underline-offset:4px}
-.home section[aria-labelledby="what-is-pileheads"] a:focus-visible{outline:3px solid #fff4d0;outline-offset:3px}
+/* The definition closes the "why" chapter instead of taking one of its own. */
+.home .definition{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:8px clamp(24px,4vw,56px);align-items:start;margin-top:clamp(26px,3.4vw,44px);padding-top:clamp(20px,2.6vw,32px);border-top:2px solid #c9a264;text-align:start}
+.home .definition h3{font:italic 900 clamp(32px,3.6vw,50px)/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;margin:0;color:#28231b}
+.home .definition p{margin:0;font-size:16px;font-weight:500;line-height:1.6;max-width:66ch;color:#28231b}
+.home .definition a{display:inline-flex;align-items:center;min-height:44px;color:#8e2a20;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.home .definition a:focus-visible{outline:3px solid #18554d;outline-offset:3px}
+/* One closing invitation: play, print or read. */
+.home section.closingChapter{background-color:#165a56}
+.home section.closingChapter p{font-size:clamp(16px,1.5vw,19px);line-height:1.5;font-weight:600;max-width:38ch;margin:16px 0 20px}
+.home .finaleLinks{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:14px}
+.home .finaleLinks a{display:inline-flex;align-items:center;min-height:44px;color:#fff0d0;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.home .finaleLinks a:focus-visible{outline:3px solid #fff4d0;outline-offset:3px}
 /* Footer links line up in columns instead of one long wrapped sentence. */
 .home>footer nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:0 20px;width:100%}
 .home>footer nav>*{display:flex;align-items:center;justify-content:flex-start;min-height:44px;text-align:start}
@@ -357,13 +360,11 @@ section.hero.hero.hero[id="main-content"]>.ribbon{width:min(var(--chapter-width)
  .home .panelArt .benefitCard:not(:only-child){width:54%}
  .home .panelArt .benefitCard:not(:only-child):first-child{transform:translate(-30%,-5%) rotate(-11deg)}
  .home .panelArt .benefitCard:not(:only-child):last-child{transform:translate(28%,6%) rotate(7deg)}
- .home section[aria-labelledby="what-is-pileheads"]>div{grid-template-columns:minmax(0,1fr)}
- .home section[aria-labelledby="what-is-pileheads"] :is(p,p:first-child,p:last-child,h2){grid-area:auto;grid-column:1}
- .home section[aria-labelledby="what-is-pileheads"] h2{margin-bottom:14px}
- .home section[aria-labelledby="what-is-pileheads"] p{font-size:16px}
- .home section[aria-labelledby="what-is-pileheads"] :is(p,h2,p:first-child){text-align:start}
  .home .playPaths{display:grid;grid-template-columns:minmax(0,1fr);width:100%}
  .home .playPaths a{justify-content:center;font-size:15px}
+ .home .definition{grid-template-columns:minmax(0,1fr)}
+ .home section.closingChapter p{margin-inline:auto}
+ .home .finaleLinks{justify-content:center}
  .home>footer nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 }
-@media(forced-colors:active){.home section[aria-labelledby="what-is-pileheads"]{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}.home section[aria-labelledby="what-is-pileheads"] :is(h2,p,p:first-child){color:CanvasText;text-shadow:none}}
+@media(forced-colors:active){.home .definition :is(h3,p),.home .finaleLinks a{color:CanvasText}}

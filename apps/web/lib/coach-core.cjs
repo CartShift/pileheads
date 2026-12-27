@@ -70,58 +70,46 @@ function illegalSelectionText(game, {active, stage, selection, selectedCards, ca
     ". Choose a legal group, or clear the selection." + takeHint;
 }
 
+/** Tips stay within two short lines on a phone, so the table never moves off
+ * the screen. Longer reasons belong to illegalSelectionText and the rules. */
 function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedAction,selectedCards}) {
   const pileCount = game.pile?.length || 0;
-  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"Your opening cards are ready. Wait for the round to start."} : {id:"setup",text:"Keep strong cards face-up. To swap, tap a hand card, then a face-up card."};
+  const pile = "the pile (" + countLabel(pileCount, "card") + ")";
+  if (game.phase === "setup") return game.setupReady?.[me] ? {id:"ready",text:"You're ready. Waiting for the round to start."} : {id:"setup",text:"Put strong cards face-up: tap a hand card, then a face-up card."};
   if (game.phase !== "play") return null;
   if (game.pendingCounter) return game.pendingCounter.seat === me ?
-    {id:"counter",text:"Counter DUMP: return the " + countLabel(game.pendingCounter.count ?? pileCount, "card") +
-      " you just received to the attacker, or choose Keep cards to accept them and let the attacker play again."} :
-    {id:"wait-counter",text:"The DUMP recipient is deciding whether to return the pile with a counter DUMP or keep the cards."};
+    {id:"counter",text:"Use your DUMP to return the " + countLabel(game.pendingCounter.count ?? pileCount, "card") +
+      " you just received, or keep them."} :
+    {id:"wait-counter",text:"They can send the pile back with a DUMP, or keep it."};
   if (game.pendingDump || needsTarget) return game.pendingDump && game.pendingDump.seat !== me ?
-    {id:"wait-dump",text:"The other player is choosing who receives the pile (" + countLabel(pileCount, "card") + ")."} :
-    {id:"dump-target",text:"Choose an opponent to receive the pile (" + countLabel(pileCount, "card") + "). If they already hold a DUMP, they may return it."};
+    {id:"wait-dump",text:"The other player is choosing who gets " + pile + "."} :
+    {id:"dump-target",text:"Pick who gets " + pile + ". A DUMP of their own can return it."};
   if (game.followup.length) {
     const top = game.pile?.at(-1);
-    return {id:"snap",text:"SNAP! Your freshly drawn " + (top?.kind === "number" ? top.rank : "matching card") +
-      " matches the pile. Tap SNAP before another move commits; SNAP does not steal the next player's turn."};
+    return {id:"snap",text:"SNAP! Your new " + (top?.kind === "number" ? top.rank : "card") +
+      " matches the pile. Tap SNAP before the next move."};
   }
-  if (game.slam.length) return {id:"slam",text:"SLAM! Tap SLAM on the matching cards to complete four of a kind, burn the pile (" +
-    countLabel(pileCount, "card") + " plus your SLAM cards) and take the next turn."};
-  if (!active) return {id:"wait",text:"Watch the pile: " + restrictionText(game) +
-    ". A matching drawn card can unlock SNAP; four matching cards can unlock SLAM."};
+  if (game.slam.length) return {id:"slam",text:"SLAM! You have the fourth card. Tap SLAM to burn " +
+    pile + " and play again."};
+  if (!active) return {id:"wait",text:"Not your turn yet. Watch the pile for a SNAP or SLAM."};
   if (selection.length) {
     if (!canPlay) return {id:"blocked",text:illegalSelectionText(game, {active, stage, selection, selectedCards, canPlay})};
-    if (selectedAction === "dump") return {id:"dump",text:"DUMP sends the pile (" + countLabel(pileCount, "card") +
-      ") to an opponent you choose. If they already hold a DUMP, they may return it."};
-    if (selectedAction === "burn") return {id:"burn",text:"BURN clears the pile (" + countLabel(pileCount, "card") +
-      " plus your BURN) out of the round and gives you another turn."};
-    const card = selectedCards?.[0];
-    const group = card ? (selection.length > 1
-      ? (card.kind === "number" ? card.rank + "s" : String(card.action).toUpperCase() + "s")
-      : faceLabel(card)) : "";
-    return {id:"confirm",text:"Legal: " + countLabel(selection.length, "card") +
-      (group ? " (" + group + ")" : "") +
-      ". Tap Play cards or the pile."};
+    if (selectedAction === "dump") return {id:"dump",text:"DUMP sends " + pile + " to an opponent you choose."};
+    if (selectedAction === "burn") return {id:"burn",text:"BURN clears " + pile + " and you play again."};
+    return {id:"confirm",text:countLabel(selection.length, "card") + " selected. Tap Play cards or the pile."};
   }
-  if (stage === "down") return {id:"blind",text:"Flip one blind card without looking. It must satisfy the restriction (" +
-    restrictionText(game) + "); an illegal flip means you collect the pile (" + countLabel(pileCount + 1, "card") + " including the flipped card)."};
+  if (stage === "down") return {id:"blind",text:"Flip a blind card. If it cannot be played, you collect it and " + pile + "."};
   if (!game.legal.some(m=>m.type==="play") && game.legal.some(m=>m.type==="take"))
-    return {id:"take",text:"No legal card: " + restrictionText(game) + ". Tap Take pile to collect " +
-      countLabel(pileCount, "card") + "; that clears the restriction and ends your turn."};
-  if (stage === "up") {
-    const upCount = game.players?.[me]?.up?.length;
-    return {id:"face-up",text:"Play your visible face-up cards" +
-      (upCount ? " (" + countLabel(upCount, "card") + " left)" : "") +
-      " before touching the blind cards. Right now " + restrictionText(game) + "."};
-  }
+    return {id:"take",text:"No card fits. Tap Take pile to collect " + countLabel(pileCount, "card") + " and end your turn."};
+  if (stage === "up") return {id:"face-up",text:"Your hand is empty. Play a face-up card marked ✓."};
   if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card marked ✓. Then tap Play cards or the pile."};
-  if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Empty your hand to uncover your face-up cards; right now " + restrictionText(game) + "."};
-  if (game.limit?.type === "under") return {id:"under",text:(game.ruleSet === "under-five" ? "5 DOWN: " : "UNDER: ") +
-    restrictionText(game) + ". Matching numbers can be played together."};
+  if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Clear your hand to reach your face-up cards."};
+  if (game.limit?.type === "under") return {id:"under",text:game.ruleSet === "under-five"
+    ? "5 DOWN: play 1–5 or a special card. Another 5 keeps it active."
+    : "UNDER: play 1–4 or a special card."};
   if (game.limit?.type === "min") return {id:"minimum",text:"Play " + game.limit.value +
-    " or higher, or a special card. Select a card marked ✓; matching numbers can be played together."};
-  return {id:"free",text:"Open pile: " + restrictionText(game) + ". Your hand refills to three while the deck lasts."};
+    " or higher, or a special card. Look for cards marked ✓."};
+  return {id:"free",text:"Any card can go down. Matching numbers can be played together."};
 }
 
 /**
@@ -139,20 +127,18 @@ function eventExplanation(event, {me, actorName, targetName, ruleSet} = {}) {
     ? " Final Duel burned the visible top card first." : "";
   switch (event.type) {
     case "blind-fail":
-      return {id:"blind-fail",text:actor + " flipped a blind card that was not legal against the restriction, so " +
-        (you ? "you" : actor) + " collected " + countLabel(taken, "card") +
-        " (the pile plus the flipped card). The restriction clears." + eroded};
+      return {id:"blind-fail",text:actor + " flipped a blind card that was not legal and collected " + countLabel(taken, "card") +
+        " (pile and flipped card)." + eroded};
     case "take":
       return {id:"take",text:actor + " collected " + countLabel(taken, "card") +
-        " from the pile. That ends " + (you ? "your" : "their") +
-        " turn and clears the restriction, so the next player can start fresh." + eroded};
+        " from the pile. Any number can follow." + eroded};
     case "followup":
       return {id:"snap",text:"SNAP: " + actor + " added the matching " +
-        (event.rank ? event.rank : "card") + " just drawn, before another move committed. " +
+        (event.rank ? event.rank : "card") + " just drawn. " +
         (ruleSet === "under-five" && event.rank === 5
           ? "5 DOWN stays active: the next number must be 1–5."
           : "The next number must now be " + event.rank + " or higher.") +
-        " SNAP does not steal the next player's turn."};
+        " The turn does not change."};
     case "slam":
       return {id:"slam",text:"SLAM: " + actor + " completed four matching cards, burned " +
         countLabel(event.burnedCount ?? taken, "card") + " out of the round, and " + again + "."};
@@ -165,7 +151,7 @@ function eventExplanation(event, {me, actorName, targetName, ruleSet} = {}) {
       if (event.action === "dump" || event.reason === "dump")
         return {id:"dump",text:"DUMP: " + actor + " sent the pile to " + (targetName || "an opponent") +
           ", who collected " + countLabel(taken, "card") + ". " +
-          (you ? "You keep" : actor + " keeps") + " the turn unless a counter DUMP returns the cards." + eroded};
+          (you ? "You play again" : actor + " plays again") + " unless it comes back." + eroded};
       if (event.burned && event.reason === "four")
         return {id:"four",text:"Four matching cards: the pile (" +
           countLabel(event.burnedCount ?? 0, "card") + ") burned out of the round, and " + again + "."};
