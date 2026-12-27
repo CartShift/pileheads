@@ -160,8 +160,10 @@ async function waitReady(){
       await page.locator('[data-drop-target="pile"][data-pile-action="play"]').click();
       await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")||"null")?.game?.moves>=1);
       const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game);
+      // Active local games persist the resume hash, so a reload must restore
+      // the same game directly even with the origin and network unavailable.
+      assert.equal(new URL(page.url()).hash,"#resume-local");
       await page.reload({waitUntil:"domcontentloaded"});
-      await page.getByRole("button",{name:"Resume game"}).click();
       await page.locator(".game-table-shell").waitFor();
       const resumed=await page.evaluate(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game);
       assert.equal(resumed.seed,saved.seed,"resume the same local game offline");

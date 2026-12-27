@@ -34,6 +34,7 @@ jobs:
           if [[ "$EVENT_NAME" != "pull_request" ]]; then
             echo 'run_full=true' >> "$GITHUB_OUTPUT"
             echo 'run_public=false' >> "$GITHUB_OUTPUT"
+            echo 'run_load=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Actions checks out refs/pull/<id>/merge: first parent is base main.
@@ -41,13 +42,28 @@ jobs:
           changed="$RUNNER_TEMP/pileheads-changed-paths"
           git diff --no-renames --name-only -z HEAD^1 HEAD > "$changed"
           public=false
+          full=false
+          load=false
           while IFS= read -r -d '' file; do
             case "$file" in
               docs/*.md|README.md|SECURITY.md|apps/web/app/privacy/page.tsx|apps/web/app/privacy/*.module.css|apps/web/app/impressum/page.tsx|apps/web/app/impressum/*.module.css|apps/web/app/terms/page.tsx|apps/web/app/terms/*.module.css) ;;
               apps/web/app/page.tsx|apps/web/app/homepage-refinement.module.css|apps/web/app/official-home.module.css|apps/web/app/pile-city-home.module.css|apps/web/app/our-story/page.tsx|apps/web/app/our-story/*.module.css|apps/web/app/press/page.tsx|apps/web/app/press/*.module.css) public=true ;;
-              *) echo 'run_full=true' >> "$GITHUB_OUTPUT"; echo 'run_public=false' >> "$GITHUB_OUTPUT"; exit 0 ;;
+              *) full=true ;;
+            esac
+            # Load tests exercise realtime transport, not CSS. Unknown changes
+            # (including scripts, lockfiles, runtime config, tests) fail closed.
+            case "$file" in
+              docs/*.md|README.md|SECURITY.md|apps/web/*.module.css) ;;
+              *) load=true ;;
             esac
           done < "$changed"
+          if [[ "$full" == true ]]; then
+            echo 'run_full=true' >> "$GITHUB_OUTPUT"
+            echo 'run_public=false' >> "$GITHUB_OUTPUT"
+            echo "run_load=$load" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'run_load=false' >> "$GITHUB_OUTPUT"
           echo 'run_full=false' >> "$GITHUB_OUTPUT"
           echo "run_public=$public" >> "$GITHUB_OUTPUT"
           echo 'Public content only: use focused website checks or fast checks for legal/prose changes.'
@@ -63,15 +79,20 @@ jobs:
       - name: Install locked dependencies
         if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         run: npm run ci:install
-      - name: Run shared full CI core
-        if: steps.scope.outputs.run_full == 'true'
+      # Every PR already runs ci:fast independently; manual dispatch remains self-contained.
+      - name: Run acceptance build and integration
+        if: steps.scope.outputs.run_full == 'true' && github.event_name == 'pull_request'
+        run: npm run ci:acceptance-core
+      - name: Run standalone full CI core
+        if: steps.scope.outputs.run_full == 'true' && github.event_name != 'pull_request'
         run: npm run ci:full-core
       - name: Build and verify public website
         if: steps.scope.outputs.run_public == 'true'
         run: npm run ci:build
       - name: Cache pinned Chromium headless shell
         if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: browser-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: stack-playwright-1.65.1-headless-${{ runner.os }}
@@ -79,9 +100,18 @@ jobs:
         timeout-minutes: 5
         if: steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true'
         run: npm run ci:browser-setup
+      - name: Save Chromium cache after verified launch
+        if: (steps.scope.outputs.run_full == 'true' || steps.scope.outputs.run_public == 'true') && steps.browser-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: stack-playwright-1.65.1-headless-${{ runner.os }}
       - name: Run shared browser acceptance
         if: steps.scope.outputs.run_full == 'true'
-        run: npm run ci:browser-test
+        run: npm run ci:browser-functional
+      - name: Realtime load acceptance
+        if: steps.scope.outputs.run_full == 'true' && steps.scope.outputs.run_load == 'true'
+        run: npm run ci:load
       - name: Run focused public website acceptance
         if: steps.scope.outputs.run_public == 'true'
         run: |
