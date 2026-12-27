@@ -24,7 +24,7 @@ function localBotSchedule(Engine,game) {
   const humanCanSnap = Engine.followUpOptions(game,0).length > 0;
   const humanCanSlam = Engine.slamOptions(game,0).length > 0;
   const reaction = humanCanSnap || humanCanSlam;
-  const lastOrdinary = [...game.events].reverse().find(e => e.type !== "followup");
+  const lastOrdinary = game.events.findLast(e => e.type !== "followup");
   const key = [game.seed, opportunity.seat, opportunity.kind, opportunity.ids,
     lastOrdinary?.move ?? 0, reaction ? `reaction:${humanCanSnap}:${humanCanSlam}:${game.moves}` : "normal"].join(":");
   return {key,delayMs:reaction ? 2200 : 680};
@@ -33,7 +33,7 @@ function localBotSchedule(Engine,game) {
 function asLocalRoom(Engine,game) {
   return {
     ruleSet: game.ruleSet || 'original',
-    phase: game.phase, turn: game.turn, moves: game.moves, round: 1,
+    phase: game.phase, turn: game.turn, moves: game.moves, round: 1, startedAt:game.startedAt??null,
     botSeats: game.people.slice(1).map(p => p.seat),
     endgameRule: game.endgameRule === "final-duel" ? "final-duel" : "classic",
     stockCount: game.stock.length, pile: game.pile, ashesCount: game.ashes.length,

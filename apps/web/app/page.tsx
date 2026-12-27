@@ -1,5 +1,5 @@
 import SeoJsonLd from "../components/seo-json-ld";
-import {websiteSchema} from "../lib/seo";
+import {websiteSchema, gameSchema} from "../lib/seo";
 import {routeMetadata} from "../lib/seo";
 import Link from "../components/scene-link";
 import {GameRoomHeader} from "../components/site-header";
@@ -37,7 +37,7 @@ const benefits = [
 ] as const;
 const actions = ["BURN", "DUMP", "GHOST", "RESET"];
 export default function HomePage() {
-  return <main className={styles.home + " " + polish.refined + " " + scene.home + " game-world game-world-title"} data-testid="official-home"><SeoJsonLd data={websiteSchema}/>
+  return <main className={styles.home + " " + polish.refined + " " + scene.home + " game-world game-world-title"} data-testid="official-home"><SeoJsonLd data={websiteSchema}/><SeoJsonLd data={gameSchema}/>
     <a href="#main-content" className={styles.skip}>Skip to content</a>
     <GameRoomHeader current="/"/>
     <section className={scene.hero} id="main-content" aria-labelledby="home-heading" tabIndex={-1}>
@@ -57,8 +57,8 @@ export default function HomePage() {
           <img data-scene-logo className={scene.logo} src="/stack-media/home-logo-640.webp" srcSet="/stack-media/home-logo-320.webp 320w, /stack-media/home-logo-480.webp 480w, /stack-media/home-logo-640.webp 640w" sizes="(max-width: 600px) 84vw, 560px" width={640} height={356} alt="PILEHEADS" fetchPriority="high"/>
           <h1 id="home-heading">GOOD CARDS.<br/>BAD DECISIONS.</h1>
           <p className={scene.description}>The chaotic card game for friends and rivals.</p>
-          <p className={scene.heroFacts} data-testid="hero-facts">2–5 players · Free online · No account required</p>
-          <div className={scene.actions}><Button href="/play" resumeWhenSaved>Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
+          <p className={scene.heroFacts} data-testid="hero-facts">2–5 players · Free online · Solo and Friends need no account</p>
+          <div className={scene.actions}><Button href="/play#play-bot" resumeWhenSaved>Play now</Button><Button href="/how-to-play" kind="cream">How to play</Button></div>
 
         </div>
         <label className={scene.motionControl} title="Pause or resume scene motion">
@@ -92,7 +92,7 @@ export default function HomePage() {
     </div></section>
     <section className={styles.online + " " + scene.onlineChapter} id="how-to-play"><div className={styles.split + " " + polish.onlineLayout}>
       <div className={styles.gamePreview + " " + polish.gameShowcase}><figure className={styles.phone + " " + polish.gameDevice}><picture><img src="/stack-media/pileheads-gameplay-mobile.webp" alt="Actual PILEHEADS gameplay showing the cards, player hand and tabletop" width={390} height={844} loading="lazy" decoding="async"/></picture></figure></div>
-      <div className={polish.onlineCopy}><p className={styles.kicker}>No download needed</p><h2>Play online.<br/>Anytime, anywhere<span>.</span></h2><p>Start against a bot, invite your own crew, or find a new rival.</p><div className={styles.buttons}><Button href="/play">Play now →</Button><Link className={styles.textLink} href="/how-to-play">Learn the rules</Link></div><nav className={scene.playPaths} aria-label="Choose your way to play"><CampaignPlayLink href="/play#private-table">With friends <span aria-hidden="true">↗</span></CampaignPlayLink><Link href="/play#online-table">Online matchmaking <span aria-hidden="true">↗</span></Link><CampaignPlayLink href="/play#practice-drills">Training Academy <span aria-hidden="true">↗</span></CampaignPlayLink></nav></div>
+      <div className={polish.onlineCopy}><p className={styles.kicker}>No download needed</p><h2>Play online.<br/>Anytime, anywhere<span>.</span></h2><p>Empty your hand, then your face-up and face-down cards. Start against a bot or invite your own crew.</p><div className={styles.buttons}><Button href="/play">Play now →</Button><Link className={styles.textLink} href="/how-to-play">Learn the rules</Link></div><nav className={scene.playPaths} aria-label="Choose your way to play"><CampaignPlayLink href="/play#private-table">With friends <span aria-hidden="true">↗</span></CampaignPlayLink><Link href="/play#online-table">Quick Play (sign-in may be required) <span aria-hidden="true">↗</span></Link><CampaignPlayLink href="/play#practice-drills">Training Academy <span aria-hidden="true">↗</span></CampaignPlayLink></nav></div>
     </div></section>
     <section className={styles.physical + " " + scene.physicalChapter} id="physical"><div className={styles.split + " " + polish.physicalLayout}>
       <div className={polish.physicalArtwork} data-testid="physical-artwork"><div className={styles.productArt + " " + scene.productStage} aria-label="PILEHEADS card deck illustration" role="group"><div className={styles.productBox + " " + polish.box}><img src="/stack-media/home-under-five-360.webp" srcSet="/stack-media/home-under-five-180.webp 180w, /stack-media/home-under-five-360.webp 360w, /experimental/pileheads-under-five.webp 450w" sizes="(max-width: 600px) 100px, 220px" alt="PILEHEADS 5 DOWN card from the official 58-card deck" width={450} height={629} loading="lazy"/></div><div className={styles.productBack}/></div>
@@ -100,6 +100,7 @@ export default function HomePage() {
       <div className={scene.physicalCopy} data-testid="physical-copy"><p className={styles.kicker}>From screen to table</p><h2>The physical<br/>game<span>.</span></h2><p>Big fun for game nights, holidays and spontaneous showdowns.</p><ul aria-label="Physical game facts"><li>2–5 players</li><li>Ages 8+</li><li>10–20 minutes</li><li>60 cards (58 + 2 rules)</li></ul><Button href="/shop" kind="yellow">Meet the physical deck →</Button><p className={styles.releaseNote}>In playtesting. Physical retail launch to be announced.</p></div>
       <div className={polish.physicalExtras} data-testid="physical-extras"><DeckWaitlist source="home"/><DeckShare compact url="https://pileheads.com/shop"/></div>
     </div></section>
+    <section className={styles.closing} aria-labelledby="what-is-pileheads"><div className={styles.closingCopy}><p className={styles.kicker}>The game in one paragraph</p><h2 id="what-is-pileheads">What is PILEHEADS?</h2><p>PILEHEADS is a free online card game for 2 to 5 players. Match or beat the pile, use action cards like DUMP to send the pile to a rival, and empty your hand, face-up and face-down cards before everyone else. The last player holding cards loses. Play against bots or invite friends to a private room, no download and no account needed. The illustrated 58-card physical deck is in playtesting and not yet for sale.</p><p><Link href="/how-to-play">Read the rules</Link> · <Link href="/play-with-friends">Play with friends</Link> · <Link href="/deck">See the deck</Link></p></div></section>
     <SocialProof home/><section className={styles.closing + " " + scene.closingChapter}><div className={styles.closingCrew}><UniverseIllustration name="hero-game-night"/></div><div className={styles.closingCopy}><p className={styles.kicker}>Good games. Great company.</p><h2>Bring PILEHEADS<br/>to your table<span>.</span></h2><Button href="/play" kind="yellow">One more round? →</Button></div></section>
     <footer className={styles.footer}><Link href="/" aria-label="PILEHEADS home"><Brand/></Link><nav aria-label="Footer navigation"><CampaignPlayLink href="/play">Play online</CampaignPlayLink><Link href="/play#online-table">Quick Play</Link><Link href="/how-to-play">How to play</Link><Link href="/deck">The deck</Link><Link href="/strategy">Game strategy</Link><Link href="/shop">The physical game</Link><Link href="/profile">Profile</Link><Link href="/privacy">Privacy</Link><AnalyticsPreferences/><Link href="/terms">Terms</Link><Link href="/impressum">Impressum</Link><Link href="/play-with-friends">Playing with friends</Link><Link href="/our-story">Our story</Link><Link href="/guides/shithead-vs-pileheads">Shithead vs. PILEHEADS</Link><Link href="/press">Press kit</Link></nav><small>© PILEHEADS</small><FunnelConsent/></footer>
   </main>;

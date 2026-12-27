@@ -23,7 +23,7 @@ export default function MoveExamples(){
  const e=examples.find(x=>x.id===active)!;
  return <div className={styles.demo} data-testid="move-examples">
    <div className={styles.choices} role="group" aria-label="Choose a move example">
-    {examples.map(x=><button type="button" className={styles.choice} aria-pressed={x.id===active} aria-label={x.name+": "+x.title} key={x.id} onClick={()=>{setActive(x.id);setPlayed(false);}}><span aria-hidden="true" className={styles.choiceArt}><Face index={x.card}/></span><span><strong>{x.name}</strong><small>{x.title}</small></span></button>)}
+    {examples.map(x=><button type="button" className={styles.choice} aria-pressed={x.id===active} key={x.id} onClick={()=>{setActive(x.id);setPlayed(false);}}><span aria-hidden="true" className={styles.choiceArt}><Face index={x.card}/></span><span><strong>{x.name}</strong>{" "}<small>{x.title}</small></span></button>)}
    </div>
    <div className={styles.panel}>
     <div className={styles.copy}><p className={styles.eyebrow}>TRY A MOVE · INTERACTIVE EXAMPLE</p><h3>{e.title}</h3><p>{e.description}</p><button className={styles.trigger} type="button" aria-describedby="move-example-result" onClick={()=>setPlayed(x=>!x)}>{played?"Reset example":e.trigger}</button><p className={styles.result} id="move-example-result" role="status" aria-live="polite">{played?e.result:"See what happens when you play this move."}</p></div>

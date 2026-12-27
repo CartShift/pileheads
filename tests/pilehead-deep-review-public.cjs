@@ -18,7 +18,7 @@ assert.match(demos, /already held does not count/, "SNAP eligibility limit state
 assert.match(demos, /SNAP alone does not steal the turn/, "SNAP turn rule stated");
 assert.match(demos, /next number must be 1–5/, "5 DOWN restriction stated");
 assert.match(demos, /aria-pressed=\{x\.id===active\}/, "choice pressed state");
-assert.match(demos, /aria-label=\{x\.name\+": "\+x\.title\}/, "choice accessible name");
+assert.match(demos, /<strong>\{x\.name\}<\/strong>\{" "\}<small>\{x\.title\}<\/small>/, "visible text supplies the button name");
 assert.match(demos, /role="status" aria-live="polite"/, "result announced politely");
 assert.match(demos, /aria-hidden="true" data-move/, "decorative board hidden from AT");
 const demoCss = read("apps/web/components/move-examples.module.css");

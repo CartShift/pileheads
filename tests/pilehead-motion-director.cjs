@@ -87,7 +87,7 @@ assert.equal(advanceCursor(state,{...input,moveNo:3}).cue,null,"duplicate poll i
 assert.equal(advanceCursor(state,{...input,moveNo:4,events:input.events}).cue,null,
   "missing current event never replays an earlier move");
 assert.equal(advanceCursor(state,{...input,moveNo:2}).clear,true,
-  "Undo rewinds and clears the previous effect");
+  "A lower move cursor clears the previous effect");
 assert.equal(advanceCursor(state,{...input,gameKey:"online:new"}).cue,null,
   "room switch never replays previous room");
 assert.equal(advanceCursor(state,{...input,phase:"over"}).cue,null);

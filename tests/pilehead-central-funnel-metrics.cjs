@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs");
+const {METRICS}=require("../apps/web/lib/aggregate-metrics.cjs");
+const Analytics=require("../scripts/analytics-policy.cjs");
+const sql=fs.readFileSync(require("node:path").join(__dirname,"../db/growth-v11-funnel-metrics.sql"),"utf8");
+assert.deepEqual([...sql.matchAll(/'([a-z0-9_]+)'/g)].map(x=>x[1]),METRICS);
+for(const metric of METRICS)assert.ok(Analytics.validEvent({action:"aggregate_event",metric,channel:"reddit"}),metric);
+for(const metric of ["capture_home_test@example.com","game_abandoned_room_ABCDEFGH","invite_https://pileheads.com"])assert.equal(Analytics.validEvent({action:"aggregate_event",metric,channel:"reddit"}),false);
+assert.equal(Analytics.validEvent({action:"aggregate_event",metric:"room_joined",channel:"reddit",room:"ABCDEFGH"}),false);
+console.log("PASS central funnel metrics: SQL and client/server closed allowlists agree");

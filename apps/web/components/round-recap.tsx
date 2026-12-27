@@ -14,15 +14,18 @@ export default function RoundRecap({game,me,mode,drill}:{game:RoomGame;me:number
  const share=signature?signatureShare(signature.id):null;
  return <section className={styles.recap} aria-label="Battle recap">
   <div className={styles.header}><h3>Battle recap</h3><span>{recap.mode}</span></div>
-  {edition&&<div className={styles.edition}><p className={styles.masthead}>THE PILEHEAD TIMES <span>· ROUND EDITION</span></p><p className={styles.headline}>{edition.headline[0]}</p><p className={styles.deckline}>{edition.headline[1]}</p></div>}
   <dl className={styles.stats}>
    <div><dt>Your place</dt><dd>{recap.place}<small> / {recap.players}</small></dd></div>
    <div><dt>Table plays</dt><dd>{recap.moves}</dd></div>
    <div><dt>Cards burned</dt><dd>{recap.ashesCount}</dd></div>
   </dl>
-  {signature&&<div className={styles.signature} aria-label="Your round signature">
+  {(edition||signature)&&<details className={styles.highlights}>
+   <summary>Round highlights</summary>
+   {edition&&<div className={styles.edition}><p className={styles.masthead}>THE PILEHEAD TIMES <span>· ROUND EDITION</span></p><p className={styles.headline}>{edition.headline[0]}</p><p className={styles.deckline}>{edition.headline[1]}</p></div>}
+   {signature&&<div className={styles.signature} aria-label="Your round signature">
    <div><p className={styles.masthead}>FIND YOUR PILEHEAD · THIS ROUND</p><h4>{signature.name}</h4><p>{signature.quip} {signature.count} matching moves in this round.</p><small>A playful match, not a permanent player type.</small></div>
    {share&&<ResultShare payload={share} label="Share my Pilehead"/>}
-  </div>}
+   </div>}
+  </details>}
  </section>;
 }

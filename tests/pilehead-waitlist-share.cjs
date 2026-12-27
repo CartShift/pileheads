@@ -13,12 +13,12 @@ const root=path.join(__dirname,"..");
 const read=rel=>fs.readFileSync(path.join(root,rel),"utf8");
 
 // --- Pure payload validation -------------------------------------------------
-assert.deepEqual(WAITLIST_SOURCES,["home","shop","deck","unknown"]);
+assert.deepEqual(WAITLIST_SOURCES,["home","shop","deck","post_round_first","unknown"]);
 const base={action:"waitlist_request",email:"Test@Example.com",consent:true,noticeVersion:"v1"};
-assert.deepEqual(validateWaitlistRequest(base,"v1"),{email:"test@example.com",source:"unknown",honeypot:false});
+assert.deepEqual(validateWaitlistRequest(base,"v1"),{email:"test@example.com",source:"unknown",channel:"direct",honeypot:false});
 assert.deepEqual(
   validateWaitlistRequest({...base,source:"shop",contactWebsite:""},"v1"),
-  {email:"test@example.com",source:"shop",honeypot:false});
+  {email:"test@example.com",source:"shop",channel:"direct",honeypot:false});
 assert.equal(validateWaitlistRequest({...base,source:"home",contactWebsite:"https://spam.example"},"v1").honeypot,true);
 for(const bad of [
   {...base,consent:false},
@@ -33,17 +33,20 @@ for(const bad of [
 ])assert.equal(validateWaitlistRequest(bad,"v1"),null,JSON.stringify(bad));
 
 // --- API behavior with mocked persistence and mail ---------------------------
-const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",PILEHEAD_WAITLIST_ENABLED:"1",
+const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",VERCEL_ENV:"production",
   PILEHEAD_GROWTH_PRIVACY_URL:"https://pileheads.com/privacy",PILEHEAD_GROWTH_NOTICE_VERSION:"v1",
   PILEHEAD_GROWTH_OPERATOR_TOKEN:"x".repeat(40),RESEND_API_KEY:"fake",PILEHEAD_WAITLIST_FROM:"test@example.com"};
 
 function harness(handlerEnv){
   const emails=new Map(),sent=[],calls=[];
-  let cap=false;
+  let cap=false,rejectItch=false;
   async function db(sql,params){
     calls.push({sql,params});
     if(sql.startsWith("INSERT INTO pileheads_growth_quota"))return cap?[]:[{hits:1}];
-    if(sql.startsWith("INSERT INTO pileheads_waitlist_source_daily"))return [{source:params[0]}];
+    if(sql.startsWith("INSERT INTO pileheads_waitlist_source_daily")){
+      if(rejectItch&&params[1]==="itch")throw Object.assign(Error("check violation"),{code:"23514"});
+      return [{source:params[0]}];
+    }
     if(sql.startsWith("SELECT source,sum(requests)"))return [{source:"shop",requests:3},{source:"home",requests:1}];
     if(sql.startsWith("SELECT report,attribution"))return [];
     if(sql.startsWith("SELECT count(*)"))return [{confirmed:1,pending:0}];
@@ -56,7 +59,7 @@ function harness(handlerEnv){
     throw Error("Unexpected query: "+sql);
   }
   const mail=async(_env,email,confirm,unsubscribe)=>sent.push({email,confirm,unsubscribe});
-  const handler=createHandler({env:handlerEnv,db,mail});
+  const handler=createHandler({env:handlerEnv,db,mail,admin:async req=>req.headers.authorization==="Bearer "+handlerEnv.PILEHEAD_GROWTH_OPERATOR_TOKEN});
   async function req({method="POST",body,query={},headers={}}={}){
     let status,value;const responseHeaders={};
     const res={setHeader(k,v){responseHeaders[k]=v;},status(n){status=n;return this;},json(v){value=v;return this;}};
@@ -64,7 +67,7 @@ function harness(handlerEnv){
     assert.equal(responseHeaders["Cache-Control"],"no-store");
     return {status,value};
   }
-  return {req,emails,sent,calls,setCap:v=>{cap=v;}};
+  return {req,emails,sent,calls,setCap:v=>{cap=v;},setRejectItch:v=>{rejectItch=v;}};
 }
 
 async function main(){
@@ -133,10 +136,23 @@ async function main(){
   assert.deepEqual(summary.value.waitlist.sourcesLast30Days,{shop:3,home:1});
   assert.ok(!JSON.stringify(summary.value).includes("counted@example.com"));
 
+  // itch channel: counted distinctly once the v12 constraint allows it;
+  // before that, the rejected insert is retried once as 'other' and the
+  // signup itself is never blocked or double-counted.
+  const itchCounted=harness({...env,PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"});
+  assert.equal((await itchCounted.req({body:{...base,email:"itch@example.com",source:"post_round_first",channel:"itch",contactWebsite:""}})).status,202);
+  let itchCalls=itchCounted.calls.filter(c=>c.sql.includes("pileheads_waitlist_source_daily"));
+  assert.equal(itchCalls.length,1);
+  assert.deepEqual(itchCalls[0].params,["post_round_first","itch"]);
+  itchCounted.setRejectItch(true);
+  assert.equal((await itchCounted.req({body:{...base,email:"itch2@example.com",source:"post_round_first",channel:"itch",contactWebsite:""}})).status,202);
+  itchCalls=itchCounted.calls.filter(c=>c.sql.includes("pileheads_waitlist_source_daily"));
+  assert.deepEqual(itchCalls.map(c=>c.params),[["post_round_first","itch"],["post_round_first","itch"],["post_round_first","other"]]);
+
   // --- Static component guards ----------------------------------------------
   const waitlist=read("apps/web/components/deck-waitlist.tsx");
   for(const needle of [
-    'source="unknown"','"home"|"shop"|"deck"',
+    'source="unknown"','"home"|"shop"|"deck"|"post_round_first"',
     "Deck updates are not open yet.",
     "no email",
     "address is collected on this page right now",
@@ -149,7 +165,9 @@ async function main(){
     "confirmationHeading.current?.focus","emailInput.current?.focus","consentInput.current?.focus",
     "notice version","contactWebsite:honeypot","source,",
   ])assert.ok(waitlist.includes(needle),"deck-waitlist missing: "+needle);
-  assert.ok(!waitlist.includes("return null"),"waitlist must not disappear when disabled");
+  // Page placements keep the honest disabled state; only the post-round
+  // placement renders nothing when capture is unavailable (spec).
+  assert.ok(waitlist.includes('postRound&&(phase==="loading"||phase==="status-error"||phase==="disabled"))return null'));
 
   const shop=read("apps/web/app/shop/page.tsx");
   for(const needle of ["2–5","8+","10–20 minutes","Playtesting","NOT YET FOR SALE",

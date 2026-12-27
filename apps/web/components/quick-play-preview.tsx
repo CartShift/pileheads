@@ -90,15 +90,16 @@ export default function QuickPlayPreview(){
    <span className="quick-play-versus">VS</span>
    <div className="quick-play-seat"><span className="quick-play-seat-art quick-play-seat-rival"><span>?</span></span><strong>{phase==="offered"||phase==="ready"||phase==="assigned"?"RIVAL":"OPEN SEAT"}</strong></div>
   </div>
+  <div className="quick-play-actions">
   <div className="quick-play-state" role="status"><span aria-hidden="true"/>{phaseLabel}</div>
-  <div className="eyebrow">{result?.publicAccess?"03 · ONLINE MATCHMAKING":phase==="checking"?"03 · ONLINE MATCHMAKING":phase==="closed"?"03 · ONLINE MATCHMAKING":"INVITE-ONLY PREVIEW"}</div><h2>Quick Play</h2>
+  {result?.available&&!result.publicAccess&&<div className="eyebrow">INVITE-ONLY PREVIEW</div>}<h2>Quick Play</h2>
   <p className="quick-play-format">Find a real rival in a three-round match. No ranking or substitute bots.</p>
   {result?.available&&result.authorized&&<ol className="quick-play-steps" aria-label="Matchmaking progress">
     {["Find rival","Ready check","Enter table"].map((label,i)=><li key={label} aria-current={queueStep===i+1?"step":undefined} data-done={queueStep>i+1}><span aria-hidden="true">{queueStep>i+1?"✓":i+1}</span>{label}</li>)}
   </ol>}
-  {backendOrigin||result?.available===false?<><p>Quick Play is not open yet. You can still play with friends or practice.</p><div className="button-group"><a className="cta" href="#solo-table">Play against a bot</a><a className="learn-button" href="#private-table">Invite friends</a></div></>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link className="cta quick-play-sign-in" href="/profile?next=quick-play">Sign in</Link></p>:<>
+  {backendOrigin||result?.available===false?<><p>Quick Play is not open yet. You can still play with friends or practice.</p><div className="button-group"><a className="cta" href="#solo-start">Play against a bot</a><a className="learn-button" href="#private-table">Invite friends</a></div></>:!result?<p role="status">{error?"Queue status unavailable.":"Checking availability…"}</p>:!result.authorized?<p>{result.publicAccess?"Sign in with a verified Google account to find a real opponent.":"This preview is limited to invited accounts."} <Link className="cta quick-play-sign-in" href="/profile?next=quick-play">Sign in</Link> · <a href="#solo-start">Play a bot without signing in</a></p>:<>
    {s?.state==="idle"&&<button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find opponent</button>}
-   {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again or play against a bot.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button><a className="learn-button" href="#solo-table">Play against a bot instead</a></>}
+   {s?.state==="expired"&&<><p>Your ticket or ready check expired. You can try again or play against a bot.</p><button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"join"})}>Find another opponent</button><a className="learn-button" href="#solo-start">Play against a bot instead</a></>}
    {s?.state==="waiting"&&<><p role="status">Looking for another player…</p>{seconds!==null&&<p role="timer" aria-label="Search time remaining">{seconds}s remaining</p>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",ticket:s.ticket!})}>Cancel search</button></>}
    {(s?.state==="offered"||s?.state==="ready")&&<><h3>Match found</h3><p role="status">{s.ownReady?"You are ready":"Confirm that you are ready"} · {s.rivalReady?"Opponent ready":"Waiting for opponent"}</p>{seconds!==null&&<p role="timer" aria-label="Ready check time remaining">{seconds}s remaining</p>}{!s.ownReady&&<button className="cta" disabled={mutationDisabled||seconds===0} onClick={()=>void request({action:"accept",offer:s.offer!})}>Accept match</button>}<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"cancel",offer:s.offer!})}>Decline match</button></>}
    {s?.state==="assigned"&&<><h3>{s.canRelease?"Your match has ended":"Your table is ready"}</h3><p>{s.canRelease?"Review your result or leave to find another rival.":busy?"Opening your table…":"Continue to your reserved seat."}</p>{s.canRecover!==false&&<button className="cta" disabled={mutationDisabled} onClick={()=>void request({action:"recover"})}>Enter table</button>}{s.canRecover===false&&<p>This room has expired. Leave the assignment to search again.</p>}{s.canRelease&&<button className="learn-button" disabled={mutationDisabled} onClick={()=>void request({action:"release",offer:s.offer!})}>Leave completed match</button>}</>}
@@ -106,7 +107,8 @@ export default function QuickPlayPreview(){
    {!error&&state==="assigned"&&<button className="learn-button" disabled={busy} onClick={()=>void request({action:"status"})}>Refresh queue status</button>}
   </>}
   {error&&<p role="alert">{error} <button className="learn-button" disabled={busy} onClick={()=>void request()}>Retry connection</button></p>}
-  {error&&<div className="button-group"><a className="learn-button" href="#private-table">Play with friends instead</a><a className="learn-button" href="#solo-table">Play against a bot instead</a></div>}
+  {error&&<div className="button-group"><a className="learn-button" href="#private-table">Play with friends instead</a><a className="learn-button" href="#solo-start">Play against a bot instead</a></div>}
   {(state==="waiting"||state==="offered"||state==="ready")&&<p className="quick-play-format">Cancel or decline before switching modes. If you leave, your ticket expires automatically.</p>}
+  </div>
  </section>;
 }
