@@ -4,7 +4,7 @@ The repository has **two CI levels**, not three overlapping browser runners.
 
 | Level | Trigger | What runs | Purpose |
 | --- | --- | --- | --- |
-| **Fast checks** | Every relevant PR update (including Draft), and pushes to `main` | Locked npm installs, React TypeScript, all deterministic tests (`npm test`), shared-assets build, publish-boundary assertions | Find common regressions quickly without Chromium or a full Next.js production build |
+| **Fast checks** | Every relevant PR update (including Draft), and pushes to `main` | Locked npm installs, runtime/tooling/test JavaScript syntax, React TypeScript, all deterministic tests (`npm test`), shared-assets build, publish-boundary assertions | Find common regressions quickly without Chromium or a full Next.js production build |
 | **Full acceptance** | Non-draft PR creation/update, Draft → **Ready for review**, manual GitHub Actions dispatch | Typecheck, complete production build, deterministic tests, single-origin server check, **React desktop/mobile browser suite, real HTTP/WebSocket multiplayer with mock Neon** | Verify production-relevant behavior before merging |
 
 ### Day-to-day
@@ -22,6 +22,7 @@ When superseded commits arrive, the previous run of the *same workflow* is cance
 # Fast checks
 npm ci
 npm ci --prefix apps/web
+node scripts/check-runtime-syntax.mjs
 npm run typecheck --prefix apps/web
 npm test
 npm run build:shared-assets
@@ -35,6 +36,10 @@ node tests/stack-next-browser.cjs
 ```
 
 Full browser tests run their own local servers, and the multiplayer fixtures replace Neon with an isolated mock. They do **not** verify two real devices or the uptime/configuration of the hosted Vercel service; those still require release smoke checks.
+
+### Visual acceptance
+
+Functional acceptance and visual review are distinct. For a public-facing layout or artwork change, inspect the rendered page at narrow mobile, tablet and desktop widths; compare hierarchy, contrast, whitespace, readable copy, card identity, CTA styling and clipping. The homepage browser suite now measures the lower product and playtest panels at six widths, including the reported desktop regressions. The small `homepage-visual-review` artifact contains focused screenshots at 320, 390, 1350 and 1696 pixels wide, without needing to download the entire gameplay recording bundle. A passing test or screenshot capture alone does not establish that the design was visually reviewed. Report visual inspection as outstanding when those renders cannot be opened, and do not describe the site as visually complete.
 
 ### Production protection
 

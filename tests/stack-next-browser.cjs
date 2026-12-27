@@ -26,17 +26,12 @@ function readGame(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game);
 }
 
-async function tapUndo(page, mobile) {
-  // A successful Undo removes its own button during a click. Send the
-  // physical pointer event, then assert the committed game state instead.
-  await page.locator(".arena-menu summary").click();
-  const button=page.getByRole("button",{name:"Undo",exact:true});
-  await button.scrollIntoViewIfNeeded();
-  const rect=await button.boundingBox();
-  assert.ok(rect&&rect.width>0&&rect.height>0,"Undo is visible and tappable");
-  const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
-  if(mobile) await page.touchscreen.tap(x,y);
-  else await page.mouse.click(x,y);
+async function resumeFixture(page, game) {
+  await page.evaluate(saved => localStorage.setItem("stack-next-local-save-v1", JSON.stringify({version:1,game:saved})), game);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:"Resume game"}).click();
+  await page.getByRole("heading",{name:"Your move."}).waitFor();
+  assert.equal((await readGame(page)).moves, game.moves);
 }
 async function endgameSettingsAndBridge(browser) {
   const Engine = require("../dist/pilehead/engine.js");
@@ -76,6 +71,7 @@ async function endgameSettingsAndBridge(browser) {
     await page.goto(WEB + "/play");
     await page.getByRole("button",{name:"Resume game"}).click();
     const faceup=page.locator(".faceup-row .visible-up .card-hit");
+    assert.ok(await page.locator(".faceup-row").isVisible(),"a legal bridge keeps table cards in view on phones");
     const expectedBridgeCards = p.up.filter(sameFace).length;
     assert.equal(await page.locator('.faceup-row .visible-up .playing-card[data-availability="playable"]').count(), expectedBridgeCards,
       "bridge hints include complete hand plus matching face-up groups");
@@ -259,6 +255,7 @@ async function assertOrdinaryViewport(page, label) {
   assert.equal(pilePresentation.count,Math.min(pilePresentation.size,5),"only the last five public cards rendered");
   assert.equal(pilePresentation.tops,pilePresentation.size?1:0,"exactly one top card when nonempty");
   if(pilePresentation.size)assert.ok(pilePresentation.centered,"top pile card stays centered");
+  assert.ok(await page.locator(".table-center").isVisible(),"deck and piles stay visible during setup and play");
   if(geometry.phase==="setup")assert.equal(await page.locator(".arena-surface .arena-action-lip .control-panel").count(),1,"setup controls stay inside the scene");
   else assert.equal(await page.locator(".arena-action-lip").count(),0,"ordinary play has no action dock");
   assert.equal(await page.locator(".arena-engraving").count(),1,"independent illustrated table layer");
@@ -323,9 +320,15 @@ async function localScenarios(browser) {
       await page.getByRole("button", { name: "Start round" }).click();
       await page.getByRole("heading", { name: "Your move." }).waitFor({ timeout: 10000 });
       await assertOrdinaryViewport(page, "practice play "+device.width+"x"+device.height);
-      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number can follow/,"persistent live region announces the current turn and rule");
+      assert.match(await page.locator(".tabletop-announcement").textContent(),/Your turn.*Any number or special card can follow/,"persistent live region announces the current turn and rule");
       const hand = page.locator(".player-hand .card-hit");
       assert.equal(await hand.count(), 3, "opening hand holds three cards");
+      if(device.mobile){
+        const faceups=page.locator(".faceup-row .visible-up:visible");
+        const backs=page.locator(".faceup-row .blind-under:visible");
+        assert.equal(await faceups.count(),3,"face-up cards stay visible while playing from the hand");
+        assert.equal(await backs.count(),3,"face-down backs stay visible while playing from the hand");
+      }
       const menu=page.locator(".arena-menu summary");
       const menuCard=hand.first();
       await menuCard.click();
@@ -336,6 +339,9 @@ async function localScenarios(browser) {
       assert.equal(await page.locator(".arena-menu[open]").count(),0,"Escape closes game menu");
       assert.equal(await menuCard.getAttribute("aria-pressed"),"true","closing menu preserves selection");
       assert.equal(await menu.evaluate(el=>document.activeElement===el),true,"menu returns focus");
+      await menu.click();
+      await menuCard.focus();
+      assert.equal(await page.locator(".arena-menu[open]").count(),0,"leaving the game menu by keyboard focus closes it");
       await menuCard.click();
       assert.equal(await page.locator('.player-hand .playing-card[data-availability="playable"]').count(), 3,
         "all opening hand cards are legal at an empty pile");
@@ -348,50 +354,61 @@ async function localScenarios(browser) {
         "opponent hand count is visible independently of turn labels");
       const opponentArt = await page.locator(".opponent-up .mini-face").first()
         .evaluate(node => getComputedStyle(node).backgroundImage);
-      assert.match(opponentArt, /stack-(?:characters|refined)[^/]*\.webp/,
+      assert.match(opponentArt, /(?:stack-(?:characters|refined)[^/]*|pileheads-under-five)\.webp/,
         "opponent face-up cards use the real public deck art");
       // Mobile can inspect real public face-ups without touching private hand
       // identities or the authoritative room state.
       const inspect=page.getByRole("button",{name:/Bot 1 face-up cards/});
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().click();
+      const hit=await inspect.boundingBox();
+      assert.ok(hit && hit.height>=44 && hit.width>=44,"opponent inspector has a full touch target");
       await inspect.click();
       const publicCards=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
       await publicCards.waitFor();
       assert.equal(await publicCards.locator(".playing-card:not(.is-back)").count(),3,
         "inspector shows exactly the publicly visible cards");
       assert.match(await publicCards.textContent(),/Hands and face-down cards stay private/);
+      const closeInspector=publicCards.getByRole("button",{name:"Close",exact:true});
+      await page.waitForFunction(()=>document.activeElement?.textContent==="Close"&&document.activeElement?.closest('[role="dialog"]')?.getAttribute("aria-label")==="Bot 1 face-up cards");
+      // A browser or assistive technology may move focus outside a dialog.
+      // Tab must recover it before any unrelated table action can be reached.
+      await page.locator(".arena-menu summary").focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await closeInspector.evaluate(el=>document.activeElement===el),true);
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await closeInspector.evaluate(el=>document.activeElement===el),true);
       await page.keyboard.press("p");
       assert.equal((await readGame(page)).moves,0,"table shortcuts must not play behind the opponent inspector");
       await page.keyboard.press("Escape");
       assert.equal(await publicCards.count(),0,"Escape closes public-card inspection");
+      assert.equal(await inspect.evaluate(el=>document.activeElement===el),true,"closing inspection returns focus to the opener");
       // DUMP intentionally asks for a target in 3+ player matches. Avoid
       // assuming that the first randomly dealt card is a simple immediate play.
       const safeFirst = page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first();
-      await safeFirst.click();
+      assert.equal(await safeFirst.getAttribute("aria-pressed"),"true","closing the inspector preserves the previously selected card");
       const play = page.getByRole("button", { name: /Play cards/ });
       assert.equal(await play.isEnabled(), true, "first opening card is legal");
       assert.ok((await play.textContent()).includes("Play cards (1)"), "selected count is explicit in the primary action");
+      const openingGame = await readGame(page);
       await play.click();
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves >= 1
       );
       assert.equal(await page.locator(".pile-slot.played [data-arrival-motion]").count(), 0,
         "OS reduced motion prevents native card flights");
-      await tapUndo(page, device.mobile);
-      await page.waitForFunction(() =>
-        JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves === 0
-      );
-      assert.equal((await readGame(page)).moves, 0, "Undo restores previous turn");
+      await page.locator(".arena-menu summary").click();
+      assert.equal(await page.getByRole("button",{name:/^Undo/}).count(),0);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("u");
+      assert.ok((await readGame(page)).moves>=1,"the former shortcut cannot rewind play");
+      await resumeFixture(page,openingGame);
       // Drag directly from a real card onto the center pile, without a Play click.
       const target = page.locator('[data-drop-target="pile"]');
       await page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first().dragTo(target, { timeout: 10000 });
       await page.waitForFunction(() =>
         JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves >= 1
       );
-      await tapUndo(page, device.mobile);
-      await page.waitForFunction(() =>
-        JSON.parse(localStorage.getItem("stack-next-local-save-v1") || "null")?.game?.moves === 0
-      );
+      await resumeFixture(page,openingGame);
       // Releasing an actual captured-pointer drag outside the pile must
       // neither commit a move nor consume the next intentional tap.
       const cancellable=page.locator('.player-hand .card-hit:not([aria-label^="DUMP"])').first();
@@ -424,6 +441,19 @@ async function localScenarios(browser) {
         assert.equal(await cancellable.getAttribute("aria-pressed"),"true","new pointer gesture works after capture loss");
         await cancellable.click();
         assert.equal(await cancellable.getAttribute("aria-pressed"),"false");
+        const start=await cancellable.boundingBox(),end=await target.boundingBox();
+        assert.ok(start&&end);
+        await page.mouse.move(start.x+start.width/2,start.y+start.height/2);
+        await page.mouse.down();
+        await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:8});
+        await page.locator(".drag-ghost").waitFor();
+        await page.keyboard.press("Escape");
+        await page.locator(".drag-ghost").waitFor({state:"detached"});
+        await page.mouse.up();
+        assert.equal((await readGame(page)).moves,0,"Escape cancels a lifted card even over a legal pile");
+        await cancellable.click();
+        assert.equal(await cancellable.getAttribute("aria-pressed"),"true","fresh input works after Escape cancellation");
+        await cancellable.click();
       }
       await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Rules",exact:true}).click();
@@ -465,7 +495,7 @@ async function localScenarios(browser) {
       });
       assert.deepEqual(errors, [], "no local client exceptions");
       console.log("PASS Next local " + device.width + "x" + device.height +
-        ": play, undo, resume, themes, rules, layout");
+        ": play, resume, themes, rules, layout");
     } finally { await context.close(); }
   }
 }
@@ -509,6 +539,10 @@ async function adaptiveHandFitScenarios(browser) {
       await page.getByRole("button",{name:"Resume game"}).click();
       const cards=page.locator(".player-hand .card-hit");
       assert.equal(await cards.count(),count,"fixture must show every saved hand card");
+      if(count>=9){
+        assert.ok(await page.locator(".player-hand.is-spread").isVisible(),"large hands default to spread");
+        await page.getByRole("button",{name:"Spread hand"}).click();
+      }
       await page.locator(".hand-stage").scrollIntoViewIfNeeded();
       await page.waitForFunction(expected=>{
         const hand=document.querySelector(".player-hand.is-adaptive");
@@ -761,6 +795,18 @@ async function seatLayoutScenarios(browser) {
       assert.ok(measurements.width <= measurements.viewport + 2,
         players + "-seat match overflows narrow mobile: " + JSON.stringify(measurements));
       assert.ok(measurements.cards > 0, "own hand is present");
+      const fans=await page.locator(".opponent-card-stack").evaluateAll(stacks=>stacks.map(stack=>{
+        const backs=[...stack.querySelectorAll(".hand-back")];
+        const count=Number(stack.querySelector(".hand-stack-count").textContent);
+        const row=stack.closest(".opponent-seat").querySelector(".opponent-up").getBoundingClientRect();
+        return count>=0 && backs.length===Math.min(count,7) && stack.clientHeight>0 &&
+          backs.every(back=>{
+            const box=back.getBoundingClientRect();
+            return box.width>0 && box.bottom<=row.top+2 && !back.hasAttribute("data-card-id") &&
+              getComputedStyle(back).backgroundImage.includes("stack-back");
+          });
+      }));
+      assert.ok(fans.length===players-1 && fans.every(Boolean),"each opponent has a visible private hand separate from the public cards");
       if(players===5) {
         await page.screenshot({
           path:path.resolve(ROOT,"artifacts/next/five-players-360.png"),fullPage:true
@@ -784,6 +830,7 @@ async function seatLayoutScenarios(browser) {
       const pile=await page.locator(".table-center").boundingBox();
       assert.ok(seats[0].x+seats[0].w<=pile.x+2,"left player sits outside center cluster");
       assert.ok(seats.at(-1).x>=pile.x+pile.width-2,"right player sits outside center cluster");
+      if(players===5)assert.ok(seats[1].x+seats[1].w<=seats[2].x+2,"upper opponents have separate non-overlapping seats");
       await page.screenshot({path:path.resolve(ROOT,"artifacts/next/arena-desktop-"+players+"-players.png"),fullPage:true,animations:"disabled"});
     }finally{await context.close()}
   }
@@ -808,6 +855,11 @@ async function onlineScenarios(browser, server) {
   const errors = [];
   for (const page of [host, guest]) page.on("pageerror", e => errors.push(e.message));
   try {
+    // Only the test host sees an enabled waitlist. No signup can reach a server.
+    await host.route("**/api/growth?status=1",route=>route.fulfill({json:{
+      waitlist:true,postRoundCapture:true,privacyUrl:"/privacy",noticeVersion:"test-round"
+    }}));
+    await host.route("**/api/growth",route=>route.fulfill({json:{ok:true}}));
     await host.goto(WEB + "/play");
     await host.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await host.getByRole("textbox", { name: "Your name" }).fill("Host");
@@ -921,6 +973,24 @@ async function onlineScenarios(browser, server) {
     }
     assert.ok(await host.getByRole("heading",{name:"Your move."}).isVisible(),
       "foreground refresh preserves the current seat and turn");
+    // A transient read failure must not leave the HUD in a permanent error
+    // state while the table revision and cards legitimately remain unchanged.
+    let failState=true;
+    const interceptState=async route=>{
+      const req=route.request();
+      if(failState&&req.method()==="POST"&&req.postDataJSON()?.action==="state"){
+        await route.fulfill({status:503,json:{ok:false,error:"service_unavailable"},
+          headers:{"access-control-allow-origin":WEB,"access-control-allow-credentials":"true"}});
+      }else await route.continue();
+    };
+    await host.route(API+"/api/pilehead",interceptState);
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip").filter({hasText:"Sync interrupted"}).waitFor({timeout:6000});
+    failState=false;
+    await host.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await host.locator(".connection-chip.is-online").waitFor({timeout:6000});
+    assert.equal(await host.locator(".connection-chip").textContent(),"Live","successful unchanged state clears stale error status");
+    await host.unroute(API+"/api/pilehead",interceptState);
     await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-host.png"),fullPage:true});
     await guest.locator(".player-hand .playing-card").first().waitFor();
 
@@ -983,7 +1053,7 @@ async function onlineScenarios(browser, server) {
     // Capture transient pickup effects on both clients before committing.
     // The remote cue can disappear while Playwright awaits the other client.
     await Promise.all([armMotionCapture(host),armMotionCapture(guest)]);
-    assert.equal(await guest.locator('[data-pile-kind="played"] [data-hotkey="take"]').count(),1,"collect is within the pile zone");
+    assert.equal(await guest.locator(".pile-action-bar").getByRole("button",{name:"Take pile",exact:true}).count(),1,"collect is in the pile controls");
     await guest.getByRole("button", { name: "Take pile" }).click();
     await Promise.all([host,guest].map(page=>page.waitForFunction(()=>
       window.__stackMotionSamples?.some(scene=>scene.kind==="pickup"),
@@ -1004,11 +1074,21 @@ async function onlineScenarios(browser, server) {
     // The prior pickup gave the host a turn; an empty pile makes its hand legal.
     await legalCard.click();
     await host.locator(".player-hand .playing-card.is-selected").waitFor();
+    // A remote finish while the guest reads settings must not steal dialog
+    // focus, and closing settings must still announce the fresh result.
+    await guest.locator(".arena-menu summary").click();
+    await guest.getByRole("button",{name:"Settings",exact:true}).click();
+    const guestSettings=guest.getByRole("dialog",{name:"Game settings"});
+    await guestSettings.waitFor();
     server.send({ type: "finish", code });
     await host.getByRole("button", { name: "Play another round" }).waitFor({ timeout: 16000 });
     assert.equal(await host.locator(".player-hand .playing-card.is-selected").count(),0,
       "a phase change discards any selection from the previous playable state");
     await host.getByRole("region", { name: "Round results" }).waitFor();
+    await guest.getByRole("region",{name:"Round results"}).waitFor();
+    assert.equal(await guestSettings.evaluate(el=>el.contains(document.activeElement)),true,"remote finish preserves active dialog focus");
+    await guestSettings.getByRole("button",{name:"Back to table"}).click();
+    await guest.waitForFunction(()=>document.activeElement===document.querySelector(".results-overlay h2"),null,{timeout:5000});
     const recap=host.getByRole("region",{name:"Battle recap"});
     await recap.getByText("Your place",{exact:true}).waitFor();
     assert.equal(await recap.getByText("Table plays",{exact:true}).count(),1);
@@ -1039,9 +1119,54 @@ async function onlineScenarios(browser, server) {
     assert.ok(resultsGeometry.innerScroll<=2,"all result sections participate in normal flow");
     assert.ok(resultsGeometry.resultWidth <= resultsGeometry.tableWidth,
       "round results must fit in mobile table");
-    await host.screenshot({
-      path:path.resolve(ROOT, "artifacts/next/online-results.png"),fullPage:true
-    });
+    await host.screenshot({path:path.resolve(ROOT,"artifacts/next/online-results.png"),fullPage:true});
+    const offer=host.locator(".round-deck");
+    await offer.waitFor({timeout:8000});
+    // Local CSS iteration: STACK_ACCEPTANCE_SCENARIO=online ROUND_PREVIEW=1 node tests/stack-next-browser.cjs
+    // Open artifacts/next/deck-*.html and refresh after editing round-jungle.css.
+    // Only the result subtree from the isolated mock game is serialized.
+    const captureRound=async name=>{
+      if(process.env.ROUND_PREVIEW==="1"){
+        const snapshot=await host.locator(".results-overlay").evaluate(el=>{
+          const root=el.cloneNode(true);
+          root.querySelectorAll("script,iframe,form input[type=hidden]").forEach(node=>node.remove());
+          root.querySelectorAll("a").forEach(a=>a.removeAttribute("href"));
+          root.querySelectorAll("input").forEach(input=>input.removeAttribute("value"));
+          const css=Array.from(document.styleSheets).flatMap(sheet=>{
+            try{return Array.from(sheet.cssRules,r=>r.cssText)}catch{return []}
+          }).filter(rule=>!rule.includes("[data-jungle]")&&!rule.includes("round-stamp")&&!rule.includes("round-pop")).join("\n");
+          return {css,markup:root.outerHTML};
+        });
+        const assets="../../apps/web/public/";
+        const localize=css=>css.replace(/url\((["']?)\/(?!\/)/g,"url($1"+assets);
+        const html=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; img-src file: data:; font-src file: data:; form-action 'none'">
+          <style>${localize(snapshot.css)}</style>
+          <link rel="stylesheet" href="../../apps/web/app/round-jungle.css">
+          <style>.results-overlay{--winner:url('${assets}round-jungle.webp');--back-art:url('${assets}stack-media/cards/back-140.webp');--three-art:url('${assets}stack-media/cards/face-2-140.webp');--burn-art:url('${assets}stack-media/cards/face-14-140.webp')}</style>
+          <main class="game-shell game-table-shell arena-v2" data-phase="over"><div class="tabletop arena-surface">${snapshot.markup}</div></main>`;
+        fs.writeFileSync(path.resolve(ROOT,"artifacts/next/"+name+".html"),html);
+      }
+      await host.screenshot({path:path.resolve(ROOT,"artifacts/next/"+name+".png"),fullPage:true,animations:"disabled"});
+      assert.ok(await host.locator(".results-overlay").evaluate(el=>el.scrollWidth<=el.clientWidth+2),"round fits width: "+name);
+    };
+    const initialSize=host.viewportSize();
+    for(const width of [320,390,1280]){
+      await host.setViewportSize({width,height:800});
+      await captureRound("deck-banner-"+width);
+    }
+    await host.setViewportSize(initialSize);
+    await offer.click();
+    const updateForm=host.getByRole("form",{name:"Physical deck updates"});
+    await updateForm.waitFor();
+    await captureRound("deck-open");
+    await updateForm.getByRole("textbox",{name:"Email address"}).fill("round@example.invalid");
+    await updateForm.getByRole("checkbox").check();
+    await updateForm.getByRole("button",{name:"Notify me"}).click();
+    await host.getByRole("heading",{name:"Check your inbox."}).waitFor({timeout:6000});
+    await captureRound("deck-confirmation");
+    if(process.env.ROUND_PREVIEW==="1" && process.env.STACK_ACCEPTANCE_SCENARIO==="online")return;
+
     await host.emulateMedia({reducedMotion:"reduce"});
     await host.waitForFunction(()=>getComputedStyle(document.querySelector(".results-overlay")).animationName==="none");
     assert.ok(await host.locator(".results-overlay h2").isVisible(),
@@ -1190,6 +1315,7 @@ async function specialMoveDrillsScenario(browser) {
     const startLesson=async id=>{await open();await page.getByRole("combobox",{name:"Special move drill"}).selectOption(id);await page.getByRole("button",{name:"Practice special move"}).click();await page.locator('.game-table-shell[data-drill="'+id+'"]').waitFor()};
     await leave();
     await startLesson("counter");
+    await page.getByRole("heading",{name:"Counter DUMP?",exact:true}).waitFor();
     await page.getByRole("button",{name:"Keep cards",exact:true}).click();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes("counter")??false),false,"passing a counter is not mastery");
     await leave();
@@ -1208,7 +1334,7 @@ async function specialMoveDrillsScenario(browser) {
         const card=fixture.people[0].hand.find(c=>id==="down-five"?c.kind==="number"&&c.rank===5:c.action===id);
         assert.ok(card,"deterministic lesson includes the required action");
         await page.locator('.player-hand .playing-card[data-card-id="'+card.id+'"] .card-hit').press("Enter");
-        await page.locator('[data-drop-target="pile"] [data-hotkey="play"]').click();
+        await page.getByRole("button",{name:/^Play cards/}).click();
       }
       await page.getByRole("complementary",{name:"Drill mastery"}).waitFor();
       await page.waitForFunction(id=>JSON.parse(localStorage.getItem("pileheads-academy-v1")||"null")?.completed.includes(id),id);
@@ -1396,8 +1522,9 @@ async function deckWaitlistScenario(browser) {
     const consent=form.getByRole("checkbox",{name:/I agree to receive physical deck updates/});
     const submit=form.getByRole("button",{name:"Notify me"});
     await email.fill("fixture@example.test");
-    assert.equal(await submit.isDisabled(),true,"email alone cannot authorize collection");
-    assert.equal(posts.length,0);
+    await submit.click();
+    await form.getByRole("alert").getByText("Tick the box to agree",{exact:false}).waitFor();
+    assert.equal(posts.length,0,"email alone cannot authorize collection");
     await consent.check();
     await submit.click();
     await form.getByRole("alert").getByText("Could not confirm your request.",{exact:false}).waitFor();
@@ -1414,7 +1541,7 @@ async function deckWaitlistScenario(browser) {
     const confirmation=page.getByRole("region",{name:"Deck update request"});
     await confirmation.waitFor();
     assert.equal(posts.length,2,"one failed attempt and one retry, never duplicate a pending request");
-    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1"});
+    assert.deepEqual(posts[1],{action:"waitlist_request",email:"fixture@example.test",consent:true,noticeVersion:"test-waitlist-v1",source:"shop",channel:"direct",contactWebsite:""});
     const heading=confirmation.getByRole("heading",{name:"Check your inbox."});
     await heading.waitFor();
     await page.waitForFunction(()=>document.activeElement?.textContent==="Check your inbox.");
@@ -1431,6 +1558,7 @@ async function deckWaitlistScenario(browser) {
     assert.equal((await disabledResponse.json()).waitlist,false,"disabled status returned by the mocked endpoint");
     await page.getByRole("heading",{name:"Bring the pile to your table."}).waitFor();
     assert.equal(await form.count(),0,"disabled collection has no form");
+    await page.getByText("Deck updates are not open yet",{exact:false}).waitFor();
     assert.equal(posts.length,2,"no collection on reload");
     console.log("PASS deck waitlist: availability, explicit consent, failure/retry, duplicate guard, confirmation and focus");
   }finally{releasePost();await context.close()}
@@ -1483,6 +1611,10 @@ async function guidedPracticeScenario(browser) {
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
     assert.match(await coach.getAttribute("data-coach-step"),/^(confirm|burn|dump)$/);
+    if(await coach.getAttribute("data-coach-step")==="confirm"){
+      assert.match(await coach.innerText(),/Tap Play cards/,"selected-card feedback names the visible action");
+      assert.equal(await page.getByRole("button",{name:"Play cards (1)",exact:true}).isVisible(),true);
+    }
     await page.getByRole("button",{name:/Clear 1/}).click();
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.getByRole("button",{name:"Hide tips"}).click();
@@ -1564,8 +1696,25 @@ async function dumpSeatTargetScenario(browser) {
  try{
    await page.goto(WEB+"/play");
    await page.getByRole("button",{name:"Resume game"}).click();
-   await page.getByRole("button",{name:/^DUMP:/}).first().click();
-   await page.getByRole("button",{name:/Play cards/}).click();
+   const dump=page.getByRole("button",{name:/^DUMP:/}).first();
+   await dump.click();
+   const play=page.getByRole("button",{name:/Play cards/});
+   await play.click();
+   const heading=page.locator("[data-dump-target-heading]");
+   await heading.waitFor();
+   await page.getByRole("heading",{name:"Choose a DUMP target.",exact:true}).waitFor();
+   assert.equal(await heading.evaluate(el=>document.activeElement===el),true,"target choice receives focus on entry");
+   await page.keyboard.press("Escape");
+   await play.waitFor();
+   assert.equal(await dump.getAttribute("aria-pressed"),"true","Escape cancels target choice without discarding the DUMP selection");
+   assert.equal(await play.evaluate(el=>document.activeElement===el),true,"cancel restores focus to the play action");
+   assert.equal((await readGame(page)).moves,game.moves,"cancellation never commits a move");
+   await play.click();
+   await page.getByRole("button",{name:"Cancel",exact:true}).click();
+   await play.waitFor();
+   assert.equal(await dump.getAttribute("aria-pressed"),"true","visible Cancel behaves identically to Escape");
+   assert.equal(await play.evaluate(el=>document.activeElement===el),true);
+   await play.click();
    const target=page.getByRole("button",{name:"Send the pile to Bot 2"});
    assert.equal(await target.isVisible(),true,
      "targetable real opponent seat is visible and accessible");
@@ -1737,6 +1886,7 @@ async function armMotionCapture(page) {
      transferAnimation:transfer?getComputedStyle(transfer).animationName:null,
      transferBackCount:transfer?.querySelectorAll(".playing-card.is-back").length||0,
      transferCount:Number(transfer?.dataset.transferCount||0),
+     burnFace:el.querySelector(".move-story-burn-face")?.getAttribute("data-face")??null,
      transferLayers:transfer?.querySelectorAll(".move-story-stack-back, .playing-card.is-back").length||0,
      flightCount:el.querySelectorAll(".move-story-flight").length
     });
@@ -1946,6 +2096,7 @@ async function sharedMoveAnimationScenarios(browser) {
   await theater.waitFor({timeout:7000});
   assert.equal(await theater.getAttribute("data-burn-face"),"true","the committed public BURN card is shown before the ashes transfer");
   assert.equal(await theater.locator(".move-story-burn-face").count(),1);
+  assert.equal(await theater.locator(".move-story-burn-face").getAttribute("data-face"),"burn");
   const style=await theater.evaluate(el=>({
    caption:getComputedStyle(el.querySelector(".move-story-caption")).opacity,
    flying:getComputedStyle(el.querySelector(".move-story-transfer")).display
@@ -1998,6 +2149,12 @@ async function abandonedRoomScenario(browser) {
     await page.locator(".player-hand .card-hit").first().click();
     await page.getByRole("button", { name: /Play cards/ }).click();
     await moveHeld;
+    const locked=page.locator(".player-hand .card-hit").first();
+    await page.waitForFunction(()=>document.querySelector(".player-hand .card-hit")?.getAttribute("aria-disabled")==="true");
+    await locked.focus();
+    await locked.press("Enter");
+    assert.equal(await locked.getAttribute("aria-pressed"),"false","pending move must not start a second selection");
+    assert.equal(await page.locator(".drag-ghost").count(),0);
     await page.locator(".arena-menu summary").click();
     await page.getByRole("button",{name:"Leave table",exact:true}).click();
     // Returning from an online table preserves Friends mode. Explicitly
@@ -2104,7 +2261,9 @@ async function localStarterAndRematchScenario(browser) {
   });
   try {
     await replay.goto(WEB+"/play");
-    await replay.getByRole("button",{name:"Resume game"}).click();
+    assert.equal(await replay.getByRole("button",{name:"Resume game"}).count(),0,"finished round is not offered as active save");
+    await replay.goto(WEB+"/play#resume-local");
+    await replay.locator(".results-overlay").waitFor();
     assert.equal(await replay.locator(".results-overlay").getAttribute("data-outcome"),"escaped");
     assert.equal(await replay.locator(".results-standings li[data-self=\"true\"]").count(),1);
     const resultLayout=await replay.locator(".results-overlay").evaluate(el=>{
@@ -2179,12 +2338,31 @@ async function localInterruptParityScenarios(browser) {
   }
   const underFive=open(43749);
   transfer(underFive,rankCards(5)[0].id,underFive.pile);
+  const opponentFive=rankCards(5)[1];
+  transfer(underFive,opponentFive.id,underFive.people[1].up);
+  // Preserve the usual three face-up slots in the opponent's public zone.
+  if(underFive.people[1].up.length>3)transfer(underFive,underFive.people[1].up.find(c=>c.id!==opponentFive.id).id,underFive.stock);
   underFive.limit={type:"under"};
   await runSaved(underFive,async page=>{
     const marker=page.locator(".pile-rule-marker");
     assert.equal((await marker.textContent()).trim(),"1–5");
     assert.match(await page.locator(".tabletop-announcement").textContent(),/Next number: 1–5/,
       "the live turn announcement must agree with the official 5 DOWN rule and visible badge");
+    const mini=page.locator('.opponent-up .mini-face[data-card-id="'+opponentFive.id+'"]');
+    assert.match(await mini.evaluate(el=>getComputedStyle(el).backgroundImage),/pileheads-under-five\.webp/,"opponent miniature uses the approved official 5 DOWN face");
+    assert.equal(await mini.getAttribute("aria-label"),"5 DOWN: next number must be 1–5");
+    await page.getByRole("button",{name:"Bot 1 face-up cards"}).click();
+    const inspector=page.getByRole("dialog",{name:"Bot 1 face-up cards"});
+    await inspector.locator(".opponent-inspect-grid").getByText("5 DOWN",{exact:true}).first().waitFor({timeout:3000});
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-inspector.png"),animations:"disabled"});
+    assert.equal(await inspector.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count()>=1,true,"public inspector provides an accessible card identity");
+    await inspector.getByRole("button",{name:"Close"}).click();
+    await page.getByRole("button",{name:"Inspect pile"}).click();
+    const pile=page.getByRole("dialog",{name:"All played pile cards"});
+    assert.equal(await pile.locator(".react-pile-item").first().locator(".pile-top-label").textContent(),"Top card");
+    await page.screenshot({path:path.resolve(ROOT,"artifacts/next/table-history.png"),animations:"disabled"});
+    assert.equal(await pile.getByRole("img",{name:"5 DOWN: next number must be 1–5"}).count(),1,"pile inspection exposes the real public card name");
+    await pile.getByRole("button",{name:"Close"}).click();
   });
   const limited=open(2026112300);
   const high=rankCards(10)[0], low=rankCards(2)[0];
@@ -2201,6 +2379,10 @@ async function localInterruptParityScenarios(browser) {
     assert.equal(await page.getByRole("button",{name:/Play cards/}).count(),0,
       "a blocked selection never becomes a legal committed move");
     assert.equal((await readGame(page)).moves,limited.moves);
+    const status=page.locator(".event-status-strip");
+    assert.ok((await status.textContent()).includes("2 is too low · Play 10+"),"normal gameplay explains a blocked selection without requiring coaching");
+    await page.getByRole("button",{name:"Clear 1"}).click();
+    assert.doesNotMatch(await status.textContent(),/too low/,"clearing selection restores normal table status");
   });
   const slam=open(2026112301);
   for(const card of rankCards(7))transfer(slam,card.id,slam.people[1].hand);
@@ -2234,6 +2416,7 @@ async function localInterruptParityScenarios(browser) {
     const theater=page.locator('.move-story-overlay[data-kind="burn"]');
     await theater.waitFor({timeout:3000});
     assert.match(await theater.innerText(),/SNAP \+ BURN/);
+    assert.equal(await theater.locator(".move-story-burn-face").getAttribute("data-face"),"6","SNAP shows the actual publicly committed six before the pile burns");
     await page.screenshot({
       path:path.resolve(ROOT,"artifacts/next/motion-snap-burn-390.png"),fullPage:true
     });
@@ -2369,7 +2552,7 @@ async function publicLaunch(browser){
     for (const layer of ["environment","lighting","characters","cards","effects"]) {
       assert.equal(await stage.locator('[data-scene-layer="'+layer+'"]').count(),1,"independent scene layer: "+layer);
     }
-    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play");
+    assert.equal(await stage.getByRole("link",{name:"Play now",exact:true}).getAttribute("href"),"/play#play-bot");
     assert.equal(await stage.getByRole("link",{name:"How to play",exact:true}).getAttribute("href"),"/how-to-play");
     assert.equal(await stage.getByRole("checkbox",{name:"Pause scene motion"}).count(),0,"motion control hidden under reduced motion");
     assert.ok(await stage.evaluate(el=>[...el.querySelectorAll("*")].every(node=>getComputedStyle(node).animationName==="none")),"reduced motion disables all scene animation");
@@ -2422,7 +2605,7 @@ async function publicLaunch(browser){
     await page.getByRole("heading",{name:"Room ABCD1234"}).waitFor();
     assert.equal(await page.getByRole("button",{name:"Join table",exact:true}).count(),1);
     assert.equal(await page.getByRole("button",{name:/Create a room/}).count(),0);
-    await page.getByRole("button",{name:"Back to all tables"}).click();
+    await page.getByRole("button",{name:"Create a new room or choose another table"}).click();
     assert.equal(new URL(page.url()).search,"");
     const skip=page.getByRole("link",{name:"Skip to main content"});
     await skip.focus();
@@ -2442,6 +2625,7 @@ async function publicLaunch(browser){
     await modes.locator('[data-mode="friends"]').click();
     assert.equal(await modes.locator('[aria-current="true"]').getAttribute("data-mode"),"friends");
     assert.equal(await page.locator("#solo-table").isVisible(),false);
+    assert.equal(await page.locator(".lobby-first-choices").isVisible(),false,"solo onboarding does not compete with friends or matchmaking");
     assert.equal(await page.locator("#online-table").isVisible(),false);
     const joinForm=page.getByRole("form",{name:"Join an existing room"});
     await joinForm.getByRole("textbox",{name:"Room code"}).waitFor();
@@ -2631,13 +2815,24 @@ async function unifiedNavigationScenario(browser) {
           const modeNav=page.getByRole("navigation",{name:"Choose a play mode"});
           const geometry=await modeNav.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,width:el.scrollWidth,client:el.clientWidth}));
           assert.ok(geometry.bottom<=900&&geometry.width<=geometry.client+2,"all modes visible in initial viewport");
+          const menuGeometry=await modeNav.evaluate(el=>({width:el.getBoundingClientRect().width,tiles:[...el.querySelectorAll("a")].map(a=>a.getBoundingClientRect().width)}));
+          assert.ok(menuGeometry.tiles.every(w=>w>=75),"each poster remains readable");
+          assert.ok(await modeNav.locator(".game-room-mode-art").first().isVisible(),"artwork remains visible on mobile");
+          for(const mode of ["friends","online","solo"]){
+            await modeNav.locator('[data-mode="'+mode+'"]').click();
+            await page.locator('.ge5-lobby[data-play-mode="'+mode+'"]').waitFor();
+            const updated=await modeNav.evaluate(el=>({width:el.getBoundingClientRect().width,tiles:[...el.querySelectorAll("a")].map(a=>a.getBoundingClientRect().width)}));
+            assert.ok(Math.abs(updated.width-menuGeometry.width)<2&&updated.tiles.every((w,i)=>Math.abs(w-menuGeometry.tiles[i])<2),"mode switch preserves menu geometry at "+width+"px");
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"mode fits "+width+"px");
+          }
+
           assert.equal(await page.getByRole("region",{name:"Offline table"}).count(),0,"offline controls do not occupy the lobby");
           await hud.getByRole("button",{name:"Game settings",exact:true}).click();
           await page.getByRole("dialog",{name:"Game settings"}).waitFor();
           await page.getByRole("button",{name:"Done",exact:true}).click();
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           await hud.locator("summary").click();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"game room fits "+width);
         }else{
@@ -2648,7 +2843,7 @@ async function unifiedNavigationScenario(browser) {
           await hud.locator("summary").click();
           const nav=page.getByRole("navigation",{name:"Main navigation"});
           assert.equal(await nav.count(),1,route+" has one main navigation");
-          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Shop","Home"]);
+          assert.deepEqual(await nav.locator("a").allTextContents(),["Game room","Friends & rivals","How to play","The deck","Our story","Physical deck","Home"]);
           const current=route==="/profile"?hud.getByRole("link",{name:"Your profile"}):nav.locator('[aria-current="page"]');
           assert.equal(await current.getAttribute("href"),route);
           assert.ok(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+2&&el.getBoundingClientRect().right<=innerWidth+2),route+" navigation fits "+width);
@@ -2681,9 +2876,31 @@ async function unifiedNavigationScenario(browser) {
       await page.getByRole("link",{name:"Play against a bot",exact:true}).click();
       await page.locator('.ge5-lobby[data-play-mode="solo"]').waitFor();
       await page.goto(WEB+"/deck-updates");
-      await page.locator(".game-room-menu summary").click();
-      assert.equal(await page.getByRole("navigation",{name:"Main navigation"}).count(),1);
-      await page.locator(".game-room-menu summary").click();
+      const menu=page.locator(".game-room-menu");
+      const menuTrigger=menu.locator("summary");
+      await menuTrigger.click();
+      const menuNav=page.getByRole("navigation",{name:"Main navigation"});
+      assert.equal(await menuNav.count(),1);
+      await menuNav.getByRole("link",{name:"How to play",exact:true}).focus();
+      await page.keyboard.press("Escape");
+      assert.equal(await menu.evaluate(el=>el.open),false,"Escape dismisses the game menu");
+      assert.equal(await menuTrigger.evaluate(el=>document.activeElement===el),true,"Escape restores trigger focus");
+      await menuTrigger.click();
+      // The dropdown can cover the heading at narrow widths. Hit-test a real
+      // non-interactive point outside it rather than forcing a covered click.
+      const outside=await page.evaluate(()=>{
+        for(let y=8;y<innerHeight;y+=24)for(let x=8;x<innerWidth;x+=24){
+          const el=document.elementFromPoint(x,y);
+          if(el&&!el.closest(".game-room-menu,a,button,input,select,textarea,label,summary,[role=button],[role=dialog]"))return {x,y};
+        }
+        return null;
+      });
+      assert.ok(outside,"a reachable outside dismissal target exists");
+      await page.mouse.click(outside.x,outside.y);
+      assert.equal(await menu.evaluate(el=>el.open),false,"outside interaction dismisses the game menu");
+      await menuTrigger.click();
+      await menuTrigger.click();
+      assert.equal(await menu.evaluate(el=>el.open),false,"native disclosure toggling remains intact");
       assert.equal(await page.getByRole("heading",{name:"Deck updates"}).count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"deck updates fits "+width);
       await page.goto(WEB+"/play");

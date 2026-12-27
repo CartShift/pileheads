@@ -1,0 +1,10 @@
+.share{display:grid;gap:10px;max-width:560px;margin-top:28px;text-align:start}
+.share h3{margin:0}
+.share p{margin:0;line-height:1.55}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.actions button{min-height:44px;cursor:pointer}
+.actions button:disabled{cursor:wait;opacity:.65}
+.actions button:focus-visible,.manual input:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.status{min-height:1.55em}
+.manual{display:grid;gap:6px}
+.manual input{width:100%;box-sizing:border-box;padding:10px;color:#1a2520;background:#fffdf4;border:1px solid currentColor;border-radius:6px}

@@ -7,6 +7,7 @@ let chosenStarter=0,shuffleCalls=0;
 // that the authoritative server can pick a nonzero starting seat.
 crypto.randomInt=(...args)=>{if(args.length===1)return Math.min(chosenStarter,args[0]-1);shuffleCalls++;return originalRandomInt(...args)};
 const Engine=require('../dist/pilehead/engine.js');
+const {isRoomResponse}=require('../packages/game-protocol/room.cjs');
 const rooms=new Map(),members=new Map(),buckets=new Map(),receipts=new Map();
 let failArchiveOnce=false;
 // Test-only barrier: both requests must reach the database CAS using the same
@@ -127,7 +128,10 @@ async function request(body,session,headers={},method='POST',queryParams={}){
  const req={method,query:queryParams,headers:{host:'example.com',origin:'https://example.com','content-type':'application/json',
   ...(session?{authorization:'Bearer '+session}:{}),...headers},body,socket:{remoteAddress:'127.0.0.1'}};
  const res={statusCode:200,status(n){this.statusCode=n;return this},setHeader(){return this},json(v){return {status:this.statusCode,data:v}}};
- return handler(req,res);
+ const result=await handler(req,res);
+ if(result?.data?.ok===true&&result.data.game!==undefined)
+  assert.ok(isRoomResponse(result.data),"real API room response must satisfy the client contract: "+body?.action);
+ return result;
 }
 async function raceCommands(code,revision,commands){
  assert.equal(casGate,null);
@@ -686,7 +690,10 @@ async function run(){
  }
  ended.finishedOrder=[0,2];ended.loser=1;ended.phase='over';ended.slamOpen=false;
  ended.followUp=null;oldRoom.status='finished';Engine.invariant(ended);
- const newRound=await request({action:'rematch',code:legacyCode,revision:4},legacyToken);
+ const legacyVote=await request({action:'rematch',code:legacyCode,revision:4},legacyToken);
+ assert.equal(legacyVote.status,200);assert.equal(legacyVote.data.game.phase,'over');
+ assert.deepEqual(legacyVote.data.game.rematchReady,[true,false]);
+ const newRound=await request({action:'rematch',code:legacyCode,revision:5},legacyGuest.data.session);
  assert.equal(newRound.status,200,JSON.stringify(newRound));
  assert.equal(newRound.data.game.rulesVersion,Engine.VERSION);
  assert.equal(newRound.data.game.round,2);
@@ -837,6 +844,32 @@ async function run(){
  assert.deepEqual(fromGuest.data.game.events.at(-1).skippedSeats,[1,2]);
  assert.equal(fromGuest.data.game.players[2].hand,undefined);checks++;
 
+ // Recover a disconnected private guest without changing seats or granting
+ // an unauthenticated caller another player's hand.
+ {
+ const assist=await request({action:'create',humans:2,bots:0,name:'Recovery host'});
+ assert.equal(assist.status,201);
+ const ac=assist.data.code,at=assist.data.session;
+ const ag=await request({action:'join',code:ac,name:'Recovery guest'});
+ assert.equal(ag.status,201);
+ const gt=ag.data.session;
+ assert.equal((await request({action:'recover-seat',code:ac,revision:0,seat:1},at)).data.error,'player_not_disconnected');
+ const absent=members.get(ac).find(m=>m.seat===1);
+ absent.last_seen_at=new Date(Date.now()-61000);
+ const arranged=await request({action:'recover-seat',code:ac,revision:0,seat:1},at);
+ assert.equal(arranged.status,200);assert.equal(arranged.data.game.assistedRound,true);
+ assert.equal(arranged.data.game.setupReady[1],true);assert.equal(arranged.data.game.players[1].hand,undefined);
+ assert.equal((await request({action:'ready',code:ac,revision:1,ready:true},at)).status,200);
+ assert.equal((await request({action:'start',code:ac,revision:2},at)).status,200);
+ rooms.get(ac).state.turn=1;
+ const recovered=await request({action:'recover-seat',code:ac,revision:3,seat:1},at);
+ assert.equal(recovered.status,200,JSON.stringify(recovered));assert.ok(recovered.data.game.moves>0);
+ assert.equal(recovered.data.game.players[1].hand,undefined);
+ const reunion=await request({action:'state',code:ac,heartbeat:true},gt);
+ assert.equal(reunion.status,200);assert.ok(reunion.data.game.players[1].hand);
+ assert.equal((await request({action:'recover-seat',code:ac,revision:4,seat:1},at)).data.error,'player_not_disconnected');
+ checks+=6;
+ }
  console.log('PASS PILEHEAD online authoritative API: '+checks+' assertions (privacy, DUMP replay, auth, turns, CAS, room isolation)');
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{

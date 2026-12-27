@@ -23,7 +23,7 @@ export default function Strategy() {
     <h2>Practice the endgame</h2>
     <p>When the stock is empty, look for a complete matching final hand that can be played together with matching face-up cards, up to four total. Otherwise finish your hand before using face-up cards. Blind cards are played one at a time; an illegal reveal sends you back to hand play.</p>
     <p>In a two-player game, SKIP is not used, so plan around the remaining actions. Final Duel is optional and off by default. These are tactical considerations, not guarantees of winning.</p>
-    <p>New to the game? Read the <Link href="/how-to-play">complete rules</Link>, see the <Link href="/deck">illustrated deck</Link>, or discover <Link href="/guides/shithead-vs-pileheads">the story behind PILEHEADS</Link>.</p>
+    <p>New to the game? Read the <Link href="/how-to-play">complete rules</Link>, see the <Link href="/deck">illustrated deck</Link>, or discover <Link href="/our-story">the story behind PILEHEADS</Link>.</p>
     <PlayButton/> <Link className="public-cta" href="/play#practice-drills">Practice these moves in the Academy →</Link>
   </PublicShell>;
 }

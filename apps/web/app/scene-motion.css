@@ -166,10 +166,15 @@ html[data-pileheads-motion="reduced"] [data-scene-layer="effects"] * {
   html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li {
     animation: pileheads-result-ink 250ms ease-out both;
   }
-  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(2) { animation-delay: 24ms; }
-  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(3) { animation-delay: 48ms; }
-  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(4) { animation-delay: 72ms; }
-  html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(5) { animation-delay: 96ms; }
+  @supports (animation-delay: calc(sibling-index() * 24ms)) {
+    html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li { animation-delay: calc((sibling-index() - 1) * 24ms); }
+  }
+  @supports not (animation-delay: calc(sibling-index() * 24ms)) {
+    html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(2) { animation-delay: 24ms; }
+    html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(3) { animation-delay: 48ms; }
+    html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(4) { animation-delay: 72ms; }
+    html:not([data-pileheads-motion="reduced"]) .arena-v2.game-table-shell .results-overlay:not([data-motion="reduced"]) .results-standings li:nth-child(5) { animation-delay: 96ms; }
+  }
 
   /* Existing committed-move cue lifecycle owns cancellation and timing.
      Distinct ink shapes now also have distinct rhythms, not new game events. */

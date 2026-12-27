@@ -45,7 +45,7 @@ export default function FriendsHub({pending,onClear}:{pending:string|null;onClea
   }catch(e){if(e instanceof Error&&e.name==="AbortError")return;setShowLink(true);setMessage("Copy the invitation link below to share it.")}
  }
  const token=friendInvite(paste);
- const sorted=[...(friends??[])].sort((a,b)=>a.name.localeCompare(b.name));
+ const sorted=(friends??[]).toSorted((a,b)=>a.name.localeCompare(b.name));
  return <section ref={root} id="hq-friends" tabIndex={-1} className="hq-panel hq-history hq-friends" aria-label="Friends">
   <div className="hq-panel-top"><div><div className="hq-label">04 / YOUR CREW</div><h3>Friends &amp; rivals</h3>{friends&&<p className="crew-count">{friends.length}{next?"+":""} {friends.length===1&&!next?"friend":"friends"}</p>}</div><button type="button" className="hq-primary" aria-expanded={add} aria-controls={add?"crew-invite-panel":undefined} disabled={busy} onClick={()=>setAdd(v=>!v)}>{add?"Close":"＋ Add friend"}</button></div>
   {friends!==null&&<ChallengeNotifications showEnable={friends.length>0}/>}

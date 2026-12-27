@@ -65,6 +65,7 @@ function clearCut(cut: NativeCut, skip: boolean) {
  * the ordinary committed-route entrance instead of holding a frozen document. */
 export function beginSceneNavigation(href: string, navigate: () => void): boolean {
   if (document.hidden || motionLevel() === "reduced" || typeof document.startViewTransition !== "function" ||
+      typeof Promise.withResolvers !== "function" ||
       document.querySelector(".game-table-shell") ||
       document.querySelector('[aria-label="Pause scene motion"]:checked')) return false;
   const current = new URL(location.href);
@@ -77,8 +78,7 @@ export function beginSceneNavigation(href: string, navigate: () => void): boolea
       target.searchParams.has("room") || target.searchParams.has("match")) return false;
 
   if (activeCut) clearCut(activeCut, true);
-  let release = () => {};
-  const committed = new Promise<void>(resolve => { release = resolve; });
+  const {promise: committed, resolve: release} = Promise.withResolvers<void>();
   let started = false;
   const run = () => {
     if (started) return;

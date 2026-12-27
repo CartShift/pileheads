@@ -22,6 +22,10 @@ assert.deepEqual(sample("over","online:4","online:secret"),["first_completed"]);
 assert.deepEqual(sample("setup","drill","local",true),[]);
 assert.deepEqual(sample("play","drill","local",true),[]);
 
+const fast=createObserver();
+assert.deepEqual(observe(fast,{key:"fast",scope:"local",phase:"play",fresh:true}),["first_started"]);
+assert.deepEqual(observe(fast,{key:"fast",scope:"local",phase:"play",fresh:true}),[]);
+assert.deepEqual(observe(fast,{key:"fast",scope:"local",phase:"over",fresh:true}),["first_completed"]);
 const id=crypto.randomUUID(),token=crypto.randomBytes(32).toString("hex");
 const start={action:"funnel_start",id,token,entry:"home",noticeVersion:"v1",attribution:{source:"instagram",medium:"organic_social",campaign:"launch"}};
 assert.equal(validate(start),start);

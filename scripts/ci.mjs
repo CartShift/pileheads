@@ -17,6 +17,7 @@ const stages = {
     npm('ci', '--prefix', 'apps/web', '--no-audit', '--no-fund'),
   ],
   fast: [
+    node('scripts/check-runtime-syntax.mjs'),
     npm('run', 'typecheck', '--prefix', 'apps/web'),
     npm('test'),
     npm('run', 'build:shared-assets'),
@@ -24,6 +25,7 @@ const stages = {
   ],
   build: [npm('run', 'build'), node('tests/seo-static.cjs')],
   'full-core': [
+    node('scripts/check-runtime-syntax.mjs'),
     npm('run', 'typecheck', '--prefix', 'apps/web'),
     npm('run', 'build'),
     npm('test'),
@@ -38,6 +40,7 @@ const stages = {
   'browser-test': [
     node('tests/stack-homepage-browser.cjs'),
     node('tests/stack-ga4-browser.cjs'),
+    node('tests/stack-central-funnel-browser.cjs'),
     node('tests/stack-pwa-browser.cjs'),
     node('tests/stack-pwa-offline-browser.cjs'),
     node('tests/stack-launch-performance.cjs'),
@@ -97,10 +100,21 @@ for (const step of stages[mode]) {
   const pwaTestBuild = ['build','full-core','full'].includes(mode) && commandArgs.slice(-2).join(' ') === 'run build';
   const result = spawnSync(command, commandArgs, {
     cwd: root,
-    stdio: 'inherit',
+    stdio: ['ignore','pipe','pipe'],
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, CI: 'true', NEXT_TELEMETRY_DISABLED: '1', ...(pwaTestBuild ? {NEXT_PUBLIC_PILEHEADS_PWA:'1',NEXT_PUBLIC_PILEHEADS_OFFLINE:'1',NEXT_PUBLIC_GA4_ENABLED:'1',NEXT_PUBLIC_GA4_MEASUREMENT_ID:'G-CITEST0001'} : {}) },
     shell: process.platform === 'win32' && command === 'npm.cmd',
   });
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    // Surface the failing step and its output tail as a check annotation so
+    // the cause is visible from the checks UI without opening raw logs.
+    const tail = ((result.stdout || '') + (result.stderr || '')).slice(-3000)
+      .replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A');
+    console.log('::error title=CI step failed: ' + step.join(' ') + '::' + tail);
+    process.exit(result.status ?? 1);
+  }
 }

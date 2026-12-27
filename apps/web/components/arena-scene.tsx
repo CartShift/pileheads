@@ -10,11 +10,13 @@ export function ArenaMenu({children}:{children:ReactNode}){
   document.addEventListener("pointerdown",dismiss);
   return ()=>document.removeEventListener("pointerdown",dismiss);
  },[]);
- return <details ref={ref} className="arena-menu" onKeyDown={event=>{
-  if(event.key==="Escape"&&ref.current?.open){event.preventDefault();event.stopPropagation();ref.current.open=false;ref.current.querySelector("summary")?.focus();}
+ return <details ref={ref} className="arena-menu" onBlur={event=>{
+  if(event.relatedTarget instanceof Node&&!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false;
+ }} onKeyDown={event=>{
+  if(event.key==="Escape"&&ref.current?.open){event.preventDefault();event.stopPropagation();ref.current.open=false;ref.current.querySelector("summary")?.focus({preventScroll:true});}
  }}><summary aria-label="Game menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg></summary>
  <div className="arena-menu-sheet" onClick={event=>{
-  if((event.target as HTMLElement).closest("button")&&ref.current){ref.current.open=false;ref.current.querySelector("summary")?.focus();}
+  if((event.target as HTMLElement).closest("button")&&ref.current){ref.current.open=false;ref.current.querySelector("summary")?.focus({preventScroll:true});}
  }}>{children}</div></details>;
 }
 export function ArenaSurface({children,theme,seatCount}:{children:ReactNode;theme:string;seatCount:number}){

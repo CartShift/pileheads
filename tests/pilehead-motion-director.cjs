@@ -59,6 +59,14 @@ assert.equal(cue({action:"under"}).hasTransfer,false);
 assert.equal(cue({action:"reset"}).hasTransfer,false);
 assert.equal(cue({type:"blind-fail",takenCount:2}).reveal,true);
 assert.equal(cue({type:"blind-fail",takenCount:2,erodedCount:1}).erodedCount,1);
+assert.deepEqual(cue({action:"burn",burned:true,burnedCount:4}).burnFace,{kind:"action",action:"burn"});
+assert.deepEqual(cue({rank:7,burned:true,reason:"four",burnedCount:4}).burnFace,{kind:"number",rank:7});
+assert.deepEqual(cue({type:"slam",rank:5,burned:true,burnedCount:4}).burnFace,{kind:"number",rank:5});
+assert.deepEqual(cue({type:"followup",rank:9,burned:true,burnedCount:4}).burnFace,{kind:"number",rank:9});
+assert.deepEqual(cue({action:"ghost",burned:true,burnedCount:4}).burnFace,{kind:"action",action:"ghost"});
+assert.equal(cue({type:"slam",burned:true,burnedCount:4}).burnFace,null,"missing public face never fabricates a card");
+assert.equal(cue({type:"slam",rank:11,burned:true,burnedCount:4}).burnFace,null);
+assert.equal(cue({type:"slam",rank:7,action:"unknown",burned:true,burnedCount:4}).burnFace,null);
 assert.equal(cue({action:"burn",burnedCount:undefined,count:1}).hasTransfer,false,
   "missing authoritative burn count cannot fake a pile transfer");
 assert.equal(cue({action:"dump",target:undefined,takenCount:4}).hasTransfer,false,
@@ -79,7 +87,7 @@ assert.equal(advanceCursor(state,{...input,moveNo:3}).cue,null,"duplicate poll i
 assert.equal(advanceCursor(state,{...input,moveNo:4,events:input.events}).cue,null,
   "missing current event never replays an earlier move");
 assert.equal(advanceCursor(state,{...input,moveNo:2}).clear,true,
-  "Undo rewinds and clears the previous effect");
+  "A lower move cursor clears the previous effect");
 assert.equal(advanceCursor(state,{...input,gameKey:"online:new"}).cue,null,
   "room switch never replays previous room");
 assert.equal(advanceCursor(state,{...input,phase:"over"}).cue,null);

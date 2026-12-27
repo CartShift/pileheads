@@ -18,9 +18,9 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null;
 }) {
-  const [spread,setSpread]=useState(false);
+  const [spread,setSpread]=useState(true);
   const expanded=spread && handCount>=9;
-  useEffect(()=>{if(handCount<9)setSpread(false);},[handCount]);
+  useEffect(()=>{if(handCount<9)setSpread(true);},[handCount]);
   // The engine supplies one exact group per interrupt. Prefer the last
   // visible matching card, so a fanned hand cannot hide its action.
   const visible=[...current.up,...handCards];
@@ -41,9 +41,13 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
       kind:op.kind,count:op.move.ids?.length??1,disabled:busy,activate:()=>onSpecial(op.move)
     }))
   });
-  const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}`;
-  return <div className="player-zones" data-active-zone={stage} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
-          <div className="zone-heading"><strong>{stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong><span>{current.up.length} cards · {current.downCount} blind</span></div>
+  const interactionLocked=busy||!specialEnabled;
+  const gestureKey=`${g.moves}:${g.turn}:${g.phase}:${stage}:${active}:${expanded}:${handSort}:${interactionLocked}`;
+  return <div className="player-zones" data-active-zone={stage} aria-busy={busy||undefined} aria-label={g.phase==="play"?stage==="hand"?"Stage 1 of 3: hand cards":stage==="up"?"Stage 2 of 3: face-up cards":stage==="down"?"Stage 3 of 3: blind cards":"All cards cleared":undefined}>
+          <div className="zone-heading">
+            <strong>{g.phase === "setup" ? "Face-up cards" : stage === "down" ? "Blind cards" : "On the table"}{g.phase==="play"&&(stage==="up"||stage==="down")&&<b className="arena-stage-number" aria-hidden="true">{stage==="up"?"2/3":"3/3"}</b>}</strong>
+            <span>{g.phase === "setup" ? `${current.downCount} blind underneath` : `${current.up.length} ${current.up.length===1?"card":"cards"} · ${current.downCount} blind`}</span>
+          </div>
           <div className="faceup-row">
             {Array.from({ length: Math.max(current.up.length, current.downCount) }, (_, index) => {
               const upCard = current.up[index];
@@ -52,10 +56,10 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               const upAvailability = upCard ? getCardAvailability(g, active, upCard.id) : "neutral";
               return <div className="faceup-pair" key={index}>
                 {index < current.downCount && <div className="blind-under">
-                  <PlayingCard hidden theme={deckTheme} description={`Flip face-down card ${index + 1} of ${current.downCount}`} onClick={stage === "down" && active ? () => clickBlind(index) : undefined} />
+                  <PlayingCard hidden theme={deckTheme} interactionLocked={interactionLocked} description={`Flip face-down card ${index + 1} of ${current.downCount}`} onClick={stage === "down" && active ? () => clickBlind(index) : undefined} />
                 </div>}
                 {upCard && <div className="visible-up">
-                  <PlayingCard card={upCard} theme={deckTheme} selected={selection.includes(upCard.id)} {...specialProps(upCard)}
+                  <PlayingCard card={upCard} theme={deckTheme} interactionLocked={interactionLocked} selected={selection.includes(upCard.id)} {...specialProps(upCard)}
                     availability={upAvailability === "blocked" && !canUp ? "neutral" : upAvailability}
                     extendsSelection={canExtendSelection(g,active,selection,upCard.id)}
                     onClick={canUp ? () => g.phase === "setup" ? swap(upCard, "up") : chooseCard(upCard) : undefined}
@@ -76,7 +80,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 onClick={onClear}>
                 Clear {selection.length}
               </button>}
-              {g.phase === "setup" ? "Swap cards before starting" :
+              {g.phase !== "setup" &&
                 <button type="button" className="hand-tool" aria-label="Sort hand"
                   aria-description={handSort === "dealt" ? "Current order: dealt. Sort lowest first." : handSort === "asc" ? "Current order: lowest first. Sort highest first." : "Current order: highest first. Restore dealt order."}
                   onClick={onSort}>
@@ -84,12 +88,12 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
                 </button>}
             </span></div>
           <div className={`hand-stage${expanded?" is-spread":""}`} ref={handStageRef}
-            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} cards`}>
+            role="group" data-card-stage={stage} aria-label={`Your hand, ${current.handCount} ${current.handCount===1?"card":"cards"}`}>
             <div className={`player-hand ${handCount ? expanded ? "is-spread" : "is-adaptive" : "is-empty"}`}
               style={handCount && !expanded ? handLayout : undefined} data-hand-rows={handRows}
               data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>
               {handCards.map((card, index) =>
-                <PlayingCard key={card.id} card={card} {...specialProps(card)}
+                <PlayingCard key={card.id} card={card} interactionLocked={interactionLocked} {...specialProps(card)}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}
                   theme={deckTheme} selected={selection.includes(card.id) || swapHand === card.id}
                   availability={getCardAvailability(g, active, card.id)}

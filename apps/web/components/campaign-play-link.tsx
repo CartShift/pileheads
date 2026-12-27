@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "./scene-link";
-import {campaignFromSearch,campaignPlayHref} from "../lib/growth-api";
+import {arrivalChannel} from "../lib/ga4-events";
+import {linkCampaignFromSearch,campaignPlayHref} from "../lib/growth-api";
 
 // Lightweight home hint only. The game route validates the full snapshot
 // against the engine before resuming; do not load the engine on the homepage.
@@ -16,11 +17,11 @@ function hasUnfinishedSave(){
 export default function CampaignPlayLink({href,className,children,current,resumeWhenSaved=false}:{href:string;className?:string;children:React.ReactNode;current?:boolean;resumeWhenSaved?:boolean}){
   const [target,setTarget]=useState(href),[resume,setResume]=useState(false);
   useEffect(()=>{
-    setTarget(campaignPlayHref(href,campaignFromSearch(window.location.search)));
+    setTarget(campaignPlayHref(href,linkCampaignFromSearch(window.location.search)));
     if(!resumeWhenSaved)return;
     const refresh=()=>setResume(hasUnfinishedSave());
     refresh();window.addEventListener("pageshow",refresh);window.addEventListener("storage",refresh);
     return()=>{window.removeEventListener("pageshow",refresh);window.removeEventListener("storage",refresh)};
   },[href,resumeWhenSaved]);
-  return <Link prefetch={false} href={resume?"/play#resume-local":target} className={className} aria-current={current?"page":undefined}>{resume?"Resume game":children}</Link>;
+  return <Link prefetch={false} onClick={()=>{arrivalChannel();}} href={resume?"/play#resume-local":target} className={className} aria-current={current?"page":undefined}>{resume?"Resume game":children}</Link>;
 }

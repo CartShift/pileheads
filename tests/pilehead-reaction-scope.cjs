@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {isReaction,isReactionResponse,sameReactionScope}=require("../packages/game-protocol/reaction.cjs");
+const reaction={id:"test-reaction",seat:1,kind:"fire",at:123};
+assert.ok(isReaction(reaction));
+for(const invalid of [null,{},[],{...reaction,id:""},{...reaction,kind:"unknown"},{...reaction,seat:-1},{...reaction,seat:1.5},{...reaction,at:"123"}])assert.equal(isReaction(invalid),false);
+assert.ok(isReactionResponse({ok:true,code:"ABCDEFGH",reaction},"ABCDEFGH"));
+assert.equal(isReactionResponse({ok:true,code:"BCDEFGHJ",reaction},"ABCDEFGH"),false);
+assert.equal(isReactionResponse({ok:true,code:"ABCDEFGH",game:{}},"ABCDEFGH"),false);
+assert.equal(isReactionResponse({ok:false,code:"ABCDEFGH",reaction},"ABCDEFGH"),false);
+const original={epoch:4,code:"ABCDEFGH",round:2};
+assert.ok(sameReactionScope(original,{...original}));
+for(const current of [{...original,epoch:5},{...original,code:"BCDEFGHJ"},{...original,round:3},{epoch:5}])assert.equal(sameReactionScope(original,current),false);
+console.log("PASS reaction payload validation, room/round/epoch isolation");

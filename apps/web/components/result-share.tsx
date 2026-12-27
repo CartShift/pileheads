@@ -8,6 +8,7 @@ type SharePayload = { title:string; text:string; url:string };
 export default function ResultShare({payload,onShared,card,label="Share result"}:{payload:SharePayload;onShared?:()=>void;card?:ResultCardData|null;label?:string}) {
   const [status,setStatus] = useState("");
   const [busy,setBusy] = useState(false);
+  const [manual,setManual]=useState("");
   async function share() {
     if (busy) return;
     setBusy(true);
@@ -30,7 +31,7 @@ export default function ResultShare({payload,onShared,card,label="Share result"}
         setStatus("Result copied.");
         onShared?.();
       } catch {
-        window.prompt("Copy your PILEHEADS result:",text);
+        setManual(text);setStatus("Copy the result below.");
       }
     } finally { setBusy(false); }
   }
@@ -41,9 +42,10 @@ export default function ResultShare({payload,onShared,card,label="Share result"}
     catch{setStatus("Could not create the result card. You can still share the text result.");}
     finally{setBusy(false);}
   }
-  return <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
+  return <div className="result-share-controls">
     <button type="button" className="secondary-button" disabled={busy} onClick={() => void share()}>{label}</button>
     {card&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>void saveCard()}>Save result card</button>}
+    {manual&&<label>Result to copy<textarea readOnly value={manual} autoFocus onFocus={e=>e.target.select()}/></label>}
     <span role="status" aria-live="polite">{status}</span>
   </div>;
 }

@@ -6,12 +6,11 @@ import ChallengeNotifications from "./challenge-notifications";
 import styles from "./player-rivalry.module.css";
 type Props={mode:"lobby"|"host"|"round";code?:string;roomToken?:string;round?:number;selectedRival?:string|null;incomingChallenge?:string|null;onIncomingHandled?:()=>void;onChallenge?:(rival:Rival)=>void;creating?:boolean};
 export default function RivalryHub({mode,code,roomToken,round,selectedRival,incomingChallenge,onIncomingHandled,onChallenge,creating=false}:Props){
- const [available,setAvailable]=useState(mode!=="lobby"),[rivals,setRivals]=useState<Rival[]|null>(null),[notice,setNotice]=useState(""),[showAll,setShowAll]=useState(false),[filter,setFilter]=useState("");
+ const [available,setAvailable]=useState(false),[rivals,setRivals]=useState<Rival[]|null>(null),[notice,setNotice]=useState(""),[showAll,setShowAll]=useState(false),[filter,setFilter]=useState("");
  const {busy,error,run}=useExtendedRequest();
  const lastLoad=useRef(0),handled=useRef<string|null>(null);
- const [checked,setChecked]=useState(mode!=="lobby");
+ const [checked,setChecked]=useState(false);
  useEffect(()=>{
-  if(mode!=="lobby")return;
   const c=new AbortController();
   void fetch("/api/account",{credentials:"same-origin",cache:"no-store",signal:c.signal}).then(r=>r.json()).then(data=>{if(!c.signal.aborted){setAvailable(data?.extendedRivalriesEnabled===true);setChecked(true)}}).catch(()=>{if(!c.signal.aborted)setChecked(true)});
   return()=>c.abort()
@@ -28,14 +27,14 @@ export default function RivalryHub({mode,code,roomToken,round,selectedRival,inco
    }
   })
  }
- useEffect(()=>{if(mode==="round"||mode==="host"||(mode==="lobby"&&available))load();/* one fetch per committed terminal view or signed-in lobby entry */},[mode,available,code,round,roomToken,incomingChallenge]);
+ useEffect(()=>{if(available)load();/* one fetch per committed terminal view or signed-in lobby entry */},[mode,available,code,round,roomToken,incomingChallenge]);
  function mutate(action:"challenge"|"dismiss"|"cancel",id:string){
   setNotice("");void run(action,action==="challenge"?{id,code,roomToken}:{id},()=>{
    setNotice(action==="challenge"?"Challenge sent. Your friend can join from the lobby or their notification if enabled. It expires in 30 minutes.":action==="cancel"?"Challenge canceled.":"Challenge dismissed.");
    setRivals(old=>old?.map(r=>r.id!==id?r:{...r,outgoing:action==="challenge",challenge:null})??null)
   });
  }
- const sorted=[...(rivals??[])].sort((a,b)=>Number(!!b.challenge)-Number(!!a.challenge)||Number(b.id===selectedRival)-Number(a.id===selectedRival)||b.stats.games-a.stats.games||a.name.localeCompare(b.name));
+ const sorted=(rivals??[]).toSorted((a,b)=>Number(!!b.challenge)-Number(!!a.challenge)||Number(b.id===selectedRival)-Number(a.id===selectedRival)||b.stats.games-a.stats.games||a.name.localeCompare(b.name));
  const filtered=filter.trim()?sorted.filter(r=>r.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase())):sorted;
  const visible=mode==="round"||showAll||filter.trim()?filtered:filtered.filter((r,i)=>i<3||r.id===selectedRival||!!r.challenge);
  useEffect(()=>{
@@ -46,6 +45,7 @@ export default function RivalryHub({mode,code,roomToken,round,selectedRival,inco
   return()=>{window.removeEventListener("focus",refresh);document.removeEventListener("visibilitychange",refresh);if(timer!==null)window.clearInterval(timer)};
  },[mode,available,Boolean(rivals?.length),incomingChallenge]);
  if(!available&&incomingChallenge&&checked)return <section className={styles.panel} aria-label="Game invitation"><h4>You've been challenged</h4><p>Sign in to PILEHEADS to check your invitation, or open your Friends lobby.</p><a className="primary-button" href="/profile">Player profile</a></section>;
+ if(!available&&mode==="host")return <p>Sign in to challenge a saved rival. You can invite anyone with the room link.</p>;
  if(!available||(mode==="round"&&rivals?.length===0))return null;
  return <section className={styles.panel} aria-label={mode==="round"?"Rivalry updates":mode==="host"?"Invite a rival":"Your rivals"}>
   <h4>{mode==="round"?"Rivalry updates":mode==="host"?"Challenge a rival":"Your rivals"}</h4>
