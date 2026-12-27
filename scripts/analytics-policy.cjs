@@ -7,7 +7,7 @@ const METRICS=new Set(ALL_METRICS);
 // Same closed arrival-channel list as email capture (capture-core.cjs).
 // Only these fixed categories may ever be stored; never a raw UTM value,
 // URL, referrer, room code, or any other free-form input.
-const CHANNELS=new Set(["instagram","facebook","reddit","tiktok","youtube","direct","referral_room","other"]);
+const CHANNELS=new Set(["instagram","facebook","reddit","tiktok","youtube","itch","direct","referral_room","other"]);
 function policy(env,headers={},settings={}){
   const country=env.VERCEL==="1"&&env.VERCEL_ENV==="production"&&typeof headers["x-vercel-ip-country"]==="string"?headers["x-vercel-ip-country"]:"";
   const gpc=headers["sec-gpc"]==="1";
@@ -140,6 +140,15 @@ async function countAuto(db,metric,channel){
   try{
     await count(db,metric,ready?safeChannel:undefined);
   }catch(error){
+    // Pre-growth-v12 schema: the channel column exists but its CHECK
+    // constraint does not yet allow 'itch'. The INSERT failed atomically,
+    // so counting that one event as 'other' (its historical bucket) cannot
+    // double-count and keeps deploy-before-migration safe. Once the
+    // constraint is expanded, 'itch' is stored distinctly; historical
+    // 'other' rows are never reclassified.
+    if(ready&&safeChannel==="itch"&&error?.code==="23514"){
+      await count(db,metric,"other");return;
+    }
     if(!schemaMismatch(error))throw error;
     // The mismatch itself proves the other schema is live, whatever a
     // re-probe would say mid-migration. Cache that and retry once there.

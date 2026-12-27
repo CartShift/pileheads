@@ -247,7 +247,7 @@ closes every placement. Owner approval is still required before deploying
 production configuration that meets these conditions.
 
 Requests also carry an aggregate arrival `channel` from a closed list
-(`instagram`, `facebook`, `reddit`, `tiktok`, `youtube`, `direct`,
+(`instagram`, `facebook`, `reddit`, `tiktok`, `youtube`, `itch`, `direct`,
 `referral_room`, `other`), derived from UTM or referrer domain in the
 browser. No full URL or free-form value is accepted. Channel counting
 needs `db/growth-v7-waitlist-channel.sql` applied first and then

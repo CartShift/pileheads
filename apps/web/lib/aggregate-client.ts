@@ -2,7 +2,7 @@ type Policy={banner:"prompt"|"quiet";ga4:"opt-in";aggregate:boolean};
 type Metric=string;
 const {validMetric}=require("./aggregate-metrics.cjs") as {validMetric:(metric:string)=>boolean};
 // Closed arrival-channel categories only (capture-core.cjs); never raw UTM/URL values.
-export type AggregateChannel="instagram"|"facebook"|"reddit"|"tiktok"|"youtube"|"direct"|"referral_room"|"other";
+export type AggregateChannel="instagram"|"facebook"|"reddit"|"tiktok"|"youtube"|"itch"|"direct"|"referral_room"|"other";
 export const ANALYTICS_PREFERENCE="pileheads-ga4-consent-v1";
 const fallback:Policy={banner:"prompt",ga4:"opt-in",aggregate:false};
 let pending:Promise<Policy>|undefined;

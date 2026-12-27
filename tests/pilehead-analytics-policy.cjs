@@ -32,6 +32,8 @@ test("aggregate activation requires live approval, schema and production DB; GPC
 test("bounded metric contract and only aggregate SQL",async()=>{
  assert.equal(A.validEvent({action:"aggregate_event",metric:"home_view"}),true);
  assert.equal(A.validEvent({action:"aggregate_event",metric:"game_started",channel:"reddit"}),true);
+ assert.equal(A.validEvent({action:"aggregate_event",metric:"game_started",channel:"itch"}),true);
+ assert.equal(A.validEvent({action:"aggregate_event",metric:"game_started",channel:"itch.io"}),false);
  for(const b of [{action:"aggregate_event",metric:"private"},{action:"aggregate_event",metric:"home_view",room:"secret"},{action:"aggregate_event",metric:"game_started",channel:"utm_source=reddit"},{action:"aggregate_event",metric:"game_started",channel:"https://reddit.com/r/playmygame"},null])assert.equal(A.validEvent(b),false);
  const calls=[];await A.count(async(q,p)=>calls.push([q,p]),"home_view");
  assert.deepEqual(calls[0][1],["home_view"]);
@@ -46,7 +48,8 @@ test("channel counting uses closed categories only",async()=>{
  assert.equal(byChannel.game_started.reddit,7);
  assert.equal(byChannel.game_completed.reddit,4);
  assert.equal(byChannel.game_started.instagram,0);
- assert.deepEqual(Object.keys(byChannel.game_started).sort(),["direct","facebook","instagram","other","reddit","referral_room","tiktok","youtube"]);
+ assert.deepEqual(Object.keys(byChannel.game_started).sort(),["direct","facebook","instagram","itch","other","reddit","referral_room","tiktok","youtube"]);
+ assert.equal(byChannel.game_started.itch,0);
 });
 
 test("countAuto detects schema, caches, and survives migration transition",async()=>{
@@ -104,4 +107,29 @@ test("detection failure is not cached and counting still works both ways",async(
   await assert.rejects(()=>A.countAuto(down,"game_started","reddit"),/db down/);
   assert.equal(A.schemaMismatch(Object.assign(Error("x"),{code:"42P10"})),true);
   assert.equal(A.schemaMismatch(Object.assign(Error("x"),{code:"08006"})),false);
+});
+
+test("itch counts as other until the growth-v12 constraint expansion, then distinctly",async()=>{
+  // Channel schema present (growth-v8) but CHECK constraint still rejects
+  // 'itch' (23514, nothing commits) until state.expanded flips.
+  const state={expanded:false,rows:new Map()};
+  const db=async(q,p)=>{
+    if(q===A.DETECT_SQL)return[{ready:true}];
+    if(p[1]==="itch"&&!state.expanded)
+      throw Object.assign(Error('new row violates check constraint "pileheads_aggregate_daily_channel_check"'),{code:"23514"});
+    const key=p.join("|");state.rows.set(key,(state.rows.get(key)||0)+1);return[];
+  };
+  await A.countAuto(db,"game_started","itch");
+  assert.equal(state.rows.get("game_started|other"),1,"pre-migration itch preserved as other, exactly once");
+  assert.equal(state.rows.get("game_started|itch"),undefined);
+  state.expanded=true;
+  await A.countAuto(db,"game_started","itch");
+  await A.countAuto(db,"game_completed","itch");
+  assert.equal(state.rows.get("game_started|itch"),1);
+  assert.equal(state.rows.get("game_completed|itch"),1);
+  assert.equal(state.rows.get("game_started|other"),1,"historical other is never reclassified");
+  // A check violation on the fallback itself still propagates.
+  const broken=async(q)=>{if(q===A.DETECT_SQL)return[{ready:true}];
+    throw Object.assign(Error("check violation"),{code:"23514"});};
+  await assert.rejects(()=>A.countAuto(broken,"game_started","itch"),/check violation/);
 });
