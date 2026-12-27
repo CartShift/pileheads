@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
 const {fork}=require('node:child_process');const {chromium}=require('playwright');
 const base='http://127.0.0.1:44302';
 (async()=>{const server=fork(path.resolve('scripts/render-server.cjs'),[],{execArgv:['--require',path.resolve('tests/fixtures/mock-neon-room.cjs')],env:{...process.env,NODE_ENV:'test',PORT:'44302',PILEHEAD_DATABASE_URL:'postgresql://fake:fake@neon.invalid/stack'},stdio:'ignore'});let browser;try{
- for(let i=0;i<60;i++){try{if((await fetch(base+'/livez')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
+ let ready=false;for(let i=0;i<200&&!ready;i++){try{ready=(await fetch(base+'/livez')).ok}catch{}if(!ready)await new Promise(r=>setTimeout(r,150))}assert.ok(ready,'room server answered /livez within 30 seconds');
  browser=await chromium.launch();fs.mkdirSync('artifacts/social',{recursive:true});
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:width===390?844:800},reducedMotion:'reduce'});const page=await context.newPage();
