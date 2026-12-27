@@ -39,11 +39,14 @@ const env={PILEHEAD_GROWTH_DATABASE_URL:"mock",VERCEL_ENV:"production",
 
 function harness(handlerEnv){
   const emails=new Map(),sent=[],calls=[];
-  let cap=false;
+  let cap=false,rejectItch=false;
   async function db(sql,params){
     calls.push({sql,params});
     if(sql.startsWith("INSERT INTO pileheads_growth_quota"))return cap?[]:[{hits:1}];
-    if(sql.startsWith("INSERT INTO pileheads_waitlist_source_daily"))return [{source:params[0]}];
+    if(sql.startsWith("INSERT INTO pileheads_waitlist_source_daily")){
+      if(rejectItch&&params[1]==="itch")throw Object.assign(Error("check violation"),{code:"23514"});
+      return [{source:params[0]}];
+    }
     if(sql.startsWith("SELECT source,sum(requests)"))return [{source:"shop",requests:3},{source:"home",requests:1}];
     if(sql.startsWith("SELECT report,attribution"))return [];
     if(sql.startsWith("SELECT count(*)"))return [{confirmed:1,pending:0}];
@@ -64,7 +67,7 @@ function harness(handlerEnv){
     assert.equal(responseHeaders["Cache-Control"],"no-store");
     return {status,value};
   }
-  return {req,emails,sent,calls,setCap:v=>{cap=v;}};
+  return {req,emails,sent,calls,setCap:v=>{cap=v;},setRejectItch:v=>{rejectItch=v;}};
 }
 
 async function main(){
@@ -132,6 +135,19 @@ async function main(){
   assert.equal(summary.status,200);
   assert.deepEqual(summary.value.waitlist.sourcesLast30Days,{shop:3,home:1});
   assert.ok(!JSON.stringify(summary.value).includes("counted@example.com"));
+
+  // itch channel: counted distinctly once the v12 constraint allows it;
+  // before that, the rejected insert is retried once as 'other' and the
+  // signup itself is never blocked or double-counted.
+  const itchCounted=harness({...env,PILEHEAD_WAITLIST_SOURCE_SCHEMA_READY:"1",PILEHEAD_WAITLIST_CHANNEL_SCHEMA_READY:"1"});
+  assert.equal((await itchCounted.req({body:{...base,email:"itch@example.com",source:"post_round_first",channel:"itch",contactWebsite:""}})).status,202);
+  let itchCalls=itchCounted.calls.filter(c=>c.sql.includes("pileheads_waitlist_source_daily"));
+  assert.equal(itchCalls.length,1);
+  assert.deepEqual(itchCalls[0].params,["post_round_first","itch"]);
+  itchCounted.setRejectItch(true);
+  assert.equal((await itchCounted.req({body:{...base,email:"itch2@example.com",source:"post_round_first",channel:"itch",contactWebsite:""}})).status,202);
+  itchCalls=itchCounted.calls.filter(c=>c.sql.includes("pileheads_waitlist_source_daily"));
+  assert.deepEqual(itchCalls.map(c=>c.params),[["post_round_first","itch"],["post_round_first","itch"],["post_round_first","other"]]);
 
   // --- Static component guards ----------------------------------------------
   const waitlist=read("apps/web/components/deck-waitlist.tsx");

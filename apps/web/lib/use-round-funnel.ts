@@ -13,7 +13,7 @@ type Progress={key:string;started:boolean;completed:boolean;channel?:AggregateCh
 function progress(key:string):Progress{
   try {
     const value=JSON.parse(sessionStorage.getItem(PROGRESS_KEY)||"null");
-    if(value?.key===key)return {key,started:value.started===true,completed:value.completed===true,channel:["instagram","facebook","reddit","tiktok","youtube","direct","referral_room","other"].includes(value.channel)?value.channel:undefined};
+    if(value?.key===key)return {key,started:value.started===true,completed:value.completed===true,channel:["instagram","facebook","reddit","tiktok","youtube","itch","direct","referral_room","other"].includes(value.channel)?value.channel:undefined};
   }catch{}
   return {key,started:false,completed:false};
 }
