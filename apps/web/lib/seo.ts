@@ -67,7 +67,7 @@ export const friendsFaqSchema = {
     ["Is PILEHEADS free to play online?", "Yes. The online game is free in the browser, with no download and no account needed to start a solo or friends game."],
     ["How long does a game of PILEHEADS take?", "A round takes about 10 to 20 minutes. The game is for ages 8 and up."],
     ["How is PILEHEADS different from Shithead?", "A purpose-built 58-card deck instead of a standard deck, five named actions, 5 DOWN restricts the next number to 1-5, DUMP sends the pile to a chosen opponent who can counter, plus SNAP and SLAM interrupts. A single 10 is an ordinary number, not a burn card."],
-    ["Can I buy the physical PILEHEADS deck?", "Not yet. The physical 58-card deck is in playtesting. Pricing, shipping and the release date have not been announced, and joining the update list is not a preorder."],
+    ["Can I buy the physical PILEHEADS deck?", "Not yet. The physical edition, with 58 playing cards and 2 rule cards, is in playtesting. Pricing, shipping and the release date have not been announced, and joining the update list is not a preorder."],
   ].map(([name, text]) => ({
     "@type": "Question", name,
     acceptedAnswer: { "@type": "Answer", text },
