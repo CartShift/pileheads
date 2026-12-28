@@ -10,7 +10,8 @@ type Summary={reports:{received:number;included:number;excludedTruncated:number}
 type FunnelMetrics={sessions:number;homeSessions:number;homeToPlay:number;opened:number;started:number;completed:number;rematch:number;inviteCopied:number;roomJoined:number;resultShared:number;inviteEntrySessions:number;inviteEntryJoined:number;startFraction:number|null;completionFraction:number|null;rematchFraction:number|null};
 type FunnelSummary={all:FunnelMetrics;sources:Record<string,FunnelMetrics>;campaigns:Record<string,FunnelMetrics>;searchOrigin?:FunnelMetrics};
 type AggregateSettings={available:boolean;approved:boolean;ready:boolean};
-type Dashboard={windowDays:number;all:Summary;sources:Record<string,Summary>;waitlist:{confirmed:number;pending:number;sourcesLast30Days?:Record<string,number>;channelsLast30Days?:Record<string,number>};waitlistQuota?:{used:number;limit:number;warning:boolean};funnel:FunnelSummary|null;aggregate:Record<string,number>|null;aggregateSettings?:AggregateSettings;aggregateByChannel?:Record<string,Record<string,number>>};
+type TableTotals=Record<"tables_opened"|"seats_opened"|"seats_joined"|"rounds_human"|"rounds_mixed"|"rounds_solo"|"seat_rounds_human"|"seat_rounds_ai"|"matches_finished"|"rematches"|"covers"|"returns"|"leaves",number>;
+type Dashboard={tables?:TableTotals;windowDays:number;all:Summary;sources:Record<string,Summary>;waitlist:{confirmed:number;pending:number;sourcesLast30Days?:Record<string,number>;channelsLast30Days?:Record<string,number>};waitlistQuota?:{used:number;limit:number;warning:boolean};funnel:FunnelSummary|null;aggregate:Record<string,number>|null;aggregateSettings?:AggregateSettings;aggregateByChannel?:Record<string,Record<string,number>>};
 const pct=(n:number|null)=>n===null?"—":Math.round(n*100)+"%";
 const decimal=(n:number|null)=>n===null?"—":n.toFixed(1);
 const channelLabel=(channel:string)=>channel==="itch"?"itch.io":channel;
@@ -59,6 +60,7 @@ function GrowthDashboard(){
           ["Would replay",pct(data.all.feedback.wouldReplay.statedYesFraction)],["Confirmed deck emails",data.waitlist.confirmed]
         ].map(([label,value])=><section key={String(label)} style={{border:"1px solid currentColor",borderRadius:8,padding:12}}><small>{label}</small><div style={{fontSize:28,fontWeight:700}}>{value}</div></section>)}
       </div>
+      {data.tables&&<QuickPlayTables t={data.tables}/>}
       <h2>Privacy-first aggregate counts</h2>
       {data.aggregateSettings&&<section style={{border:"1px solid currentColor",borderRadius:8,padding:12,marginBottom:12}}><p>Measurement: <strong>{data.aggregateSettings.approved&&data.aggregateSettings.ready?"Enabled":data.aggregateSettings.available?"Disabled":"Configuration unavailable"}</strong></p><p>Database schema: {data.aggregateSettings.ready?"Ready":"Not ready"}. Browser privacy choices remain in effect; GA is never initialized on /play.</p><button type="button" disabled={busy||!data.aggregateSettings.available||(!data.aggregateSettings.approved&&!data.aggregateSettings.ready)} onClick={()=>setApproval(!data.aggregateSettings!.approved)}>{data.aggregateSettings.approved?"Disable measurement":"Enable measurement"}</button></section>}
       {data.aggregate?<><p>Unlinked event totals over 30 UTC days, not unique visitors or conversion rates. Includes only observed requests; blocking, offline play and automated traffic affect counts.</p>{Object.entries(data.aggregate).map(([metric,hits])=><p key={metric}>{metric.replaceAll("_"," ")}: <strong>{hits}</strong></p>)}{data.aggregateByChannel&&<><h3>By arrival channel</h3>{Object.entries(data.aggregateByChannel).map(([metric,channels])=><p key={metric}>{metric.replaceAll("_"," ")}: {Object.entries(channels).filter(([,hits])=>hits>0).map(([channel,hits])=>channelLabel(channel)+" "+hits).join(" · ")||"no channel counts yet"}</p>)}</>}</>:<p>Aggregate measurement is not configured.</p>}
@@ -80,4 +82,24 @@ function GrowthDashboard(){
       <p>Report campaign source describes voluntarily submitted observations. The separate session funnel covers consented sessions only; no total traffic, unique people, linked invite conversions or cross-day retention are available.</p>
     </>}
   </main>;
+}
+
+const share=(n:number,of:number)=>of?Math.round(n/of*100)+"%":"—";
+function QuickPlayTables({t}:{t:TableTotals}){
+  const rounds=t.rounds_human+t.rounds_mixed+t.rounds_solo,seats=t.seat_rounds_human+t.seat_rounds_ai,taken=t.seats_opened+t.seats_joined;
+  const kinds=[["People only",t.rounds_human,"#0d6b5f"],["People and AI",t.rounds_mixed,"#b26a00"],["One person with AI",t.rounds_solo,"#6b4a8a"]] as const;
+  return <section aria-labelledby="tables-title"><h2 id="tables-title">Quick Play tables</h2>
+    <p>Counted by the server over 30 UTC days. Seats and rounds, not unique people. AI seats are never counted as people.</p>
+    <h3>Finished rounds, by who was at the table</h3>
+    <div style={{display:"grid",gap:10}}>{kinds.map(([label,n,color])=><div key={label}>
+      <div style={{display:"flex",justifyContent:"space-between"}}><span>{label}</span><strong>{n} · {share(n,rounds)}</strong></div>
+      <div style={{height:10,borderRadius:5,background:"#8883"}}><div style={{height:10,borderRadius:5,background:color,width:rounds?n/rounds*100+"%":0}}/></div></div>)}</div>
+    <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left",marginTop:16}}><tbody>
+      <tr><th scope="row">Seats taken by people</th><td>{taken}</td><td>{share(t.seats_joined,taken)} joined a table that already had someone</td></tr>
+      <tr><th scope="row">Seats in finished rounds: people</th><td>{t.seat_rounds_human}</td><td>{share(t.seat_rounds_human,seats)} of seats</td></tr>
+      <tr><th scope="row">Seats in finished rounds: AI</th><td>{t.seat_rounds_ai}</td><td>{share(t.seat_rounds_ai,seats)} of seats</td></tr>
+      <tr><th scope="row">Matches finished</th><td>{t.matches_finished}</td><td>{t.rematches} rematches</td></tr>
+      <tr><th scope="row">Seats left</th><td>{t.leaves}</td><td>AI covered {t.covers} absences, {t.returns} came back</td></tr>
+    </tbody></table></div>
+  </section>;
 }
