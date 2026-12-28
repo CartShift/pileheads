@@ -8,7 +8,9 @@ const Deadlines=require('../scripts/public-room-deadlines.cjs');
 const Lifecycle=require('../scripts/room-lifecycle.cjs');
 const RoundHistory=require('../scripts/round-receipts.cjs');
 const PrivateHistory=require('../scripts/private-history.cjs');
-const Progression=require('../scripts/player-progression.cjs');let client;
+const Progression=require('../scripts/player-progression.cjs');
+const Smart=require('../scripts/smart-table.cjs'),SmartStore=require('../scripts/smart-table-store.cjs');
+const {isTableName}=require('../packages/game-protocol/table-names.cjs');let client;
 function db(){if(!process.env.PILEHEAD_DATABASE_URL)throw error(503,'online_not_configured');return client||(client=require('@neondatabase/serverless').neon(process.env.PILEHEAD_DATABASE_URL))}
 function query(s,args=[]){return db().query(s,args)}
 function error(status,code){return Object.assign(Error(code),{status,code})}
@@ -89,19 +91,20 @@ function redacted(g,seat){return{phase:g.phase,turn:g.turn,moves:g.moves,stockCo
  slam:!g.tournamentWithdrawal&&g.phase==='play'?E.slamOptions(g,seat):[],
  followup:!g.tournamentWithdrawal&&g.phase==='play'?E.followUpOptions(g,seat):[]
 }}
-async function view(r,seat,env){const members=await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
+async function view(r,seat,env){const smart=Smart.is(r.state);
+ const members=(await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code])).filter(m=>!smart||Smart.isHuman(r.state,m.seat));
  return {ok:true,code:r.code,revision:r.revision,capacity:r.capacity,
  humanCount:humanCount(r.state),botCount:botSeats(r.state).length,
- status:r.status,expiresAt:r.expires_at,me:seat,host:seat===hostSeat(r.state),hostSeat:hostSeat(r.state),
+ status:r.status,expiresAt:r.expires_at,me:seat,host:!smart&&seat===hostSeat(r.state),hostSeat:hostSeat(r.state),
  ...(env.PILEHEAD_RIVALRY_EXTENDED_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{extendedRivalriesAvailable:true}:{}),
  ...(env.PILEHEAD_FRIENDSHIP_RIVALRIES_ENABLED==='1'&&PrivateHistory.available(r.state,env)?{friendshipRivalriesEnabled:true}:{}),
- ...(env.PILEHEAD_TABLE_FRIENDS_ENABLED==='1'&&PrivateHistory.available(r.state,env)&&r.state.version===E.VERSION&&(!r.state.publicMatch||(env.PILEHEAD_PUBLIC_TABLE_FRIENDS_ENABLED==='1'&&r.state.phase==='over'&&r.state.round===3&&r.state.roundLimit===3))&&humanCount(r.state)===r.state.people.length?{tableFriendsAvailable:true}:{}),
+ ...(env.PILEHEAD_TABLE_FRIENDS_ENABLED==='1'&&!r.state.smart&&PrivateHistory.available(r.state,env)&&r.state.version===E.VERSION&&(!r.state.publicMatch||(env.PILEHEAD_PUBLIC_TABLE_FRIENDS_ENABLED==='1'&&r.state.phase==='over'&&r.state.round===3&&r.state.roundLimit===3))&&humanCount(r.state)===r.state.people.length?{tableFriendsAvailable:true}:{}),
  historyAvailable:PrivateHistory.available(r.state,env),progressionAvailable:Progression.eligible(r.state,env),
   roundRewardAvailable:Progression.rewardsEnabled(env)&&Progression.eligible(r.state,env)&&r.state.phase==='over',
  members:members.map(m=>({seat:m.seat,name:m.display_name,
   presence:Date.now()-new Date(m.last_seen_at).getTime()>25000?'offline':m.is_away?'away':'online',
   ...(!r.state.publicMatch&&!tournamentLimit(r.state)&&recoverable(m)?{recoverable:true}:{})})),
- game:redacted(r.state,seat)}}
+ game:{...redacted(r.state,seat),...(smart?Smart.project(r.state,seat):{})}}}
 function requireSession(req){
  const header=req.headers.authorization;
  const match=typeof header==='string'?/^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(header):null;
@@ -118,7 +121,8 @@ async function loadAuthenticated(id,req){
  const r=validateLoaded(rows[0]);
  if(r.authenticated_seat==null)fail(403,'not_member');
  const seat=Number(r.authenticated_seat);
- if(!Number.isInteger(seat)||seat<0||seat>=humanCount(r.state))fail(403,'not_member');
+ const own=Smart.is(r.state)?Smart.holds(r.state,seat,h(match[1])):seat<humanCount(r.state);
+ if(!Number.isInteger(seat)||seat<0||!own)fail(403,'not_member');
  return {r,seat};
 }
 function rivalrySession(req,env,game){
@@ -149,6 +153,7 @@ async function create(req,b,env){
   return {...await view(validateLoaded(created[0]),0,env),session:t};}
  fail(503,'room_create_failed')}
 async function join(req,b,env){await quota(req,'join',60);const id=code(b.code),nick=name(b.name),t=secret(),r=await load(id);
+ if(Smart.is(r.state))fail(403,'quick_table'); // strangers' tables have no invitations
  if(r.state.tournamentWithdrawal)fail(409,'tournament_withdrawn');
  if(r.status!=='lobby')fail(409,'already_started');
  // Contended ON CONFLICT DO NOTHING can miss a different free seat; retry.
@@ -162,6 +167,122 @@ async function join(req,b,env){await quota(req,'join',60);const id=code(b.code),
   if(current.status!=='lobby')fail(409,'already_started');
  }
  fail(409,'full')}
+// Card actions shared by private tables and Quick Play tables.
+function cardAction(g,seat,b){
+ if(b.action==='swap'){if(g.phase!=='setup')fail(409,'already_started');if(g.setupReady[seat])fail(409,'unready_to_swap');
+  if(!Number.isInteger(b.handId)||!Number.isInteger(b.upId))fail(400,'bad_swap');try{E.swap(g,seat,b.handId,b.upId)}catch{fail(400,'illegal_swap')}}
+ else if(b.action==='decline'){
+  if(g.phase!=='play'||g.followUp?.seat!==seat)fail(409,'no_snap_available');
+  g.followUp=null;
+ }
+ else if(b.action==='dump-target'){
+  if(g.phase!=='play'||g.pendingDump?.seat!==seat)fail(409,'dump_target_not_pending');
+  try{E.resolveDump(g,seat,b.target)}catch{fail(400,'invalid_dump_target')}
+ }
+ else if(b.action==='move'){if(g.phase!=='play')fail(409,'not_started');const m=b.move;
+  if(!m||typeof m!=='object'||Array.isArray(m))fail(400,'bad_move');
+  if(m.type==='counter-dump'||m.type==='counter-pass'){try{E.move(g,seat,{type:m.type,source:m.source,ids:m.ids})}catch{fail(400,'illegal_counter')}}
+   else if(m.type==='take'){try{E.move(g,seat,{type:'take'})}catch{fail(400,'illegal_move')}}
+  else if(m.type==='slam'||m.type==='play'||m.type==='followup'){const source=E.stage(g,seat);if(m.source!==source)fail(400,'wrong_layer');let ids;
+   if(source==='down'){if(m.type==='slam'||m.type==='followup'||!Number.isInteger(m.index)||m.index<0||m.index>=g.people[seat].down.length)fail(400,'bad_blind_slot');ids=[g.people[seat].down[m.index].id]}
+   else{if(!Array.isArray(m.ids)||m.ids.length<1||m.ids.length>4||!m.ids.every(Number.isInteger))fail(400,'bad_cards');ids=m.ids}
+   try{E.move(g,seat,{type:m.type,source,ids,target:m.target})}catch{fail(400,'illegal_move')}}else fail(400,'bad_move');
+ }
+ else return false;
+ return true;
+}
+// ---- Quick Play tables (docs/SMART-TABLES.md) -------------------------------
+const smartEnabled=env=>env.PILEHEAD_SMART_TABLES_SCHEMA_READY==='1'&&env.PILEHEAD_SMART_TABLES_ENABLED==='1';
+const smartStatus=g=>g.phase==='over'||g.smart.closed?'finished':g.phase==='play'?'playing':'lobby';
+const smartArgs=(r,g,metrics)=>[JSON.stringify(g),smartStatus(g),r.code,r.revision,Smart.openCount(g),SmartStore.list(metrics)];
+/** Commit a transition with its daily totals. Returns the new row, or null when someone else moved first. */
+async function smartCommit(r,g,action,env){
+ E.invariant(g);
+ if(g.events.length>96)g.events.splice(0,g.events.length-96);
+ const metrics=Smart.metrics(r.state,g,action);
+ // An all-human round keeps the same receipt, history and progression path as before.
+ const receipt=!g.assistedRound&&RoundHistory.enabled(env)?RoundHistory.receipt(r.state,g):null;
+ if(!receipt)return (await query(SmartStore.SQL.save,smartArgs(r,g,metrics)))[0]||null;
+ const [row]=await query(Progression.eligible(g,env)?(Progression.rewardsEnabled(env)?Progression.SQL.archiveWithRewards:Progression.SQL.archive):PrivateHistory.available(g,env)?PrivateHistory.SQL.archive:RoundHistory.ARCHIVE_ROUND_SQL,
+  [JSON.stringify(g),smartStatus(g),r.code,r.revision,...RoundHistory.params(receipt)]);
+ if(row)await query(SmartStore.SQL.count,[SmartStore.list(metrics)]);
+ return row||null;
+}
+/** Before a new deal, seats whose player vanished go back to the AI crew. */
+async function smartGone(r,g){
+ if(g.phase!=='over'||!g.smart.seats.some(s=>s.auto))return;
+ const members=await query('SELECT seat,display_name,last_seen_at,is_away FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
+ g.smart.gone=members.filter(m=>Date.now()-new Date(m.last_seen_at).getTime()>=Smart.RELEASE_AFTER).map(m=>m.seat);
+}
+/** Settle an expired clock from any request. Concurrent winners are simply re-read. */
+async function smartSettle(r,req,env){
+ if(!r.state.smart.clock||Date.now()<r.state.smart.clock.expiresAt)return {r};
+ const g=structuredClone(r.state);await smartGone(r,g);
+ const next=Smart.expire(g);
+ if(!next)return {r};
+ return {r:await smartCommit(r,next,'expire',env)||(await loadAuthenticated(r.code,req)).r};
+}
+async function smartMutation(r,seat,b,env,req){
+ if(b.action==='advance'){
+  // Clients only say "look now". The server alone decides who acts, what and when.
+  const next=Smart.tick(structuredClone(r.state));
+  const row=next?await smartCommit(r,next,'advance',env):null;
+  return view(row||(next?(await loadAuthenticated(r.code,req)).r:r),seat,env);
+ }
+ await seatWriteQuota(r.code,seat);
+ for(let attempt=0;attempt<6;attempt++){
+  if(!Smart.FREE.has(b.action)&&(!Number.isInteger(b.revision)||b.revision!==r.revision))fail(409,'stale_revision');
+  const g=structuredClone(r.state);await smartGone(r,g);
+  const next=Smart.act(g,seat,b,{turn:cardAction,fail});
+  if(!next)return view(r,seat,env);
+  delete next.smart.gone;
+  const row=await smartCommit(r,next,b.action,env);
+  if(row)return b.action==='leave'?{ok:true,code:r.code,left:true}:view(row,seat,env);
+  const current=await loadAuthenticated(r.code,req);r=current.r;
+  if(current.seat!==seat)fail(403,'not_member');
+ }
+ fail(409,'stale_revision');
+}
+/** Take an AI seat at a live table, or open one. The caller's token makes this repeatable. */
+async function quickJoin(req,b,env){
+ const token=requireSession(req)[1],hash=h(token),name=isTableName(b.name)?b.name:null;
+ if(token.length!==43)fail(401,'session_required');
+ const avoid=b.avoid===undefined?null:code(b.avoid);
+ const mine=async()=>{
+  const [row]=await query(SmartStore.SQL.mine,[hash]);
+  if(!row)return null;
+  const seat=Number(row.smart_seat);
+  if(!Smart.is(row.state)||new Date(row.expires_at)<=new Date()||!Smart.holds(row.state,seat,hash))fail(409,'seat_closed');
+  return view(validateLoaded(row),seat,env);
+ };
+ const again=await mine();if(again)return again;
+ if(!smartEnabled(env))fail(403,'quick_closed');
+ await quota(req,'quick',120);
+ const session=PrivateHistory.sameOrigin(req.headers,env)?PrivateHistory.accountDigest(req.headers.cookie):null;
+ const account=session?(await query(SmartStore.SQL.account,[session]))[0]?.account_id??null:null;
+ try{
+  for(let attempt=0;attempt<8;attempt++){
+   const [r]=await query(SmartStore.SQL.candidate,[account,avoid]);
+   if(r){
+    const joined=Smart.is(r.state)&&Smart.join(structuredClone(r.state),{hash,name,random:()=>crypto.randomInt(2**32)/2**32});
+    if(!joined)continue;
+    const {g,seat}=joined;E.invariant(g);
+    const [row]=await query(SmartStore.SQL.claim,[...smartArgs(r,g,['seats_joined']),seat,g.smart.seats[seat].name,hash,account]);
+    if(row)return await view(row,seat,env);
+    await new Promise(done=>setTimeout(done,crypto.randomInt(20,90)));
+    continue;
+   }
+   const {g,seat}=Smart.open({hash,name});E.invariant(g);
+   const [row]=await query(SmartStore.SQL.open,[makeCode(),Smart.SEATS,JSON.stringify(g),seat,g.smart.seats[seat].name,hash,account,avoid,Smart.openCount(g),attempt>5]);
+   if(row)return await view(row,seat,env);
+  }
+ }catch(e){
+  // The same token arrived twice at once: both requests end in the one seat.
+  if(e.code==='23505'){const seated=await mine();if(seated)return seated}
+  throw e;
+ }
+ fail(503,'service_unavailable');
+}
 async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revision!==r.revision)fail(409,'stale_revision');
  const g=structuredClone(r.state);
  g.setupReady??=g.people.map(()=>false);
@@ -196,8 +317,6 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   // A bot-assisted round must not award account history, rivalry or XP.
   g.assistedRound=true;
  }
- else if(b.action==='swap'){if(g.phase!=='setup')fail(409,'already_started');if(g.setupReady[seat])fail(409,'unready_to_swap');
-  if(!Number.isInteger(b.handId)||!Number.isInteger(b.upId))fail(400,'bad_swap');try{E.swap(g,seat,b.handId,b.upId)}catch{fail(400,'illegal_swap')}}
  else if(b.action==='settings'){
   if(seat!==hostSeat(g))fail(403,'host_only');
   if(g.phase!=='setup')fail(409,'already_started');
@@ -218,10 +337,6 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   const m=await query('SELECT seat FROM pilehead_members WHERE code=$1 ORDER BY seat',[r.code]);
   if(m.length!==humanCount(g)||m.some((p,i)=>p.seat!==i)||!g.setupReady.every(Boolean))fail(409,'waiting_for_players');
   E.start(g);
- }
- else if(b.action==='decline'){
-  if(g.phase!=='play'||g.followUp?.seat!==seat)fail(409,'no_snap_available');
-  g.followUp=null;
  }
  else if(b.action==='rematch'||b.action==='rematch-ready'){
   if(g.phase!=='over')fail(409,'game_not_finished');
@@ -257,20 +372,7 @@ async function mutation(r,seat,b,env){if(!Number.isInteger(b.revision)||b.revisi
   else if(bots.includes(g.turn))E.move(g,g.turn,E.choose(g,g.turn,['greedy','saver','random'][g.turn%3]));
   else fail(409,'not_bot_turn');
  }
- else if(b.action==='dump-target'){
-  if(g.phase!=='play'||g.pendingDump?.seat!==seat)fail(409,'dump_target_not_pending');
-  try{E.resolveDump(g,seat,b.target)}catch{fail(400,'invalid_dump_target')}
- }
- else if(b.action==='move'){if(g.phase!=='play')fail(409,'not_started');const m=b.move;
-  if(!m||typeof m!=='object'||Array.isArray(m))fail(400,'bad_move');
-  if(m.type==='counter-dump'||m.type==='counter-pass'){try{E.move(g,seat,{type:m.type,source:m.source,ids:m.ids})}catch{fail(400,'illegal_counter')}}
-   else if(m.type==='take'){try{E.move(g,seat,{type:'take'})}catch{fail(400,'illegal_move')}}
-  else if(m.type==='slam'||m.type==='play'||m.type==='followup'){const source=E.stage(g,seat);if(m.source!==source)fail(400,'wrong_layer');let ids;
-   if(source==='down'){if(m.type==='slam'||m.type==='followup'||!Number.isInteger(m.index)||m.index<0||m.index>=g.people[seat].down.length)fail(400,'bad_blind_slot');ids=[g.people[seat].down[m.index].id]}
-   else{if(!Array.isArray(m.ids)||m.ids.length<1||m.ids.length>4||!m.ids.every(Number.isInteger))fail(400,'bad_cards');ids=m.ids}
-   try{E.move(g,seat,{type:m.type,source,ids,target:m.target})}catch{fail(400,'illegal_move')}}else fail(400,'bad_move');
- }
- else fail(400,'unknown_action');
+ else if(!cardAction(g,seat,b))fail(400,'unknown_action');
  Deadlines.advance(r.state,g);
  E.invariant(g);
  Standings.record(g); // finalized once in the same revision-checked room update
@@ -303,7 +405,7 @@ async function realtimeReact(room,seat,kind){
  const id=code(room),r=await load(id);
  if(r.state.tournamentWithdrawal)fail(409,'tournament_withdrawn');
  if(r.state.phase==='setup')fail(409,'not_started');
- if(!Number.isInteger(seat)||seat<0||seat>=humanCount(r.state))fail(403,'not_member');
+ if(!Number.isInteger(seat)||seat<0||(Smart.is(r.state)?!Smart.isHuman(r.state,seat):seat>=humanCount(r.state)))fail(403,'not_member');
  const bucket=h(['react',id,seat,Math.floor(Date.now()/10000)].join(':'));
  const hits=await query("INSERT INTO pilehead_rate_limits(bucket,hits,expires_at) VALUES($1,1,now()+interval '10 minutes') ON CONFLICT(bucket) DO UPDATE SET hits=pilehead_rate_limits.hits+1 RETURNING hits",[bucket]);
  if(Number(hits[0]?.hits)>4)fail(429,'rate_limited');
@@ -320,6 +422,15 @@ async function realtimeReact(room,seat,kind){
 module.exports=async function handler(req,res){const send=(status,data)=>{res.status(status);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');return res.json(data)};
  try{if(req.method==='GET'&&req.query?.health==='1'){
   const rows=await query('SELECT 1 AS ready');return send(200,{ok:rows[0]?.ready===1,service:'pilehead-rooms'});
+ }
+ // Public lobby facts. The edge may share one answer for a few seconds, so a
+ // busy lobby costs one small query, not one per visitor.
+ if(req.method==='GET'&&req.query?.quick==='1'){
+  const env=await Runtime.load(),open=smartEnabled(env);
+  const people=open?Number((await query(SmartStore.SQL.people))[0]?.people??0):0;
+  res.status(200);res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cache-Control','public, max-age=0, s-maxage=5, stale-while-revalidate=10');
+  return res.json({ok:true,open,people});
  }
  // Keep Classic same-origin, and allow exactly one explicitly configured
   // Next.js frontend origin. No wildcard CORS and no browser credentials.
@@ -349,9 +460,14 @@ module.exports=async function handler(req,res){const send=(status,data)=>{res.st
   let encoded;try{encoded=JSON.stringify(b)}catch{fail(400,'bad_json')}
   if(typeof encoded!=='string')fail(400,'bad_json');
   if(Buffer.byteLength(encoded)>4096)fail(413,'too_large');
-  db();const env=await Runtime.load();if(b.action==='create')return send(201,await create(req,b,env));if(b.action==='join')return send(201,await join(req,b,env));
+  db();const env=await Runtime.load();if(b.action==='create')return send(201,await create(req,b,env));if(b.action==='join')return send(201,await join(req,b,env));if(b.action==='quick-join')return send(201,await quickJoin(req,b,env));
   requireSession(req);
   let {r,seat}=await loadAuthenticated(code(b.code),req);
+   if(Smart.is(r.state)){
+   const now=await smartSettle(r,req,env);r=now.r;
+   if(!Smart.holds(r.state,seat,h(requireSession(req)[1])))fail(403,'not_member');
+   if(!['state','presence','react','history-status','history-link','history-unlink'].includes(b.action))return send(200,await smartMutation(r,seat,b,env,req));
+  }
   const settled=await settleDeadline(r,req);
   if(settled){r=settled;if(b.action!=='state'&&r.state.tournamentWithdrawal)fail(409,'tournament_withdrawn');}
   if(b.action!=='state'&&b.action!=='react')await seatWriteQuota(r.code,seat);

@@ -8,7 +8,16 @@ export type PublicSeat = {
   hand?: Card[]; blindSlots?: number[]; pickups: number;
 };
 export type TableStandings = { trackedFrom: number; completedRounds: number; seats: { seat: number; points: number; wins: number; lastPlace: number | null }[] };
+/** One Quick Play seat: an AI character id, or a person's closed-list name. */
+export type SmartSeat = { ai: string } | { ai?: undefined; name: string; covered?: boolean; from?: { round: number; phase: "setup" | "play" | "over" } };
+export type SmartTable = {
+  seats: SmartSeat[]; match: number; rounds: number;
+  /** When this browser should ask the server to look at the table again. */
+  tickInMs: number | null;
+  say: { n: number; seat: number; line: string } | null;
+};
 export type RoomGame = {
+  smart?: SmartTable;
   assistedRound?: boolean;
   phase: "setup" | "play" | "over";
   turn: number;

@@ -8,6 +8,8 @@ const SQL=`SELECT database_id,privacy_reviewed,guest_profiles,accounts,round_his
  (to_regclass('public.pileheads_owner_codes') IS NOT NULL) AS owner_redemption_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'player_cards'='true',false) AS player_cards,
  (to_regclass('public.pileheads_player_cards') IS NOT NULL) AS player_cards_ready,
+ COALESCE(to_jsonb(pileheads_product_settings)->>'smart_tables'='true',false) AS smart_tables,
+ (to_regclass('public.pileheads_table_daily') IS NOT NULL AND to_regprocedure('public.pileheads_open_table(text,smallint,jsonb,smallint,text,text,uuid,text,smallint,boolean)') IS NOT NULL AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pilehead_rooms') AND attname='smart_open' AND NOT attisdropped) AND EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('public.pilehead_members') AND attname='quick_account_id' AND NOT attisdropped)) AS smart_tables_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'clubs'='true',false) AS clubs,
  (to_regprocedure('public.pileheads_club_action(text,text,uuid,text)') IS NOT NULL AND to_regclass('public.pileheads_clubs') IS NOT NULL AND to_regclass('public.pileheads_club_members') IS NOT NULL AND to_regclass('public.pileheads_match_blocks') IS NOT NULL) AS clubs_ready,
  COALESCE(to_jsonb(pileheads_product_settings)->>'friends'='true',false) AS friends,
@@ -60,6 +62,9 @@ function effective(e,room,player){
  flag('PILEHEAD_OWNER_REDEMPTION_ENABLED',accountOn&&ready('owner_redemption_ready')&&on('owner_redemption'));
  flag('PILEHEAD_PLAYER_CARD_SCHEMA_READY',ready('player_cards_ready'));
  flag('PILEHEAD_PLAYER_CARD_ENABLED',accountOn&&ready('player_cards_ready')&&on('player_cards'));
+ // Guests may play, exactly like private rooms; no account feature is implied.
+ flag('PILEHEAD_SMART_TABLES_SCHEMA_READY',ready('smart_tables_ready'));
+ flag('PILEHEAD_SMART_TABLES_ENABLED',ready('smart_tables_ready')&&on('smart_tables'));
  flag('PILEHEAD_CLUBS_SCHEMA_READY',ready('clubs_ready'));
  flag('PILEHEAD_CLUBS_ENABLED',accountOn&&ready('clubs_ready')&&on('clubs'));
  flag('PILEHEAD_FRIENDS_SCHEMA_READY',ready('friends_ready'));
