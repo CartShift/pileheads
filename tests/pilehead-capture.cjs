@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {channelFrom,buildGa4Event,durationBucket,captureEligible,CHANNELS,visitChannel}=require("../apps/web/lib/capture-core.cjs");
+const {channelFrom,buildGa4Event,durationBucket,captureEligible,CHANNELS,visitChannel,internalDevice}=require("../apps/web/lib/capture-core.cjs");
 const {validateWaitlistRequest,WAITLIST_SOURCES,WAITLIST_CHANNELS}=require("../scripts/growth-core.cjs");
 
 // Closed aggregate channel: UTM wins, referrer domain maps, room invite
@@ -85,4 +85,16 @@ assert.equal(validateWaitlistRequest({...base,channel:"a@b.com"},"v1"),null);
 assert.equal(validateWaitlistRequest({...base,source:"post_round_second"},"v1"),null);
 assert.equal(validateWaitlistRequest({...base,room:"ABCD1234"},"v1"),null);
 assert.equal(validateWaitlistRequest({action:"waitlist_request",email:"a@b.com",consent:true,noticeVersion:"v1"},"v1").channel,"direct");
+// Internal device mark: ?internal=1 persists locally, ?internal=0 clears,
+// unrelated params never mark, and no identity is stored.
+const internalStore=new Map();
+const internalStorage={getItem:k=>internalStore.get(k)??null,setItem:(k,v)=>internalStore.set(k,v),removeItem:k=>internalStore.delete(k)};
+assert.equal(internalDevice(internalStorage,""),false);
+assert.equal(internalDevice(internalStorage,"?utm_source=reddit"),false);
+assert.equal(internalDevice(internalStorage,"?internal=1"),true);
+assert.equal(internalDevice(internalStorage,""),true,"mark persists after the param is gone");
+assert.equal(internalDevice(internalStorage,"?room=ABCD1234"),true);
+assert.equal(internalDevice(internalStorage,"?internal=0"),false);
+assert.equal(internalDevice(internalStorage,""),false,"cleared mark stays cleared");
+assert.equal(internalDevice(internalStorage,"?internal=yes"),false,"only exact 1 marks");
 console.log("Post-round capture: closed channel, GA4 params, frequency and waitlist validation passed");
