@@ -19,8 +19,8 @@ export default function RoundReward({code,round,token}:{code:string;round:number
  },[code,round,token]);
  if(!reward)return null;
  return <section className={styles.reward} aria-label="Round reward" aria-live="polite">
-  <div className={styles.xp}><strong>+{reward.xpEarned} XP</strong><span>Earned this round · Level {reward.level}</span></div>
-  {reward.leveledUp&&<strong className={styles.unlock}>Level up!</strong>}
+  <div className={styles.xp}><strong>+{reward.xpEarned} XP</strong><span>Friends-table XP · XP level {reward.level}</span></div>
+  {reward.leveledUp&&<strong className={styles.unlock}>XP level up!</strong>}
   {reward.unlocked.map(name=><div className={styles.unlock} key={name}><span aria-hidden="true">★ </span>Trophy unlocked: <strong>{name}</strong></div>)}
   <small>{reward.totalXP.toLocaleString()} total XP after this round</small>
  </section>;

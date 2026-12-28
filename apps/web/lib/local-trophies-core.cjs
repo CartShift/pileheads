@@ -1,7 +1,7 @@
 "use strict";
 const KEY="pileheads-local-trophies-v1";
 const TROPHIES=Object.freeze([
- {id:"first-out",name:"First Out",description:"Finish first in a completed bot match."},
+ {id:"first-out",name:"First Out",description:"Finish first in any round."},
  {id:"snap",name:"Lightning Fingers",description:"Perform a SNAP in a bot match."},
  {id:"slam",name:"The Slammer",description:"Perform a SLAM in a bot match."},
  {id:"burn",name:"Playing with Fire",description:"Play BURN in a bot match."},
