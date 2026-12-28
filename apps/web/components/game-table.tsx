@@ -1631,7 +1631,7 @@ export default function GameTable() {
           <p>A matching number you just drew after a number play may be played until another player acts. SNAP does not steal the next player's turn.</p>
           <h3 id="rules-slam" tabIndex={-1}>SLAM</h3>
           <p>Complete an open run of four matching {g.ruleSet==="under-five"?"numbers or special cards":"numbers"}, or play all four identical cards onto a nonempty pile, to burn it and take the next turn. No blind cards.</p>
-          <p><strong>Counter DUMP:</strong> If you already held a DUMP when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
+          <p><strong>Counter DUMP:</strong> If you already had a DUMP in hand, or face up once your hand and the stock were empty, when the pile was sent to you, you can return the received cards or keep them. <strong>Final Duel:</strong> When
             only two players remain and the deck is empty, the top card burns before pile pickup
             <em> only when enabled in Settings</em>.</p>
           <div className="button-group">

@@ -426,4 +426,46 @@ test('Counter Dump does not burn the Final Duel top card twice',()=>{
  E.move(g,1,E.options(g,1)[0]);assert.equal(g.ashes.length,burned+1);
  assert.ok(g.ashes.some(c=>c.id===top.id));assert.ok(g.people[0].hand.some(c=>c.id===bottom.id));assert.equal(g.turn,1);E.invariant(g);
 });
+function faceUpDefense({players=2,seed=446,attackFrom='hand',lastCard=false}={}){
+ const g=opened(players,seed),target=players-1,a=inject(g,0,attackFrom,c=>c.id===50),b=inject(g,target,'up',c=>c.id===51),p=g.people[target];
+ g.ashes.push(...g.stock.splice(0),...p.hand.splice(0));
+ if(attackFrom==='down')g.ashes.push(...g.people[0].hand.splice(0),...g.people[0].up.splice(0));
+ if(lastCard){g.ashes.push(...p.down.splice(0),...p.up.filter(c=>c.id!==b.id));p.up=[b]}
+ const cards=[extract(g,c=>c.kind==='number'&&g.ashes.includes(c)),extract(g,c=>c.kind==='number'&&g.ashes.includes(c))];
+ g.pile.push(...cards);E.invariant(g);
+ return {g,target,a,b,p,ids:cards.map(c=>c.id)};
+}
+test('A face-up DUMP counters while the recipient plays from the face-up row',()=>{
+ for(const attackFrom of ['hand','down'])for(const players of [2,3]){
+  const {g,target,a,b,p,ids}=faceUpDefense({players,attackFrom}),others=p.up.filter(c=>c.id!==b.id).map(c=>c.id);
+  const attack=E.move(g,0,{type:'play',source:attackFrom,ids:[a.id],...(attackFrom==='hand'?{target}:{})});
+  if(attack.type==='dump-pending')E.resolveDump(g,0,target);
+  assert.equal(g.turn,target);
+  assert.deepEqual(E.options(g,target),[{type:'counter-dump',source:'up',ids:[b.id]},{type:'counter-pass'}]);
+  assert.throws(()=>E.move(g,target,{type:'counter-dump',source:'hand',ids:[b.id]}),/Invalid counter card/);
+  const kept=E.restore(E.serialize(g)),resumed=E.restore(E.serialize(g));
+  E.move(kept,target,{type:'counter-pass'});
+  assert.equal(kept.turn,0);assert.ok(kept.people[target].up.some(c=>c.id===b.id));
+  const event=E.move(resumed,target,E.options(resumed,target)[0]);
+  assert.equal(event.source,'up');assert.equal(event.takenCount,ids.length);assert.equal(resumed.turn,target);
+  assert.ok(ids.every(id=>resumed.people[0].hand.some(c=>c.id===id)));
+  assert.deepEqual(resumed.people[target].hand,[]);assert.deepEqual(resumed.people[target].up.map(c=>c.id),others);
+  assert.ok(resumed.ashes.some(c=>c.id===b.id));E.invariant(resumed);
+ }
+});
+test('Countering with the last face-up card finishes the round for the recipient',()=>{
+ const {g,target,a}=faceUpDefense({lastCard:true});
+ E.move(g,0,{type:'play',source:'hand',ids:[a.id]});
+ E.move(g,target,E.options(g,target)[0]);
+ assert.equal(g.people[target].out,true);assert.equal(g.phase,'over');assert.equal(g.loser,0);E.invariant(g);
+});
+test('A face-up DUMP stays locked while the recipient still has a hand, and blind DUMP never counters',()=>{
+ for(const row of ['up','down']){
+  const g=opened(2,447),a=inject(g,0,'hand',c=>c.id===50);inject(g,1,row,c=>c.id===51);
+  if(row==='down')g.ashes.push(...g.stock.splice(0),...g.people[1].hand.splice(0),...g.people[1].up.splice(0));
+  g.pile.push(extract(g,c=>c.kind==='number'));
+  E.move(g,0,{type:'play',source:'hand',ids:[a.id]});
+  assert.equal(g.pendingCounter,null);assert.equal(g.turn,0);E.invariant(g);
+ }
+});
 console.log('PILEHEAD engine: '+checks+' test groups passed');
