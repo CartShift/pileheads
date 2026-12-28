@@ -131,8 +131,10 @@ async function main(){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
    try{
     const page=await context.newPage();
+    // Nickname and guest settings are folded away under the player card.
+    const guest=async()=>{const fold=page.locator('details.hq-more');await fold.waitFor();await fold.evaluate(el=>{el.open=true})};
     await page.goto(base+'/play');
-    await page.getByRole('link',{name:'Your profile',exact:true}).click();
+    await page.getByRole('link',{name:'Your profile',exact:true}).click();await guest();
     await page.getByText('Guest profiles are not available yet. You can still play for free.').waitFor();
     assert.equal(await page.getByRole('button',{name:'Create guest profile'}).count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'profile must not overflow');
@@ -142,7 +144,7 @@ async function main(){
     await device.getByRole('button',{name:'Save device nickname'}).click();
     await device.getByText('Nickname saved on this device.').waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-display-name')),'Local Shark');
-    await page.reload();
+    await page.reload();await guest();
     await device.getByLabel('Device nickname').waitFor();
     await page.waitForFunction(()=>document.querySelector('[aria-label="Device preferences"] input')?.value==='Local Shark');
     await device.getByRole('button',{name:'Save and play'}).click();
@@ -150,11 +152,11 @@ async function main(){
     await page.locator('.lobby-mode-switch [data-mode="friends"]').click();
     await page.getByRole('textbox',{name:'Your name'}).waitFor();
     await page.waitForFunction(expected=>document.querySelector('#private-table input[autocomplete="nickname"]')?.value===expected,'Local Shark');
-    await page.getByRole('link',{name:'Your profile',exact:true}).click();
+    await page.getByRole('link',{name:'Your profile',exact:true}).click();await guest();
     await device.getByLabel('Device nickname').waitFor();
     if(width===360){
      await context.route('**/api/player',route=>route.fulfill({status:503,body:'unavailable'}));
-     await page.reload();
+     await page.reload();await guest();
      await device.getByLabel('Device nickname').waitFor();
      await device.getByLabel('Device nickname').fill('Offline Shark');
      await device.getByRole('button',{name:'Save device nickname'}).click();
@@ -174,7 +176,7 @@ async function main(){
      }
      await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({enabled:true,privacyUrl:base+'/privacy',profile})});
     });
-    await page.reload();
+    await page.reload();await guest();
     await page.getByRole('button',{name:'Create guest profile'}).waitFor();
     assert.equal(actions.length,0,'opening profile must not create data');
     await page.getByRole('button',{name:'Create guest profile'}).click();
@@ -183,7 +185,7 @@ async function main(){
     await page.getByRole('button',{name:'Save profile'}).click();
     await page.getByText('Profile saved.',{exact:true}).waitFor();
     assert.deepEqual(actions[1],{action:'preferences',name:'Card Shark',deck:'refined'});
-    await page.reload();await page.getByRole('button',{name:'Edit guest profile'}).click();
+    await page.reload();await guest();await page.getByRole('button',{name:'Edit guest profile'}).click();
     assert.equal(await page.getByLabel('Nickname').inputValue(),'Card Shark');
     await page.getByRole('region',{name:'Guest profile'}).getByRole('button',{name:'Cancel editing'}).click();
     await page.getByRole('button',{name:'Play with saved preferences'}).click();
@@ -192,7 +194,7 @@ async function main(){
     await page.getByRole('textbox',{name:'Your name'}).waitFor();
     await page.waitForFunction(expected=>document.querySelector('#private-table input[autocomplete="nickname"]')?.value===expected,'Card Shark');
     assert.equal(await page.evaluate(()=>localStorage.getItem('stack-next-deck-theme-v1')),'refined');
-    await page.getByRole('link',{name:'Your profile',exact:true}).click();
+    await page.getByRole('link',{name:'Your profile',exact:true}).click();await guest();
     await page.getByRole('button',{name:'Delete profile',exact:true}).click();
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(actions.length,2,'cancel must not delete');
@@ -289,7 +291,7 @@ async function main(){
     assert.equal(await collection.getByText('First Stack',{exact:true}).count(),0);
     await collection.getByRole('button',{name:'All',exact:true}).click();
     assert.equal(await collection.locator('li').count(),4);
-    const deviceCard=page.getByRole('region',{name:'Device player card'});
+    const deviceCard=page.getByRole('region',{name:'Card collection'});
     await deviceCard.getByRole('button',{name:/The Ten/}).waitFor();
     assert.equal(await deviceCard.getByRole('button',{name:/The Explorer/}).isEnabled(),false);
     assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
@@ -306,14 +308,10 @@ async function main(){
     await page.reload({waitUntil:"domcontentloaded"});
     await deviceCard.getByRole('button',{name:/Academy Master/}).waitFor();
     await page.waitForFunction(()=>document.querySelector('[aria-label="Choose title"] button[aria-pressed="true"]')?.textContent?.includes("Academy Master"));
-    await deviceCard.getByRole('button',{name:'Reset device player card'}).click();
-    const localTrophies=page.getByRole('region',{name:'Bot match trophies'});
-    assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
-    await localTrophies.getByRole('button',{name:'Enable local trophies'}).click();
-    await localTrophies.getByText('0 / 6 collected',{exact:true}).waitFor();
-    await localTrophies.getByRole('button',{name:'Clear and disable local trophies'}).click();
-    assert.equal(await page.evaluate(()=>localStorage.getItem("pileheads-local-trophies-v1")),null);
-    assert.equal(await deviceCard.getByRole('button',{name:/The Ten/}).getAttribute('aria-pressed'),'true');
+    await deviceCard.getByText('Card settings',{exact:true}).click();
+    await deviceCard.getByRole('button',{name:'Clear or turn off my card'}).click();
+    await deviceCard.getByRole('button',{name:'Clear my card',exact:true}).click();
+    await deviceCard.getByText('Card cleared on this device.').waitFor();
     const savedHistory=section.getByRole('region',{name:'Saved round history'});
     const goals=savedHistory.getByRole('region',{name:'Personal challenges'});
     await goals.getByRole('combobox').selectOption('victory');

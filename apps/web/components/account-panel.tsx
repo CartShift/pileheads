@@ -1,7 +1,9 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
+import PlayerCard from "./player-card";
+import {CardCore,cardName,clearCard,forgetCardSave,loadCard,rememberCardSave,saveCardToAccount,syncCard,takeCardSave,watchCard,type Card} from "../lib/player-card-client";
 import {ProfileEditor,ProfileLoading} from "./profile-hq-controls";
 import type {DeckTheme} from "./card-view";
 import SavedRoundHistory from "./saved-round-history";
@@ -12,7 +14,7 @@ import {readPendingInvite,clearPendingInvite} from "../lib/friend-invite-client"
 import PlayerClubs from "./player-clubs";
 import OwnerCollection from "./owner-collection";
 type Profile={kind:"account";name:string;deck:DeckTheme;expiresAt:string};
-type Result={enabled:boolean;admin?:boolean;friendsAvailable?:boolean;rivalriesAvailable?:boolean;rivalriesEnabled?:boolean;extendedRivalriesAvailable?:boolean;extendedRivalriesEnabled?:boolean;friendshipRivalriesEnabled?:boolean;clubsAvailable?:boolean;ownerCollectionAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
+type Result={enabled:boolean;playerCardAvailable?:boolean;admin?:boolean;friendsAvailable?:boolean;rivalriesAvailable?:boolean;rivalriesEnabled?:boolean;extendedRivalriesAvailable?:boolean;extendedRivalriesEnabled?:boolean;friendshipRivalriesEnabled?:boolean;clubsAvailable?:boolean;ownerCollectionAvailable?:boolean;privacyUrl?:string|null;profile:Profile|null};
 type Action={action:"login"|"logout"|"import_guest"}|{action:"delete";confirm:true}|{action:"preferences";name:string;deck:DeckTheme};
 const validDecks:DeckTheme[]=["refined","characters","original"];
 const QUICK_PLAY_RETURN="pileheads.quick-play-return.v1";
@@ -32,13 +34,28 @@ function validated(value:Result):Result{
  if(typeof value?.enabled!=="boolean"||(value.profile!==null&&(value.profile?.kind!=="account"||typeof value.profile.name!=="string"||!validDecks.includes(value.profile.deck)||!Number.isFinite(Date.parse(value.profile.expiresAt)))))throw Error("invalid account");
  return value;
 }
-export default function AccountPanel(){
+export default function AccountPanel({children}:{children?:ReactNode}){
  const router=useRouter(),lock=useRef(false);
  const [pendingInvite,setPendingInvite]=useState<string|null>(null);
  const [returnToQuickPlay,setReturnToQuickPlay]=useState(false);
  function clearInvite(){clearPendingInvite();setPendingInvite(null)}
  const [data,setData]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[name,setName]=useState(""),[confirm,setConfirm]=useState(false),[saved,setSaved]=useState(false),[editing,setEditing]=useState(false);
- async function update(action?:Action){
+ const [card,setCard]=useState<Card|null>(null),[localName,setLocalName]=useState(""),[cardSaved,setCardSaved]=useState<boolean|null>(null),[cardError,setCardError]=useState(false);
+ useEffect(()=>{const refresh=()=>{setCard(loadCard());setLocalName(cardName())};refresh();return watchCard(refresh)},[]);
+ // A new character or title reaches the saved copy too.
+ const restyled=card?.styled===true;
+ useEffect(()=>{if(cardSaved&&restyled)void syncCard().catch(()=>setCardError(true))},[cardSaved,restyled]);
+ async function keepCard(){
+  setCardError(false);
+  try{await saveCardToAccount();setCardSaved(true)}catch{setCardError(true)}
+ }
+ // A card reaches the account only after the player asked for it once.
+ async function openCard(next:Result){
+  if(!next.profile||next.playerCardAvailable!==true)return;
+  if(takeCardSave()){await keepCard();return}
+  try{setCardSaved(await syncCard())}catch{setCardError(true)}
+ }
+ async function update(action?:Action,saveCard=false){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setSaved(false);
   try{
    const response=await request(action);
@@ -46,14 +63,18 @@ export default function AccountPanel(){
     const url=new URL(response.url);
     if(url.origin!=="https://accounts.google.com"||url.pathname!=="/o/oauth2/v2/auth")throw Error("invalid sign-in destination");
     if((wantsQuickPlay()||returnToQuickPlay)&&!readPendingInvite())rememberQuickPlayReturn();else clearQuickPlayReturn();
+    if(saveCard)rememberCardSave();else forgetCardSave();
     window.location.assign(url.href);return;
    }
    const next=validated(response);setData(next);setConfirm(false);
    if(next.profile){setName(next.profile.name);}
    if(action?.action==="preferences"||action?.action==="import_guest"){if(next.profile)savePlayerName(next.profile);setSaved(true);setEditing(false)}
    if(!next.profile)setEditing(false);
-   if(action?.action==="logout"||action?.action==="delete"){clearInvite();clearQuickPlayReturn()}
+   if(action?.action==="logout"||action?.action==="delete"){clearInvite();clearQuickPlayReturn();
+    // The saved copy belongs to the account, so a shared browser starts fresh.
+    if(cardSaved)clearCard();setCardSaved(null);setCardError(false)}
    if(!action){
+    void openCard(next);
     const login=new URLSearchParams(window.location.search).get("login");
     if(login==="failed"||login==="unavailable")clearQuickPlayReturn();
     else if(next.profile&&takeQuickPlayReturn()&&!readPendingInvite()){
@@ -85,20 +106,24 @@ export default function AccountPanel(){
   router.push(returnToQuickPlay?QUICK_PLAY_PATH:"/play");
  }
 
+ const started=!!card&&!card.off&&!CardCore.isEmpty(card);
+ const offerSave=started&&data?.playerCardAvailable===true&&!data.profile&&!pendingInvite&&!returnToQuickPlay;
  return <section className="hq-account" aria-label="Persistent account">
   <div className="hq-hero" id={!data?.profile?"hq-friends":undefined} tabIndex={!data?.profile?-1:undefined}>
    <div className="hq-hero-copy">
     <div className="hq-stamp">{data?.profile?"SIGNED IN":data?"PLAY YOUR WAY":"PLAYER CLUB"}</div>
-    <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:<>Make it <span>your game.</span></>}</h2>
-    <p>{data?.profile?"Your table, your progress, your next great round.":"One account. Every device. Your next great round starts here."}</p>
+    <h2>{data?.profile?<>Hey, <span>{data.profile.name||"Player"}.</span></>:started?<>Your card <span>is alive.</span></>:<>Play a round. <span>Fill your card.</span></>}</h2>
+    <p>{data?.profile?"Your table, your progress, your next great round.":offerSave?"It lives only in this browser right now. Save it and it follows you to any device.":started?"Every finished round adds points. New levels open characters, trophies bring titles.":"Every finished round adds points, against bots too. New levels open characters, trophies bring titles."}</p>
     {pendingInvite&&!data?.profile&&<p role="status">A friend invited you to PILEHEADS. Sign in to accept.</p>}
     {returnToQuickPlay&&!data?.profile&&<><p>Sign in to return to Quick Play and find a real opponent.</p><Link className="hq-play-guest" href={QUICK_PLAY_PATH}>Back to Quick Play</Link></>}
     {data?.enabled&&!data.profile&&!pendingInvite&&!returnToQuickPlay&&<p>Sign in to add friends, challenge rivals and keep score together.</p>}
-    {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>{returnToQuickPlay?"Back to Quick Play":"Play with account preferences"} <span aria-hidden="true">→</span></button>:data?.enabled?<><button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"})}>Continue with Google</button><Link className="hq-play-guest" href="/play">Play without signing in →</Link></>:<Link className="hq-primary" href="/play">Play now →</Link>}
+    {!data&&!error?<ProfileLoading label="Loading your player card…"/>:data?.profile?<button className="hq-primary" disabled={busy} onClick={play}>{returnToQuickPlay?"Back to Quick Play":"Play with account preferences"} <span aria-hidden="true">→</span></button>:data?.enabled?<>{!started&&!pendingInvite&&!returnToQuickPlay&&<Link className="hq-primary" href="/play#solo-table">Play your first round</Link>}<button className="hq-primary hq-google" disabled={busy} onClick={()=>void update({action:"login"},offerSave)}>{offerSave?"Save my card with Google":"Continue with Google"}</button>{(started||pendingInvite||returnToQuickPlay)&&<Link className="hq-play-guest" href="/play">Play without signing in →</Link>}</>:<Link className="hq-primary" href="/play">Play now →</Link>}
+    {data?.profile&&data.playerCardAvailable===true&&!card?.off&&(cardSaved===true?<p className="hq-card-state" role="status">✓ Card saved to your account</p>:cardSaved===false&&started?<button className="hq-secondary" disabled={busy} onClick={()=>void keepCard()}>Save this card to my account</button>:null)}
+    {cardError&&<p className="hq-card-state" role="alert">Your card could not be saved right now. It is still safe on this device. <button type="button" className="learn-button" onClick={()=>void keepCard()}>Try again</button></p>}
     {data?.admin===true&&<Link className="hq-secondary" href="/control-center">Open Control Center →</Link>}
     {!data?.profile&&<small>Always free to play. No account required.</small>}
    </div>
-   <div className="hq-hero-art" aria-hidden="true"><div className="hq-art-card hq-art-back"/><div className="hq-art-card hq-art-front"><span>10</span><svg className="hq-club-emblem" viewBox="0 0 100 120" fill="none" aria-hidden="true"><path d="M20 20h60v28c0 20-12 32-30 37-18-5-30-17-30-37Z" fill="#edc564" stroke="#28231b" strokeWidth="4"/><path d="M32 43h36M39 54h22M50 85v13m-20 0h40" stroke="#28231b" strokeWidth="5" strokeLinecap="round"/><path d="m50 10 5 10 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#fff3d4" stroke="#28231b" strokeWidth="3" strokeLinejoin="round"/></svg><span>10</span></div><div className="hq-art-label">GOOD GAME.</div></div>
+   {card&&<div className="hq-hero-card" data-started={started||undefined}><PlayerCard card={card} name={data?.profile?.name||localName||"You"}/></div>}
   </div>
   <div className="hq-notices">
   {busy&&data&&<p role="status">Updating your account…</p>}
@@ -106,10 +131,11 @@ export default function AccountPanel(){
   {data&&!data.enabled&&!data.profile&&<p role="status">Sign-in is not available yet. Account preferences, saved rounds and optional XP will be available when enabled. You can still play for free.</p>}
   </div>
   {data?.profile&&<>
-   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-identity">Player card</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a><a href="#hq-friends">Friends</a><a href="#hq-account-settings">Settings</a></nav>
+   <nav className="hq-section-nav" aria-label="Player HQ sections"><a href="#hq-collection">Collection</a><a href="#hq-identity">Name</a><a href="#hq-progress">Progress</a><a href="#hq-history">History</a><a href="#hq-friends">Friends</a><a href="#hq-account-settings">Settings</a></nav>
+   {children}
    <div className="hq-dashboard">
     <section className="hq-panel hq-identity" id="hq-identity" tabIndex={-1} aria-label="Account preferences">
-     <div className="hq-panel-top"><div><div className="hq-label">01 / IDENTITY</div><h3>Your player card</h3></div><span className="hq-status">Account</span></div>
+     <div className="hq-panel-top"><div><div className="hq-label">01 / IDENTITY</div><h3>Your name</h3></div><span className="hq-status">Account</span></div>
      <div className="hq-identity-name"><span className="hq-monogram" aria-hidden="true">{Array.from(data.profile.name.trim()||"P")[0].toUpperCase()}</span><div><strong>{data.profile.name||"Player"}</strong><small>Synced across devices</small></div></div>
      {!editing?<button type="button" className="hq-secondary" disabled={busy||!data.enabled} onClick={()=>setEditing(true)}>Edit profile</button>:<ProfileEditor label="Account nickname" name={name} onName={value=>{setName(value);setSaved(false)}} busy={busy} enabled={data.enabled} saveLabel="Save account preferences" onSave={()=>void update({action:"preferences",name,deck:"refined"})} onCancel={()=>{setName(data.profile!.name);setEditing(false)}}/>}
      {saved&&<p className="hq-feedback" role="status">Account preferences saved.</p>}
@@ -124,9 +150,10 @@ export default function AccountPanel(){
    <section className="hq-panel hq-settings" id="hq-account-settings" tabIndex={-1} aria-label="Account settings">
     <div><div className="hq-label">ACCOUNT / CONTROL</div><h3>Your account, your rules.</h3><p>Manage your session or permanently remove your account data.</p></div>
     <div className="hq-actions"><button className="hq-secondary" disabled={busy} onClick={()=>void update({action:"logout"})}>Sign out</button>
-    {confirm?<div className="hq-confirm"><p>Delete your account, saved personal history, progression and every signed-in session? Any private clubs you own will also be deleted. Your local games and guest profile are separate. {data.ownerCollectionAvailable===true&&"A claimed owner code stays consumed after account deletion and cannot be reused."}</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>
+    {confirm?<div className="hq-confirm"><p>Delete your account, saved player card, personal history, progression and every signed-in session? Any private clubs you own will also be deleted. Your local games and guest profile are separate. {data.ownerCollectionAvailable===true&&"A claimed owner code stays consumed after account deletion and cannot be reused."}</p><button className="hq-danger" disabled={busy} onClick={()=>void update({action:"delete",confirm:true})}>Delete account permanently</button><button className="hq-secondary" disabled={busy} onClick={()=>setConfirm(false)}>Cancel account deletion</button></div>:<button className="hq-danger" disabled={busy} onClick={()=>setConfirm(true)}>Delete account</button>}</div>
    </section>
   </>}
+  {!data?.profile&&children}
   {data?.privacyUrl&&<p className="hq-privacy"><a href={data.privacyUrl}>Privacy notice</a> · Your information stays under your control.</p>}
  </section>;
 }

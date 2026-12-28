@@ -180,3 +180,14 @@
   .player-hq .hq-art-front{transform:translateX(18px) rotate(8deg)}
   .player-hq .hq-identity-name{align-items:flex-start}
 }
+
+/* The player card is the hero; the rarely used guest settings fold away. */
+.player-hq .hq-hero-card{position:relative;z-index:1;display:grid;justify-items:center;min-width:0;width:100%}
+.player-hq .hq-hero-copy .hq-google{margin-left:0}
+.player-hq .hq-hero-copy :is(.hq-primary,.hq-secondary){margin:0 10px 10px 0}
+.player-hq .hq-hero .hq-card-state{margin:10px 0 0;font-weight:750}
+.player-hq .hq-hero .hq-card-state button{color:inherit;text-decoration:underline;min-height:44px}
+.player-hq .hq-more{margin-top:20px}
+.player-hq .hq-more>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#f1ddba;text-decoration:underline;text-underline-offset:4px}
+.player-hq .hq-more .hq-guest{margin-top:8px}
+@media(max-width:680px){.player-hq .hq-hero-card{order:2;margin-top:8px}.player-hq .hq-hero-card[data-started]{order:0;margin:0 0 6px}}

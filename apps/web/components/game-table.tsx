@@ -23,6 +23,8 @@ import TrainingAcademy from "./training-academy";
 const MarketingReferral=require("../lib/marketing-referral.cjs") as {invitationHref:(origin:string,room:string)=>string};
 import UniverseIllustration from "./universe-illustration";
 import {resultCardData} from "../lib/result-card";
+import {CardCore,loadCard,saveCard} from "../lib/player-card-client";
+import type {RoundGain} from "./round-card";
 const ResultShareCore = require("../lib/result-share-core.cjs") as { resultShare: (input: { phase:string; kind:string; players:number; drill:boolean; moves?:number }) => {title:string;text:string;url:string} | null };
 import { useGameFeedback } from "../lib/use-game-feedback";
 import { usePlaytestInsights } from "../lib/use-playtest-insights";
@@ -50,7 +52,7 @@ const RivalrySavePrompt=dynamic(()=>import("./rivalry-save-prompt"),{ssr:false})
 const ResultShare=dynamic(()=>import("./result-share"),{ssr:false});
 const RoundRecap=dynamic(()=>import("./round-recap"),{ssr:false});
 const RoundReward=dynamic(()=>import("./round-reward"),{ssr:false});
-const LocalTrophyReveal=dynamic(()=>import("./local-trophy-reveal"),{ssr:false});
+const RoundCard=dynamic(()=>import("./round-card"),{ssr:false});
 
 const LocalTable = require("../lib/local-table-core.cjs") as {
   REACTION_MS:number;
@@ -82,8 +84,6 @@ const Coach = require("../lib/coach-core.cjs") as {
   turnTitle: (game:RoomGame, context:{me:number;active:boolean;needsTarget:boolean;nameForSeat:(seat:number)=>string}) => string;
   selectionStatus: (game:RoomGame, context:{active:boolean;busy:boolean;needsTarget:boolean;canPlay:boolean;selectedCards:CoachCard[]}) => string|null;
 };
-type LocalTrophyState={version:1;enabled:boolean;earned:string[]};
-const LocalTrophies=require("../lib/local-trophies-core.cjs") as {KEY:string;decode:(raw:string|null)=>LocalTrophyState;advance:(state:LocalTrophyState,previous:Game,next:Game)=>{state:LocalTrophyState;unlocked:string[]}};
 type DrillId = "snap" | "slam" | "counter" | "reset" | "ghost" | "down-five" | "skip" | "burn" | "dump";
 const Academy=require("../lib/academy-core.cjs") as {KEY:string;normalize:(value:unknown)=>DrillId[];decode:(raw:string|null)=>DrillId[];encode:(ids:DrillId[])=>string;achieved:(id:DrillId,startMove:number,events:Game["events"])=>boolean};
 const Drills = require("../lib/practice-drills.cjs") as {
@@ -265,7 +265,7 @@ export default function GameTable() {
   },[]);
   const [drillChoice, setDrillChoice] = useState<DrillId>("snap");
   const [mastered,setMastered]=useState<DrillId[]>([]);
-  const [localTrophyReveals,setLocalTrophyReveals]=useState<string[]>([]);
+  const [cardGain,setCardGain]=useState<RoundGain|null>(null);
   useEffect(()=>setMastered(Academy.decode(readPreference(Academy.KEY))),[]);
   const drillPassed=!!drill&&!!local&&Academy.achieved(drill.id,drill.startMove,local.events);
   useEffect(()=>{
@@ -682,11 +682,11 @@ export default function GameTable() {
       if (next.events.length > 96) next.events.splice(0, next.events.length - 96);
       localRef.current = next;
       setLocal(next);
-      // Local-only trophies are opt-in, idempotent and never award drills or
-      // account XP. Storage failure must not affect a committed game move.
+      // The player card fills from real bot matches, never from drills.
+      // Storage failure must not affect a committed game move.
       if(!drill&&next.moves!==previous.moves){
-        const result=LocalTrophies.advance(LocalTrophies.decode(readPreference(LocalTrophies.KEY)),previous,next);
-        if(result.unlocked.length&&writePreference(LocalTrophies.KEY,JSON.stringify(result.state)))setLocalTrophyReveals(old=>[...new Set([...old,...result.unlocked])]);
+        const result=CardCore.advanceLocal(loadCard(),previous,next),key="local:"+next.seed;
+        if((result.finished||result.unlocked.length)&&saveCard(result.card))setCardGain(old=>({key,finished:result.finished,unlocked:[...(old?.key===key?old.unlocked:[]),...result.unlocked]}));
       }
       setNotice("");
       setSelection([]);
@@ -746,6 +746,13 @@ export default function GameTable() {
     const exit=()=>{void recordAggregate("game_page_exit",arrivalChannel());};
     window.addEventListener("pagehide",exit);return()=>window.removeEventListener("pagehide",exit);
   },[g?.phase,!!drill]);
+  // Online rounds count once per room round, also after a reload of the result.
+  const onlineFirst=mode==="online"&&room&&g?.phase==="over"?g.finishedOrder[0]===room.me:null;
+  useEffect(()=>{
+    if(onlineFirst===null)return;
+    const result=CardCore.record(loadCard(),{key:visualGameKey,first:onlineFirst});
+    if(result.finished&&saveCard(result.card))setCardGain({key:visualGameKey,finished:true,unlocked:result.unlocked});
+  },[onlineFirst,visualGameKey]);
   const insights = usePlaytestInsights({ key: visualGameKey, mode, phase: g?.phase ?? "home", drill: !!drill });
   const gaMode=drill?.dailyDate?"daily":mode==="local"?"bot":g?.publicMatch?"quick":"friends";
   const roundFunnel=useRoundFunnel({key:visualGameKey,scope:mode==="local"?"local":mode==="online"&&room?"online:"+room.code:null,phase:g?.phase??"home",drill:!!drill,fresh:freshDealKey.current===visualGameKey,mode:gaMode,
@@ -995,7 +1002,7 @@ export default function GameTable() {
   }
 
   function startDrill(id:DrillId,dailyDate?:string) {
-    setLocalTrophyReveals([]);
+    setCardGain(null);
     const game=Drills.buildDrill(Engine,id);
     roomEpoch.current++;
     freshDealKey.current=null;
@@ -1006,7 +1013,7 @@ export default function GameTable() {
 
   function startLocalGame(withCoach = practiceMode, previousWinner: number | null = null,
     seatCount: number | null = null, autoStart = false) {
-    setLocalTrophyReveals([]);
+    setCardGain(null);
     roomEpoch.current++;
     setDrill(null);
     setPracticeMode(withCoach);
@@ -1036,7 +1043,7 @@ export default function GameTable() {
   }
 
   function resumeLocal() {
-    setLocalTrophyReveals([]);
+    setCardGain(null);
     roomEpoch.current++;
     const saved = loadSavedGame();
     if (!saved) { setResumeGame(null); setNotice("Saved game is unavailable."); return; }
@@ -1064,7 +1071,7 @@ export default function GameTable() {
       const bucket=ms<0?"unknown":ms<120000?"under_2m":ms<300000?"2_5m":ms<600000?"5_10m":"over_10m";
       void recordAggregate("game_abandoned_play_"+bucket,arrivalChannel());
     }
-    setLocalTrophyReveals([]);
+    setCardGain(null);
     roomEpoch.current++;
     reconnectAttempts.current = 0;
     if (wsRef.current) wsRef.current.close();
@@ -1518,6 +1525,7 @@ export default function GameTable() {
           <section className="arena-round-actions" aria-label="Round actions">{actionDock}
             {mode==="online"?<button className="secondary-button result-back" onClick={()=>returnToLobby(g.publicMatch?"online-table":"private-table")}>Back to lobby</button>:null}
           </section>
+          {!drill&&<RoundCard key={"card:"+visualGameKey} gain={cardGain?.key===visualGameKey?cardGain:null} offline={offlineNetwork||!!backendOrigin}/>}
           {!drill&&roundFunnel.firstCompletedKey===visualGameKey&&<PostRoundCapture key={visualGameKey} channel={roundFunnel.roundChannel}/>}
           <RoundRecap game={g} me={me} mode={mode} drill={!!drill}/>
           {mode==="online"&&g.standings&&(g.roundLimit||g.standings.completedRounds>1?<TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0} final={!!g.roundLimit&&g.round>=g.roundLimit}/> : <details className="round-score"><summary>Table standings</summary><TableStandings score={g.standings} me={me} nameForSeat={nameForSeat} rivalry={!g.publicMatch&&g.botSeats.length===0}/></details>)}
@@ -1525,7 +1533,6 @@ export default function GameTable() {
           {mode==="online"&&room?.tableFriendsAvailable&&(!g.publicMatch||(g.roundLimit===3&&g.round===3))&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&<TableFriends key={"table-friends:"+visualGameKey} code={room.code} roomToken={tokenRef.current} round={g.round} players={g.players.map((_,seat)=>({seat,name:nameForSeat(seat)})).filter(p=>p.seat!==me)}/>}
 
           {mode==="online"&&room?.extendedRivalriesAvailable&&tokenRef.current&&!backendOrigin&&<RivalryHub key={"rivals:"+visualGameKey} mode="round" code={room.code} roomToken={tokenRef.current} round={g.round}/>}
-          {mode==="local"&&!drill&&localTrophyReveals.length>0&&<LocalTrophyReveal ids={localTrophyReveals}/> }
           {mode==="online"&&room?.roundRewardAvailable&&tokenRef.current&&!backendOrigin&&<RoundReward key={visualGameKey} code={room.code} round={g.round} token={tokenRef.current}/>}
           {mode==="online"&&!offlineNetwork&&room?.tableFriendsAvailable&&<nav className="result-next-steps" aria-label="Your connections"><Link href="/profile#hq-friends" target="_blank" rel="noopener noreferrer">Friends &amp; rivalries <span aria-hidden="true">↗</span></Link></nav>}
           {mode==="local"&&!drill&&<nav className="result-next-steps" aria-label="Other ways to play">
