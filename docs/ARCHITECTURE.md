@@ -58,6 +58,10 @@ This arrangement is especially important for **SNAP** and **SLAM**, where reacti
 
 A single origin avoids an extra frontend runtime and simplifies cross-origin configuration while redirecting retired Classic routes to `/play` for old invitations and bookmarks.
 
+## Quick Play tables
+
+Three-seat public tables where server-run AI characters keep seats warm for people. State transitions, AI choice and SQL live in `scripts/smart-table.cjs`, `scripts/ai-opponents.cjs` and `scripts/smart-table-store.cjs`. Open browsers ask the server to look at the table when something is due; there is no background worker. See [SMART-TABLES.md](SMART-TABLES.md).
+
 ## Player experience and motion
 
 The UI uses physical card metaphors, touch/drag controls and special-effect feedback to explain what happened. The motion layer follows the committed game event: DUMP transfers a visible pile to its recipient, BURN removes the pile, and a successful SNAP followed by four of a kind can show a combined SNAP + BURN sequence.

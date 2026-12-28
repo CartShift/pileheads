@@ -1,0 +1,70 @@
+/* Quick Play tables: the lobby that seats you, and AI characters at the table.
+   AI faces are functional avatars (docs/EDITORIAL-ART-DIRECTION.md). */
+.smart-lobby{--ink:#1a120d}
+.smart-table-scene{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:clamp(6px,2vw,14px);padding:22px clamp(8px,2vw,16px) 14px;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 62%,#0b3b3800 0 34%,#062b2bb0 100%),repeating-conic-gradient(from 0deg at 50% 62%,#14695f 0 9deg,#0d534c 9deg 18deg);box-shadow:0 4px var(--ink)}
+.smart-chair{display:grid;justify-items:center;gap:3px;min-width:0;text-align:center;color:#fff3d6}
+.smart-chair-art{display:grid;place-items:center;width:min(100%,128px);aspect-ratio:1;border:3px solid var(--ink);border-radius:50%;background:radial-gradient(circle,#ffffff59,#fff0 70%),var(--seat,#f6c445);box-shadow:0 0 0 3px #ffedc5,0 6px 0 3px var(--ink);margin-bottom:5px;overflow:hidden}
+.smart-chair-art img{width:100%;height:100%;object-fit:contain;animation:smart-sit .38s cubic-bezier(.2,1.5,.5,1)}
+.smart-chair-you .smart-chair-art{background:#ffd15a;border-radius:16px;transform:rotate(-4deg)}
+.smart-chair-you b{font:italic 900 clamp(30px,7vw,50px)/1 var(--brand-display,Impact,sans-serif);color:var(--ink)}
+.smart-chair strong{max-width:100%;font:italic 900 clamp(16px,2.2vw,22px)/1.05 var(--brand-display,Impact,sans-serif);text-transform:uppercase;overflow-wrap:anywhere}
+.lobby-main-menu.game-room-lobby.stack-lobby .smart-chair small{font-size:12px;font-weight:700;color:#ffe3a6}
+@keyframes smart-sit{from{transform:translateY(60%)}}
+.lobby-main-menu.game-room-lobby .smart-lobby .quick-play-actions{display:grid;gap:12px;min-width:0}
+.lobby-main-menu.game-room-lobby .smart-lobby :is(h2,p,ul){margin:0}
+.lobby-main-menu.game-room-lobby .smart-lobby h2{font:italic 900 clamp(30px,4.4vw,48px)/.95 var(--brand-display,Impact,sans-serif);text-transform:uppercase;color:var(--ink)}
+.smart-lobby .quick-play-format{font-size:16px;line-height:1.45}
+.smart-people{font-size:14px;line-height:1.4;font-weight:650;color:#51391f}
+.smart-people[data-people]{color:#0d4f47}.smart-people b{font-size:1.25em}
+.smart-lobby .smart-play{width:100%;min-height:60px;font-size:24px}
+.smart-name{display:flex;flex-wrap:wrap;align-items:center;gap:0 7px;font-size:14px}
+.lobby-main-menu.game-room-lobby.stack-lobby .smart-lobby .smart-name button{width:auto;min-height:44px;padding:0 6px;border:0;background:none;color:#0d4f47;font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.smart-lobby .smart-facts{display:flex;flex-wrap:wrap;gap:7px;padding:0;list-style:none}
+.smart-facts li{padding:4px 10px;border:2px solid var(--ink);border-radius:99px;background:#fff8e6;font-size:13px;font-weight:800}
+.smart-error{display:grid;gap:4px;padding:10px 12px;border:2px solid #7c1f16;border-radius:10px;background:#ffe2d3;color:#5c150e;font-weight:700}
+.smart-error button{justify-self:start;min-height:44px}
+.smart-crew{border-top:1px solid #bba06a;min-width:0}
+@media(min-width:800px){.lobby-main-menu.game-room-lobby.stack-lobby [data-lobby-entry="choose"] .smart-lobby:not([hidden]){grid-template-rows:auto 1fr}.lobby-main-menu .smart-lobby .quick-play-actions{grid-column:2;grid-row:1/span 2}.smart-lobby .smart-crew{grid-column:1;grid-row:2;border:0}}
+.smart-crew summary{min-height:44px;display:flex;align-items:center;font-weight:850;cursor:pointer}
+.smart-crew summary::before{content:"+";width:1.1em;font-size:1.2em}.smart-crew[open] summary::before{content:"−"}
+.smart-lobby .smart-crew ul{display:grid;gap:8px;margin-top:10px;padding:0;list-style:none}
+.smart-crew li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:11px;align-items:center}
+.smart-crew img{width:56px;height:56px;border:2px solid var(--ink);border-radius:50%;background:var(--seat);object-fit:contain}
+.smart-crew li div{display:grid;line-height:1.35;font-size:14px}
+.smart-crew li strong{font:italic 900 20px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase}
+.smart-crew em{font-style:normal;font-size:12px;font-weight:800;color:#6a4310}
+
+/* At the table */
+@media(min-width:721px){.arena-v2 .meta-right[data-smart]{padding-inline-end:74px}}
+.arena-v2 .seat-heading .avatar[data-bot-character="dj"]{background-image:url("/stack-media/pile-city/mascot-dj.webp")}
+.arena-v2 .seat-heading .avatar[data-bot-character="ghost"]{background-image:url("/stack-media/pile-city/mascot-ghost.webp")}
+.arena-v2 .seat-heading .avatar[data-bot-character="burn"]{background-image:url("/stack-media/pile-city/mascot-burn.webp")}
+.ai-tag{display:inline-block;margin-inline-start:5px;padding:1px 4px;border-radius:4px;background:#1a120d;color:#ffdf8e;font:800 10px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;vertical-align:2px}
+.arena-v2 .opponent-seat{position:relative}
+.seat-talk{position:absolute;z-index:12;top:calc(100% + 3px);left:4px;max-width:min(220px,100% + 20px);width:max-content;padding:6px 10px;border:2px solid #1a120d;border-radius:12px 12px 12px 3px;background:#fffaf0;color:#1a120d;font:750 13px/1.25 system-ui,sans-serif;box-shadow:0 3px #1a120d;pointer-events:none;animation:smart-talk .22s cubic-bezier(.2,1.6,.5,1)}
+.arena-v2 .seat-heading{position:relative}
+.game-shell.game-table-shell.arena-v2 .tabletop .arena-board .opponents-row:has(.seat-talk){z-index:30}
+@keyframes smart-talk{from{transform:scale(.7);opacity:0}}
+.table-news{position:fixed;z-index:60;inset:max(6px,env(safe-area-inset-top)) 0 auto;display:grid;justify-items:center;pointer-events:none}
+@media(min-width:721px){.arena-v2 .table-news{inset-block-start:58px}}
+.table-news span{max-width:min(92vw,460px);padding:9px 15px;border:3px solid #1a120d;border-radius:12px;background:#ffd15a;color:#1a120d;font-weight:800;font-size:14px;line-height:1.35;text-align:center;box-shadow:0 4px #1a120d;animation:smart-talk .25s cubic-bezier(.2,1.4,.5,1)}
+.arena-v2.game-table-shell .smart-cover{border:3px solid #1a120d;background:#ffd15a}
+.arena-v2.game-table-shell .smart-cover button{padding-inline:14px;border:2px solid #1a120d;border-radius:9px;background:#1a120d;color:#fff3d6;font-weight:850}
+.arena-v2.game-table-shell .results-overlay .setup-controls>div:first-child p{color:#fff0d0;font-size:14px}
+.arena-v2.game-table-shell .results-overlay .smart-casual{margin:8px 0;font-size:13px;text-align:center;color:#fff0d0}
+.ai-profile{display:flex;align-items:center;gap:12px;line-height:1.4}
+.ai-profile>span:last-child{display:grid}
+.ai-profile .avatar-large{flex:none;width:72px;height:72px;border:3px solid #1a120d;border-radius:50%;background:var(--seat) center/contain no-repeat}
+.avatar-large[data-character="dj"]{background-image:url("/stack-media/pile-city/mascot-dj.webp")}
+.avatar-large[data-character="skater"]{background-image:url("/stack-media/pile-city/mascot-skater.webp")}
+.avatar-large[data-character="chef"]{background-image:url("/stack-media/pile-city/mascot-chef.webp")}
+.avatar-large[data-character="hero"]{background-image:url("/stack-media/pile-city/mascot-hero.webp")}
+.avatar-large[data-character="burn"]{background-image:url("/stack-media/pile-city/mascot-burn.webp")}
+.avatar-large[data-character="ghost"]{background-image:url("/stack-media/pile-city/mascot-ghost.webp")}
+.avatar-large[data-character="zen"]{background-image:url("/stack-media/pile-city/mascot-zen.webp")}
+@media(max-width:600px){
+ .smart-table-scene{padding:14px 8px 10px}.smart-chair-art{width:min(100%,84px)}
+ .seat-talk{font-size:12px;padding:5px 8px}
+}
+@media(prefers-reduced-motion:reduce){.smart-chair-art img,.seat-talk,.table-news span{animation:none}}
+@media(forced-colors:active){.smart-table-scene,.smart-chair-art,.seat-talk,.table-news span,.ai-tag,.smart-facts li{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}.smart-chair :is(strong,small,b){color:CanvasText}}
