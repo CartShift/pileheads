@@ -1627,7 +1627,8 @@ async function guidedPracticeScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     const coaching=await page.getByRole("complementary",{name:"Learning coach"}).innerText();
-    assert.match(coaching,/select a (?:playable )?card/i,"coach teaches a real opening move");
+    assert.match(coaching,/get rid of all your cards/i,"coach opens with the goal of the game");
+    assert.match(coaching,/marked ✓/,"coach teaches a real opening move");
     const coach=page.getByRole("complementary",{name:"Learning coach"});
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
