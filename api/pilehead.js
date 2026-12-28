@@ -261,19 +261,21 @@ async function quickJoin(req,b,env){
  const session=PrivateHistory.sameOrigin(req.headers,env)?PrivateHistory.accountDigest(req.headers.cookie):null;
  const account=session?(await query(SmartStore.SQL.account,[session]))[0]?.account_id??null:null;
  try{
-  for(let attempt=0;attempt<8;attempt++){
-   const [r]=await query(SmartStore.SQL.candidate,[account,avoid]);
+  for(let attempt=0;attempt<9;attempt++){
+   // In a crowd others can win every race for the shared seats. The last tries
+   // open a table outright, so nobody is ever turned away.
+   const force=attempt>6,[r]=force?[]:await query(SmartStore.SQL.candidate,[account,avoid]);
    if(r){
     const joined=Smart.is(r.state)&&Smart.join(structuredClone(r.state),{hash,name,random:()=>crypto.randomInt(2**32)/2**32});
     if(!joined)continue;
     const {g,seat}=joined;E.invariant(g);
     const [row]=await query(SmartStore.SQL.claim,[...smartArgs(r,g,['seats_joined']),seat,g.smart.seats[seat].name,hash,account]);
     if(row)return await view(row,seat,env);
-    await new Promise(done=>setTimeout(done,crypto.randomInt(20,90)));
+    await new Promise(done=>setTimeout(done,crypto.randomInt(20,90)*(attempt+1)));
     continue;
    }
    const {g,seat}=Smart.open({hash,name});E.invariant(g);
-   const [row]=await query(SmartStore.SQL.open,[makeCode(),Smart.SEATS,JSON.stringify(g),seat,g.smart.seats[seat].name,hash,account,avoid,Smart.openCount(g),attempt>5]);
+   const [row]=await query(SmartStore.SQL.open,[makeCode(),Smart.SEATS,JSON.stringify(g),seat,g.smart.seats[seat].name,hash,account,avoid,Smart.openCount(g),force]);
    if(row)return await view(row,seat,env);
   }
  }catch(e){

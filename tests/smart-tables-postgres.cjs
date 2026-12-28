@@ -87,6 +87,12 @@ async function main(){
   for(const x of mine)assert.ok(Smart.holds(state,x.me,hash(crowd[seated.indexOf(x)])));
  }
  await close();
+ // Someone who loses every race for a shared seat still gets a table.
+ const Store=require('../scripts/smart-table-store.cjs').SQL,claim=Store.claim;
+ const host=await quick(token());Store.claim=claim.replace('AND expires_at>now()','AND false');
+ const unlucky=await quick(token());Store.claim=claim;
+ assert.equal(unlucky.http,201,JSON.stringify(unlucky));assert.notEqual(unlucky.code,host.code);
+ await close();
  // The same new token twice in the same instant is one seat.
  for(let i=0;i<4;i++){const same=token(),pair=await Promise.all([quick(same),quick(same),quick(same)]);
   assert.ok(pair.every(x=>x.http===201),JSON.stringify(pair.map(x=>x.error)));assert.equal(new Set(pair.map(x=>x.code+x.me)).size,1);
