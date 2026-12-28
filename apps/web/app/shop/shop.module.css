@@ -1,21 +1,21 @@
-.product{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px);align-items:center;background:#fffaf0;border:var(--brand-panel-border);border-radius:var(--brand-panel-radius);box-shadow:var(--brand-panel-shadow);padding:clamp(18px,4vw,42px)}
-.art{display:flex;align-items:center;justify-content:center;isolation:isolate;min-height:clamp(260px,35vw,420px);background:var(--brand-grain),radial-gradient(ellipse at 50% 45%,#2b7061,#123e3c 75%);background-size:180px 180px,auto;border:1px solid #21463d;border-radius:var(--brand-panel-radius);padding:clamp(24px,4vw,48px) 12px;overflow:hidden}
-.art img{width:32%;max-width:180px;height:auto;margin:0!important;transform:rotate(-9deg)}
-.art img:nth-child(2){z-index:1;transform:translateY(-8px)}
-.art img:nth-child(3){transform:rotate(9deg)}
-.status{font-size:12px!important;font-weight:900;letter-spacing:.08em}
-@media(max-width:720px){.product{grid-template-columns:1fr}.art{min-height:180px}}
-
-.art img{filter:drop-shadow(3px 8px 7px #102d26aa)}
-.product h2{margin-block:12px 10px;line-height:1.05}
-.product p:not(.status){max-width:52ch;line-height:var(--brand-reading-leading)}
-.product a:global(.public-cta){margin-top:12px;margin-inline-end:8px}
-
-.product{color:#28241b;background:var(--brand-grain),linear-gradient(145deg,#fff1d2,#f3ddb0);background-size:180px 180px,auto;border:1px solid #b68b53;border-radius:12px;box-shadow:0 5px #182522,inset 0 0 0 2px #fff2cc80}
-
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,104px),1fr));gap:10px;margin:18px 0;padding:0}
-.facts div{border:1px solid #b68b53;border-radius:10px;background:#fffaf0;padding:10px 12px}
-.facts dt{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.facts dd{margin:4px 0 0;font-size:20px;font-weight:900;line-height:1.15}
-.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+/* The physical deck as the thing on the poster: big cards on a printed
+   sunburst, the facts as one scoreboard, the honest status in plain sight. */
+.product{overflow:hidden;border:4px solid #1a120d;border-radius:20px;background:var(--brand-grain),#ffefcb;background-size:180px 180px,auto;box-shadow:0 9px 0 #1a120d;color:#28241b;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+.art{display:flex;align-items:center;justify-content:center;isolation:isolate;min-height:clamp(330px,42vw,560px);padding:clamp(30px,5vw,60px) 12px;border-inline-end:4px solid #1a120d;background:var(--brand-grain),radial-gradient(circle at 50% 50%,transparent 20%,#6f0f17 115%),repeating-conic-gradient(from 5deg at 50% 50%,#f05a3c 0 8deg,#c42c26 8deg 16deg);background-size:180px 180px,auto,auto}
+.art img{width:38%!important;max-width:250px!important;height:auto;padding:0!important;margin:0!important;border-radius:5.5%;box-shadow:0 0 0 2px #1a120d,5px 9px 0 2px #0000004d!important}
+.art img:nth-child(1){transform:translate(26%,-4%) rotate(-13deg)}
+.art img:nth-child(2){z-index:1;transform:translateY(5%) rotate(-1deg)}
+.art img:nth-child(3){transform:translate(-26%,-4%) rotate(12deg)}
+.product>div:last-child{padding:clamp(22px,3.4vw,46px)}
+.product .status{width:fit-content;margin:0 0 16px;padding:6px 12px;border-radius:5px;background:#1a120d;color:#ffd23c;font-size:14px;font-weight:800;letter-spacing:.02em}
+.product h2{margin:0 0 14px;font-size:clamp(40px,4.4vw,66px);line-height:.92;color:#a3241d}
+.product p:not(.status){max-width:54ch;font-size:17px;line-height:1.55}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:24px 0;padding:0;overflow:hidden;border:3px solid #1a120d;border-radius:14px;background:#073d3b;gap:3px;background:#1a120d}
+.facts div{padding:12px 14px;background:#073d3b;color:#fff0cf}
+.facts dt{font-size:14px;font-weight:650}
+.facts dd{margin:4px 0 0;color:#ffd866;font-size:clamp(17px,1.5vw,21px);font-weight:850;line-height:1.2;overflow-wrap:break-word}
+.links{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .links a:global(.public-cta){margin:0}
+@media(max-width:900px){.product{grid-template-columns:1fr}.art{min-height:0;border-inline-end:0;border-bottom:4px solid #1a120d}}
+@media(max-width:520px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(forced-colors:active){.product,.facts,.facts div,.product .status{background:Canvas;color:CanvasText}.facts dd,.product h2{color:CanvasText}}

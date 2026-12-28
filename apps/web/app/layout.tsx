@@ -9,6 +9,7 @@ import "./pile-city-site.css";
 import "./game-experience-v5.css";
 import "./game-world.css";
 import "./public-pages.css";
+import "./public-spectacle.css";
 import GoogleAnalytics from "../components/google-analytics";
 import FunnelProvider from "../components/funnel-provider";
 import { PwaProvider } from "../components/pwa-install";

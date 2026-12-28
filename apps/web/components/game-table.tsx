@@ -1308,7 +1308,7 @@ export default function GameTable() {
             <div className="lobby-friends-create"><label className="lobby-name-field">Your name <input maxLength={24} autoComplete="nickname" value={name} onChange={e=>setName(e.target.value)} /></label>
             <div className="lobby-create-primary">
               <button className="cta" disabled={busy||creatingChallenge||!name.trim()} onClick={()=>void createOnlineRoom()}>
-                {busy?"Connecting…":"Create a room"} <span aria-hidden>→</span></button>
+                {busy?"Connecting…":"Create a room"}</button>
               <p className="lobby-table-summary" aria-live="polite">{onlineHumans} {onlineHumans===1?"player":"players"} · {onlineBots} {onlineBots===1?"bot":"bots"} · {roundLimit?roundLimit+" rounds":"No round limit"}</p>
               <div className="button-group"><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setOnlineHumans(1);setOnlineBots(1);}}>Play with a bot (no waiting)</button><button type="button" className="secondary-button" disabled={busy||onlineHumans+onlineBots>=5} onClick={()=>setOnlineBots(n=>n+1)}>Add a bot</button></div><details className="lobby-table-options">
                 <summary>Customize table</summary>

@@ -1,0 +1,336 @@
+/* The table as a piece of furniture in Pile City: carved wood, lit felt, a
+   printed sunburst under the pile and a real fire pit. Loaded last. Presentation only:
+   hit targets, drag handling, state colours and layout sizes stay where they are. */
+@media(forced-colors:none) {
+  .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+    --rim:16px;
+    --print-ink:#1a120d;
+
+    /* ---- Wood, felt and light ---- */
+    & .arena-surface {
+      border:0;
+      background-color:#0a4a44;
+      background-image:var(--brand-grain),
+        radial-gradient(ellipse 62% 60% at 50% 42%,#5fe0bd52,transparent 72%),
+        repeating-conic-gradient(from 5deg at 50% 42%,#bdf7dc14 0 6deg,transparent 6deg 15deg),
+        radial-gradient(ellipse 85% 85% at 50% 42%,#1d8474 0%,#0f6157 45%,#07403c 78%,#052e2d 100%);
+      background-size:180px 180px,auto,auto,auto;
+      box-shadow:inset 0 0 0 3px var(--print-ink),
+        inset 0 3px 0 3px #e9ac62,
+        inset 0 0 0 var(--rim) #a8622d,
+        inset 0 0 0 calc(var(--rim) + 3px) var(--print-ink),
+        inset 0 0 0 calc(var(--rim) + 5px) #ffcf74,
+        inset 0 12px 46px 14px #021f1ed9,
+        0 9px 0 #4a2814,0 12px 0 var(--print-ink),0 30px 50px #000a;
+    }
+    & .arena-engraving {display:none}
+    & .arena-stage-light {background:none}
+
+    /* Pile City stays visible around the table. */
+    &::before {
+      opacity:1;background:radial-gradient(ellipse 75% 80% at 50% 50%,#04282adb 40%,#04282a80),
+        url("/stack-media/pile-city/environment-1120.webp") center/cover no-repeat;
+    }
+
+    /* ---- Printed edges on every card ---- */
+    & .playing-card .card-art {box-shadow:0 0 0 1.5px var(--print-ink)}
+
+    /* ---- Headline ---- */
+    &[data-turn="self"] .game-meta h1 {
+      -webkit-text-stroke:5px var(--print-ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--print-ink);
+    }
+
+    /* The count stays readable over a tall pile. */
+    & .pile-zone.is-main .pile-counter {width:fit-content;margin-inline:auto;padding:0 9px;border-radius:5px;background:#1a120dd9}
+
+    /* ---- The fire pit ---- */
+    & .pile-zone[data-pile-kind="ashes"] .burn-mark {
+      position:relative;overflow:hidden;border:3px solid var(--print-ink);border-radius:10px;color:#ff9a3d;
+      background:radial-gradient(ellipse 75% 42% at 50% 100%,#ff7a1ccc,#a92a1080 55%,transparent),
+        radial-gradient(ellipse at 50% 30%,#170c09,#3a1a10);
+      box-shadow:0 0 0 3px #a8622d,0 0 0 5px var(--print-ink),inset 0 8px 14px #000c;
+    }
+    & .pile-zone[data-pile-kind="ashes"] .burn-mark svg {filter:drop-shadow(0 0 9px #ff6a1e)}
+    & .pile-zone[data-ashes="present"] .burn-mark {
+      color:#ffd25a;
+      background:radial-gradient(ellipse 95% 72% at 50% 100%,#ffb52e,#e8481acc 48%,transparent 78%),
+        radial-gradient(ellipse at 50% 30%,#2a100a,#5a2212);
+      box-shadow:0 0 0 3px #a8622d,0 0 0 5px var(--print-ink),0 0 34px #ff7a2a80;
+    }
+
+    /* ---- Opponents sit on a printed plaque ---- */
+    /* One border width in every state, so a turn or a DUMP never moves the table. */
+    & .arena-board .opponent-seat:is(.seat-active,.is-dump-target) {border-width:2px}
+    & .arena-board .opponent-seat:not(.seat-active,.is-dump-target) {
+      background:#063733e6;border:2px solid #1a120d;box-shadow:0 4px 0 #021d1c80;
+    }
+    & .opponent-seat.seat-active:not(.is-dump-target) {
+      border:2px solid var(--print-ink);background:linear-gradient(180deg,#ffd15a,#f3a92b);
+      box-shadow:0 0 0 3px #ffe9a8,0 0 34px #ffcb38a6;
+    }
+    & .seat-active .seat-heading>div {box-shadow:none}
+    & .seat-active .fan-lens {color:var(--print-ink)}
+
+    /* ---- Pile labels and the live rule ---- */
+    & .arena-board .table-center .pile-zone .pile-title {
+      -webkit-text-stroke:3px var(--print-ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--print-ink);letter-spacing:0;
+    }
+    & .pile-rule-marker {
+      border:2px solid var(--print-ink);border-radius:5px;box-shadow:0 3px 0 var(--print-ink);
+      font:italic 900 17px/1 var(--brand-display,Impact,sans-serif);text-transform:uppercase;padding:4px 10px 5px;
+    }
+    & .hand-tool,& .pile-action-bar .pile-icon-action {
+      background:#ffedc5;color:var(--print-ink);border:2px solid var(--print-ink);box-shadow:0 3px 0 var(--print-ink);
+    }
+    & .arena-action-lip .button-group .primary-button:not(:disabled),
+    & .pile-action-bar .pile-direct-action:not(:disabled) {
+      border:3px solid var(--print-ink);box-shadow:inset 0 2px 0 #fff3b8,0 4px 0 var(--print-ink),0 0 26px #ffc93f80;
+    }
+
+    @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+      & :is(.hand-tool,.pile-icon-action,.pile-direct-action):hover {translate:0 -2px}
+    }
+    @media(prefers-reduced-motion:no-preference) {
+      &:not([data-motion-level="reduced"]) .pile-zone[data-ashes="present"] .burn-mark {animation:pit-glow 2.6s ease-in-out infinite alternate}
+      &:not([data-motion-level="reduced"]) .pile-zone[data-ashes="present"] .burn-mark svg {transform-origin:50% 90%;animation:pit-flame 1.3s ease-in-out infinite alternate}
+    }
+  }
+  @media(max-width:720px) {
+    .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+      --rim:7px;
+      &::before {background:linear-gradient(#062f30d9,#062f30f2),url("/stack-media/pile-city/environment-mobile-600.webp") center top/cover no-repeat}
+    }
+  }
+
+  /* ---- Desktop: a bigger pile and a headline that fills its corner ---- */
+  @media(min-width:1050px) and (min-height:801px) {
+    .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+      --arena-pile-card:clamp(100px,13.4dvh,168px);
+      --arena-seat-card:clamp(34px,4.6dvh,54px);
+      /* The turn title shares the logo row, so its height goes to the cards. */
+      & .game-meta {margin-top:-54px;margin-bottom:4px;padding-inline:92px 128px;box-sizing:border-box;pointer-events:none}
+      & .game-meta h1 {font-size:clamp(42px,5.6dvh,62px);line-height:1}
+      & .coach-tip {width:fit-content;min-width:min(560px,100%);margin-inline:auto;padding-inline:20px 6px;border:2px solid var(--print-ink);box-shadow:0 4px 0 var(--print-ink)}
+      & .arena-board .table-center .pile-zone .pile-title {font-size:26px}
+      & .arena-board .table-center {column-gap:clamp(30px,5.5vw,96px)}
+    }
+  }
+}
+@keyframes pit-glow {from{filter:brightness(.92)}to{filter:brightness(1.16)}}
+@keyframes pit-flame {from{transform:scale(1,.94) rotate(-2deg)}to{transform:scale(1.05,1.1) rotate(2deg)}}
+@media(forced-colors:none) {
+  /* Compact windows keep the old heights: the printed rule label is smaller. */
+  @media(max-width:1049px),(max-height:800px) {
+    .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) .pile-rule-marker {font-size:15px;padding:2px 8px 3px;border-width:1.5px;box-shadow:0 2px 0 var(--print-ink)}
+  }
+  @media(min-width:1050px) and (min-height:801px) and (max-height:870px) {
+    .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {--arena-pile-card:11dvh;--arena-seat-card:4dvh}
+  }
+  /* Big monitors get big cards, not a small table in a large room. */
+  @media(min-width:1500px) and (min-height:1000px) {
+    .arena-v2.game-table-shell.game-shell:is([data-phase="setup"],[data-phase="play"]) {
+      --arena-hand-card:clamp(150px,15.6dvh,250px);--arena-pile-card:clamp(140px,14.6dvh,236px);
+      --arena-faceup-card:clamp(100px,min(10.4dvh,5.8vw),160px);--arena-seat-card:clamp(48px,5dvh,80px);--arena-slot-air:22px;
+      & :is(.tabletop,.game-meta,.game-header) {max-width:clamp(1400px,150dvh,2100px)}
+    }
+  }
+}
+/* ---- Short windows: the turn title moves up beside the logo ---- */
+@media(min-width:721px) and (max-width:1049px) and (max-height:800px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] {
+    padding-bottom:0;
+    & .game-meta {margin-top:-50px;margin-bottom:0;padding-inline:104px 128px;box-sizing:border-box;pointer-events:none}
+    & .coach-tip {padding-block:0;margin-bottom:0}
+  }
+}
+@media(max-width:600px) and (max-height:700px) {
+  .arena-v2.game-table-shell.game-shell[data-phase="play"] {
+    --arena-hand-card:74px;--arena-pile-card:62px;
+    & .game-meta {margin-top:-44px;margin-bottom:6px;padding-inline:74px 104px;box-sizing:border-box;pointer-events:none}
+    & .game-meta h1 {font-size:21px}
+  }
+}
+
+/* ---- Lobby: three posters with their heroes stepping out of the frame ---- */
+@media(forced-colors:none) {
+  .lobby-main-menu.game-room-lobby.stack-lobby.game-shell {
+    --print-ink:#1a120d;
+    &::before {background-image:linear-gradient(180deg,#062f3a1f,#0a35373d 55%,#0a292dd9 100%),url("/stack-media/pile-city/environment.webp")}
+    & .entry .game-room-heading h1 {
+      font-size:clamp(46px,7.4vw,96px);line-height:.9;
+      -webkit-text-stroke:clamp(5px,.7vw,9px) var(--print-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--print-ink);
+    }
+    & .lobby-mode-switch {margin-top:clamp(18px,3.4vw,44px)}
+    & .lobby-mode-switch a:is([data-mode],[aria-current="true"]) {
+      overflow:visible;border:3px solid var(--print-ink);
+      background:var(--brand-grain),radial-gradient(ellipse 90% 90% at 50% 25%,var(--poster-light),var(--poster-dark) 90%);
+      box-shadow:0 7px 0 var(--print-ink),0 18px 26px #051a1f73;
+    }
+    & .lobby-mode-switch a[data-mode="solo"] {--poster-light:#ffc13a;--poster-dark:#c0580f}
+    & .lobby-mode-switch a[data-mode="friends"] {--poster-light:#2fc2ae;--poster-dark:#075a56}
+    & .lobby-mode-switch a[data-mode="online"] {--poster-light:#ff6a48;--poster-dark:#a01f1c}
+    & .lobby-mode-switch a::before {
+      border-radius:14px;background:repeating-conic-gradient(from 6deg at 50% 45%,#fff8cc38 0deg 9deg,transparent 9deg 21deg);
+      mask-image:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 85%);
+    }
+    & .lobby-mode-switch a[aria-current="true"]:is([data-mode]) {
+      border-color:var(--print-ink);box-shadow:0 0 0 4px #ffd23c,0 9px 0 4px var(--print-ink),0 22px 30px #051a1f80;
+    }
+    & .game-room-mode-art {
+      margin-top:-44px;min-height:176px;background-size:auto 100%;filter:drop-shadow(4px 6px 0 #1a120d59);
+    }
+    & .lobby-mode-switch a[data-mode] strong {
+      font-size:clamp(30px,3.7vw,50px);line-height:.9;-webkit-text-stroke:5px var(--print-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--print-ink);
+    }
+    & .lobby-mode-switch a[data-mode] small {
+      width:fit-content;padding:3px 9px 4px;border-radius:4px;background:var(--print-ink);color:#fff0d4;font-size:14px;font-weight:650;
+    }
+    & .lobby-solo-stage,& [data-lobby-entry="choose"] :is(#private-table,.quick-play-panel):not([hidden]) {
+      border:3px solid var(--print-ink);background:var(--brand-grain),#ffefcb;background-size:180px 180px,auto;
+      box-shadow:0 8px 0 var(--print-ink),0 22px 34px #051a1f80;
+    }
+    & .lobby-play-now {
+      min-height:104px;border:3px solid var(--print-ink);font-size:clamp(46px,5.6vw,66px);
+      background:var(--brand-grain),linear-gradient(180deg,#f0523b,#c22b22);
+      box-shadow:inset 0 0 0 3px #ffdf9b,0 8px 0 var(--print-ink);text-shadow:2px 4px 0 #6f1712;
+    }
+    & .lobby-play-now:active {box-shadow:inset 0 0 0 3px #ffdf9b,0 3px 0 var(--print-ink)}
+    & .lobby-seat-picker label span {border-color:var(--print-ink);box-shadow:0 2px 0 var(--print-ink)}
+  }
+  @media(max-width:600px) {
+    .lobby-main-menu.game-room-lobby.stack-lobby.game-shell {
+      &::before {background-image:linear-gradient(180deg,#062f3a2e,#0a353766 45%,#0a292ded 100%),url("/stack-media/pile-city/environment-mobile-600.webp");background-position:center top}
+      & .lobby-mode-switch {gap:8px;margin-top:20px}
+      & .game-room-mode-art {margin-top:-30px;min-height:104px}
+      & .lobby-mode-switch a[data-mode] strong {font-size:clamp(19px,5.6vw,26px);-webkit-text-stroke-width:4px}
+      & .lobby-mode-switch a[data-mode] small {padding:2px 5px 3px;font-size:11px}
+      & .lobby-play-now {min-height:88px;font-size:50px}
+    }
+  }
+}
+
+/* ---- Curtain call: the whole screen celebrates, or commiserates ---- */
+@media(forced-colors:none) {
+  .arena-v2.game-table-shell.game-shell[data-phase="over"]:has(.results-overlay[data-jungle]) {
+    --print-ink:#1a120d;--ray:#ffd95f;--ground:#f5a51c;--deep:#c4500f;
+    &:has([data-outcome="loss"]) {--ray:#a8333a;--ground:#7d2138;--deep:#331028}
+    &:has([data-outcome="escaped"]) {--ray:#35c4ab;--ground:#128a7c;--deep:#06413f}
+    &::before {
+      opacity:1;filter:none;
+      background:var(--brand-grain),radial-gradient(circle at 50% 34%,transparent 20%,var(--deep) 115%),
+        repeating-conic-gradient(from 4deg at 50% 34%,var(--ray) 0 8deg,var(--ground) 8deg 16deg);
+      background-size:180px 180px,auto,auto;
+    }
+    & .arena-surface {background:none;border:0;box-shadow:none}
+    & .event-status-strip {display:none} /* The scene repeats the final move. */
+    & .results-overlay[data-jungle] {
+      width:min(100%,560px);padding:0 14px 20px;--sheet:#073d3b;
+      & .ge5-result-hero {gap:0;margin-bottom:14px;padding:6px 0 0}
+      & .ge5-result-hero::after {display:none}
+      &[data-outcome="first"] .ge5-result-hero::before {
+        width:min(66%,300px);aspect-ratio:360/325;margin-bottom:-26px;clip-path:none;mask-image:none;
+        background:url("/stack-media/universe/character-ten-victory.webp") center/contain no-repeat;
+      }
+      & .universe-round-result {width:min(74%,330px);height:auto;max-width:none;max-height:none;margin:6px auto -12px;filter:none}
+      & .round-escape {width:92px;margin:14px auto 6px}
+      & .arena-result-kicker {position:relative;z-index:2;order:0;padding:5px 18px;box-shadow:none;clip-path:none;border:3px solid var(--print-ink);border-radius:4px}
+      & .ge5-result-hero h2 {
+        margin:2px 0 14px;color:#fff3d2;font-size:clamp(60px,21cqi,118px);line-height:.86;letter-spacing:-.01em;text-wrap:balance;
+        -webkit-text-stroke:clamp(9px,2.6cqi,14px) var(--print-ink);paint-order:stroke fill;text-shadow:0 7px 0 var(--print-ink);
+      }
+      &[data-outcome="loss"] .ge5-result-hero h2 {color:#ffb59d}
+      &[data-outcome="escaped"] .ge5-result-hero h2 {color:#d2ffe9}
+      & .ge5-result-hero p {
+        max-width:36ch;padding:7px 14px;border-radius:5px;background:var(--print-ink);color:#fff0cf;
+        font-size:16px;font-style:normal;line-height:1.35;text-wrap:balance;
+      }
+      & .results-standings {gap:0;padding:0;overflow:hidden;border:3px solid var(--print-ink);border-radius:14px;background:var(--sheet);box-shadow:0 6px 0 var(--print-ink)}
+      & .results-standings li {min-height:52px;padding:6px 14px;border:0;border-radius:0;background:var(--sheet);box-shadow:none}
+      & .results-standings li+li {border-top:3px solid var(--print-ink)}
+      & .results-standings li:first-child:not(.results-loser) {background:#ffd23c;color:var(--print-ink)}
+      & .results-standings li.results-loser {background:#b3322b;color:#fff3dc}
+      & .results-standings li>span {width:30px;height:30px;border:2px solid var(--print-ink);font-size:16px;font-weight:900}
+      & .results-standings li:first-child>span::before {content:none}
+      & .results-standings strong {font-size:19px}
+      & .results-standings li[data-self="true"] strong {text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+      & .results-standings small {font-size:19px}
+      &>p[role="status"] {margin:16px 0 0;padding:9px 14px;border-radius:10px;background:#1a120dd9;color:#fff0cf;font-size:14px;line-height:1.4;text-align:center}
+      & .arena-round-actions {margin-top:18px}
+      & .arena-round-actions .primary-button {
+        width:100%;min-height:72px;margin-bottom:8px;border:3px solid var(--print-ink);border-radius:16px;
+        color:#fff8e6;background:var(--brand-grain),linear-gradient(180deg,#f0523b,#c22b22);
+        box-shadow:inset 0 0 0 3px #ffdf9b,0 7px 0 var(--print-ink);
+        font-size:clamp(28px,8.4cqi,40px);line-height:1;text-transform:none;text-shadow:2px 3px 0 #6f1712;
+      }
+      & .arena-round-actions .primary-button:active {translate:0 4px;box-shadow:inset 0 0 0 3px #ffdf9b,0 3px 0 var(--print-ink)}
+      & .arena-round-actions .primary-button::before {content:none}
+      & :is(.result-share-controls .secondary-button,.result-back) {
+        min-height:48px;border:3px solid var(--print-ink);border-radius:12px;background:#fff0cf;color:var(--print-ink);
+        box-shadow:0 4px 0 var(--print-ink);font-size:15px;font-weight:800;
+      }
+      & .result-share-controls .secondary-button:hover {background:#ffd23c}
+      & .result-share-controls [role="status"]:not(:empty) {padding:4px 10px;border-radius:5px;background:var(--print-ink)}
+      & [aria-label="Battle recap"] {margin:26px 0 0;padding:0 12px 6px;border:3px solid var(--print-ink);border-radius:14px;background:var(--sheet);box-shadow:0 6px 0 var(--print-ink)}
+      & [aria-label="Battle recap"]>div:first-child {margin-top:-14px}
+      & [aria-label="Battle recap"] h3 {padding:4px 12px;border:3px solid var(--print-ink);border-radius:4px;font-size:21px}
+      & [aria-label="Battle recap"]>div>span {padding-top:18px;font-size:13px}
+      & dl dd {font-size:42px;line-height:1}
+      & dl dd small {font-size:22px}
+      & dl dt {margin-top:3px;font-size:13px}
+      & dl>div+div {border-left:2px solid #ffffff2b}
+      & [aria-label="Battle recap"] summary {min-height:44px;line-height:44px;font-size:14px}
+      & :is(.round-deck,.round-score) {margin-top:20px;border:3px solid var(--print-ink);border-radius:14px;box-shadow:0 6px 0 var(--print-ink)}
+      & .round-score {background:var(--sheet)}
+      & .result-next-steps {margin-top:20px;gap:10px}
+      & .result-next-steps :is(a,button) {min-height:44px;padding:6px 14px;border-radius:10px;background:var(--print-ink);color:#fff0cf;text-decoration:none;font-size:14px}
+      & .result-next-steps :is(a,button):hover {color:#ffd23c}
+      & .result-next-steps span[aria-hidden] {display:none}
+      & :is(button,a,summary):focus-visible {outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px var(--print-ink)}
+    }
+  }
+  /* Wide windows: the headline takes the left half, the scoreboard the right. */
+  @media(min-width:1000px) {
+    .arena-v2.game-table-shell.game-shell[data-phase="over"]:has(.results-overlay[data-jungle]) {
+      &::before {
+        background:var(--brand-grain),radial-gradient(circle at 34% 42%,transparent 20%,var(--deep) 105%),
+          repeating-conic-gradient(from 4deg at 34% 42%,var(--ray) 0 8deg,var(--ground) 8deg 16deg);
+        background-size:180px 180px,auto,auto;
+      }
+      & .arena-surface {width:min(100%,1200px);max-width:1200px;margin-inline:auto}
+      & .results-overlay[data-jungle] {
+        width:min(100%,1160px);max-width:none;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);column-gap:56px;align-content:start;
+        padding:clamp(8px,4vh,48px) 20px 28px;
+        &>* {grid-column:2;min-width:0}
+        & .ge5-result-hero {grid-column:1;grid-row:1/span 14;align-self:start;margin:0}
+        & .ge5-result-hero h2 {font-size:clamp(100px,14.2cqi,166px);margin-bottom:22px;-webkit-text-stroke-width:16px;text-shadow:0 10px 0 var(--print-ink)}
+        &[data-outcome="loss"] .ge5-result-hero h2 {font-size:clamp(88px,10.8cqi,125px)}
+        &[data-outcome="first"] .ge5-result-hero::before {width:min(74%,410px);margin-bottom:-34px}
+        & .universe-round-result {width:min(82%,440px)}
+        & .round-escape {width:130px;margin:24px auto 12px}
+        & .ge5-result-hero p {font-size:20px}
+        & .arena-result-kicker .eyebrow {font-size:22px}
+        & .results-standings {align-self:start;margin-top:12px}
+        & .arena-round-actions .primary-button {font-size:40px;min-height:80px}
+      }
+    }
+  }
+}
+
+/* ---- Dialogs and the friends form: the same ink, the same type ---- */
+@media(forced-colors:none) {
+  .game-shell.game-shell .game-modal.game-modal {
+    --print-ink:#1a120d;
+    border:4px solid var(--print-ink);border-radius:20px;color:#fff3dc;
+    background:var(--brand-grain),radial-gradient(circle at 50% 0,transparent,#07403c 75%),repeating-conic-gradient(from 4deg at 50% 0,#167567 0 8deg,#0f6157 8deg 16deg);
+    background-size:180px 180px,auto,auto;box-shadow:0 10px 0 var(--print-ink),0 26px 50px #000a;
+    & h2 {font-size:clamp(44px,5vw,64px);line-height:.9;color:#fff3d2;-webkit-text-stroke:9px var(--print-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--print-ink)}
+    & :is(.rule-toggle,.quick-rules>div) {border:3px solid var(--print-ink);border-radius:13px;background:#062f2d}
+    & select {border:3px solid var(--print-ink);border-radius:10px;background:#fff0cf;color:var(--print-ink)}
+    & :is(.primary-button,.secondary-button) {border:3px solid var(--print-ink);border-radius:12px;box-shadow:0 5px 0 var(--print-ink)}
+  }
+  .stack-lobby.game-shell .lobby-create-primary .cta:not(:disabled) {
+    min-height:66px;border:3px solid #1a120d;border-radius:14px;background:var(--brand-grain),linear-gradient(180deg,#f0523b,#c22b22);color:#fff8e6;
+    box-shadow:inset 0 0 0 3px #ffdf9b,0 6px 0 #1a120d;font-size:30px;text-transform:none;text-shadow:2px 3px 0 #6f1712;
+    &:active {translate:0 4px;box-shadow:inset 0 0 0 3px #ffdf9b,0 2px 0 #1a120d}
+  }
+}

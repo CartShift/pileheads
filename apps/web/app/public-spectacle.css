@@ -1,0 +1,212 @@
+/* Public pages in the comic register of the homepage: one printed sunburst per
+   page, a headline you can read across the room, and every card on its own colour.
+   Loaded after public-pages.css. Presentation only. */
+@media(forced-colors:none) {
+  .game-world.game-world-public.launch-public {
+    --print-ink:#1a120d;--ray:#e2503a;--burst:#c2312a;--shade:#7d161b;
+    overflow-x:clip;
+    &:is([data-public-page="/how-to-play"],[data-public-page="/privacy"]) {--ray:#27ab98;--burst:#128374;--shade:#07504b}
+    &[data-public-page="/strategy"] {--ray:#8a55cd;--burst:#6636a8;--shade:#371467}
+    &[data-public-page="/our-story"] {--ray:#f08a35;--burst:#cd5f14;--shade:#813006}
+    &[data-public-page="/play-with-friends"] {--ray:#2f86d6;--burst:#1c61b0;--shade:#0c3470}
+    &[data-public-page="/shop"] {--ray:#c5488a;--burst:#9d2868;--shade:#59103a}
+    &[data-public-page="/press"] {--ray:#3c9a52;--burst:#22753a;--shade:#0f451f}
+    &:is([data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) {--ray:#b06a37;--burst:#874617;--shade:#4b2207}
+    &::before {content:none}
+    & .public-main:not(.deck-updates-shell *) {padding-top:0}
+
+    /* ---- Title poster, edge to edge ---- */
+    & .public-main>.public-hero {
+      --edge:max(16px,calc(50vw - 590px));
+      box-sizing:border-box;width:100vw;margin:-88px calc(50% - 50vw) 0;max-width:none;
+      padding:calc(88px + clamp(28px,4.4vw,64px)) var(--edge) clamp(40px,5vw,76px);
+      border:0;border-bottom:5px solid var(--print-ink);border-radius:0;color:#fff3d8;
+      background:var(--brand-grain),radial-gradient(circle at 76% 58%,transparent 25%,var(--shade) 110%),
+        repeating-conic-gradient(from 5deg at 76% 58%,var(--ray) 0 7deg,var(--burst) 7deg 14deg);
+      background-size:180px 180px,auto,auto;box-shadow:0 10px 0 #ffcf4d,0 15px 0 var(--print-ink);
+    }
+    & .public-hero h1 {
+      margin:0 0 26px;font-size:clamp(58px,8.9vw,140px);line-height:.86;letter-spacing:-.015em;color:#fff3d2;
+      -webkit-text-stroke:clamp(9px,1.15vw,17px) var(--print-ink);paint-order:stroke fill;text-shadow:0 clamp(5px,.6vw,9px) 0 var(--print-ink);
+    }
+    & .public-hero:is(section)>p:not(:first-child),& .public-hero>div>p:not(:first-child) {
+      max-width:46ch;margin-bottom:20px;font-size:clamp(18px,1.55vw,22px);font-weight:650;line-height:1.45;color:#fff6e2;
+    }
+    & .public-hero>p:first-child,& .public-hero>div>p:first-child {
+      width:fit-content;margin:0 0 20px;padding:6px 14px;transform:rotate(-1.5deg);border:3px solid var(--print-ink);border-radius:4px;
+      background:#fff0cf;color:var(--print-ink);font:italic 900 clamp(16px,1.4vw,20px)/1.1 var(--brand-display,Impact,sans-serif);letter-spacing:.02em;
+    }
+    & .public-hero .universe-illustration {z-index:1;width:min(100%,430px);max-width:none}
+
+    & .public-main>.public-hero+:not(h2) {margin-top:clamp(64px,6vw,92px)}
+
+    /* ---- Buttons ---- */
+    & .public-cta {
+      min-height:58px;padding:10px 26px 12px;border:3px solid var(--print-ink)!important;border-radius:14px!important;
+      background:var(--brand-grain),linear-gradient(180deg,#f0523b,#c22b22);color:#fff8e6;
+      box-shadow:inset 0 0 0 2px #ffdf9b,0 6px 0 var(--print-ink)!important;
+      font-size:clamp(22px,2vw,28px);line-height:1;text-transform:none;text-shadow:1px 2px 0 #6f1712;
+      &:hover {filter:none;background:var(--brand-grain),linear-gradient(180deg,#ff6a4d,#d13428)}
+      &:active {translate:0 4px;box-shadow:inset 0 0 0 2px #ffdf9b,0 2px 0 var(--print-ink)!important}
+      &:focus-visible {outline:4px solid #fff;outline-offset:4px}
+    }
+    & .public-main .public-cta~.public-cta,& .public-hero[class] .public-cta {
+      background:var(--brand-grain),#ffd23c;color:var(--print-ink);text-shadow:none;box-shadow:inset 0 0 0 2px #fff0b8,0 6px 0 var(--print-ink)!important;
+      &:hover {background:var(--brand-grain),#ffe06d}
+    }
+
+    & .public-main button:not(.public-cta,[type="submit"]) {
+      min-height:46px;padding:8px 18px;border:3px solid var(--print-ink);border-radius:11px;background:#fff0cf;color:var(--print-ink);
+      box-shadow:0 4px 0 var(--print-ink);font-size:15px;font-weight:800;
+      &:hover {background:#ffd23c}
+      &:active {translate:0 3px;box-shadow:0 1px 0 var(--print-ink)}
+    }
+
+    /* ---- Chapters ---- */
+    & .public-main>h2 {
+      margin:clamp(60px,7.5vw,108px) 0 20px;padding:0;font-size:clamp(42px,5.7vw,84px);line-height:.92;color:#fff0cf;text-wrap:balance;
+      text-shadow:0 5px 0 #06191b;
+      &::after {content:none}
+    }
+    & .public-main>h3 {margin-top:34px;font-size:clamp(24px,2.3vw,32px);line-height:1.1;color:#ffd866}
+    & .public-main>p {font-size:18px}
+    & :is(.public-steps,.public-deck) article {
+      border:3px solid var(--print-ink);border-radius:16px;background:var(--brand-grain),#ffefcb;background-size:180px 180px,auto;
+      box-shadow:0 7px 0 var(--print-ink);
+    }
+    & .public-steps {gap:20px}
+    & .public-steps article {padding:22px;& h3 {margin:0 0 10px;font-size:clamp(27px,2.3vw,34px);line-height:.98;color:#a3241d} & p {font-size:16px}}
+    & .public-main>form {border:3px solid var(--print-ink);border-radius:16px;box-shadow:0 7px 0 var(--print-ink)}
+
+    /* ---- Every card on its own printed colour ---- */
+    & .public-deck {gap:20px}
+    & .public-deck article,& .public-steps article:has(>.public-card) {
+      position:relative;overflow:hidden;padding:24px 20px 22px;color:#fff3dc;
+      background:var(--brand-grain),radial-gradient(circle at 50% 145px,transparent 40px,var(--ground,#0e4a45) 180px),
+        repeating-conic-gradient(from 3deg at 50% 145px,var(--glow,#2f9484) 0 9deg,var(--ground,#0e4a45) 9deg 18deg);
+      background-size:180px 180px,auto,auto;
+      & h3 {
+        margin:0 0 8px;font-size:clamp(34px,3.1vw,48px);line-height:.92;color:#fff3d2;
+        -webkit-text-stroke:7px var(--print-ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--print-ink);
+      }
+      & p {color:#fff3dc;font-size:15.5px;line-height:1.45}
+      & strong {color:#fff}
+    }
+    & :is(.public-deck,.public-steps) .public-card {
+      box-sizing:border-box;display:block;width:min(86%,186px);max-width:none;height:auto;padding:0;border:0;margin:0 auto 22px;border-radius:5.5%;transform:rotate(-3deg);
+      box-shadow:0 0 0 2px var(--print-ink),5px 8px 0 2px #0000004d;
+    }
+    & .public-deck article:nth-child(even) .public-card {transform:rotate(3deg)}
+    & article:has(.public-card[src*="face-0-"]) {--ground:#a01d22;--glow:#e8483a}
+    & article:has(.public-card[src*="face-1-"]) {--ground:#0a5c63;--glow:#1fa3a5}
+    & article:has(.public-card[src*="face-2-"]) {--ground:#a23a0c;--glow:#ee7a2c}
+    & article:has(.public-card[src*="face-3-"]) {--ground:#17622f;--glow:#3fa552}
+    & article:has(.public-card[src*="under-five"]) {--ground:#6a1d72;--glow:#b445b8}
+    & article:has(.public-card[src*="face-5-"]) {--ground:#17427a;--glow:#3f80c9}
+    & article:has(.public-card[src*="face-6-"]) {--ground:#855200;--glow:#eeb021}
+    & article:has(.public-card[src*="face-7-"]) {--ground:#9b2a62;--glow:#e26aa2}
+    & article:has(.public-card[src*="face-8-"]) {--ground:#6d351a;--glow:#c0713c}
+    & article:has(.public-card[src*="face-9-"]) {--ground:#31505a;--glow:#7fa0a8}
+    & article:has(.public-card[src*="face-10-"]) {--ground:#1145a0;--glow:#3a8cf0}
+    & article:has(.public-card[src*="face-11-"]) {--ground:#0a5f4c;--glow:#27a883}
+    & article:has(.public-card[src*="face-13-"]) {--ground:#a63d08;--glow:#f58a2c}
+    & article:has(.public-card[src*="face-14-"]) {--ground:#a11a14;--glow:#f4572c}
+    & article:has(.public-card[src*="face-15-"]) {--ground:#4c2389;--glow:#9458d8}
+    @media(min-width:900px) {
+      /* Five or six: the picture beside its rule. */
+      & .public-deck:is(:has(>:nth-child(5):last-child),:has(>:nth-child(6):last-child)) {
+        grid-template-columns:repeat(6,minmax(0,1fr));
+        &>* {
+          grid-column:span 2;display:grid;grid-template-columns:44% 1fr;column-gap:20px;align-content:center;padding:22px;
+          background:var(--brand-grain),linear-gradient(90deg,transparent 18%,var(--ground,#0e4a45) 46%),
+            repeating-conic-gradient(from 3deg at 24% 50%,var(--glow,#2f9484) 0 9deg,var(--ground,#0e4a45) 9deg 18deg);
+          background-size:180px 180px,auto,auto;
+        }
+        & .public-card {grid-row:1/9;align-self:center;width:100%;margin:0}
+        &>:nth-child(4):nth-last-child(2),&>:nth-child(5):last-child {grid-column:span 3;grid-template-columns:34% 1fr}
+      }
+    }
+    & .public-deck>:only-child {
+      background:var(--brand-grain),linear-gradient(90deg,transparent 18%,var(--ground,#0e4a45) 46%),
+        repeating-conic-gradient(from 3deg at 22% 50%,var(--glow,#2f9484) 0 9deg,var(--ground,#0e4a45) 9deg 18deg);
+      & .public-card {width:100%}
+    }
+
+    & .public-footer {margin-top:clamp(64px,8vw,110px);border-top:3px solid #ffcf4d;font-size:15px}
+  }
+
+  /* The spread of faces grows until it breaks out of the poster. */
+  .game-world.game-world-public.launch-public[data-public-page]:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/our-story"],[data-public-page="/play-with-friends"],[data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) .public-hero {
+    padding-inline-end:calc(50vw + 34px);
+    &::after {
+      top:auto;right:max(2vw,calc(50vw - 640px));bottom:-46px;width:min(41vw,620px);transform:rotate(7deg);
+      filter:drop-shadow(0 0 0 #1a120d) drop-shadow(6px 9px 0 #1a120d80);
+    }
+  }
+  @media(max-width:720px) {
+    .game-world.game-world-public.launch-public {
+      & .public-main>.public-hero {
+        --edge:16px;padding-bottom:44px;
+        background:var(--brand-grain),radial-gradient(circle at 50% 72%,transparent 25%,var(--shade) 120%),
+          repeating-conic-gradient(from 5deg at 50% 72%,var(--ray) 0 8deg,var(--burst) 8deg 16deg);
+        background-size:180px 180px,auto,auto;
+      }
+      & .public-hero h1 {font-size:clamp(50px,16.4vw,92px);margin-bottom:20px;-webkit-text-stroke-width:10px}
+      & .public-hero .universe-illustration {width:min(74%,300px);justify-self:center}
+      & .public-deck {gap:14px}
+      & .public-deck article {
+        padding:18px 14px;
+        & h3 {font-size:clamp(30px,9vw,42px)}
+        & p {font-size:14.5px}
+      }
+      & .public-deck .public-card {width:min(88%,150px);margin-bottom:16px}
+      & .public-steps {gap:14px}
+    }
+    .game-world.game-world-public.launch-public[data-public-page]:is([data-public-page="/deck"],[data-public-page="/strategy"],[data-public-page="/our-story"],[data-public-page="/play-with-friends"],[data-public-page="/guides/shithead-vs-pileheads"],[data-public-page="/guides/shithead-card-game-rules"]) .public-hero {
+      padding-inline-end:16px;
+      &::after {position:relative;display:block;inset:auto;width:min(82%,340px);margin:26px auto -74px}
+    }
+  }
+  @media(max-width:600px) {
+    /* Action cards read one per row; number cards stay in pairs. */
+    .game-world.game-world-public.launch-public .public-deck:is(:has(>:nth-child(5):last-child),:has(>:nth-child(6):last-child)) {
+      grid-template-columns:minmax(0,1fr);
+      &>*,&>:last-child:nth-child(odd):not(:only-child) {
+        grid-column:auto;display:grid;grid-template-columns:36% 1fr;column-gap:16px;align-content:center;
+        background:var(--brand-grain),linear-gradient(90deg,transparent 18%,var(--ground,#0e4a45) 46%),
+          repeating-conic-gradient(from 3deg at 22% 50%,var(--glow,#2f9484) 0 9deg,var(--ground,#0e4a45) 9deg 18deg);
+        background-size:180px 180px,auto,auto;
+      }
+      & .public-card {grid-row:1/9;align-self:center;width:100%;margin:0}
+    }
+  }
+}
+
+/* ---- Player HQ and the small print share the same ink ---- */
+@media(forced-colors:none) {
+  .game-world.game-world-profile.player-hq.game-shell {
+    --print-ink:#1a120d;
+    & .hq-title {margin-top:18px;font-size:clamp(58px,8vw,116px);line-height:.88;color:#fff3d2;-webkit-text-stroke:clamp(9px,1vw,14px) var(--print-ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--print-ink)}
+    & .hq-title em {color:inherit}
+    & .hq-hero {
+      border:4px solid var(--print-ink);border-radius:20px;box-shadow:0 9px 0 var(--print-ink);
+      background:var(--brand-grain),radial-gradient(circle at 78% 52%,transparent 20%,#371467 115%),repeating-conic-gradient(from 5deg at 78% 52%,#8a55cd 0 8deg,#6636a8 8deg 16deg);
+      background-size:180px 180px,auto,auto;
+      &::before {content:none}
+      & h2 {color:#fff3d2;-webkit-text-stroke:9px var(--print-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--print-ink);line-height:.9}
+      & h2 span {color:inherit}
+      & .hq-stamp {display:none}
+      & p {font-size:18px;font-weight:600;color:#fff6e2}
+      & .hq-hero-copy>small {font-size:14px;color:#fff6e2}
+    }
+    & .hq-panel {border:3px solid var(--print-ink);border-radius:16px;background:var(--brand-grain),#ffefcb;background-size:180px 180px,auto;box-shadow:0 7px 0 var(--print-ink)}
+    & .hq-panel :is(h2,h3) {font-size:clamp(30px,3.6vw,46px);line-height:.96}
+    & .hq-label {font-size:13px;letter-spacing:0;font-weight:750}
+    & .hq-primary:not(.hq-google) {
+      min-height:58px;padding:10px 26px;border:3px solid var(--print-ink);border-radius:14px;background:var(--brand-grain),#ffd23c;color:var(--print-ink);
+      box-shadow:inset 0 0 0 2px #fff0b8,0 6px 0 var(--print-ink);font-size:22px;
+    }
+    & .hq-secondary {border:3px solid var(--print-ink);border-radius:11px;background:#fff8e6;box-shadow:0 4px 0 var(--print-ink)}
+    & :is(.hq-primary,.hq-secondary):disabled {opacity:.6}
+  }
+}

@@ -20,7 +20,7 @@ for(const asset of ["stack-characters.webp","stack-sheet.webp","stack-back.webp"
 console.log("PASS single Render service: Classic retired, /play + /stack published, Next assets available");
 
 const officialHome = read("stack.html").toString("utf8");
-for (const label of ["PILEHEADS", "ONE LOSER", "Why PILEHEADS?", "Meet", "Play online", "The physical", "Physical retail launch to be announced."]) {
+for (const label of ["PILEHEADS", "One loser.", "Why PILEHEADS?", "Meet", "Play online", "The physical", "Physical retail launch to be announced."]) {
   assert.ok(officialHome.includes(label), "Official homepage missing: " + label);
 }
 for (const href of ["/play", "/deck", "/how-to-play"]) {
@@ -101,7 +101,7 @@ assert.ok(read("stack-media/stack-home-faces-v2.webp").equals(read("pilehead/ass
 const social=read("stack-media/pileheads-social.png");
 assert.equal(social.toString("hex",0,8),"89504e470d0a1a0a");assert.equal(social.readUInt32BE(16),1200);assert.equal(social.readUInt32BE(20),630);
 
-for(let i=-1;i<16;i++)for(const width of [140,280]){const image=read("stack-media/cards/"+(i<0?"back":"face-"+i)+"-"+width+".webp");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.ok(image.length<50000,"individual web face delivery budget");}
+for(let i=-1;i<16;i++)for(const width of [140,280,400]){const image=read("stack-media/cards/"+(i<0?"back":"face-"+i)+"-"+width+".webp");assert.equal(image.subarray(8,12).toString(),"WEBP");assert.ok(image.length<50000,"individual web face delivery budget");}
 
 // Curated Universe graphics must survive the integrated export.
 const universeAssets=["hero-game-night","character-three-chef","character-ten-victory","state-defeat-keep-cool","state-explorer-lost","rule-play-higher"];

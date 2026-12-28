@@ -32,3 +32,14 @@
 
 /* Action labels use the same display face as every other PILEHEADS button. */
 .proof.homeProof .actions a{font-family:var(--brand-display,Impact,sans-serif);font-style:italic;font-size:18px;line-height:1.15}
+
+/* Outside the homepage the panel is one printed ticket, like the deck beside it. */
+.proof:not(.homeProof){max-width:none;margin:32px 0 0;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;border:4px solid #1a120d;border-radius:20px;background:var(--brand-grain),#ffd23c;background-size:180px 180px,auto;box-shadow:0 9px 0 #1a120d}
+.proof:not(.homeProof) h2{font-size:clamp(40px,4.8vw,72px);line-height:.92}
+.proof:not(.homeProof) .kicker{display:none}
+.proof:not(.homeProof) p{font-size:17px}
+.proof:not(.homeProof) .actions a{border:3px solid #1a120d;border-radius:12px;box-shadow:0 5px #1a120d;font:italic 900 20px/1.1 var(--brand-display,Impact,sans-serif)}
+.proof:not(.homeProof) .actions .primary{min-height:62px;font-size:28px;background:linear-gradient(180deg,#f0523b,#c22b22)}
+.proof:not(.homeProof) .actions .secondary{flex:1}
+@media(max-width:760px){.proof:not(.homeProof){grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.proof:not(.homeProof),.proof:not(.homeProof) .actions a{background:Canvas;color:CanvasText;box-shadow:none}}

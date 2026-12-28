@@ -11,9 +11,9 @@ if(!meta.width||!meta.height||meta.width%4||meta.height%4)throw Error("Invalid o
 const w=meta.width/4,h=meta.height/4;
 await mkdir(media,{recursive:true});
 for(let i=-1;i<16;i++){
- for(const width of [140,280]){
+ for(const width of [140,280,400]){
   const art=i<0?sharp(path.join(source,"stack-back-v2.webp")):sharp(sheet).extract({left:(i%4)*w,top:Math.floor(i/4)*h,width:w,height:h});
   await art.resize(width,Math.round(width*355/252),{fit:"fill"}).webp({quality:75,effort:6}).toFile(path.join(media,(i<0?"back":"face-"+i)+"-"+width+".webp"));
  }
 }
-console.log("Generated individual responsive public card artwork (17 faces, two resolutions)");
+console.log("Generated individual responsive public card artwork (17 faces, three resolutions)");
