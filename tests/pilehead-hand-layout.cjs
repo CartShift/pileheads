@@ -22,7 +22,7 @@ for(const width of [0,220,280,304,340,390,519.9,520,760,1200]){
  }
 }
 assert.deepEqual(computeHandLayout(3,{width:300,cardWidth:58}),{
- handColumns:3,handRows:1,lastRowShift:0,
+ handColumns:3,handRows:1,handStep:61,lastRowShift:0,
  handLayout:{gridTemplateColumns:'repeat(3, 61px)',gridAutoRows:'52px',width:'180px',height:(58*355/252)+'px'}
 });
 console.log('PASS adaptive hand geometry across 2,750 count/viewport/card-width fixtures');

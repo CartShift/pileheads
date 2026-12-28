@@ -66,7 +66,7 @@ const RoomReconciliation = require("../lib/room-reconciliation.cjs") as {
 };
 const HandLayout = require("../lib/hand-layout-core.cjs") as {
   computeHandLayout:(count:number,area:{width:number;cardWidth:number})=>{
-    handColumns:number;handRows:number;lastRowShift:number;handLayout:CSSProperties;
+    handColumns:number;handRows:number;handStep:number;lastRowShift:number;handLayout:CSSProperties;
   };
 };
 type CoachCard = {kind:string;rank?:number;action?:string;source?:string};
@@ -796,7 +796,7 @@ export default function GameTable() {
   const current = g?.players[me];
   const handCards = orderedHand(current?.hand || [], handSort);
   const handCount = handCards.length;
-  const {handColumns,handRows,lastRowShift,handLayout} = HandLayout.computeHandLayout(handCount,handArea);
+  const {handColumns,handRows,handStep,lastRowShift,handLayout} = HandLayout.computeHandLayout(handCount,handArea);
   const lastEvent = g?.events.at(-1);
   // Keep the board mounted and measurable on the very first terminal render.
   const previousResult=resultCursor.current;
@@ -1489,7 +1489,7 @@ export default function GameTable() {
            busy={busy} specialEnabled={!needsTarget} onSpecial={move=>{if(!busy)playMove(move);}} onClear={() => {setSelection([]);setNeedsTarget(false);}}
           onSort={() => {const next=handSort==="dealt"?"asc":handSort==="asc"?"desc":"dealt";setHandSort(next);writePreference(HAND_SORT_STORAGE,next);}}
           handSort={handSort} handStageRef={handStageRef} handCount={handCount} handLayout={handLayout}
-          handRows={handRows} handColumns={handColumns} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand}
+          handRows={handRows} handColumns={handColumns} handStep={handStep} handCards={handCards} lastRowShift={lastRowShift} swapHand={swapHand}
           reactionMs={reactionWindow?localBotDelay:undefined} reactionKey={localBotKey} />
         {g.phase!=="over"&&!decisionSheet&&(g.phase==="setup"?
           <div className="arena-action-lip">{actionDock}{room&&g.phase==="setup"&&challengeNotice?.code===room.code&&<p className="lobby-inline-notice" role="status">{challengeNotice.text}</p>}{room?.extendedRivalriesAvailable&&!room.friendshipRivalriesEnabled&&room.historyAvailable&&g.phase==="setup"&&g.botSeats.length===0&&tokenRef.current&&!backendOrigin&&!showSettings&&<RivalrySavePrompt key={visualGameKey} code={room.code} round={g.round} revision={room.revision} phase={g.phase} token={tokenRef.current} busy={busy} progressionAvailable={room.progressionAvailable} extendedRivalriesAvailable onChanged={()=>{

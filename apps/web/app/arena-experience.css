@@ -72,6 +72,8 @@
 .arena-v2 .player-hand[data-fan="true"] .playing-card{rotate:var(--arena-fan-angle,0deg);translate:0 var(--arena-fan-offset,0px);transform-origin:center 85%}
 .arena-v2 .player-hand[data-fan="true"] .playing-card.is-selected{rotate:0deg;translate:0 -4px}
 .arena-v2 .player-hand[data-fan="true"] .playing-card.is-dragging{rotate:0deg;translate:0 0}
+/* A raised selection would otherwise bury the matching card beside it in an overlapped hand. */
+.arena-v2 .player-hand.is-adaptive .playing-card[data-extends-selection="true"]{z-index:17}
 .arena-v2.game-table-shell .control-panel{position:relative;bottom:auto;max-width:850px;margin:7px auto 0;padding:5px 4px 3px;background:none;border:0;box-shadow:none}
 .arena-v2.game-table-shell .play-controls{justify-content:center;gap:5px}
 .arena-v2 .selection-note{min-width:0;flex:0 1 auto;text-align:center}
@@ -431,6 +433,13 @@ html[data-pileheads-motion="reduced"] .drag-ghost.is-touch{transform:translate(-
 .arena-v2 .playing-card[data-special-group~="slam"]{outline:2px solid #ff926a;outline-offset:1px}
 .arena-v2 .playing-card[data-special-group~="snap"][data-special-group~="slam"]{outline-color:#ffdc76;box-shadow:0 0 0 4px #e46a3e,0 5px 12px #29171299}
 .arena-v2 .player-hand .playing-card[data-special-anchor]{z-index:24}
+/* The raised anchor shows its usual strip plus its full-width action, so the
+   cards beside it stay visible and tappable instead of being buried. */
+.arena-v2 .player-hand.is-adaptive .playing-card[data-special-anchor][data-covered]{
+ --anchor-band:46px;--strip:min(100% + 4px,var(--card-strip));
+ clip-path:polygon(-6px -6px,var(--strip) -6px,var(--strip) calc(100% - var(--anchor-band)),calc(100% + 4px) calc(100% - var(--anchor-band)),calc(100% + 4px) calc(100% + 6px),-6px calc(100% + 6px));
+}
+.arena-v2 .player-hand.is-adaptive .playing-card[data-special-anchor="snap slam"][data-covered]{--anchor-band:92px}
 .arena-v2 .playing-card[data-special-anchor] .card-special-actions{position:absolute;inset:auto 0 0;z-index:3;display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .arena-v2 .card-special-action{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;padding:4px 2px;line-height:1;font-family:var(--brand-display,Impact,sans-serif);font-size:clamp(12px,2.1vw,18px);font-weight:900;letter-spacing:0;border:2px solid #39281d;border-radius:6px;box-shadow:0 3px #39281d;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .arena-v2 .card-special-action.snap-button{color:#2e2419;background:linear-gradient(#fff0a2,#f4c34d)}

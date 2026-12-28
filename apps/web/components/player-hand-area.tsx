@@ -7,7 +7,7 @@ import { PlayingCard, type DeckTheme } from "./card-view";
 import { holdsLastCard } from "./opponents-strip";
 import { canExtendSelection, getCardAvailability } from "../lib/card-availability";
 export type HandSort = "dealt" | "asc" | "desc";
-export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, canDragToPile, onSpecial, specialEnabled, busy, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handCards, lastRowShift, swapHand, reactionMs, reactionKey}: {
+export default function PlayerHandArea({g, current, theme: deckTheme, ready, active, stage, canBridge, clickBlind, selection, swap, chooseCard, chooseSweptCards, playCardDirect, dragCardsFor, canDragToPile, onSpecial, specialEnabled, busy, onClear, onSort, handSort, handStageRef, handCount, handLayout, handRows, handColumns, handStep, handCards, lastRowShift, swapHand, reactionMs, reactionKey}: {
   g: RoomGame; current: RoomGame["players"][number]; theme: DeckTheme; ready: boolean;
   active: boolean; stage: "hand" | "up" | "down" | "out"; canBridge: (card: Card) => boolean;
   clickBlind: (index: number) => void; selection: number[];
@@ -16,7 +16,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
   playCardDirect: (card: Card) => void; dragCardsFor: (card: Card) => Card[]; canDragToPile:(card:Card)=>boolean;
   onSpecial:(move:Move)=>void; specialEnabled:boolean; busy:boolean; onClear: () => void; onSort: () => void;
   handSort: HandSort; handStageRef: RefObject<HTMLDivElement | null>; handCount: number;
-  handLayout: CSSProperties; handRows: number; handColumns: number; handCards: Card[];
+  handLayout: CSSProperties; handRows: number; handColumns: number; handStep: number; handCards: Card[];
   lastRowShift: number; swapHand: number | null; reactionMs?:number; reactionKey?:string;
 }) {
   // A long hand starts compact: every card is on screen and can be dragged.
@@ -101,6 +101,7 @@ export default function PlayerHandArea({g, current, theme: deckTheme, ready, act
               data-hand-columns={handColumns} data-fan={!expanded&&handCount>=2&&handCount<=5&&handRows===1}>
               {handCards.map((card, index) =>
                 <PlayingCard key={card.id} card={card} interactionLocked={interactionLocked} {...specialProps(card)}
+                  coveredFrom={!expanded && (index + 1) % handColumns !== 0 && index < handCount - 1 ? handStep : undefined}
                   offsetX={!expanded && lastRowShift && Math.floor(index / handColumns) === handRows - 1 ? lastRowShift : 0}
                   theme={deckTheme} selected={selection.includes(card.id) || swapHand === card.id}
                   availability={getCardAvailability(g, active, card.id)}

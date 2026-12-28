@@ -16,9 +16,9 @@ export const cardLabel = (card: Card, ruleSet: "original" | "under-five" = "orig
   `${card.action?.toUpperCase()}: ${ACTION_DESCRIPTIONS[card.action || ""]}`;
 
 export function PlayingCard({ card, hidden = false, selected = false, small = false, onClick, onDrop, onQuickPlay, disabled = false, interactionLocked = false, theme = "refined",
-  description, offsetX = 0, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[], reactionMs, reactionKey }: {
+  description, offsetX = 0, coveredFrom, availability = "neutral", extendsSelection = false, dragCards, onSwipeSelect, gestureKey, canDrop=true, specialGroup, specialActions=[], reactionMs, reactionKey }: {
   card?: Card; hidden?: boolean; selected?: boolean; small?: boolean; theme?: DeckTheme;
-  onClick?: () => void; onDrop?: () => void; onQuickPlay?: () => void; disabled?: boolean; interactionLocked?: boolean; description?: string; offsetX?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
+  onClick?: () => void; onDrop?: () => void; onQuickPlay?: () => void; disabled?: boolean; interactionLocked?: boolean; description?: string; offsetX?: number; coveredFrom?: number; availability?: CardAvailability; extendsSelection?: boolean; dragCards?: Card[]; onSwipeSelect?: (ids:number[])=>void; gestureKey?: string; canDrop?:boolean;
   specialGroup?:string; reactionMs?:number; reactionKey?:string; specialActions?:{kind:"snap"|"slam";count:number;disabled:boolean;activate:()=>void}[];
 }) {
   const ruleSet=useContext(CardRuleSetContext);
@@ -166,7 +166,8 @@ export function PlayingCard({ card, hidden = false, selected = false, small = fa
       data-special-anchor={!hidden&&specialActions.length?specialActions.map(a=>a.kind).join(" "):undefined}
       data-availability={hidden ? "neutral" : availability}
       data-extends-selection={!hidden && extendsSelection ? "true" : undefined}
-      style={offsetX ? {left: offsetX} : undefined}>
+      data-covered={coveredFrom!==undefined?"true":undefined}
+      style={{left:offsetX||undefined,...(coveredFrom!==undefined?{"--card-strip":coveredFrom+"px"}:{})} as CSSProperties}>
       <div aria-hidden="true" className="card-art" style={faceStyle} />
       {!hidden && availability !== "neutral" && !specialGroup && <span className="card-availability-mark" aria-hidden="true">
         {availability === "playable" ? extendsSelection ? "+" : "✓" : availability === "blocked" ? "×" : availability === "snap" ? "SNAP" : availability === "slam" ? "SLAM" : "S/S"}

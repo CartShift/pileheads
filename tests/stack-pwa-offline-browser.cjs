@@ -72,7 +72,7 @@ async function completeOfflineRound(page){
       const m=humanMove(g);
       const dock=page.locator(".control-panel");
       if(m.type==="target")await dock.getByRole("button",{name:"Bot 1",exact:true}).click();
-      else if(m.type==="counter-dump")await dock.getByRole("button",{name:"Counter DUMP",exact:true}).click();
+      else if(m.type==="counter-dump")await dock.getByRole("button",{name:/^Return \d+ cards?$/}).click();
       else if(m.type==="counter-pass")await dock.getByRole("button",{name:"Keep cards",exact:true}).click();
       else if(m.type==="followup"||m.type==="slam"){
         const kind=m.type==="followup"?"snap":"slam";
