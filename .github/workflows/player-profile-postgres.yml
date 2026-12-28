@@ -21,6 +21,11 @@ on:
       - 'tests/player-rivalries-postgres.cjs'
       - 'scripts/player-clubs.cjs'
       - 'tests/player-clubs-postgres.cjs'
+      - 'scripts/smart-table.cjs'
+      - 'scripts/smart-table-store.cjs'
+      - 'db/smart-tables-v1.sql'
+      - 'tests/fixtures/postgres-neon.cjs'
+      - 'tests/smart-tables-postgres.cjs'
       - 'scripts/player-card.cjs'
       - 'db/player-cards-v1.sql'
       - 'tests/player-cards-postgres.cjs'
@@ -98,3 +103,8 @@ jobs:
         env:
           PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
         run: node tests/player-friendship-rivalries-postgres.cjs
+
+      - name: Verify Quick Play tables, concurrent arrivals and totals in disposable PostgreSQL
+        env:
+          PG_TEST_CONTAINER: ${{ job.services.postgres.id }}
+        run: node tests/smart-tables-postgres.cjs

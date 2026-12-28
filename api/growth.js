@@ -6,6 +6,7 @@ const {validateSubmission,summarizeRows,validateWaitlistRequest}=require("../scr
 const {funnelAction,funnelSummary}=require("../scripts/funnel-server.cjs");
 const {marketingAdminAction}=require("../scripts/marketing-admin.cjs");
 const MarketingProvider=require("../scripts/marketing-provider.cjs");
+const {tableSummary}=require("../scripts/table-growth.cjs");
 const {removeByToken}=require("../scripts/marketing-dispatch.cjs");
 const hex=()=>crypto.randomBytes(32).toString("hex");
 const digest=value=>crypto.createHash("sha256").update(value).digest("hex");
@@ -105,7 +106,8 @@ function createHandler({env=process.env,db=query,mail=sendEmail,admin=req=>requi
         const aggregateSettings=await Analytics.settings(db,env);
         const aggregate=aggregateSettings.ready?await Analytics.summary(db):null;
         const aggregateByChannel=aggregateSettings.ready?await Analytics.summaryByChannelAuto(db):null;
-        return send(200,{ok:true,windowDays:30,...(guarded?{waitlistQuota:{used:Number(quotaState[0]?.hits||0),limit:80,warning:Number(quotaState[0]?.hits||0)>=64}}:{}),...summarizeRows(rows),funnel,aggregate,aggregateSettings,...(aggregateByChannel?{aggregateByChannel}:{}),waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
+        const tables=await tableSummary(db);
+        return send(200,{ok:true,windowDays:30,...(tables?{tables}:{}),...(guarded?{waitlistQuota:{used:Number(quotaState[0]?.hits||0),limit:80,warning:Number(quotaState[0]?.hits||0)>=64}}:{}),...summarizeRows(rows),funnel,aggregate,aggregateSettings,...(aggregateByChannel?{aggregateByChannel}:{}),waitlist:{confirmed:Number(counts[0]?.confirmed||0),pending:Number(counts[0]?.pending||0),...(waitlistSources?{sourcesLast30Days:waitlistSources}:{}),...(waitlistChannels?{channelsLast30Days:waitlistChannels}:{})}});
       }
       if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return send(405,{ok:false,error:"method"});}
       if(req.headers.origin!==origin)return send(403,{ok:false,error:"origin"});

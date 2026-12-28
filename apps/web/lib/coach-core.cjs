@@ -31,6 +31,10 @@ function faceLabel(card) {
   if (!card) return "that card";
   return card.kind === "number" ? "a " + card.rank : "a " + String(card.action || "special").toUpperCase();
 }
+/** 5 DOWN looks like a special card, but it only plays where a 5 is legal. */
+function isFiveDown(game, card) {
+  return game.ruleSet === "under-five" && card?.kind === "number" && card.rank === 5;
+}
 /**
  * Why the current selection cannot be played, in terms of the actual
  * restriction / stage / turn. selectedCards are the player's own visible
@@ -58,7 +62,7 @@ function illegalSelectionText(game, {active, stage, selection, selectedCards, ca
   if (card?.source === "hand" && stage === "up")
     return "Your hand is empty: play a visible face-up card before touching the blind cards.";
   if (card?.kind === "number" && game.limit?.type === "min" && card.rank < game.limit.value)
-    return faceLabel(card) + " is below the current minimum: " + restrictionText(game) + "." + takeHint;
+    return (isFiveDown(game, card) ? "5 DOWN counts as a 5, so it" : faceLabel(card)) + " is below the current minimum: " + restrictionText(game) + "." + takeHint;
   if (card?.kind === "number" && game.limit?.type === "under") {
     const cap = game.ruleSet === "under-five" ? 5 : 4;
     if (card.rank > cap)
@@ -102,7 +106,9 @@ function coachTip(game, {me,active,stage,selection,canPlay,needsTarget,selectedA
   if (!game.legal.some(m=>m.type==="play") && game.legal.some(m=>m.type==="take"))
     return {id:"take",text:"No card fits. Tap Take pile to collect " + countLabel(pileCount, "card") + " and end your turn."};
   if (stage === "up") return {id:"face-up",text:"Your hand is empty. Play a face-up card marked ✓."};
-  if (game.moves === 0 && stage === "hand") return {id:"first",text:"Select a card marked ✓. Then tap Play cards or the pile."};
+  // Opening turn, whoever started: say what the game is about before how to move.
+  if (game.moves < (game.players?.length || 1) && stage === "hand")
+    return {id:"first",text:"Get rid of all your cards. Tap one marked ✓, then Play cards."};
   if (!game.stockCount && stage === "hand") return {id:"last-hand",text:"The deck is empty. Clear your hand to reach your face-up cards."};
   if (game.limit?.type === "under") return {id:"under",text:game.ruleSet === "under-five"
     ? "5 DOWN: play 1–5 or a special card. Another 5 keeps it active."
@@ -210,7 +216,7 @@ function selectionStatus(game,{active,busy,needsTarget,canPlay,selectedCards=[]}
   if(card.kind==="number"&&game.limit?.type==="under"&&card.rank>(game.ruleSet==="under-five"?5:4))
     return card.rank+" is too high · Play 1–"+(game.ruleSet==="under-five"?5:4)+", a special card"+take+".";
   if(card.kind==="number"&&game.limit?.type==="min"&&card.rank<game.limit.value)
-    return card.rank+" is too low · Play "+game.limit.value+"+, a special card"+take+".";
+    return (isFiveDown(game,card)?"5 DOWN counts as a 5: too low":card.rank+" is too low")+" · Play "+game.limit.value+"+, a special card"+take+".";
   return "Cannot play this selection · Choose another card"+take+".";
 }
 // A pending DUMP decision is not an ordinary turn. Match the heading

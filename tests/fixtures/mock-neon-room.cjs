@@ -4,6 +4,7 @@
 // This fixture is never imported by production code.
 const Module=require('node:module'),crypto=require('node:crypto');
 const E=require('../../dist/pilehead/engine.js');
+const Quick=require('../../scripts/smart-table-store.cjs').SQL;
 const rooms=new Map(),members=new Map(),buckets=new Map();
 const originalRandomInt=crypto.randomInt;
 crypto.randomInt=(...args)=>args.length===1?0:originalRandomInt(...args); // deterministic opening seat only
@@ -27,7 +28,33 @@ function rigSnap(g){
  else{const old=stock[last];stock[last]=slot[i];slot[i]=old}
  E.invariant(g);
 }
+// Quick Play tables, in memory. tests/smart-tables-postgres.cjs covers the SQL itself.
+const quickSeat=(r,m)=>r.state.smart?.seats[m.seat]?.t===m.token_hash.slice(0,16);
+const quickTable=avoid=>[...rooms.values()].filter(r=>r.smart_open>0&&r.code!==avoid&&members.get(r.code).some(m=>quickSeat(r,m)&&!r.state.smart.seats[m.seat].auto&&Date.now()-m.last_seen_at<25000)).sort((a,b)=>a.smart_open-b.smart_open)[0];
+function quickQuery(sql,args){
+ const all=()=>[...members].flatMap(([code,list])=>list.map(m=>({r:rooms.get(code),m})));
+ if(sql===Quick.count)return[];
+ if(sql===Quick.people)return[{people:all().filter(({r,m})=>r.smart_open!=null&&quickSeat(r,m)&&Date.now()-m.last_seen_at<30000).length}];
+ if(sql===Quick.mine)return all().filter(x=>x.m.token_hash===args[0]).map(({r,m})=>({...structuredClone(r),smart_seat:m.seat}));
+ if(sql===Quick.candidate){const r=quickTable(args[1]);return r?[structuredClone(r)]:[]}
+ if(sql===Quick.open){
+  const [code,capacity,raw,seat,name,token,,avoid,open,force]=args;
+  if(!force&&quickTable(avoid))return[];
+  const r={code,capacity,revision:0,status:'lobby',state:JSON.parse(raw),smart_open:open,expires_at:new Date(Date.now()+86400000)};
+  rooms.set(code,r);members.set(code,[{seat,display_name:name,token_hash:token,last_seen_at:new Date(),is_away:false}]);
+  return[structuredClone(r)];
+ }
+ if(sql===Quick.save||sql===Quick.claim){
+  const [raw,status,code,revision,open,,seat,name,token]=args,r=rooms.get(code);
+  if(!r||r.revision!==revision)return[];
+  const state=JSON.parse(raw);state.reactionEvents=r.state.reactionEvents||[];
+  Object.assign(r,{state,status,revision:revision+1,smart_open:open,...(open===null?{expires_at:new Date()}:{})});
+  if(sql===Quick.claim)members.set(code,[...members.get(code).filter(m=>m.seat!==seat),{seat,display_name:name,token_hash:token,last_seen_at:new Date(),is_away:false}]);
+  return[structuredClone(r)];
+ }
+}
 async function query(sql,args=[]){
+ const quick=quickQuery(sql,args);if(quick)return quick;
  if(sql==='SELECT 1 AS ready')return[{ready:1}];
  if(sql.startsWith('INSERT INTO pilehead_rate_limits')){
   const hits=(buckets.get(args[0])||0)+1;buckets.set(args[0],hits);return[{hits}];
@@ -99,6 +126,14 @@ process.on('message',message=>{
   const r=rooms.get(message.code),m=(members.get(message.code)||[]).find(x=>x.seat===1);
   if(r&&m){m.display_name='Guest synced';r.revision++;}
   return;
+ }
+ // Quick Play tests: read a table, shorten a round, or switch the feature off.
+ if(message?.type==='quick-state'){const list=[...rooms.values()].filter(r=>r.state.smart);process.send({type:'quick-state',rooms:structuredClone(list)});return}
+ if(message?.type==='quick-off'){process.env.PILEHEAD_SMART_TABLES_ENABLED='0';process.send({type:'quick-off'});return}
+ if(message?.type==='quick-short'){
+  const r=rooms.get(message.code),g=r.state;
+  g.ashes.push(...g.stock.splice(0));for(const p of g.people)g.ashes.push(...p.down.splice(0),...p.up.splice(1),...p.hand.splice(1));
+  E.invariant(g);r.revision++;process.send({type:'quick-short'});return;
  }
  if(message?.type!=='finish')return;
  const r=rooms.get(message.code);

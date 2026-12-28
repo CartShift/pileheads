@@ -20,7 +20,7 @@ export default function CardCollection(){
    <h4 className={styles.sub}>Trophies</h4>
    <ul className={styles.shelf}>{CardCore.TROPHIES.map(t=>{const earned=card.trophies.includes(t.id);return <li key={t.id} data-earned={earned}><span aria-hidden="true">★</span><strong>{t.name}</strong><small>{earned?"Earned":t.description}</small></li>})}</ul>
    <h4 className={styles.sub}>Characters</h4>
-   <div className={styles.portraits} role="group" aria-label="Choose character">{view.portraits.map(p=><button type="button" key={p.id} disabled={!p.open} aria-pressed={p.id===view.portrait.id} onClick={()=>equip("portrait",p.id)}><img src={p.asset} width={64} height={64} alt=""/>{p.name}<small>{!p.open?`Reach level ${p.level}`:p.id===view.portrait.id?"On your card":"Choose"}</small></button>)}</div>
+   <div className={styles.portraits} data-player-portrait-picker role="group" aria-label="Choose character">{view.portraits.map(p=><button type="button" key={p.id} disabled={!p.open} aria-pressed={p.id===view.portrait.id} onClick={()=>equip("portrait",p.id)}><img src={p.asset} width={64} height={64} alt=""/>{p.name}<small>{!p.open?`Reach level ${p.level}`:p.id===view.portrait.id?"On your card":"Choose"}</small></button>)}</div>
    <h4 className={styles.sub}>Titles</h4>
    <div className={styles.titles} role="group" aria-label="Choose title">{view.titles.filter(t=>t.open).map(t=><button type="button" key={t.id} aria-pressed={t.id===view.title.id} onClick={()=>equip("title",t.id)}>{t.name}</button>)}</div>
    <p>Every trophy brings its own title. Lessons in the <Link href="/play#practice-drills">Academy</Link> unlock characters and titles too. This is your personal collection, not a ranking.</p>

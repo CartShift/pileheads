@@ -109,6 +109,11 @@ async function main(){
   assert.equal(summary.status,200);assert.equal(summary.value.waitlist.confirmed,1);
   assert.equal(summary.value.all.rounds.online.completed,1);
   assert.ok(!JSON.stringify(summary.value).includes("test@example.com"));
+  // Quick Play totals: absent before the migration, then people and AI apart.
+  assert.equal("tables" in summary.value,false);
+  const withTables=createHandler({env,admin:async()=>true,mail,db:async(sql,params)=>sql.includes("pileheads_table_daily")?[{metric:"seat_rounds_ai",hits:"4"},{metric:"seat_rounds_human",hits:"2"},{metric:"rounds_solo",hits:"2"}]:db(sql,params)});
+  const totals=(await req(withTables,{method:"GET",query:{summary:"1"}})).value.tables;
+  assert.equal(totals.seat_rounds_human,2);assert.equal(totals.seat_rounds_ai,4);assert.equal(totals.rounds_solo,2);assert.equal(totals.rounds_human,0);
   const beforeAdmin=calls.length;
   const liveDenied=createHandler({env:{...env,VERCEL_ENV:"production"},db,mail,admin:async()=>false});
   assert.equal((await req(liveDenied,{method:"GET",query:{summary:"1"},headers:{authorization:"Bearer "+env.PILEHEAD_GROWTH_OPERATOR_TOKEN}})).status,401);

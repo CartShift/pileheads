@@ -1,5 +1,7 @@
 # Public matchmaking queue foundation
 
+**Quick Play tables:** immediate casual play with AI company is a separate path, described in [SMART-TABLES.md](SMART-TABLES.md). This ready-check queue stays available for signed-in, two-person matches.
+
 **Production configuration update:** see [PRODUCT-RUNTIME-SETTINGS.md](PRODUCT-RUNTIME-SETTINGS.md). The older environment-variable preview instructions below are historical/non-production only.
 **Internal-only, no public endpoint or rollout.** One proposed casual format: two human players, no ranked rating and no substitute bots. Queue ticket per verified account, five-minute lease, 20-second ready check; timing is a provisional tuning choice. A worker claims two eligible waiting tickets in a single transaction using row locks and SKIP LOCKED. Both account identities must accept their offer before it is considered ready. Duplicate tickets and outsider acceptance are rejected. Cancellation or expired offer removes both paired tickets; users may rejoin explicitly. Reciprocal blocking is checked during claim and acceptance. A blocked oldest ticket does not permanently block later compatible pairs.
  

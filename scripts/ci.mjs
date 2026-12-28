@@ -54,6 +54,7 @@ const stages = {
     node('tests/stack-social-invite-browser.cjs'),
     node('tests/stack-player-profile-browser.cjs'),
     node('tests/stack-player-card-browser.cjs'),
+    node('tests/stack-quick-tables-browser.cjs'),
     node('tests/creative-studio-browser.cjs'),
   ],
   load: [

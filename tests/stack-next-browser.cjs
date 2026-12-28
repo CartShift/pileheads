@@ -1627,7 +1627,8 @@ async function guidedPracticeScenario(browser) {
     await page.getByRole("button",{name:"Start round"}).click();
     await page.getByRole("heading",{name:"Your move."}).waitFor();
     const coaching=await page.getByRole("complementary",{name:"Learning coach"}).innerText();
-    assert.match(coaching,/select a (?:playable )?card/i,"coach teaches a real opening move");
+    assert.match(coaching,/get rid of all your cards/i,"coach opens with the goal of the game");
+    assert.match(coaching,/marked ✓/,"coach teaches a real opening move");
     const coach=page.getByRole("complementary",{name:"Learning coach"});
     assert.equal(await coach.getAttribute("data-coach-step"),"first");
     await page.locator(".player-hand .card-hit").first().click();
@@ -2711,6 +2712,8 @@ async function publicLaunch(browser){
       await page.goto(WEB+route);
       if(route==="/play#private-table")await page.locator('#private-table:not([hidden])').waitFor();
       if(route==="/play#online-table")await page.locator('#online-table:not([hidden])').waitFor();
+      // The collection renders after hydration; wait so this check always sees it.
+      if(route==="/profile")await page.getByRole("group",{name:"Choose character"}).waitFor();
       const portraits=await page.evaluate(()=>{
         const result=[];
         const pattern=/\/stack-media\/(?:pile-city\/mascot-[\w-]+|universe\/[\w-]+)\.webp/g;

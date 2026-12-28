@@ -19,6 +19,8 @@ The Player HQ uses its own club emblem, and homepage benefits are explained with
 
 Before adding decorative art, check the ownership table and the actual rendered page (including CSS pseudo-elements). Do not solve repetition by creating an indistinguishable crop, mirror or recolour of the same illustration. Preserve existing mobile composition, reduced-motion settings and transition continuity. Browser acceptance checks mascot and universe image uniqueness across the main public routes; manual visual review still matters for composite imagery and alternate asset filenames.
 
+The Quick Play crew (`ai-roster.cjs`) uses the seven mascot faces as functional AI avatars in the Quick Play panel, at the table and in the player dialog. They always appear with a name and an AI label.
+
 ## Authentic product capture
 
 Use actual browser gameplay, not synthetic tabletop illustrations, for the online game showcase and press kit. The current mobile capture was taken on 2026-12-27 from the redesigned table (`table-spectacle.css`), in a real three-player bot match at 390 × 844 and double pixel density. Refresh after meaningful game UI or deck changes. Run the integrated build, launch the local server, start a solo bot match in a fresh Playwright context, wait for the real hand and play phase, and export a WebP from the unmodified screenshot. Desktop and tablet captures should be added only when independently captured and verified.
