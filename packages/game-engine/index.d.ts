@@ -56,7 +56,7 @@ export type Game = {
   people: Player[];
   limit: null | { type: "under" | "min"; value?: number };
   pendingDump?: null | { seat: number };
-  pendingCounter?: null | { seat: number; attacker: number; ids: number[]; cardId: number };
+  pendingCounter?: null | { seat: number; attacker: number; ids: number[]; cardId: number; source?: "hand" | "up" };
   followUp?: null | { seat: number };
   finishedOrder: number[];
   loser: number | null;

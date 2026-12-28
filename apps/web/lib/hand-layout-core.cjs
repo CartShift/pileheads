@@ -28,6 +28,6 @@ function computeHandLayout(handCount,handArea){
     height: `${cardHeight + Math.max(0, handRows - 1) * handRowStep}px`
   };
 
-  return {handColumns,handRows,lastRowShift,handLayout};
+  return {handColumns,handRows,handStep,lastRowShift,handLayout};
 }
 module.exports={computeHandLayout};

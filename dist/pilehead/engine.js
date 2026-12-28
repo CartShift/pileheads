@@ -217,18 +217,29 @@ function collectPile(g,target){
  g.people[target].pickups++;
  return {offeredCount,takenCount,erodedCount};
 }
-// The recipient may spend their original hand DUMP and return only transferred cards.
+// The recipient may spend a DUMP they could already play before the pile arrived: from
+// hand, or from the face-up row once hand and stock are empty. Blind cards never count.
+// Call before collectPile(); the received cards change the recipient's active layer.
+function counterCard(g,target){
+ const source=stage(g,target);
+ if(source!=='hand'&&source!=='up')return null;
+ const card=g.people[target][source].find(c=>c.action==='dump');
+ return card?{cardId:card.id,source}:null;
+}
+// Counters saved before face-up support have no source and always came from hand.
+const counterSource=c=>c.source??'hand';
+// Return only transferred cards, never the recipient's own.
 function counterOptions(g,seat){
  const c=g.pendingCounter;
  if(g.phase!=='play'||!c||c.seat!==seat||g.turn!==seat)return [];
- return [{type:'counter-dump',source:'hand',ids:[c.cardId]},{type:'counter-pass'}];
+ return [{type:'counter-dump',source:counterSource(c),ids:[c.cardId]},{type:'counter-pass'}];
 }
-function offerCounter(g,attacker,target,pileIds,cardId){
- if(!currentMechanics(g.version)||cardId===undefined||!pileIds.length)return false;
+function offerCounter(g,attacker,target,pileIds,defense){
+ if(!currentMechanics(g.version)||!defense||!pileIds.length)return false;
  const received=new Set(g.people[target].hand.map(c=>c.id));
  const ids=pileIds.filter(id=>received.has(id));
  if(!ids.length)return false;
- g.pendingCounter={seat:target,attacker,ids,cardId};
+ g.pendingCounter={seat:target,attacker,ids,...defense};
  g.turn=target;return true;
 }
 function resolveCounter(g,seat,choice){
@@ -237,19 +248,22 @@ function resolveCounter(g,seat,choice){
  const counter=choice.type==='counter-dump';
  assert(counter||choice.type==='counter-pass','Resolve Counter Dump first');
  const p=g.people[seat],attacker=g.people[c.attacker];
+ const source=counterSource(c);
  let drawnCount=0;
  if(counter){
-  assert(choice.source==='hand'&&sameIds(choice.ids,[c.cardId]),'Invalid counter card');
-  const card=p.hand.find(x=>x.id===c.cardId&&x.action==='dump');
+  assert(choice.source===source&&sameIds(choice.ids,[c.cardId]),'Invalid counter card');
+  const card=p[source].find(x=>x.id===c.cardId&&x.action==='dump');
   const transferred=c.ids.map(id=>p.hand.find(x=>x.id===id));
   assert(card&&transferred.every(Boolean)&&!c.ids.includes(card.id),'Counter cards unavailable');
   const removed=new Set([...c.ids,card.id]);
-  p.hand=p.hand.filter(x=>!removed.has(x.id));g.ashes.push(card);
+  p.hand=p.hand.filter(x=>!removed.has(x.id));
+  if(source==='up')p.up=p.up.filter(x=>x.id!==card.id);
+  g.ashes.push(card);
   attacker.hand.push(...transferred);attacker.pickups++;
   while(p.hand.length<3&&g.stock.length){p.hand.push(g.stock.pop());drawnCount++}
  }
  g.pendingCounter=null;g.moves++;
- const event=counter?{type:'counter-dump',seat,source:'hand',action:'dump',reason:'counter-dump',count:1,target:c.attacker,takenCount:c.ids.length,drawnCount,erodedCount:0,move:g.moves}:
+ const event=counter?{type:'counter-dump',seat,source,action:'dump',reason:'counter-dump',count:1,target:c.attacker,takenCount:c.ids.length,drawnCount,erodedCount:0,move:g.moves}:
   {type:'counter-pass',seat,reason:'counter-pass',count:0,move:g.moves};
  g.events.push(event);
  const nextActor=counter?seat:c.attacker;
@@ -348,11 +362,11 @@ function move(g,seat,choice){
  // Both DUMP copies burn if played together; each performs only one forced pickup.
  if(dump)g.ashes.push(...cards);
  else g.pile.push(...cards);
- let forcedTarget=null,forcedCount=0,erodedCount=0,counterIds=[],counterCardId;
+ let forcedTarget=null,forcedCount=0,erodedCount=0,counterIds=[],defense=null;
  if(dump){
   forcedTarget=selectedTarget;
   counterIds=g.pile.map(c=>c.id);
-  counterCardId=g.people[forcedTarget].hand.find(c=>c.action==='dump')?.id;
+  defense=counterCard(g,forcedTarget);
   const pickup=collectPile(g,forcedTarget);
   forcedCount=pickup.takenCount;erodedCount=pickup.erodedCount;
   g.limit=null;g.slamOpen=false;
@@ -388,7 +402,7 @@ function move(g,seat,choice){
   rank:card.rank??null,action:card.action??null,target:forcedTarget,takenCount:forcedCount,erodedCount,drawnCount:freshlyDrawn.length,bridgeCount:bridgedCount,
   move:g.moves};
  g.events.push(event);
- if(dump&&offerCounter(g,seat,forcedTarget,counterIds,counterCardId)){invariant(g);return event}
+ if(dump&&offerCounter(g,seat,forcedTarget,counterIds,defense)){invariant(g);return event}
  const over=finish(g);
  // Derive the public cue and the new turn from the same authoritative
  // walk, after finish() has removed any newly eliminated seats.
@@ -405,7 +419,7 @@ function resolveDump(g,seat,target){
  assert(g.phase==='play'&&g.pendingDump?.seat===seat,'No DUMP awaiting your decision');
  assert(dumpTargets(g,seat).includes(target),'Invalid DUMP target');
  const pending=g.pendingDump;g.pendingDump=null;
- const counterIds=g.pile.map(c=>c.id),counterCardId=g.people[target].hand.find(c=>c.action==='dump')?.id;
+ const counterIds=g.pile.map(c=>c.id),defense=counterCard(g,target);
  const pickup=collectPile(g,target);
  const takenCount=pickup.takenCount,erodedCount=pickup.erodedCount;
  g.limit=null;g.slamOpen=false;g.followUp=null;
@@ -413,7 +427,7 @@ function resolveDump(g,seat,target){
  const event={type:'play',seat,source:pending.source,reason:'dump',count:pending.count,
   burned:false,burnedCount:0,rank:null,action:'dump',target,takenCount,erodedCount,drawnCount:0,bridgeCount:0,move:g.moves};
  g.events.push(event);
- if(offerCounter(g,seat,target,counterIds,counterCardId)){invariant(g);return event}
+ if(offerCounter(g,seat,target,counterIds,defense)){invariant(g);return event}
  const over=finish(g);
  if(!over)g.turn=g.people[seat].out?next(g,seat):seat;
  invariant(g);return event;
@@ -516,7 +530,8 @@ module.exports=function createSnapshotCodec({invariant,VERSION,EXPERIMENTAL_VERS
    requireValid(g.phase==='play'&&seat(c.seat)&&seat(c.attacker)&&c.seat!==c.attacker&&g.turn===c.seat&&!g.pendingDump&&!g.people[c.seat].out,'pending Counter Dump seat');
    requireValid(Array.isArray(c.ids)&&c.ids.length>0&&c.ids.every(uint)&&new Set(c.ids).size===c.ids.length&&uint(c.cardId)&&!c.ids.includes(c.cardId),'pending Counter Dump IDs');
    const hand=g.people[c.seat].hand;
-   requireValid(c.ids.every(id=>hand.some(card=>card&&card.id===id))&&hand.some(card=>card&&card.id===c.cardId&&card.action==='dump'),'pending Counter Dump ownership');
+   requireValid(c.ids.every(id=>hand.some(card=>card&&card.id===id))&&(c.source===undefined||c.source==='hand'||c.source==='up')&&
+    g.people[c.seat][c.source??'hand'].some(card=>card&&card.id===c.cardId&&card.action==='dump'),'pending Counter Dump ownership');
   }
   requireValid(typeof g.slamOpen==='boolean','SLAM flag');
   invariant(g);

@@ -125,4 +125,4 @@ For the product story, technical decisions and trade-offs, start with the [case 
 
 ### Counter Dump
 
-When a player uses DUMP on an active rival who already holds a DUMP in hand, the recipient can immediately spend it to return only the transferred pile cards to the original attacker and take the next turn. Both DUMP cards are spent. Choosing **Keep cards** instead preserves the ordinary attacker's repeat turn. The optional Final Duel rule burns the visible top card only once, on the original pickup.
+When a player uses DUMP on an active rival who already has a playable DUMP (in hand, or face up once their hand and the stock are empty), the recipient can immediately spend it to return only the transferred pile cards to the original attacker and take the next turn. Both DUMP cards are spent. Choosing **Keep cards** instead preserves the ordinary attacker's repeat turn. The optional Final Duel rule burns the visible top card only once, on the original pickup.

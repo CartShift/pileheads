@@ -21,7 +21,8 @@ module.exports=function createSnapshotCodec({invariant,VERSION,EXPERIMENTAL_VERS
    requireValid(g.phase==='play'&&seat(c.seat)&&seat(c.attacker)&&c.seat!==c.attacker&&g.turn===c.seat&&!g.pendingDump&&!g.people[c.seat].out,'pending Counter Dump seat');
    requireValid(Array.isArray(c.ids)&&c.ids.length>0&&c.ids.every(uint)&&new Set(c.ids).size===c.ids.length&&uint(c.cardId)&&!c.ids.includes(c.cardId),'pending Counter Dump IDs');
    const hand=g.people[c.seat].hand;
-   requireValid(c.ids.every(id=>hand.some(card=>card&&card.id===id))&&hand.some(card=>card&&card.id===c.cardId&&card.action==='dump'),'pending Counter Dump ownership');
+   requireValid(c.ids.every(id=>hand.some(card=>card&&card.id===id))&&(c.source===undefined||c.source==='hand'||c.source==='up')&&
+    g.people[c.seat][c.source??'hand'].some(card=>card&&card.id===c.cardId&&card.action==='dump'),'pending Counter Dump ownership');
   }
   requireValid(typeof g.slamOpen==='boolean','SLAM flag');
   invariant(g);

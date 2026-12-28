@@ -319,7 +319,9 @@ async function run(){
  Engine.invariant(rooms.get(code).state);checks++;
 
  // Regression: two real human sessions, both explicit recipient choices, server-owned decision.
- for(const counter of [true,false]){
+ // The defending DUMP can come from hand or, once hand and stock are empty, the face-up row.
+ for(const source of ['hand','up'])for(const counter of [true,false]){
+  buckets.clear(); // These extra rooms must not consume the later scenarios' creation quota.
   const created=await request({action:'create',humans:2,bots:0,name:'Dump attacker'});
   assert.equal(created.status,201);
   const c=created.data.code,a=created.data.session;
@@ -331,22 +333,24 @@ async function run(){
   const g=rooms.get(c).state,zones=[g.stock,g.pile,g.ashes,...g.people.flatMap(p=>[p.hand,p.up,p.down])];
   const place=(dest,id)=>{const z=zones.find(x=>x.some(card=>card.id===id)),i=z.findIndex(card=>card.id===id);
    [dest[0],z[i]]=[z[i],dest[0]]};
-  place(g.people[0].hand,50);place(g.people[1].hand,51);
+  place(g.people[0].hand,50);place(g.people[1][source],51);
   const pi=g.stock.findIndex(card=>card.kind==='number');
-  const transferred=g.stock.splice(pi,1)[0];g.pile.push(transferred);Engine.invariant(g);
+  const transferred=g.stock.splice(pi,1)[0];g.pile.push(transferred);
+  if(source==='up')g.ashes.push(...g.stock.splice(0),...g.people[1].hand.splice(0));
+  Engine.invariant(g);
   const attack=await request({action:'move',code:c,revision:3,move:{type:'play',source:'hand',ids:[50]}},a);
   assert.equal(attack.status,200,JSON.stringify(attack));
   assert.deepEqual(attack.data.game.pendingCounter,{seat:1,attacker:0,count:1});
   assert.deepEqual(attack.data.game.legal,[]);assert.equal(attack.data.game.players[1].hand,undefined);
   const view=await request({action:'state',code:c},b);
   assert.equal(view.status,200);assert.equal(view.data.game.turn,1);
-  assert.deepEqual(view.data.game.legal,[{type:'counter-dump',source:'hand',ids:[51]},{type:'counter-pass'}]);
+  assert.deepEqual(view.data.game.legal,[{type:'counter-dump',source,ids:[51]},{type:'counter-pass'}]);
   assert.ok(view.data.game.players[1].hand.some(card=>card.id===transferred.id));
   const wrong=await request({action:'move',code:c,revision:4,move:{type:'counter-pass'}},a);
   assert.equal(wrong.status,400);
   const blocked=await request({action:'move',code:c,revision:4,move:{type:'take'}},b);
   assert.equal(blocked.status,400);
-  const forged=await request({action:'move',code:c,revision:4,move:{type:'counter-dump',source:'hand',ids:[50]}},b);
+  const forged=await request({action:'move',code:c,revision:4,move:{type:'counter-dump',source,ids:[50]}},b);
   assert.equal(forged.status,400);
   const decision=view.data.game.legal[counter?0:1];
   const response=await request({action:'move',code:c,revision:4,move:decision},b);
@@ -356,7 +360,7 @@ async function run(){
   assert.ok(final.people[counter?0:1].hand.some(card=>card.id===transferred.id));
   assert.ok(final.ashes.some(card=>card.id===50));
   assert.equal(final.ashes.some(card=>card.id===51),counter);
-  assert.equal(final.people[1].hand.some(card=>card.id===51),!counter);
+  assert.equal(final.people[1][source].some(card=>card.id===51),!counter);
   const replay=await request({action:'move',code:c,revision:4,move:decision},b);
   assert.equal(replay.status,409);Engine.invariant(final);checks++;
  }

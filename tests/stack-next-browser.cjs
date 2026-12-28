@@ -1749,6 +1749,52 @@ async function dumpSeatTargetScenario(browser) {
  }finally{await context.close()}
 }
 
+// A raised card (selected, or carrying SNAP/SLAM) must never bury its neighbours.
+async function overlappedHandScenario(browser) {
+ const E=require("../dist/pilehead/engine.js");
+ const game=E.create({players:2,seed:20261228});E.start(game);
+ const zones=[game.stock,game.pile,game.ashes,...game.people.flatMap(p=>[p.hand,p.up,p.down])];
+ const take=test=>{for(const zone of zones){const i=zone.findIndex(test);if(i>=0)return zone.splice(i,1)[0];}throw Error("missing card");};
+ const rank=n=>take(c=>c.kind==="number"&&c.rank===n);
+ game.ashes.push(...game.people[0].hand.splice(0));
+ // Three 7s on the pile and the fourth, mid-hand, anchors SLAM. The two 9s are a pair.
+ const top=[rank(7),rank(7),rank(7)],slam=rank(7),pair=[rank(9),rank(9)];
+ const others=[rank(8),rank(10),rank(8),rank(10),rank(8)];
+ game.people[0].hand.push(others[0],slam,others[1],others[2],...pair,others[3],others[4]);
+ game.ashes.push(...game.stock.splice(0));game.pile.push(...top);
+ game.turn=0;game.limit={type:"min",value:7};game.slamOpen=true;E.invariant(game);
+ assert.equal(E.slamOptions(game,0).length,1);
+ for(const viewport of [{width:360,height:640},{width:390,height:844},{width:1280,height:800}]){
+  const context=await browser.newContext({viewport,reducedMotion:"reduce"});
+  await context.addInitScript(saved=>localStorage.setItem("stack-next-local-save-v1",JSON.stringify({version:1,game:saved})),game);
+  const page=await context.newPage();
+  try{
+   await page.goto(WEB+"/play");
+   await page.getByRole("button",{name:"Resume game"}).click();
+   const slamButton=page.locator('.player-hand [data-hotkey="slam"]');
+   await slamButton.waitFor();
+   // Widest run of the card that really receives a tap, and a point inside it.
+   const reach=id=>page.locator('.player-hand .playing-card[data-card-id="'+id+'"] .card-hit').evaluate(el=>{
+    el.scrollIntoView({block:"center"});
+    const r=el.getBoundingClientRect();let best={width:0};
+    for(let y=r.top+6;y<r.bottom-4;y+=6){let run=0;
+     for(let x=r.left+1;x<r.right;x+=2){run=document.elementFromPoint(x,y)===el?run+2:0;if(run>best.width)best={width:run,x:x-run/2,y};}}
+    return best;
+   });
+   await page.waitForTimeout(200);
+   for(const card of game.people[0].hand){const spot=await reach(card.id);
+    assert.ok(spot.width>=24,"every hand card stays tappable beside SLAM: "+JSON.stringify({viewport,card,spot}));}
+   const first=await reach(pair[0].id);await page.mouse.click(first.x,first.y);
+   const second=await reach(pair[1].id);
+   assert.ok(second.width>=24,"the matching card beside a selected one stays tappable: "+JSON.stringify({viewport,second}));
+   await page.mouse.click(second.x,second.y);
+   await page.getByRole("button",{name:"Play cards (2)",exact:true}).waitFor();
+   await slamButton.click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("stack-next-local-save-v1")).game.events.at(-1)?.type==="slam");
+  }finally{await context.close()}
+ }
+ console.log("PASS Next hand: selected and SLAM cards never bury their neighbours");
+}
 async function dumpBoomerangScenario(browser) {
  const E=require("../dist/pilehead/engine.js");
  const g=E.create({players:2,seed:20261124});
@@ -3150,6 +3196,7 @@ async function main() {
         local:()=>localScenarios(browser),
         motion:()=>sharedMoveAnimationScenarios(browser),
         dump:()=>dumpSeatTargetScenario(browser),
+        handOverlap:()=>overlappedHandScenario(browser),
         boomerang:()=>dumpBoomerangScenario(browser),
         consequences:()=>turnConsequenceScenario(browser),
         online:()=>onlineScenarios(browser,apiProc),
@@ -3206,6 +3253,7 @@ async function main() {
     await privateTournament(browser, apiProc);
     await onlineMixedSeatScenarios(browser);
     await dumpSeatTargetScenario(browser);
+    await overlappedHandScenario(browser);
     await dumpBoomerangScenario(browser);
     await turnConsequenceScenario(browser);
     await sharedMoveAnimationScenarios(browser);
