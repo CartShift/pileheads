@@ -74,4 +74,17 @@ function captureEligible(state,now=Date.now()){
   const last=Number(state.lastShownAt);
   return !Number.isFinite(last)||last<=0||now-last>=WEEK;
 }
-module.exports={CHANNELS,PLACEMENTS,MODES,channelFrom,visitChannel,buildGa4Event,durationBucket,captureEligible};
+// Internal team devices opt out of all measurement so organic counts stay
+// clean: visiting any page once with ?internal=1 stores a local flag on
+// that browser, ?internal=0 clears it. The flag never leaves the device
+// and carries no identity; it only suppresses counting.
+const INTERNAL_KEY="pileheads-internal-device-v1";
+function internalDevice(storage,search){
+  try{
+    const mark=new URLSearchParams(typeof search==="string"?search:"").get("internal");
+    if(mark==="1"){storage.setItem(INTERNAL_KEY,"1");return true;}
+    if(mark==="0"){storage.removeItem(INTERNAL_KEY);return false;}
+    return storage.getItem(INTERNAL_KEY)==="1";
+  }catch{return false;}
+}
+module.exports={CHANNELS,PLACEMENTS,MODES,channelFrom,visitChannel,buildGa4Event,durationBucket,captureEligible,internalDevice,INTERNAL_KEY};

@@ -1,6 +1,7 @@
 type Policy={banner:"prompt"|"quiet";ga4:"opt-in";aggregate:boolean};
 type Metric=string;
 const {validMetric}=require("./aggregate-metrics.cjs") as {validMetric:(metric:string)=>boolean};
+const {internalDevice}=require("./capture-core.cjs") as {internalDevice:(storage:Storage,search:string)=>boolean};
 // Closed arrival-channel categories only (capture-core.cjs); never raw UTM/URL values.
 export type AggregateChannel="instagram"|"facebook"|"reddit"|"tiktok"|"youtube"|"itch"|"direct"|"referral_room"|"other";
 export const ANALYTICS_PREFERENCE="pileheads-ga4-consent-v1";
@@ -31,7 +32,9 @@ export function analyticsPolicy():Promise<Policy>{
   })();
 }
 export function analyticsRejected():boolean{
-  try{return (navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true||localStorage.getItem(ANALYTICS_PREFERENCE)==="denied";}catch{return true;}
+  // Internal team devices (?internal=1 once, stored locally) are never
+  // counted, so aggregate and GA numbers stay organic.
+  try{return internalDevice(localStorage,location.search)||(navigator as Navigator&{globalPrivacyControl?:boolean}).globalPrivacyControl===true||localStorage.getItem(ANALYTICS_PREFERENCE)==="denied";}catch{return true;}
 }
 export async function recordAggregate(metric:Metric,channel?:AggregateChannel){
   if(!validMetric(metric)||typeof window==="undefined"||analyticsRejected()||navigator.onLine===false)return;
