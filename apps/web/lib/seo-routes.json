@@ -32,6 +32,11 @@
       "description": "Yotam's story of building PILEHEADS: inspired by traditional Shithead (Palace), a dedicated illustrated 58-card deck, free online play and a physical edition in playtesting.",
       "index": true
     },
+    "/guides": {
+      "title": "PILEHEADS Guides - Rules, Strategy and Comparisons",
+      "description": "Guides to PILEHEADS and the traditional Shithead or Palace card game: full rules, strategy, comparisons and playing online with friends.",
+      "index": true
+    },
     "/guides/shithead-vs-pileheads": {
       "title": "Shithead vs. PILEHEADS – How the Card Games Differ",
       "description": "Compare traditional Shithead (Palace) with PILEHEADS: the purpose-built 58-card deck, five named actions, 5 DOWN, SNAP, SLAM and Counter DUMP.",

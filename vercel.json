@@ -109,6 +109,21 @@
       "source": "/pilehead/gallery",
       "destination": "/deck",
       "permanent": true
+    },
+    {
+      "source": "/guides/shithead-card-game",
+      "destination": "/guides/shithead-card-game-rules",
+      "permanent": true
+    },
+    {
+      "source": "/guides/palace-card-game",
+      "destination": "/guides/shithead-card-game-rules",
+      "permanent": true
+    },
+    {
+      "source": "/rules",
+      "destination": "/how-to-play",
+      "permanent": true
     }
   ],
   "regions": [

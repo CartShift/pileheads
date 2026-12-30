@@ -19,7 +19,7 @@ async function get(route){
   }
   const sitemap=await get("/sitemap.xml");assert.equal(sitemap.status,200);assert.match(sitemap.headers.get("content-type")||"",/xml/);validateSitemap(sitemap.text);
   const robots=await get("/robots.txt");assert.equal(robots.status,200);assert.match(robots.headers.get("content-type")||"",/text\/plain/);validateRobots(robots.text);
-  for(const [route,target] of [["/stack","/"],["/pilehead","/play"],["/pilehead/gallery","/deck"]]){
+  for(const [route,target] of [["/stack","/"],["/pilehead","/play"],["/pilehead/gallery","/deck"],["/guides/shithead-card-game","/guides/shithead-card-game-rules"],["/guides/palace-card-game","/guides/shithead-card-game-rules"],["/rules","/how-to-play"]]){
     const r=await get(route);assert.ok([301,308].includes(r.status),route+" must permanently redirect");
     assert.equal(new URL(r.headers.get("location"),origin).href,origin+target);console.log("PASS redirect",route);
   }

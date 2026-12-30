@@ -7,6 +7,7 @@
 - [Play with friends](https://pileheads.com/play-with-friends): how private browser tables and invitations work.
 
 ## Learn
+- [Guides](https://pileheads.com/guides): rules, strategy and comparisons in one place.
 - [How to play](https://pileheads.com/how-to-play): full rules, action cards, SNAP and SLAM, common questions.
 - [The deck](https://pileheads.com/deck): all 58 cards and 15 unique faces.
 - [Strategy](https://pileheads.com/strategy): tactical examples.
