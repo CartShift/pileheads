@@ -2,7 +2,7 @@ import Link from "./scene-link";
 import CampaignPlayLink from "./campaign-play-link";
 import GameMenu from "./game-menu";
 
-export type SiteRoute = "/" | "/play" | "/quick-play" | "/how-to-play" | "/deck" | "/profile" | "/strategy" | "/our-story" | "/guides/shithead-vs-pileheads" | "/shop" | "/guides/shithead-card-game-rules" | "/play-with-friends" | "/press";
+export type SiteRoute = "/" | "/play" | "/quick-play" | "/how-to-play" | "/deck" | "/profile" | "/strategy" | "/our-story" | "/guides" | "/guides/shithead-vs-pileheads" | "/shop" | "/guides/shithead-card-game-rules" | "/play-with-friends" | "/press";
 
 const links = [
   { href: "/how-to-play", label: "How to play" },

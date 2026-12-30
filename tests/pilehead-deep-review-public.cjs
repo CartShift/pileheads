@@ -77,6 +77,20 @@ assert.match(robots, /^Sitemap: https:\/\/pileheads\.com\/sitemap\.xml$/m, "robo
 assert.match(robots, /^Disallow: \/api\/$/m, "robots blocks API only");
 assert.doesNotMatch(robots, /^Disallow: \/(profile|pilehead|our-story)/m,
   "noindex pages stay crawlable so noindex is read");
+const guidesIndex = read("apps/web/app/guides/page.tsx");
+assert.match(guidesIndex, /routeMetadata\("\/guides"\)/, "guides index uses SEO registry");
+for (const href of ["/how-to-play", "/strategy", "/play-with-friends", "/guides/shithead-card-game-rules", "/guides/shithead-vs-pileheads", "/deck"])
+  assert.ok(guidesIndex.includes(`"${href}"`), `guides index links ${href}`);
+assert.ok(config.routes["/guides"]?.index === true, "guides index is indexable");
+const vercel = JSON.parse(read("vercel.json"));
+for (const [source, destination] of [["/guides/shithead-card-game", "/guides/shithead-card-game-rules"], ["/guides/palace-card-game", "/guides/shithead-card-game-rules"], ["/rules", "/how-to-play"]]) {
+  const redirect = vercel.redirects.find((r) => r.source === source);
+  assert.ok(redirect && redirect.destination === destination && redirect.permanent === true, `${source} permanently redirects to ${destination}`);
+}
+const home = read("apps/web/app/page.tsx");
+assert.match(home, /href="\/play-with-friends">Play card games online with friends</, "home links play-with-friends in context");
+const howToPlay = read("apps/web/app/how-to-play/page.tsx");
+assert.match(howToPlay, /href="\/play-with-friends">Play with friends online</, "how-to-play links play-with-friends in context");
 const seo = read("apps/web/lib/seo.ts");
 assert.match(seo, /alternates: \{ canonical \}/, "canonical emitted");
 assert.match(seo, /openGraph: \{/, "OG emitted");
