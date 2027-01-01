@@ -4,6 +4,9 @@ const fs=require('node:fs'),vm=require('node:vm');
 const read=p=>fs.readFileSync(p,'utf8');
 const api=read('api/pilehead.js'),server=read('scripts/render-server.cjs');
 const hub=read('scripts/realtime-hub.cjs'),live=read('dist/pilehead/live.js');
+const liveEntry=read('api/pilehead/live.mjs');
+assert.doesNotMatch(liveEntry,/import\s+roomApi\s+from/,'HTTP probes must not load the room engine eagerly');
+assert.match(liveEntry,/roomApiPromise\s*\?\?=\s*import\('\.\.\/pilehead\.js'\)/,'room API must be loaded lazily and shared');
 const table=read('apps/web/components/game-table.tsx');
 const css=read('dist/pilehead/live.css'),build=read('scripts/build-vercel.mjs');
 for(const [path,source] of Object.entries({api,server,hub,live}))
