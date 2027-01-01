@@ -1,6 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const http=require('node:http');
+const fs=require('node:fs'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
 const {performance}=require('node:perf_hooks');
 const {WebSocket}=require('ws');
 const Poll=require('../scripts/realtime-poll-policy.cjs');
@@ -48,8 +50,40 @@ function peer(instance,code,token){
  ws.on('open',()=>ws.send(JSON.stringify({type:'auth',code,token})));
  return {ws,packets};
 }
+async function lazyEntry(){
+ // Exercise the real entry and hub with a disposable authoritative API.
+ // The fixture is beneath the repo so Node resolves the pinned ws package.
+ const root=fs.mkdtempSync(path.join(process.cwd(),'.realtime-entry-test-'));
+ let server,client;
+ try{
+  for(const file of ['api/pilehead/live.mjs','scripts/realtime-hub.cjs','scripts/realtime-poll-policy.cjs']){
+   const target=path.join(root,file);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(file,target);
+  }
+  const marker=path.join(root,'room-api-loaded');
+  fs.writeFileSync(path.join(root,'api/pilehead.js'),`const fs=require('node:fs');
+   fs.writeFileSync(${JSON.stringify(marker)},'loaded');
+   module.exports={async realtimeAuth(code,token){if(token!=='fixture')throw Error('invalid');return {code,seat:0,revision:1,reactions:[]}},async realtimeSnapshots(codes){return codes.map(code=>({code,revision:2,reactions:[]}))}};`);
+  server=(await import(pathToFileURL(path.join(root,'api/pilehead/live.mjs')).href)).default;
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const host='127.0.0.1:'+server.address().port;
+  const response=await fetch('http://'+host+'/api/pilehead/live');
+  assert.equal(response.status,426);assert.equal(response.headers.get('cache-control'),'no-store');
+  await response.json();
+  assert.equal(fs.existsSync(marker),false,'HTTP probe must not initialize the room API');
+  client=peer({host},'ABCDEFGH','fixture');
+  await until(()=>client.packets.some(p=>p.packet.type==='ready'));
+  assert.equal(fs.existsSync(marker),true,'authenticated socket must initialize the room API');
+  await until(()=>client.packets.some(p=>p.packet.type==='invalidate'&&p.packet.revision===2));
+  console.log('PASS lazy live entry: HTTP probes, authentication and reconciliation');
+ }finally{
+  client?.ws.terminate();
+  if(server?.listening)await new Promise(resolve=>server.close(resolve));
+  fs.rmSync(root,{recursive:true,force:true});
+ }
+}
 async function run(){
  policy();
+ await lazyEntry();
  const code='ABCDEFGH',tokens=['synthetic-host-token','synthetic-guest-token'];
  let revision=1,queryCount=0;
  const api={

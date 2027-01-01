@@ -1,6 +1,18 @@
 import { createServer } from 'node:http';
-import roomApi from '../pilehead.js';
 import realtime from '../../scripts/realtime-hub.cjs';
+
+// Ordinary HTTP probes and rejected WebSocket upgrades do not need the
+// authoritative room engine. Load it only when the hub receives an authentication
+// attempt or subsequent protocol operation; all operations still use the same singleton room API.
+let roomApiPromise;
+function getRoomApi() {
+  return roomApiPromise ??= import('../pilehead.js').then(module => module.default);
+}
+const roomApi = {
+  async realtimeAuth(...args) { return (await getRoomApi()).realtimeAuth(...args); },
+  async realtimeSnapshots(...args) { return (await getRoomApi()).realtimeSnapshots(...args); },
+  async realtimeReact(...args) { return (await getRoomApi()).realtimeReact(...args); }
+};
 
 // Vercel owns the listener and invocation lifecycle. The same hub is used
 // by Render; Neon-backed reconciliation propagates revisions and reactions
